@@ -1,5 +1,6 @@
 import { type RunError, run, type Snap, type State, stateAt, type Trace } from "@/engine";
 import { linePath } from "@/engine/path";
+import { writeValue } from "@/engine/visits";
 import { parseFormula, sameNumber } from "./formula";
 
 export type Growth = "constant" | "logarithmic" | "linear" | "linearithmic" | "quadratic" | "cubic" | "exponential";
@@ -105,19 +106,6 @@ function gradeOutput(code: string, text: string): Grade {
   );
 }
 
-/** Writes a recorded value the way a learner types it, for example `[1, "a"]`. */
-function write(value: Snap, state: State, seen: number[] = []): string {
-  if (typeof value === "string") return JSON.stringify(value);
-  if (typeof value !== "object" || value === null) return String(value);
-  if ("native" in value) return value.native;
-  const object = state.heap.find((o) => o.id === value.ref);
-  if (!object || seen.includes(value.ref)) return "...";
-  const inner = (v: Snap) => write(v, state, [...seen, value.ref]);
-  if (object.items) return `[${object.items.map(inner).join(", ")}]`;
-  const entries = object.entries ?? [];
-  return `{${entries.map(([k, v]) => `${typeof k === "string" ? k : inner(k)}: ${inner(v)}`).join(", ")}}`;
-}
-
 /** Quotes and spacing are not what a trace table tests. */
 const loose = (text: string) => text.replace(/["'`\s]/g, "");
 
@@ -130,7 +118,7 @@ function gradeTrace(code: string, checkpoints: Checkpoint[], values: string[][])
       if (step === undefined) throw new Error(`Line ${line} does not run ${visit} times`);
       const state = stateAt(trace, step);
       return variables.map((name, column) => {
-        const expected = write(lookup(state, trace.steps[step].scope, name), state);
+        const expected = writeValue(lookup(state, trace.steps[step].scope, name), state);
         const given = values[row]?.[column] ?? "";
         return { correct: given.trim() !== "" && loose(given) === loose(expected), given, expected, step };
       });

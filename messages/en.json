@@ -79,7 +79,8 @@
     "decide": "Leave this level without changing your score:",
     "moveOn": "Move on",
     "postpone": "Postpone",
-    "skip": "Skip"
+    "skip": "Skip",
+    "lesson": "Theory"
   },
   "round": {
     "title": "Practice round",
@@ -177,5 +178,22 @@
     "random": "Random",
     "correct": "Correct",
     "wrong": "Wrong"
+  },
+  "stepper": {
+    "start": "Run step by step",
+    "back": "Back",
+    "next": "Next",
+    "slider": "Choose a step",
+    "step": "Step {step}/{total}",
+    "ran": "Line {line} has just run.",
+    "calls": "Active calls: {calls}",
+    "output": "Output",
+    "noOutput": "none yet",
+    "scope": {
+      "global": "global",
+      "block": "block",
+      "loop": "loop",
+      "class": "class"
+    }
   }
 }

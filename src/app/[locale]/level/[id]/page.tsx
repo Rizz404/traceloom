@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { CodeStepper } from "@/components/code-stepper";
+import { Prose } from "@/components/prose";
 import { questionsOf } from "@/content";
+import { lessonOf } from "@/content/lessons";
 import { levels } from "@/content/roadmap";
 import { db } from "@/db";
+import { visitsOf } from "@/engine/visits";
 import { Link } from "@/i18n/navigation";
 import { currentUser } from "@/lib/auth";
 import { progressOf } from "@/rounds/progress";
@@ -32,6 +36,7 @@ export default async function LevelPage({ params }: Props) {
   const rounds = history?.rounds ?? [];
   const status = history?.status ?? "BELUM";
   const available = questionsOf(level.id).length >= 3;
+  const sections = lessonOf(level.id)?.sections ?? [];
 
   return (
     <main>
@@ -42,6 +47,23 @@ export default async function LevelPage({ params }: Props) {
         <h1>{level.title[locale]}</h1>
         <p>{t("intro")}</p>
       </div>
+
+      {sections.length > 0 && (
+        <details className="lesson" open={rounds.length === 0}>
+          <summary>{t("lesson")}</summary>
+          {sections.map(({ title, body, code }) => (
+            <section key={title.en}>
+              <h2>{title[locale]}</h2>
+              <Prose text={body[locale]} />
+              {code && (
+                <div className="panel">
+                  <CodeStepper code={code} visits={visitsOf(code)} />
+                </div>
+              )}
+            </section>
+          ))}
+        </details>
+      )}
 
       {!available ? (
         <p>{t("planned")}</p>

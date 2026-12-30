@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { Inline } from "@/components/prose";
 import type { PublicQuestion } from "@/content/public";
 import type { Answer } from "@/grading";
 import { blankAnswer, hasBlank } from "@/grading/answer";
@@ -123,7 +124,7 @@ export function RoundForm({ roundId, items }: { roundId: string; items: Item[] }
             <h2 id={`question-${i}`}>{t("question", { number: i + 1 })}</h2>
             <p className="quiet" role="status">{statuses[i] !== "idle" && t(`saving.${statuses[i]}`)}</p>
           </div>
-          <p className="why">{question.prompt[locale]}</p>
+          <p className="why"><Inline text={question.prompt[locale]} /></p>
           {theirs[i] && (
             <div className="notice" role="alert">
               <p>{t("conflict")}</p>

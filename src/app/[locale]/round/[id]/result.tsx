@@ -1,7 +1,10 @@
 import { useLocale, useTranslations } from "next-intl";
 import { CodeBlock } from "@/components/code-block";
+import { CodeStepper } from "@/components/code-stepper";
+import { Inline } from "@/components/prose";
 import { levels } from "@/content/roadmap";
 import type { Question } from "@/content/types";
+import { visitsOf } from "@/engine/visits";
 import type { Answer, Grade, Growth, Part } from "@/grading";
 import { Link } from "@/i18n/navigation";
 
@@ -57,8 +60,12 @@ export function Result({ number, question, answer, grade }: Props) {
           <Link href={`/level/${level.id}`}>{level.title[locale]}</Link>
         </p>
       )}
-      <p className="why">{question.prompt[locale]}</p>
-      {code && <CodeBlock code={code} />}
+      <p className="why"><Inline text={question.prompt[locale]} /></p>
+      {task.type === "output" || task.type === "trace" ? (
+        <CodeStepper code={task.code} visits={visitsOf(task.code)} />
+      ) : (
+        code && <CodeBlock code={code} />
+      )}
       {written && (
         <>
           <h3>{t("yourCode")}</h3>
@@ -91,7 +98,7 @@ export function Result({ number, question, answer, grade }: Props) {
         ({ counterexample: c }, i) => c && <p key={i} className="why">{t("counterexample", { ...c })}</p>,
       )}
       <h3>{t("explanation")}</h3>
-      <p className="why">{question.explanation[locale]}</p>
+      <p className="why"><Inline text={question.explanation[locale]} /></p>
     </section>
   );
 }

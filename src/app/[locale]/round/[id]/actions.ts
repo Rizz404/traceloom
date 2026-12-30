@@ -8,6 +8,7 @@ import { currentUser } from "@/lib/auth";
 import { limitRate } from "@/lib/rate-limit";
 import { mistakeLabels } from "@/grading/labels";
 import { type DraftResult, saveDraft, submitRound } from "@/rounds";
+import { reportQuestion, reportReasons } from "@/rounds/report";
 import { relabel, retryQuestion } from "@/rounds/retry";
 
 export async function saveAnswer(
@@ -46,4 +47,14 @@ export async function changeLabels(roundId: string, position: number, form: Form
   const picked = form.getAll("label");
   await relabel(db, user.id, roundId, position, mistakeLabels.filter((l) => picked.includes(l)));
   revalidatePath("/[locale]/round/[id]", "page");
+}
+
+export async function sendReport(roundId: string, position: number, form: FormData): Promise<void> {
+  const user = await currentUser();
+  if (!user) throw new Error("Not signed in");
+  limitRate(`report ${user.id}`, 10);
+  const reason = reportReasons.find((r) => r === form.get("reason"));
+  const message = String(form.get("message") ?? "").trim().slice(0, 2000);
+  if (!reason) throw new Error("Report refused");
+  await reportQuestion(db, user.id, { roundId, position, reason, message });
 }

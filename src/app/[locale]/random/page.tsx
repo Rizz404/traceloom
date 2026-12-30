@@ -60,6 +60,24 @@ export default async function RandomPage({ searchParams }: Props) {
               </select>
             </label>
             <label className="field">
+              {t("topic")}
+              <select name="topic" defaultValue={filter.topic ?? ""}>
+                <option value="">{t("all")}</option>
+                {phases.flatMap((p) => p.topics).filter((x) => x.levels.length).map((x) => (
+                  <option key={x.id} value={x.id}>{x.title[locale]}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              {t("step")}
+              <select name="step" defaultValue={filter.step ?? ""}>
+                <option value="">{t("all")}</option>
+                {([1, 2, 3] as const).map((step) => (
+                  <option key={step} value={step}>{t(`steps.${step}`)}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
               {t("type")}
               <select name="type" defaultValue={filter.type ?? ""}>
                 <option value="">{t("all")}</option>

@@ -50,6 +50,7 @@ export function PlacementForm({ questions }: { questions: PublicQuestion[] }) {
           <p className="why"><Inline text={question.prompt[locale]} /></p>
           <fieldset className="bare" disabled={phase === "sending"}>
             <AnswerFields
+              disabled={phase === "sending"}
               question={question}
               answer={answers[i]}
               name={`p${i}`}

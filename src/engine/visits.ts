@@ -1,6 +1,7 @@
 import { run } from ".";
 import type { Trace } from "./trace";
 import { linePath } from "./path";
+import { type Structure, structuresOf } from "./structures";
 import { type Snap, type State, stateAt } from "./trace";
 
 /** Writes a recorded value the way a learner types it, for example `[1, "a"]`. */
@@ -25,6 +26,8 @@ export interface VisitView {
   /** Names of the running calls, outermost first. */
   calls: string[];
   output: string[];
+  /** Arrays, lists, trees and graphs among the variables, ready to draw. */
+  structures: Structure[];
 }
 
 /** Everything a page needs to step through a short program, line by line. */
@@ -33,20 +36,18 @@ export const visitsOf = (code: string): VisitView[] => viewTrace(run(code));
 export function viewTrace(trace: Trace, limit?: number): VisitView[] {
   return linePath(trace).slice(0, limit).map(({ line, step }) => {
     const state = stateAt(trace, step);
+    const bindings = state.scopes
+      .filter((s) => s.active)
+      .flatMap((s) => s.bindings.filter((b) => b.kind !== "function" && b.kind !== "class").map((b) => ({ ...b, scope: s })));
     return {
       line,
-      variables: state.scopes
-        .filter((s) => s.active)
-        .flatMap((s) =>
-          s.bindings
-            .filter((b) => b.kind !== "function" && b.kind !== "class")
-            .map((b) => ({
-              id: b.id,
-              name: b.name,
-              value: writeValue(b.value, state),
-              scope: s.kind === "function" ? s.name : s.kind,
-            })),
-        ),
+      variables: bindings.map(({ id, name, value, scope }) => ({
+        id,
+        name,
+        value: writeValue(value, state),
+        scope: scope.kind === "function" ? scope.name : scope.kind,
+      })),
+      structures: structuresOf(bindings, state),
       calls: state.frames.map((f) => f.name),
       output: state.output,
     };

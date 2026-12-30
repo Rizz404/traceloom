@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import { CodeBlock } from "./code-block";
 import type { PublicQuestion } from "@/content/public";
 import type { Answer, Checkpoint, Growth } from "@/grading";
@@ -12,7 +13,11 @@ interface Props {
   /** Makes field names unique on the page. */
   name: string;
   onChange: (answer: Answer) => void;
+  disabled?: boolean;
 }
+
+// Loaded only for coding questions.
+const CodeEditor = dynamic(() => import("./code-editor"), { ssr: false, loading: () => <div className="editor" /> });
 
 const plain = { autoComplete: "off", autoCapitalize: "off", spellCheck: false } as const;
 
@@ -48,7 +53,7 @@ function TraceFields({ checkpoints, values, onChange }: TraceProps) {
   );
 }
 
-export function AnswerFields({ question, answer, name, onChange }: Props) {
+export function AnswerFields({ question, answer, name, onChange, disabled }: Props) {
   const t = useTranslations("round");
   const growth = useTranslations("growth");
   const locale = useLocale();
@@ -158,17 +163,13 @@ export function AnswerFields({ question, answer, name, onChange }: Props) {
               </li>
             ))}
           </ul>
-          <label className="field">
-            {t("code")}
-            <textarea
-              {...plain}
-              className="mono"
-              rows={14}
-              wrap="off"
-              value={answer.code}
-              onChange={(e) => onChange({ ...answer, code: e.target.value })}
-            />
-          </label>
+          <p className="field" id={`${name}-code`}>{t("code")}</p>
+          <CodeEditor
+            value={answer.code}
+            labelledBy={`${name}-code`}
+            readOnly={disabled}
+            onChange={(code) => onChange({ ...answer, code })}
+          />
           <p className="quiet">{t("typesIgnored")}</p>
         </>
       )}

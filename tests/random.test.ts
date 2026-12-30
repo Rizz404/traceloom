@@ -25,7 +25,16 @@ it("uses every level in free mode, but respects the filter", () => {
   expect(code.every((q) => q.task.type === "code")).toBe(true);
 });
 
+it("filters by topic and by the position of a level in it", () => {
+  const none = () => undefined;
+  const pool = (filter: object) => levelsOf(randomPool(questions, { scope: "free", ...filter }, none));
+  expect(pool({ topic: "binary-search" })).toEqual(["binary-search-1", "binary-search-2"]);
+  expect(pool({ topic: "looping", step: 3 })).toEqual(["looping-3", "looping-4"]);
+  expect(pool({ topic: "looping", phase: 2 })).toEqual([]);
+  expect(pool({ step: 1 }).every((id) => id.endsWith("-1"))).toBe(true);
+});
+
 it("ignores filter values it does not know", () => {
-  const form = new Map([["scope", "all"], ["phase", "99"], ["type", "constructor"]]);
-  expect(parseFilter((name) => form.get(name))).toEqual({ scope: "progress", phase: undefined, type: undefined });
+  const form = new Map([["scope", "all"], ["phase", "99"], ["type", "constructor"], ["topic", "leetcode"], ["step", "9"]]);
+  expect(parseFilter((name) => form.get(name))).toEqual({ scope: "progress" });
 });

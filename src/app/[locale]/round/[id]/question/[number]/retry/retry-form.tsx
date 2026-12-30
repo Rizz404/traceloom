@@ -33,6 +33,7 @@ export function RetryForm({ roundId, position, question }: { roundId: string; po
       <p className="why"><Inline text={question.prompt[locale]} /></p>
       <fieldset className="bare" disabled={phase === "sending"}>
         <AnswerFields
+          disabled={phase === "sending"}
           question={question}
           answer={answer}
           name="retry"

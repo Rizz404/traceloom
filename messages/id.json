@@ -178,7 +178,14 @@
     "type": "Tipe soal",
     "all": "Semua",
     "start": "Mulai latihan",
-    "few": "Soal yang cocok kurang dari tiga. Longgarkan pilihanmu, misalnya dengan memilih semua level."
+    "few": "Soal yang cocok kurang dari tiga. Longgarkan pilihanmu, misalnya dengan memilih semua level.",
+    "topic": "Topik",
+    "step": "Urutan level",
+    "steps": {
+      "1": "Level pertama",
+      "2": "Level kedua",
+      "3": "Level ketiga dan seterusnya"
+    }
   },
   "taskType": {
     "choice": "Konsep",
@@ -227,7 +234,8 @@
       "block": "blok",
       "loop": "loop",
       "class": "class"
-    }
+    },
+    "cutStructure": "(hanya bagian awal)"
   },
   "data": {
     "title": "Data dan akun",
@@ -387,5 +395,27 @@
     "solved": "Selesai",
     "mark": "Tandai selesai",
     "undo": "Batalkan"
+  },
+  "report": {
+    "title": "Laporkan soal ini",
+    "reason": "Apa yang salah?",
+    "message": "Jelaskan singkat (opsional)",
+    "send": "Kirim laporan",
+    "sent": "Laporan terkirim. Terima kasih.",
+    "failed": "Laporan belum terkirim. Coba lagi sebentar lagi.",
+    "reasons": {
+      "key": "Kunci atau penilaian salah",
+      "wording": "Soal membingungkan",
+      "translation": "Terjemahan salah",
+      "other": "Lainnya"
+    }
+  },
+  "admin": {
+    "title": "Laporan soal",
+    "intro": "Laporan terbuka ada di atas.",
+    "empty": "Belum ada laporan.",
+    "version": "versi {version}",
+    "close": "Tandai selesai",
+    "reopen": "Buka lagi"
   }
 }

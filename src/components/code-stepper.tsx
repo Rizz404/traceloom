@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { type CSSProperties, useState } from "react";
 import type { VisitView } from "@/engine/visits";
 import { CodeBlock } from "./code-block";
+import { StructureView } from "./structure-view";
 
 /** A program with controls to run it line by line. */
 export function CodeStepper({ code, visits }: { code: string; visits: VisitView[] }) {
@@ -57,6 +58,9 @@ export function CodeStepper({ code, visits }: { code: string; visits: VisitView[
             </div>
           ))}
         </dl>
+        {visit.structures.map((structure, i) => (
+          <StructureView key={i} structure={structure} />
+        ))}
         <h4>{t("output")}</h4>
         <pre className="mono">{visit.output.join("\n") || t("noOutput")}</pre>
       </div>

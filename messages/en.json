@@ -4,7 +4,9 @@
   },
   "nav": {
     "label": "Main",
-    "roadmap": "Roadmap"
+    "roadmap": "Roadmap",
+    "random": "Random",
+    "history": "History"
   },
   "theme": {
     "label": "Theme",
@@ -142,5 +144,38 @@
     "quadratic": "Quadratic",
     "cubic": "Cubic",
     "exponential": "Exponential"
+  },
+  "random": {
+    "title": "Random practice",
+    "intro": "Three random questions. The score is kept in your history and never changes a level status. An unfinished random round is resumed.",
+    "scope": "Take questions from",
+    "progress": "Levels I have worked on",
+    "free": "All levels",
+    "freeNote": "All levels can include material you have not studied yet.",
+    "phase": "Phase",
+    "type": "Question type",
+    "all": "All",
+    "start": "Start practice",
+    "few": "Fewer than three questions match. Loosen your choices, for example by using all levels."
+  },
+  "taskType": {
+    "choice": "Concept",
+    "output": "Predict output",
+    "trace": "Trace table",
+    "complexity": "Complexity",
+    "code": "Write code"
+  },
+  "history": {
+    "title": "Question history",
+    "intro": "The questions you have submitted, newest first.",
+    "empty": "You have not submitted any questions yet.",
+    "question": "Question",
+    "mode": "Mode",
+    "result": "Result",
+    "date": "Submitted",
+    "continue": "Continue",
+    "random": "Random",
+    "correct": "Correct",
+    "wrong": "Wrong"
   }
 }

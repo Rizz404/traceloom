@@ -12,6 +12,8 @@ export function SiteHeader() {
       <nav aria-label={t("label")}>
         <Link className="brand" href="/">TraceLoom</Link>
         <Link href="/roadmap">{t("roadmap")}</Link>
+        <Link href="/random">{t("random")}</Link>
+        <Link href="/history">{t("history")}</Link>
         <Link href={usePathname()} locale={other} lang={other} hrefLang={other}>
           {other === "en" ? "English" : "Indonesia"}
         </Link>

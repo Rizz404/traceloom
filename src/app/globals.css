@@ -34,7 +34,7 @@ code, dt, dd, .graph text { font-family: var(--font-code), monospace; font-varia
 
 .shell { background: var(--shell); color: #fff; }
 .shell nav, main { max-width: 76rem; margin-inline: auto; padding-inline: clamp(1rem, 3vw, 2rem); }
-.shell nav { display: flex; align-items: center; gap: 0.5rem; padding-block: 0.6rem; }
+.shell nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding-block: 0.6rem; }
 .shell a, .shell select { padding: 0.5rem 0.75rem; border-radius: var(--radius); color: #fff; text-decoration: none; }
 .shell a:hover, .shell select:hover { background: #ffffff24; }
 .shell select { border: 1px solid #ffffff80; background: transparent; }

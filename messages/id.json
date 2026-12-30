@@ -4,7 +4,9 @@
   },
   "nav": {
     "label": "Utama",
-    "roadmap": "Roadmap"
+    "roadmap": "Roadmap",
+    "random": "Random",
+    "history": "Riwayat"
   },
   "theme": {
     "label": "Tema",
@@ -142,5 +144,38 @@
     "quadratic": "Kuadratik",
     "cubic": "Kubik",
     "exponential": "Eksponensial"
+  },
+  "random": {
+    "title": "Latihan random",
+    "intro": "Tiga soal acak. Skornya tercatat di riwayat dan tidak mengubah status level. Putaran random yang belum selesai akan dilanjutkan.",
+    "scope": "Ambil soal dari",
+    "progress": "Level yang sudah kupelajari",
+    "free": "Semua level",
+    "freeNote": "Pilihan semua level bisa memuat materi yang belum kamu pelajari.",
+    "phase": "Fase",
+    "type": "Tipe soal",
+    "all": "Semua",
+    "start": "Mulai latihan",
+    "few": "Soal yang cocok kurang dari tiga. Longgarkan pilihanmu, misalnya dengan memilih semua level."
+  },
+  "taskType": {
+    "choice": "Konsep",
+    "output": "Tebak output",
+    "trace": "Trace table",
+    "complexity": "Kompleksitas",
+    "code": "Menulis kode"
+  },
+  "history": {
+    "title": "Riwayat soal",
+    "intro": "Soal yang sudah kamu kirim, dari yang terbaru.",
+    "empty": "Belum ada soal yang dikirim.",
+    "question": "Soal",
+    "mode": "Mode",
+    "result": "Hasil",
+    "date": "Dikirim",
+    "continue": "Lanjut",
+    "random": "Random",
+    "correct": "Benar",
+    "wrong": "Salah"
   }
 }

@@ -5,7 +5,8 @@ import { beforeAll, beforeEach, expect, it } from "vitest";
 import type { Question } from "@/content/types";
 import * as schema from "@/db/schema";
 import type { Answer } from "@/grading";
-import { decideLevel, loadRound, saveDraft, startRound, submitRound } from "@/rounds";
+import { decideLevel, loadRound, openRoundId, saveDraft, startRound, submitRound } from "@/rounds";
+import { historyOf } from "@/rounds/progress";
 
 const db = drizzle({ schema });
 const text = { id: "", en: "" };
@@ -93,6 +94,16 @@ it("refuses an outdated draft and returns the newer one", async () => {
     revision: 1,
     answer: output("laptop"),
   });
+});
+
+it("lists submitted questions in the history of their owner only", async () => {
+  const id = await startRound(db, "a", { ...start, mode: "random" });
+  expect(await openRoundId(db, "a", "random")).toBe(id);
+  expect(await historyOf(db, "a")).toEqual([]);
+  await submitRound(db, "a", id);
+  expect(await openRoundId(db, "a", "random")).toBeUndefined();
+  expect((await historyOf(db, "a")).map((h) => [h.mode, h.position])).toEqual([["random", 0], ["random", 1], ["random", 2]]);
+  expect(await historyOf(db, "b")).toEqual([]);
 });
 
 it("hides rounds from other users", async () => {

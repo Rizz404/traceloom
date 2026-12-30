@@ -25,6 +25,11 @@ const emptyAnswers: Record<Answer["type"], Answer> = {
 const openRound = (userId: string, mode: Mode) =>
   and(eq(round.userId, userId), eq(round.mode, mode), isNull(round.submittedAt));
 
+export async function openRoundId(db: Db, userId: string, mode: Mode): Promise<string | undefined> {
+  const [open] = await db.select({ id: round.id }).from(round).where(openRound(userId, mode));
+  return open?.id;
+}
+
 /** Returns the open round of this mode, or starts one with the given questions. */
 export async function startRound(
   db: Db,
@@ -42,9 +47,9 @@ export async function startRound(
       .onConflictDoNothing()
       .returning();
     if (!created) {
-      const [open] = await tx.select({ id: round.id }).from(round).where(openRound(userId, mode));
+      const open = await openRoundId(tx, userId, mode);
       if (!open) throw new RoundError("already-submitted");
-      return open.id;
+      return open;
     }
     await tx
       .insert(roundQuestion)

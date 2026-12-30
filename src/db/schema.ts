@@ -1,4 +1,19 @@
-import { bigint, boolean, index, integer, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import type { Question } from "@/content/types";
+import type { Answer, Grade } from "@/grading";
 
 const createdAt = timestamp("created_at", { withTimezone: true }).defaultNow().notNull();
 const updatedAt = timestamp("updated_at", { withTimezone: true })
@@ -88,3 +103,61 @@ export const userSettings = pgTable("user_settings", {
   alwaysTrace: boolean("always_trace").default(false).notNull(),
   updatedAt,
 });
+
+export const levelStatusEnum = pgEnum("level_status", [
+  "BELUM",
+  "AKTIF",
+  "LULUS",
+  "DILANJUTKAN",
+  "DITUNDA",
+  "SKIP",
+]);
+export const roundModeEnum = pgEnum("round_mode", ["continue", "random"]);
+
+export const levelProgress = pgTable(
+  "level_progress",
+  {
+    userId: userId(),
+    level: text("level").notNull(),
+    status: levelStatusEnum("status").notNull(),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.level] })],
+);
+
+export const round = pgTable(
+  "round",
+  {
+    id: text("id").primaryKey(),
+    userId: userId(),
+    mode: roundModeEnum("mode").notNull(),
+    /** Empty when a random round mixes levels. */
+    level: text("level"),
+    /** The level had no unseen questions left. */
+    repeated: boolean("repeated").default(false).notNull(),
+    score: integer("score"),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    createdAt,
+  },
+  (t) => [
+    index("round_user_id_idx").on(t.userId, t.submittedAt),
+    uniqueIndex("round_open_idx").on(t.userId, t.mode).where(sql`${t.submittedAt} is null`),
+  ],
+);
+
+export const roundQuestion = pgTable(
+  "round_question",
+  {
+    roundId: text("round_id")
+      .notNull()
+      .references(() => round.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    /** A copy, so later content changes never alter history. */
+    question: jsonb("question").$type<Question>().notNull(),
+    answer: jsonb("answer").$type<Answer>(),
+    result: jsonb("result").$type<Grade>(),
+    revision: integer("revision").default(0).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.roundId, t.position] })],
+);

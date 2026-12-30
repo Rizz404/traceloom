@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { questions, questionsOf } from "@/content";
+import { lessons } from "@/content/lessons";
 import { levels, phases } from "@/content/roadmap";
 import { run } from "@/engine";
 import { type Answer, grade } from "@/grading";
@@ -22,8 +23,29 @@ it("has unique question ids that belong to a known level", () => {
   for (const q of questions) expect(known).toContain(q.level);
 });
 
-it.each([...new Set(questions.map((q) => q.level))])("%s has two full rounds", (level) => {
-  expect(questionsOf(level)).toHaveLength(6);
+describe.each(lessons)("lesson $level", ({ level, sections }) => {
+  it("belongs to a known level with two full rounds", () => {
+    expect(levels.map((l) => l.id)).toContain(level);
+    expect(questionsOf(level)).toHaveLength(6);
+  });
+  it("is written in both languages with the same paragraphs", () => {
+    expect(sections.length).toBeGreaterThanOrEqual(4);
+    for (const { title, body } of sections) {
+      for (const text of [title.id, title.en, body.id, body.en]) expect(text.trim()).not.toBe("");
+      expect(body.id.split("\n\n")).toHaveLength(body.en.split("\n\n").length);
+      for (const text of [body.id, body.en]) expect(text.split("`").length % 2).toBe(1);
+    }
+  });
+  it("has code that runs the same in the engine and in Node", () => {
+    const programs = sections.flatMap((s) => s.code ?? []);
+    expect(programs.length).toBeGreaterThan(0);
+    for (const code of programs) {
+      const node = runInNode(code);
+      expect(node.error).toBeUndefined();
+      expect(run(code)).toMatchObject({ output: node.output, truncated: false });
+      expect(run(code).error).toBeUndefined();
+    }
+  });
 });
 
 describe.each(questions)("$id", (question) => {

@@ -343,7 +343,7 @@ Alternatif yang ditemukan:
 | `tntetsu/JSInterpreter` | MIT | Memiliki step-back dan trace table. Callback native seperti `map` tidak didukung |
 | `ctnelson1997/_tutor` | GPL-3.0 | Hindari menyalin kode karena kewajiban lisensinya |
 
-Langkah pertama implementasi adalah spike: menguji engine `underhood` terhadap contoh dari 10 fase. Jika cocok dan kodenya lolos tinjauan, engine itu diadaptasi dengan atribusi. Jika tidak, dibuat interpreter sendiri dengan subset di atas.
+**Hasil spike [Disepakati]:** TraceLoom memakai interpreter sendiri di `src/engine`, dengan parser Babel. `underhood` cocok dengan Node.js pada 37 dari 45 program uji dari 10 fase. Sisanya ditolak karena batas ukuran atau sintaks yang belum didukung, dan kodenya juga memuat simulasi React, DOM, dan async yang tidak diperlukan.
 
 ## 11. Data utama
 

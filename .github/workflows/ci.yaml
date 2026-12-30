@@ -96,7 +96,7 @@ jobs:
       id-token: write
     uses: Rizz404/platform-workflows/.github/workflows/delivery.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a
     with:
-      policy: manual
+      policy: automatic
       metadata: ${{ needs.container.outputs.metadata }}
       records: true
     secrets:

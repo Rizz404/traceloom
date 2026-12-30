@@ -26,6 +26,8 @@ export function randomPool(
   questions: Question[],
   { scope, phase, type }: RandomFilter,
   statusOf: (level: string) => LevelStatus | undefined,
+  /** Questions that should come up more often. */
+  prefer: (question: Question) => boolean = () => false,
   random: () => number = Math.random,
 ): Question[] {
   const inPhase = new Set(
@@ -37,7 +39,7 @@ export function randomPool(
   return questions
     .filter((q) => inPhase.has(q.level) && (!type || q.task.type === type))
     .filter((q) => scope === "free" || worked(q.level))
-    .map((question) => ({ question, order: random() }))
+    .map((question) => ({ question, order: random() / (prefer(question) ? 3 : 1) }))
     .sort((a, b) => a.order - b.order)
     .map(({ question }) => question);
 }

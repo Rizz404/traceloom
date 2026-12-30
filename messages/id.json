@@ -6,7 +6,8 @@
     "label": "Utama",
     "roadmap": "Roadmap",
     "random": "Random",
-    "history": "Riwayat"
+    "history": "Riwayat",
+    "backlog": "Penguatan"
   },
   "theme": {
     "label": "Tema",
@@ -208,7 +209,7 @@
     "importText": "Pilih file progres untuk melihat isinya dulu. Impor hanya bisa dilakukan ke akun yang belum punya progres, jadi data yang sudah ada tidak akan tertimpa.",
     "file": "File progres",
     "checking": "Memeriksa file...",
-    "preview": "File ini berisi {levels} level, {rounds} putaran selesai ({questions} soal), dan {open} putaran yang belum dikirim.",
+    "preview": "File ini berisi {levels} level, {rounds} putaran selesai ({questions} soal), {open} putaran yang belum dikirim, dan {backlog} topik penguatan.",
     "confirm": "Impor progres ini",
     "done": "Progres sudah diimpor.",
     "toRoadmap": "Buka roadmap",
@@ -230,5 +231,25 @@
     "growth-pattern": "pola pertumbuhan keliru",
     "off-by-one": "selisih satu",
     "edge-case": "kasus tepi belum tertangani"
+  },
+  "backlog": {
+    "title": "Penguatan",
+    "intro": "Topik yang ingin kamu perkuat, beserta jadwal ulasannya. Kamu yang memutuskan topik mana yang masuk dan keluar.",
+    "suggestions": "Saran",
+    "suggest": "{topic}: pola \"{label}\" muncul lagi dalam lima putaran terakhir.",
+    "add": "Tambahkan",
+    "empty": "Belum ada topik penguatan.",
+    "dueNow": "Waktunya diulas.",
+    "due": "Ulasan berikutnya {date}.",
+    "ready": "Kamu sudah dua kali benar semua di hari berbeda. Topik ini boleh dikeluarkan.",
+    "practice": "Latih topik ini",
+    "priority": "Prioritas",
+    "high": "Tinggi",
+    "medium": "Sedang",
+    "low": "Rendah",
+    "save": "Simpan",
+    "remove": "Keluarkan",
+    "addTitle": "Tambah topik",
+    "topic": "Topik"
   }
 }

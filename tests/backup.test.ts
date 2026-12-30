@@ -5,6 +5,7 @@ import { questionsOf } from "@/content";
 import * as schema from "@/db/schema";
 import { saveDraft, startRound, submitRound } from "@/rounds";
 import { type Backup, exportBackup, importBackup, parseBackup, summarize } from "@/rounds/backup";
+import { putInBacklog } from "@/rounds/backlog";
 import { progressOf } from "@/rounds/progress";
 
 const db = drizzle({ schema });
@@ -13,6 +14,7 @@ const old: Backup = {
   format: "traceloom",
   version: 1,
   levels: [{ level: "looping-2", status: "DITUNDA" }],
+  backlog: [],
   rounds: [
     { mode: "continue", level: "looping-2", repeated: false, imported: true, score: 0, submittedAt: "2026-01-01T00:00:00.000Z", questions: [] },
     { mode: "continue", level: "looping-2", repeated: false, imported: true, score: 2, submittedAt: "2026-01-01T00:01:00.000Z", questions: [] },
@@ -30,9 +32,10 @@ it("restores a complete copy into an empty account", async () => {
   await submitRound(db, "a", await startRound(db, "a", { mode: "continue", level: "looping-2", questions }));
   const open = await startRound(db, "a", { mode: "random", level: null, questions });
   await saveDraft(db, "a", { roundId: open, position: 0, revision: 0, answer: { type: "output", text: "3" } });
+  await putInBacklog(db, "a", "looping", "high");
   const backup = await exportBackup(db, "a");
   const read = parseBackup(JSON.stringify(backup));
-  expect(summarize(read)).toEqual({ levels: 1, rounds: 1, questions: 3, open: 1 });
+  expect(summarize(read)).toEqual({ levels: 1, rounds: 1, questions: 3, open: 1, backlog: 1 });
   expect(await importBackup(db, "b", read)).toBe(true);
   expect(await exportBackup(db, "b")).toEqual(backup);
 });

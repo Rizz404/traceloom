@@ -1,9 +1,17 @@
 import { asc, eq } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { z } from "zod";
-import { levels } from "@/content/roadmap";
+import { levels, phases } from "@/content/roadmap";
 import type * as schema from "@/db/schema";
-import { levelProgress, levelStatusEnum, round, roundModeEnum, roundQuestion } from "@/db/schema";
+import {
+  backlogItem,
+  levelProgress,
+  levelStatusEnum,
+  priorityEnum,
+  round,
+  roundModeEnum,
+  roundQuestion,
+} from "@/db/schema";
 import type { Answer, Grade } from "@/grading";
 import { growths, parseAnswer } from "@/grading/answer";
 import { mistakeLabels } from "@/grading/labels";
@@ -86,7 +94,18 @@ const backupSchema = z
     version: z.literal(1),
     levels: z.array(z.object({ level, status: z.enum(levelStatusEnum.enumValues) })).max(1000),
     rounds: z.array(roundSchema).max(5000),
+    backlog: z
+      .array(
+        z.object({
+          topic: z.string().refine((id) => phases.some((p) => p.topics.some((t) => t.id === id)), "Unknown topic"),
+          priority: z.enum(priorityEnum.enumValues),
+          createdAt: z.iso.datetime({ offset: true }),
+        }),
+      )
+      .max(100)
+      .default([]),
   })
+  .refine((b) => new Set(b.backlog.map((i) => i.topic)).size === b.backlog.length, "A backlog topic appears twice")
   .refine((b) => new Set(b.levels.map((l) => l.level)).size === b.levels.length, "A level appears twice")
   .refine((b) => {
     const open = b.rounds.filter((r) => !r.submittedAt).map((r) => r.mode);
@@ -109,9 +128,9 @@ export function parseBackup(json: string): Backup {
   throw new Error([issue.path.join("."), issue.message].filter(Boolean).join(": "));
 }
 
-export function summarize({ levels, rounds }: Backup) {
+export function summarize({ levels, rounds, backlog }: Backup) {
   const done = rounds.filter((r) => r.submittedAt);
-  return { levels: levels.length, rounds: done.length, questions: done.length * 3, open: rounds.length - done.length };
+  return { levels: levels.length, rounds: done.length, questions: done.length * 3, open: rounds.length - done.length, backlog: backlog.length };
 }
 
 export async function exportBackup(db: Db, userId: string): Promise<Backup> {
@@ -123,11 +142,13 @@ export async function exportBackup(db: Db, userId: string): Promise<Backup> {
     .innerJoin(round, eq(round.id, roundQuestion.roundId))
     .where(eq(round.userId, userId))
     .orderBy(asc(roundQuestion.position));
+  const backlog = await db.select().from(backlogItem).where(eq(backlogItem.userId, userId));
   const byRound = Map.groupBy(rows, ({ q }) => q.roundId);
   return {
     format: "traceloom",
     version: 1,
     levels: progress.map(({ level, status }) => ({ level, status })),
+    backlog: backlog.map(({ topic, priority, createdAt }) => ({ topic, priority, createdAt: createdAt.toISOString() })),
     rounds: rounds.map(({ id, mode, level, repeated, imported, score, submittedAt }) => ({
       mode,
       level,
@@ -145,7 +166,12 @@ export async function importBackup(db: Db, userId: string, backup: Backup): Prom
   return db.transaction(async (tx) => {
     const [level] = await tx.select().from(levelProgress).where(eq(levelProgress.userId, userId)).limit(1);
     const [played] = await tx.select().from(round).where(eq(round.userId, userId)).limit(1);
-    if (level || played) return false;
+    const [weak] = await tx.select().from(backlogItem).where(eq(backlogItem.userId, userId)).limit(1);
+    if (level || played || weak) return false;
+    if (backup.backlog.length)
+      await tx
+        .insert(backlogItem)
+        .values(backup.backlog.map((i) => ({ ...i, userId, createdAt: new Date(i.createdAt) })));
     if (backup.levels.length)
       await tx.insert(levelProgress).values(backup.levels.map((l) => ({ ...l, userId })));
     for (const { questions, submittedAt, ...rest } of backup.rounds) {

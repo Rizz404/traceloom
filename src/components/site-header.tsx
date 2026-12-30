@@ -14,6 +14,7 @@ export function SiteHeader() {
         <div className="pages">
           <Link href="/roadmap">{t("roadmap")}</Link>
           <Link href="/random">{t("random")}</Link>
+          <Link href="/backlog">{t("backlog")}</Link>
           <Link href="/history">{t("history")}</Link>
         </div>
         <Link href={usePathname()} locale={other} lang={other} hrefLang={other}>

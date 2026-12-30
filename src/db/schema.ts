@@ -163,3 +163,17 @@ export const roundQuestion = pgTable(
   },
   (t) => [primaryKey({ columns: [t.roundId, t.position] })],
 );
+
+export const priorityEnum = pgEnum("priority", ["high", "medium", "low"]);
+
+/** Topics to strengthen. Review dates are derived from rounds, never stored. */
+export const backlogItem = pgTable(
+  "backlog_item",
+  {
+    userId: userId(),
+    topic: text("topic").notNull(),
+    priority: priorityEnum("priority").default("medium").notNull(),
+    createdAt,
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.topic] })],
+);

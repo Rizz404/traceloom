@@ -6,7 +6,8 @@
     "label": "Main",
     "roadmap": "Roadmap",
     "random": "Random",
-    "history": "History"
+    "history": "History",
+    "backlog": "Weak spots"
   },
   "theme": {
     "label": "Theme",
@@ -208,7 +209,7 @@
     "importText": "Choose a progress file to see what it holds first. You can only import into an account without progress, so existing data is never overwritten.",
     "file": "Progress file",
     "checking": "Checking the file...",
-    "preview": "This file holds {levels} levels, {rounds} finished rounds ({questions} questions) and {open} unsubmitted rounds.",
+    "preview": "This file holds {levels} levels, {rounds} finished rounds ({questions} questions), {open} unsubmitted rounds and {backlog} weak spots.",
     "confirm": "Import this progress",
     "done": "Your progress was imported.",
     "toRoadmap": "Open the roadmap",
@@ -230,5 +231,25 @@
     "growth-pattern": "wrong growth pattern",
     "off-by-one": "off by one",
     "edge-case": "edge case not handled"
+  },
+  "backlog": {
+    "title": "Weak spots",
+    "intro": "Topics you want to strengthen, with their review dates. You decide which topics go in and out.",
+    "suggestions": "Suggestions",
+    "suggest": "{topic}: the pattern \"{label}\" came back within your last five rounds.",
+    "add": "Add",
+    "empty": "No topics here yet.",
+    "dueNow": "Due for review.",
+    "due": "Next review on {date}.",
+    "ready": "You had two perfect rounds on different days. You can remove this topic.",
+    "practice": "Practise this topic",
+    "priority": "Priority",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
+    "save": "Save",
+    "remove": "Remove",
+    "addTitle": "Add a topic",
+    "topic": "Topic"
   }
 }

@@ -4,12 +4,13 @@ import type { Question } from "@/content/types";
 import type * as schema from "@/db/schema";
 import { levelProgress, round, roundQuestion } from "@/db/schema";
 import { type Answer, type Grade, grade, roundScore, type Task } from "@/grading";
+import { missingTrace } from "@/grading/answer";
 
 type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 type Mode = typeof round.$inferSelect.mode;
 
 export class RoundError extends Error {
-  constructor(readonly code: "not-found" | "already-submitted" | "wrong-answer-type") {
+  constructor(readonly code: "not-found" | "already-submitted" | "wrong-answer-type" | "trace-missing") {
     super(code);
   }
 }
@@ -140,6 +141,7 @@ export async function submitRound(
       .where(eq(roundQuestion.roundId, roundId))
       .orderBy(asc(roundQuestion.position));
     if (owned.submittedAt) return { score: owned.score!, grades: questions.map((q) => q.result!) };
+    if (questions.some(({ question, answer }) => missingTrace(question.task, answer))) throw new RoundError("trace-missing");
 
     const grades = await gradeAll(
       questions.map(({ question: { task }, answer }) => ({ task, answer: answer ?? emptyAnswers[task.type] })),

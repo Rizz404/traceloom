@@ -48,7 +48,10 @@ export const recentRounds = (db: Db, userId: string) =>
     .orderBy(sql`${round.submittedAt} desc nulls first`, desc(round.createdAt))
     .limit(50);
 
-/** Every submitted question of every mode, newest first. */
+/**
+ * Every submitted question of every mode, newest first.
+ * shortcut: loads and filters the whole history in memory, move to SQL when someone passes 1000 rounds
+ */
 export const historyOf = (db: Db, userId: string) =>
   db
     .select({
@@ -62,6 +65,4 @@ export const historyOf = (db: Db, userId: string) =>
     .from(roundQuestion)
     .innerJoin(round, eq(round.id, roundQuestion.roundId))
     .where(and(eq(round.userId, userId), isNotNull(round.submittedAt)))
-    .orderBy(desc(round.submittedAt), asc(roundQuestion.position))
-    // shortcut: shows the latest 300 questions, add paging when someone passes 100 rounds
-    .limit(300);
+    .orderBy(desc(round.submittedAt), asc(roundQuestion.position));

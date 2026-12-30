@@ -2,12 +2,12 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { AnswerFields } from "@/components/answer-fields";
 import { Inline } from "@/components/prose";
 import type { PublicQuestion } from "@/content/public";
 import type { Answer } from "@/grading";
-import { blankAnswer, hasBlank } from "@/grading/answer";
+import { blankAnswer, hasBlank, missingTrace } from "@/grading/answer";
 import { saveAnswer, submit } from "./actions";
-import { AnswerFields } from "./answer-fields";
 
 interface Item {
   question: PublicQuestion;
@@ -34,7 +34,7 @@ export function RoundForm({ roundId, items }: { roundId: string; items: Item[] }
   const [statuses, setStatuses] = useState<Status[]>(() => items.map(() => "idle"));
   /** The newer answer from another device, while the learner has to choose. */
   const [theirs, setTheirs] = useState<(Answer | null)[]>(() => items.map(() => null));
-  const [phase, setPhase] = useState<"editing" | "confirm" | "sending" | "failed">("editing");
+  const [phase, setPhase] = useState<"editing" | "confirm" | "untraced" | "sending" | "failed">("editing");
   const drafts = useRef<Draft[]>(
     items.map(({ revision }) => ({ revision, pending: null, running: null })),
   );
@@ -104,7 +104,10 @@ export function RoundForm({ roundId, items }: { roundId: string; items: Item[] }
 
   const blanks = answers.flatMap((a, i) => (hasBlank(a, items[i].question) ? [i + 1] : []));
 
+  const untraced = answers.flatMap((a, i) => (missingTrace(items[i].question.task, a) ? [i + 1] : []));
+
   async function finish() {
+    if (untraced.length) return setPhase("untraced");
     if (blanks.length && phase !== "confirm") return setPhase("confirm");
     setPhase("sending");
     const saved = theirs.some(Boolean) ? [false] : await Promise.all(items.map((_, i) => flush(i)));
@@ -161,6 +164,7 @@ export function RoundForm({ roundId, items }: { roundId: string; items: Item[] }
         </button>
         <p role="alert">
           {phase === "confirm" && t("blank", { questions: blanks.join(", ") })}
+          {phase === "untraced" && t("untraced", { questions: untraced.join(", ") })}
           {phase === "failed" && t("submitFailed")}
         </p>
       </div>

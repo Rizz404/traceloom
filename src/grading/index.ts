@@ -1,4 +1,5 @@
-import { type RunError, run, type Snap, type State, stateAt, type Trace } from "@/engine";
+import { type RunError, run, type State, stateAt, type Trace } from "@/engine";
+import type { BindingState } from "@/engine/trace";
 import { linePath } from "@/engine/path";
 import { writeValue } from "@/engine/visits";
 import { parseFormula, sameNumber } from "./formula";
@@ -24,7 +25,8 @@ export interface TestCase {
 /** What grading needs to know about a question. Wording and theory live elsewhere. */
 export type Task =
   | { type: "choice"; answers: number[] }
-  | { type: "output"; code: string }
+  /** `checkpoints` make an unscored trace table next to the question. */
+  | { type: "output"; code: string; checkpoints?: Checkpoint[]; traceRequired?: boolean }
   | { type: "trace"; code: string; checkpoints: Checkpoint[] }
   /** Counts the console.log calls of `code` followed by `call`, where `call` contains `n`. */
   | { type: "complexity"; code: string; call: string; n: number; formula: string; growth: Growth }
@@ -32,7 +34,7 @@ export type Task =
 
 export type Answer =
   | { type: "choice"; picked: (number | null)[] }
-  | { type: "output"; text: string }
+  | { type: "output"; text: string; trace?: string[][] }
   | { type: "trace"; values: string[][] }
   | { type: "complexity"; count: string; formula: string; growth: Growth | null }
   | { type: "code"; code: string };
@@ -55,6 +57,8 @@ export interface Grade {
   parts: Part[];
   /** Recognized mistakes. Absent when nothing clear was found. */
   labels?: MistakeLabel[];
+  /** The trace table next to an output question. It never changes the score. */
+  trace?: Part[];
 }
 
 export const roundScore = (grades: Grade[]): number => grades.filter((g) => g.correct).length;
@@ -64,7 +68,13 @@ const finish = (parts: Part[]): Grade => ({ correct: parts.every((p) => p.correc
 export function grade(task: Task, answer: Answer): Grade {
   const result = check(task, answer);
   const labels = labelMistakes(task, answer, result.parts);
-  return labels.length ? { ...result, labels } : result;
+  let trace: Part[] | undefined;
+  if (task.type === "output" && task.checkpoints && answer.type === "output" && answer.trace?.flat().some((v) => v.trim())) {
+    const { code, checkpoints } = task;
+    trace = gradeTrace(code, checkpoints, answer.trace).parts;
+    labels.push(...labelMistakes({ type: "trace", code, checkpoints }, { type: "trace", values: answer.trace }, trace));
+  }
+  return { ...result, ...(labels.length && { labels: [...new Set(labels)] }), ...(trace && { trace }) };
 }
 
 function check(task: Task, answer: Answer): Grade {
@@ -127,7 +137,9 @@ function gradeTrace(code: string, checkpoints: Checkpoint[], values: string[][])
       if (step === undefined) throw new Error(`Line ${line} does not run ${visit} times`);
       const state = stateAt(trace, step);
       return variables.map((name, column) => {
-        const expected = writeValue(lookup(state, trace.steps[step].scope, name), state);
+        const binding = lookup(state, trace.steps[step].scope, name);
+        if (!binding) throw new Error(`${name} does not exist at this checkpoint`);
+        const expected = writeValue(binding.value, state);
         const given = values[row]?.[column] ?? "";
         return { correct: given.trim() !== "" && loose(given) === loose(expected), given, expected, step };
       });
@@ -136,15 +148,15 @@ function gradeTrace(code: string, checkpoints: Checkpoint[], values: string[][])
 }
 
 /** Finds the binding the program itself would use, so shadowed names stay apart. */
-function lookup(state: State, from: number, name: string): Snap {
+export function lookup(state: State, from: number, name: string): BindingState | undefined {
   let scope = state.scopes.find((s) => s.id === from);
   while (scope) {
     const binding = scope.bindings.find((b) => b.name === name);
-    if (binding) return binding.value;
+    if (binding) return binding;
     const { parent } = scope;
     scope = state.scopes.find((s) => s.id === parent);
   }
-  throw new Error(`${name} does not exist at this checkpoint`);
+  return undefined;
 }
 
 const SAMPLES = [1, 2, 3, 4, 5, 6, 7, 8];

@@ -1,11 +1,12 @@
 import { useLocale, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { CodeBlock } from "@/components/code-block";
 import { CodeStepper } from "@/components/code-stepper";
 import { Inline } from "@/components/prose";
 import { levels } from "@/content/roadmap";
 import type { Question } from "@/content/types";
 import { visitsOf } from "@/engine/visits";
-import type { Answer, Grade, Growth, Part } from "@/grading";
+import type { Answer, Checkpoint, Grade, Growth, Part } from "@/grading";
 import { Link } from "@/i18n/navigation";
 
 interface Props {
@@ -13,9 +14,47 @@ interface Props {
   question: Question;
   answer: Answer | null;
   grade: Grade;
+  /** Heading instead of the question number. */
+  title?: string;
+  /** Labels, links and other controls below the explanation. */
+  children?: ReactNode;
 }
 
-export function Result({ number, question, answer, grade }: Props) {
+interface PartsProps {
+  parts: Part[];
+  label: (part: Part, i: number) => string;
+  value: (text: string, i: number) => string;
+}
+
+function Parts({ parts, label, value }: PartsProps) {
+  const t = useTranslations("result");
+  return (
+    <div className="table">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{t("part")}</th>
+            <th scope="col">{t("given")}</th>
+            <th scope="col">{t("expected")}</th>
+            <th scope="col">{t("verdict")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {parts.map((part, i) => (
+            <tr key={i} className={part.correct ? undefined : "differs"}>
+              <th scope="row">{label(part, i)}</th>
+              <td>{part.error ? part.error.message : value(part.given, i)}</td>
+              <td>{value(part.expected, i)}</td>
+              <td>{part.correct ? t("correct") : t("wrong")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Result({ number, question, answer, grade, title, children }: Props) {
   const t = useTranslations("result");
   const round = useTranslations("round");
   const growth = useTranslations("growth");
@@ -26,17 +65,19 @@ export function Result({ number, question, answer, grade }: Props) {
   const code = question.code ?? ("code" in task ? task.code : undefined);
   const written = answer?.type === "code" ? answer.code : undefined;
 
+  function cellLabel(checkpoints: Checkpoint[], i: number): string {
+    const { line, visit, name } = checkpoints.flatMap((c) => c.variables.map((name) => ({ ...c, name })))[i];
+    return `${round("checkpoint", { line, visit })}: ${name}`;
+  }
+
   function label(part: Part, i: number): string {
     switch (task.type) {
       case "choice":
         return choices?.[i].prompt[locale] ?? "";
       case "output":
         return t("line", { number: i + 1 });
-      case "trace": {
-        const cells = task.checkpoints.flatMap((c) => c.variables.map((name) => ({ ...c, name })));
-        const { line, visit, name } = cells[i];
-        return `${round("checkpoint", { line, visit })}: ${name}`;
-      }
+      case "trace":
+        return cellLabel(task.checkpoints, i);
       case "complexity":
         return [round("count", { n: task.n }), round("formula"), round("growth")][i];
       case "code":
@@ -54,7 +95,7 @@ export function Result({ number, question, answer, grade }: Props) {
   return (
     <section className="panel question" aria-labelledby={`result-${number}`}>
       <h2 id={`result-${number}`}>
-        {round("question", { number })}: {grade.correct ? t("correct") : t("wrong")}
+        {title ?? round("question", { number })}: {grade.correct ? t("correct") : t("wrong")}
       </h2>
       {level && (
         <p>
@@ -73,34 +114,25 @@ export function Result({ number, question, answer, grade }: Props) {
           <CodeBlock code={written} />
         </>
       )}
-      <div className="table">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{t("part")}</th>
-              <th scope="col">{t("given")}</th>
-              <th scope="col">{t("expected")}</th>
-              <th scope="col">{t("verdict")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {grade.parts.map((part, i) => (
-              <tr key={i} className={part.correct ? undefined : "differs"}>
-                <th scope="row">{label(part, i)}</th>
-                <td>{part.error ? part.error.message : value(part.given, i)}</td>
-                <td>{value(part.expected, i)}</td>
-                <td>{part.correct ? t("correct") : t("wrong")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Parts parts={grade.parts} label={label} value={value} />
       {grade.parts.map(
         ({ counterexample: c }, i) => c && <p key={i} className="why">{t("counterexample", { ...c })}</p>,
+      )}
+      {grade.trace && task.type === "output" && (
+        <>
+          <h3>{round("companion")}</h3>
+          <p>{t("companion")}</p>
+          <Parts
+            parts={grade.trace}
+            label={(_, i) => cellLabel(task.checkpoints ?? [], i)}
+            value={(text) => text || t("empty")}
+          />
+        </>
       )}
       {grade.labels && <p>{t("mistakes", { labels: grade.labels.map((l) => mistake(l)).join(", ") })}</p>}
       <h3>{t("explanation")}</h3>
       <p className="why"><Inline text={question.explanation[locale]} /></p>
+      {children}
     </section>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { currentUser } from "@/lib/auth";
+import { deleteAccount } from "./actions";
 import { ImportForm } from "./import-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,11 +23,29 @@ export default async function DataPage() {
         <p>
           <a href="/api/export" download>{t("export")}</a>
         </p>
+        <p className="prose">{t("markdownText")}</p>
+        <p>
+          <a href={`/api/export/markdown?locale=${locale}`} download>{t("markdown")}</a>
+        </p>
       </section>
       <section className="panel question" aria-labelledby="import-title">
         <h2 id="import-title">{t("importTitle")}</h2>
         <p className="prose">{t("importText")}</p>
         <ImportForm />
+      </section>
+      <section className="panel question" aria-labelledby="delete-title">
+        <h2 id="delete-title">{t("deleteTitle")}</h2>
+        <p className="prose">{t("deleteText")}</p>
+        <form action={deleteAccount}>
+          <p>
+            <label>
+              <input type="checkbox" name="sure" value="yes" required /> {t("deleteSure")}
+            </label>
+          </p>
+          <div className="actions">
+            <button type="submit">{t("delete")}</button>
+          </div>
+        </form>
       </section>
     </main>
   );

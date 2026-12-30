@@ -1,4 +1,5 @@
 import { run } from ".";
+import type { Trace } from "./trace";
 import { linePath } from "./path";
 import { type Snap, type State, stateAt } from "./trace";
 
@@ -27,9 +28,10 @@ export interface VisitView {
 }
 
 /** Everything a page needs to step through a short program, line by line. */
-export function visitsOf(code: string): VisitView[] {
-  const trace = run(code);
-  return linePath(trace).map(({ line, step }) => {
+export const visitsOf = (code: string): VisitView[] => viewTrace(run(code));
+
+export function viewTrace(trace: Trace, limit?: number): VisitView[] {
+  return linePath(trace).slice(0, limit).map(({ line, step }) => {
     const state = stateAt(trace, step);
     return {
       line,

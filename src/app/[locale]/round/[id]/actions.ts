@@ -5,7 +5,9 @@ import { db } from "@/db";
 import { parseAnswer } from "@/grading/answer";
 import { gradeInWorker } from "@/grading/in-worker";
 import { currentUser } from "@/lib/auth";
+import { mistakeLabels } from "@/grading/labels";
 import { type DraftResult, saveDraft, submitRound } from "@/rounds";
+import { relabel, retryQuestion } from "@/rounds/retry";
 
 export async function saveAnswer(
   roundId: string,
@@ -23,5 +25,22 @@ export async function submit(roundId: string): Promise<void> {
   const user = await currentUser();
   if (!user) throw new Error("Not signed in");
   await submitRound(db, user.id, roundId, gradeInWorker);
+  revalidatePath("/[locale]/round/[id]", "page");
+}
+
+/** Grades another attempt at a submitted question. The browser picks `id`, so sending twice stores one attempt. */
+export async function sendRetry(id: string, roundId: string, position: number, value: unknown): Promise<void> {
+  const user = await currentUser();
+  const answer = parseAnswer(value);
+  if (!user || !answer || !/^[\da-f-]{36}$/.test(id)) throw new Error("Answer refused");
+  await retryQuestion(db, user.id, { id, roundId, position, answer }, gradeInWorker);
+  revalidatePath("/[locale]/round/[id]/question/[number]", "page");
+}
+
+export async function changeLabels(roundId: string, position: number, form: FormData): Promise<void> {
+  const user = await currentUser();
+  if (!user) throw new Error("Not signed in");
+  const picked = form.getAll("label");
+  await relabel(db, user.id, roundId, position, mistakeLabels.filter((l) => picked.includes(l)));
   revalidatePath("/[locale]/round/[id]", "page");
 }

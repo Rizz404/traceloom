@@ -6,8 +6,10 @@ import { headers } from "next/headers";
 import { redirect as redirectTo } from "next/navigation";
 import { questions, questionsOf } from "@/content";
 import { levels, phases } from "@/content/roadmap";
+import type { Question } from "@/content/types";
 import { db } from "@/db";
 import { redirect } from "@/i18n/navigation";
+import { withTrace } from "@/grading/companion";
 import { auth, currentUser } from "@/lib/auth";
 import { decideLevel, openRoundId, startRound } from "@/rounds";
 import { backlogOf, putInBacklog, removeFromBacklog, topicOf } from "@/rounds/backlog";
@@ -31,6 +33,12 @@ export async function signOut() {
   redirect({ href: "/", locale: await getLocale() });
 }
 
+/** Output questions get a trace table, which backlog topics require. */
+async function addTraces(userId: string, picked: Question[]): Promise<Question[]> {
+  const backlog = new Set((await backlogOf(db, userId)).map((i) => i.topic));
+  return picked.map((q) => withTrace(q, backlog.has(topicOf(q.level) ?? "")));
+}
+
 async function requireUser() {
   const user = await currentUser();
   if (!user) throw new Error("Not signed in");
@@ -41,7 +49,12 @@ export async function startLevel(level: string) {
   const user = await requireUser();
   const picked = pickQuestions(questionsOf(level), await timesSeen(db, user.id));
   if (!picked) throw new Error(`No round for level ${level}`);
-  const id = await startRound(db, user.id, { mode: "continue", level, ...picked });
+  const id = await startRound(db, user.id, {
+    mode: "continue",
+    level,
+    ...picked,
+    questions: await addTraces(user.id, picked.questions),
+  });
   redirect({ href: `/round/${id}`, locale: await getLocale() });
 }
 
@@ -62,7 +75,12 @@ export async function startRandom(form: FormData) {
     const query = { few: "1", scope: filter.scope, phase: String(filter.phase ?? ""), type: filter.type ?? "" };
     return redirect({ href: { pathname: "/random", query }, locale });
   }
-  const id = await startRound(db, user.id, { mode: "random", level: null, ...picked });
+  const id = await startRound(db, user.id, {
+    mode: "random",
+    level: null,
+    ...picked,
+    questions: await addTraces(user.id, picked.questions),
+  });
   redirect({ href: `/round/${id}`, locale });
 }
 
@@ -75,7 +93,12 @@ export async function practiceTopic(topic: string) {
     const pool = questions.filter((q) => topicOf(q.level) === topic);
     const picked = pickQuestions(pool, await timesSeen(db, user.id));
     if (!picked) throw new Error(`No round for topic ${topic}`);
-    id = await startRound(db, user.id, { mode: "random", level: null, ...picked });
+    id = await startRound(db, user.id, {
+      mode: "random",
+      level: null,
+      ...picked,
+      questions: await addTraces(user.id, picked.questions),
+    });
   }
   redirect({ href: `/round/${id}`, locale });
 }

@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { Link, redirect } from "@/i18n/navigation";
 import { currentUser } from "@/lib/auth";
 import { loadRound } from "@/rounds";
+import { Labels } from "./labels";
 import { Result } from "./result";
 import { RoundForm } from "./round-form";
 
@@ -15,10 +16,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RoundPage({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, locale, t, user] = await Promise.all([
+  const [{ id }, locale, t, r, user] = await Promise.all([
     params,
     getLocale(),
     getTranslations("round"),
+    getTranslations("result"),
     currentUser(),
   ]);
   if (!user) return redirect({ href: "/roadmap", locale });
@@ -48,7 +50,15 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
             question={q.question}
             answer={q.answer}
             grade={q.result!}
-          />
+          >
+            {(!q.result!.correct || q.result!.labels) && (
+              <Labels roundId={round.id} position={q.position} labels={q.result!.labels ?? []} />
+            )}
+            <div className="actions">
+              <Link className="button" href={`/round/${round.id}/question/${q.position + 1}/retry`}>{r("retry")}</Link>
+              <Link href={`/round/${round.id}/question/${q.position + 1}`}>{r("attempts")}</Link>
+            </div>
+          </Result>
         ))
       ) : (
         <RoundForm

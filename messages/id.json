@@ -8,7 +8,8 @@
     "random": "Random",
     "history": "Riwayat",
     "backlog": "Penguatan",
-    "dashboard": "Beranda"
+    "dashboard": "Beranda",
+    "playground": "Playground"
   },
   "theme": {
     "label": "Tema",
@@ -67,7 +68,8 @@
       "DITUNDA": "Ditunda",
       "SKIP": "Dilewati"
     },
-    "data": "Data progres"
+    "data": "Data progres",
+    "placement": "Tes penempatan"
   },
   "level": {
     "back": "Kembali ke roadmap",
@@ -126,7 +128,11 @@
     "sending": "Memeriksa jawaban...",
     "blank": "Masih ada bagian yang belum diisi di soal {questions}.",
     "submitFailed": "Jawaban belum terkirim. Pastikan semua soal tersimpan, lalu coba lagi.",
-    "formulaHint": "Cara menulis rumus: 2n+1, n^2, n(n+1)/2, log n, atau floor(log n). log berarti log basis 2, dan floor membulatkan ke bawah."
+    "formulaHint": "Cara menulis rumus: 2n+1, n^2, n(n+1)/2, log n, atau floor(log n). log berarti log basis 2, dan floor membulatkan ke bawah.",
+    "companion": "Trace table",
+    "companionRequired": "Topik ini ada di daftar penguatanmu, jadi trace table wajib diisi. Isinya tidak memengaruhi skor.",
+    "companionOptional": "Boleh dikosongkan. Isinya diperiksa, tetapi tidak memengaruhi skor.",
+    "untraced": "Isi dulu trace table wajib di soal {questions}."
   },
   "result": {
     "correct": "Benar",
@@ -141,7 +147,13 @@
     "verdict": "Hasil",
     "explanation": "Penjelasan",
     "counterexample": "Coba n = {n}: rumusmu menghasilkan {given}, sedangkan program menghasilkan {expected}.",
-    "mistakes": "Pola kesalahan: {labels}."
+    "mistakes": "Pola kesalahan: {labels}.",
+    "companion": "Bagian ini tidak memengaruhi skor.",
+    "editLabels": "Ubah pola kesalahan",
+    "labelsLegend": "Pilih pola yang sesuai dengan kesalahanmu",
+    "saveLabels": "Simpan pola",
+    "retry": "Kerjakan ulang",
+    "attempts": "Lihat semua percobaan"
   },
   "growth": {
     "constant": "Konstan",
@@ -183,7 +195,18 @@
     "continue": "Lanjut",
     "random": "Random",
     "correct": "Benar",
-    "wrong": "Salah"
+    "wrong": "Salah",
+    "search": "Cari judul, soal, atau kode",
+    "phase": "Fase",
+    "topic": "Topik",
+    "type": "Tipe soal",
+    "label": "Pola kesalahan",
+    "from": "Dari tanggal",
+    "to": "Sampai tanggal",
+    "all": "Semua",
+    "apply": "Terapkan",
+    "reset": "Hapus filter",
+    "found": "{count, plural, =0 {Tidak ada soal yang cocok.} other {# soal cocok.}}"
   },
   "stepper": {
     "start": "Jalankan per langkah",
@@ -203,7 +226,7 @@
     }
   },
   "data": {
-    "title": "Data progres",
+    "title": "Data dan akun",
     "exportTitle": "Ekspor",
     "exportText": "Unduh semua status level, putaran, jawaban, dan hasilmu sebagai file JSON.",
     "export": "Unduh progres",
@@ -217,7 +240,13 @@
     "toRoadmap": "Buka roadmap",
     "invalid": "File ini tidak bisa diimpor. Detail: {reason}",
     "notEmpty": "Akun ini sudah punya progres, jadi tidak ada yang diimpor.",
-    "failed": "Impor gagal. Periksa koneksimu, lalu pilih file lagi."
+    "failed": "Impor gagal. Periksa koneksimu, lalu pilih file lagi.",
+    "markdownText": "Ringkasan yang mudah dibaca, misalnya untuk melanjutkan belajar bersama AI. Isinya status level, skor, topik penguatan, dan pola kesalahan, tanpa jawaban soal.",
+    "markdown": "Unduh ringkasan Markdown",
+    "deleteTitle": "Hapus akun",
+    "deleteText": "Akun, progres, jawaban, dan riwayatmu dihapus permanen dan tidak bisa dikembalikan. Unduh progres dulu kalau masih kamu perlukan.",
+    "deleteSure": "Ya, hapus akun dan semua dataku",
+    "delete": "Hapus akun"
   },
   "mistake": {
     "missed-output": "ada output yang terlewat",
@@ -267,5 +296,50 @@
     "recent": "Skor terbaru",
     "randomRound": "Latihan random",
     "score": "{score} dari 3 benar"
+  },
+  "retry": {
+    "title": "Kerjakan ulang",
+    "intro": "Jawaban lamamu disembunyikan sampai kamu mengirim percobaan ini. Skor putaran dan status level tidak berubah.",
+    "send": "Kirim jawaban",
+    "sending": "Memeriksa jawaban...",
+    "blank": "Masih ada bagian yang belum diisi.",
+    "failed": "Jawaban belum terkirim. Periksa koneksimu, lalu coba lagi.",
+    "back": "Kembali ke putaran",
+    "attemptsTitle": "Semua percobaan",
+    "attemptsIntro": "Dari yang terbaru. Hanya percobaan pertama yang masuk skor putaran.",
+    "attempt": "Percobaan {number}, {date}"
+  },
+  "placement": {
+    "title": "Tes penempatan",
+    "intro": "{count} soal singkat untuk mencari titik mulai yang pas. Soal yang belum kamu tahu boleh dikosongkan. Jawaban tidak disimpan.",
+    "send": "Lihat saran",
+    "skip": "Lewati tes",
+    "failed": "Jawaban belum diperiksa. Periksa koneksimu, lalu coba lagi.",
+    "result": "{correct} dari {total} benar. Saran titik mulai: {level}.",
+    "onlySuggestion": "Ini hanya saran. Status levelmu tidak berubah, dan semua level tetap terbuka.",
+    "open": "Buka level ini",
+    "roadmap": "Lihat roadmap"
+  },
+  "playground": {
+    "title": "Playground",
+    "intro": "Tulis kode TypeScript, jalankan, lalu ikuti perubahannya baris demi baris. Kode hanya berjalan di browsermu dan tidak disimpan.",
+    "code": "Kode",
+    "limits": "Tipe diabaikan, tidak diperiksa. Import, async, regex, dan generator belum didukung.",
+    "run": "Jalankan",
+    "running": "Menjalankan...",
+    "failed": "Kode ini terlalu lama untuk ditampilkan. Coba dengan data yang lebih kecil.",
+    "result": "Hasil",
+    "output": "Output",
+    "noOutput": "belum ada",
+    "errorAt": "Baris {line}: {message}",
+    "cut": "Hanya {steps} langkah pertama yang bisa diikuti. Output di atas tetap lengkap."
+  },
+  "markdown": {
+    "title": "Progres TraceLoom",
+    "total": "{rounds} putaran selesai, {score} dari {questions} soal benar.",
+    "levels": "Level",
+    "open": "Putaran yang belum dikirim",
+    "mistakes": "Pola kesalahan",
+    "mixed": "Latihan random"
   }
 }

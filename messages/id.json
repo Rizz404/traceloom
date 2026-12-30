@@ -14,7 +14,7 @@
   "demo": {
     "parts": "{mine, select, yes {Jalurmu} other {Contoh tebakan}} berpisah setelah langkah {step}",
     "same": "Jalurmu sama dengan program",
-    "intro": "Tebak jalannya kode, lalu lihat langkah pertama yang berbeda.",
+    "intro": "Belajar DSA: tebak jalannya kode, lalu lihat langkah pertama yang berbeda.",
     "question": "Apa yang terjadi saat <code>i</code> bernilai 3?",
     "guess": {
       "stops": "Loop berhenti",

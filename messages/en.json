@@ -14,7 +14,7 @@
   "demo": {
     "parts": "{mine, select, yes {Your path} other {The example guess}} leaves the program after step {step}",
     "same": "Your path matches the program",
-    "intro": "Guess how the code runs, then see the first step that differs.",
+    "intro": "Learn DSA: guess how the code runs, then see the first step that differs.",
     "question": "What happens when <code>i</code> is 3?",
     "guess": {
       "stops": "The loop stops",

@@ -1,9 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { CodeStepper } from "@/components/code-stepper";
 import type { Ran } from "./worker";
+
+const CodeEditor = dynamic(() => import("@/components/code-editor"), { ssr: false, loading: () => <div className="editor" /> });
 
 const EXAMPLE = `const numbers = [3, 1, 2];
 let total = 0;
@@ -50,20 +53,8 @@ export function Playground() {
   return (
     <>
       <section className="panel question">
-        <label className="field">
-          {t("code")}
-          <textarea
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            className="mono"
-            rows={14}
-            wrap="off"
-            maxLength={20_000}
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-          />
-        </label>
+        <p className="field" id="playground-code">{t("code")}</p>
+        <CodeEditor value={code} labelledBy="playground-code" onChange={setCode} />
         <p className="quiet">{t("limits")}</p>
         <div className="actions">
           <button type="button" className="primary" disabled={phase === "running"} onClick={start}>

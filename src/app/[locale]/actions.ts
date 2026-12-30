@@ -72,7 +72,14 @@ export async function startRandom(form: FormData) {
   );
   const picked = pickQuestions(pool, await timesSeen(db, user.id));
   if (!picked) {
-    const query = { few: "1", scope: filter.scope, phase: String(filter.phase ?? ""), type: filter.type ?? "" };
+    const query = {
+      few: "1",
+      scope: filter.scope,
+      phase: String(filter.phase ?? ""),
+      topic: filter.topic ?? "",
+      step: String(filter.step ?? ""),
+      type: filter.type ?? "",
+    };
     return redirect({ href: { pathname: "/random", query }, locale });
   }
   const id = await startRound(db, user.id, {

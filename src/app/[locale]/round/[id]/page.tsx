@@ -10,6 +10,7 @@ import { currentUser } from "@/lib/auth";
 import { loadRound } from "@/rounds";
 import { InterviewNotes } from "./interview-notes";
 import { Labels } from "./labels";
+import { Report } from "./report";
 import { Result } from "./result";
 import { RoundForm } from "./round-form";
 
@@ -92,6 +93,7 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
               <Link className="button" href={`/round/${round.id}/question/${q.position + 1}/retry`}>{r("retry")}</Link>
               <Link href={`/round/${round.id}/question/${q.position + 1}`}>{r("attempts")}</Link>
             </div>
+            <Report roundId={round.id} position={q.position} />
           </Result>
         ))
       ) : (

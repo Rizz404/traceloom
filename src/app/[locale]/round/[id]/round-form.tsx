@@ -140,6 +140,7 @@ export function RoundForm({ roundId, items }: { roundId: string; items: Item[] }
           )}
           <fieldset className="bare" disabled={phase === "sending"}>
             <AnswerFields
+              disabled={phase === "sending"}
               question={question}
               answer={answers[i]}
               name={`q${i}`}

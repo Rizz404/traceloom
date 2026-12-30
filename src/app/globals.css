@@ -209,3 +209,21 @@ main a.button.primary:hover { background: var(--ink); border-color: var(--ink); 
 .question > p + p, .question > .prose + * { margin-top: 0.6rem; }
 .note-steps { display: grid; gap: 0.8rem; margin-block: 0.8rem; }
 .note { font: inherit; }
+
+.editor { margin-top: 0.35rem; min-height: 16rem; font-size: 0.94rem; }
+.structure { margin-block: 0.9rem; }
+.structure-body { overflow-x: auto; margin-top: 0.35rem; }
+.structure svg { display: block; }
+.structure text { font: 13px var(--font-code), monospace; fill: var(--ink); text-anchor: middle; font-variant-ligatures: none; }
+.structure .names, .structure .edge-label { font-size: 12px; fill: var(--accent); }
+.structure .edge { fill: none; stroke: var(--control); stroke-width: 1.5; }
+.structure .arrow { fill: var(--control); }
+.structure .node { fill: var(--panel); stroke: var(--control); stroke-width: 1.5; }
+.structure .named { stroke: var(--accent); stroke-width: 3; }
+.cells { list-style: none; padding: 0 0 0 1px; display: flex; flex-wrap: wrap; gap: 0.35rem 0; }
+.cells li { display: grid; justify-items: center; min-width: 2.2rem; margin-left: -1px; font-family: var(--font-code), monospace; font-variant-ligatures: none; }
+.cells li > span { width: 100%; padding: 0.2rem 0.5rem; text-align: center; border: 1px solid var(--control); min-height: 2.1rem; }
+.cells small { color: var(--muted); font-size: 0.78rem; }
+.grid { width: auto; font-family: var(--font-code), monospace; font-variant-ligatures: none; }
+.grid td { border: 1px solid var(--control); padding: 0.2rem 0.55rem; text-align: center; }
+.grid th { border: 0; padding: 0.2rem 0.5rem; color: var(--muted); font-weight: 400; font-size: 0.78rem; }

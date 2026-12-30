@@ -178,7 +178,14 @@
     "type": "Question type",
     "all": "All",
     "start": "Start practice",
-    "few": "Fewer than three questions match. Loosen your choices, for example by using all levels."
+    "few": "Fewer than three questions match. Loosen your choices, for example by using all levels.",
+    "topic": "Topic",
+    "step": "Level order",
+    "steps": {
+      "1": "First level",
+      "2": "Second level",
+      "3": "Third level and later"
+    }
   },
   "taskType": {
     "choice": "Concept",
@@ -227,7 +234,8 @@
       "block": "block",
       "loop": "loop",
       "class": "class"
-    }
+    },
+    "cutStructure": "(first part only)"
   },
   "data": {
     "title": "Data and account",
@@ -387,5 +395,27 @@
     "solved": "Done",
     "mark": "Mark as done",
     "undo": "Undo"
+  },
+  "report": {
+    "title": "Report this question",
+    "reason": "What is wrong?",
+    "message": "Explain briefly (optional)",
+    "send": "Send report",
+    "sent": "Report sent. Thank you.",
+    "failed": "The report was not sent. Try again in a moment.",
+    "reasons": {
+      "key": "Wrong key or grading",
+      "wording": "Confusing question",
+      "translation": "Wrong translation",
+      "other": "Something else"
+    }
+  },
+  "admin": {
+    "title": "Question reports",
+    "intro": "Open reports come first.",
+    "empty": "No reports yet.",
+    "version": "version {version}",
+    "close": "Mark as done",
+    "reopen": "Open again"
   }
 }

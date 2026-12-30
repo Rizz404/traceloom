@@ -11,6 +11,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { Question } from "@/content/types";
@@ -202,9 +203,26 @@ export const backlogItem = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.topic] })],
 );
+
 /** LeetCode problems the learner marked as solved. */
 export const leetcodeDone = pgTable(
   "leetcode_done",
   { userId: userId(), slug: text("slug").notNull(), createdAt },
   (t) => [primaryKey({ columns: [t.userId, t.slug] })],
+);
+
+/** A learner's note that a question is wrong. */
+export const contentReport = pgTable(
+  "content_report",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    userId: userId(),
+    questionId: text("question_id").notNull(),
+    version: integer("version").notNull(),
+    reason: text("reason", { enum: ["key", "wording", "translation", "other"] }).notNull(),
+    message: text("message").notNull(),
+    closed: boolean("closed").default(false).notNull(),
+    createdAt,
+  },
+  (t) => [unique("content_report_once").on(t.userId, t.questionId, t.version)],
 );

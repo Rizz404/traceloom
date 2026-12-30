@@ -114,6 +114,11 @@ type Completion =
   | { type: "break" | "continue"; label?: string }
   | { type: "return"; value: Value };
 
+/** Built-in methods whose cost does not depend on the size of their data. */
+const constantTime = new Set(
+  "push pop at charAt charCodeAt codePointAt get set has add delete".split(" "),
+);
+
 const SHORT = Symbol("optional chain stopped");
 
 const isFunctionNode = (n: t.Node) =>
@@ -1225,7 +1230,11 @@ export class Interpreter {
 
   private native(fn: Callable, run: Native["run"], self: Value, args: Value[]): Value {
     const node = this.at;
-    this.tick(1 + this.weight(self) + args.reduce<number>((sum, v) => sum + this.weight(v), 0));
+    this.tick(
+      fn instanceof Native && constantTime.has(fn.name)
+        ? 1 + args.length
+        : 1 + this.weight(self) + args.reduce<number>((sum, v) => sum + this.weight(v), 0),
+    );
     try {
       const result = run(this, self, args);
       this.at = node;

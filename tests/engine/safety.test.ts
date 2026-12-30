@@ -38,6 +38,21 @@ describe("limits", () => {
     expect(trace).toMatchObject({ output: ["390"] });
   });
 
+  it("does not charge push, pop and lookups for the size of their data", () => {
+    const code = `const a = [];
+const m = new Map();
+for (let i = 0; i < 9000; i++) { a.push(i); m.set(i, a); }
+let sum = 0;
+while (a.length) sum += m.has(a.length) ? a.pop() : a.pop();
+console.log(sum);`;
+    expect(run(code, { trace: false })).toMatchObject({ output: ["40495500"] });
+  });
+
+  it("still charges methods that walk through their data", () => {
+    const code = "const a = Array(9000).fill(0);\nfor (let i = 0; i < 9000; i++) a.includes(1);";
+    expect(run(code, { trace: false }).error).toMatchObject({ kind: "limit", code: "operations" });
+  });
+
   it("keeps the output complete when the trace is cut short", () => {
     const trace = run("let c = 0;\nfor (let i = 0; i < 9000; i++) c++;\nconsole.log(c);");
     expect(trace).toMatchObject({ truncated: true, output: ["9000"] });

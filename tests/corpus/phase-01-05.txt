@@ -1,0 +1,328 @@
+--- p01 shadowing dan reassignment
+let x: number = 1;
+{
+  let x = 10;
+  x += 5;
+  {
+    x++;
+    console.log(x);
+  }
+}
+{
+  x = x + 1;
+}
+console.log(x);
+--- p01 tipe, konversi, dan pembagian
+const a: number = 7;
+console.log(a / 2, Math.trunc(a / 2), a % 3, -7 % 3);
+console.log(Number("12") + 1, "5" + 1, String(3) + "4", parseInt("42px", 10));
+console.log(1 / 0, 0 / 0, typeof a, 0.1 + 0.2);
+--- p01 short-circuit dan bitwise
+const zero = 0;
+console.log(zero !== 0 && 10 / zero > 1, zero || "fallback", zero ?? 5);
+console.log(5 & 3, 5 | 3, 5 ^ 3, ~5, 1 << 4, -16 >>> 28);
+--- p01 switch dengan fall-through
+function label(day: number): string {
+  let out = "";
+  switch (day) {
+    case 1:
+      out += "one ";
+    case 2:
+      out += "two ";
+      break;
+    case 3:
+    case 4:
+      return "grouped";
+    default:
+      out += "other ";
+  }
+  return out;
+}
+for (let d = 1; d <= 5; d++) console.log(label(d));
+--- p01 break, continue, dan nilai akhir
+let i = 0;
+while (i < 10) {
+  i++;
+  if (i % 2 === 0) continue;
+  if (i > 7) break;
+  console.log(i);
+}
+console.log("Final", i);
+let k = 5;
+do {
+  k--;
+} while (k > 10);
+console.log(k);
+--- p01 nested loop berlabel
+let total = 0;
+outer: for (let r = 1; r <= 3; r++) {
+  for (let c = 1; c <= 3; c++) {
+    if (c === 3) continue outer;
+    total += r * c;
+  }
+}
+console.log(total);
+--- p01 closure per iterasi
+const fns: (() => number)[] = [];
+for (let n = 0; n < 3; n++) fns.push(() => n * n);
+console.log(fns.map((f) => f()).join(","));
+--- p01 output di dalam function dan return
+function step(n: number): number {
+  console.log(n);
+  return n + 2;
+}
+console.log(step(step(3)) + 5);
+console.log("Done");
+--- p02 hitung log n + 2
+function run(n: number): void {
+  console.log("Start");
+  for (let i = 0; i < n; i++) console.log(i);
+  console.log("Done");
+}
+run(5);
+--- p02 pertumbuhan logaritmik
+let ops = 0;
+for (let n = 1024; n > 1; n = Math.floor(n / 2)) ops++;
+console.log(ops);
+--- p02 loop kuadratik n=60
+let count = 0;
+const n = 60;
+for (let i = 0; i < n; i++) {
+  for (let j = 0; j < n; j++) {
+    count++;
+  }
+}
+console.log(count);
+--- p03 method array
+const xs: number[] = [5, 3, 8, 1];
+xs.push(9);
+xs.unshift(0);
+const removed = xs.splice(1, 2, 7, 7);
+console.log(removed.join(","), xs.join(","), xs.length);
+console.log(xs.slice(-2).join(","), xs.indexOf(7), xs.includes(8), xs.reverse().join(","));
+console.log([...xs].sort((a, b) => a - b).join(","), xs.filter((v) => v > 5).length);
+console.log(xs.reduce((s, v) => s + v, 0), xs.some((v) => v > 8), xs.every((v) => v >= 0), xs.find((v) => v < 5));
+--- p03 referensi dan mutasi
+const first = { items: [1, 2], name: "a" };
+const alias = first;
+const copy = { ...first, name: "b" };
+alias.items.push(3);
+copy.items.push(4);
+console.log(first.items.length, copy.name, first.name, first === alias, first.items === copy.items);
+--- p03 method string
+const s = "Hello, World";
+console.log(s.toLowerCase().split("").reverse().join(""));
+console.log(s.charAt(1), s[4], s.charCodeAt(0), s.slice(7), s.substring(0, 5), s.indexOf("o"));
+console.log("a-b-c".split("-").length, " x ".trim(), "ab".repeat(3), "7".padStart(3, "0"), String.fromCharCode(97));
+for (const ch of "abc") console.log(ch);
+--- p03 Set dan Map
+const seen = new Set<number>([1, 2, 2, 3]);
+seen.add(4);
+seen.delete(1);
+console.log(seen.size, seen.has(2), [...seen].join(","));
+const freq = new Map<string, number>();
+for (const ch of "banana") freq.set(ch, (freq.get(ch) ?? 0) + 1);
+for (const [key, value] of freq) console.log(key, value);
+console.log([...freq.entries()].sort((a, b) => b[1] - a[1])[0][0]);
+--- p03 linked list generik
+class ListNode<T> {
+  value: T;
+  next: ListNode<T> | null = null;
+  constructor(value: T) {
+    this.value = value;
+  }
+}
+class LinkedList<T> {
+  head: ListNode<T> | null = null;
+  private size = 0;
+  add(value: T): void {
+    const node = new ListNode(value);
+    if (!this.head) this.head = node;
+    else {
+      let cur = this.head;
+      while (cur.next) cur = cur.next;
+      cur.next = node;
+    }
+    this.size++;
+  }
+  reverse(): void {
+    let prev: ListNode<T> | null = null;
+    let cur = this.head;
+    while (cur) {
+      const next = cur.next;
+      cur.next = prev;
+      prev = cur;
+      cur = next;
+    }
+    this.head = prev;
+  }
+  print(): string {
+    const out: T[] = [];
+    for (let cur = this.head; cur; cur = cur.next) out.push(cur.value);
+    return out.join("->") + ` (${this.size})`;
+  }
+}
+const list = new LinkedList<number>();
+for (const v of [1, 2, 3, 4]) list.add(v);
+list.reverse();
+console.log(list.print());
+--- p03 stack dan queue
+function balanced(text: string): boolean {
+  const pairs: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
+  const stack: string[] = [];
+  for (const ch of text) {
+    if ("([{".includes(ch)) stack.push(ch);
+    else if (stack.pop() !== pairs[ch]) return false;
+  }
+  return stack.length === 0;
+}
+console.log(balanced("([]{})"), balanced("(]"), balanced("(("));
+const queue: number[] = [1, 2, 3];
+while (queue.length > 0) {
+  const v = queue.shift()!;
+  if (v < 3) queue.push(v + 2);
+  console.log(v, queue.length);
+}
+--- p03 matriks 12x12
+const size = 12;
+const grid: number[][] = Array.from({ length: size }, () => new Array(size).fill(0));
+for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) grid[r][c] = r * c;
+let trace = 0;
+for (let d = 0; d < size; d++) trace += grid[d][d];
+console.log(trace, grid[11][11]);
+--- p04 binary search pada 200 elemen
+const data: number[] = [];
+for (let i = 0; i < 200; i++) data.push(i * 3);
+function search(xs: number[], target: number): number {
+  let lo = 0;
+  let hi = xs.length - 1;
+  while (lo <= hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (xs[mid] === target) return mid;
+    if (xs[mid] < target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}
+console.log(search(data, 297), search(data, 298));
+--- p04 bubble, selection, insertion
+function bubble(xs: number[]): number[] {
+  const a = [...xs];
+  for (let i = 0; i < a.length; i++) {
+    let swapped = false;
+    for (let j = 0; j < a.length - 1 - i; j++) {
+      if (a[j] > a[j + 1]) {
+        [a[j], a[j + 1]] = [a[j + 1], a[j]];
+        swapped = true;
+      }
+    }
+    if (!swapped) break;
+  }
+  return a;
+}
+function selection(xs: number[]): number[] {
+  const a = [...xs];
+  for (let i = 0; i < a.length; i++) {
+    let min = i;
+    for (let j = i + 1; j < a.length; j++) if (a[j] < a[min]) min = j;
+    [a[i], a[min]] = [a[min], a[i]];
+  }
+  return a;
+}
+function insertion(xs: number[]): number[] {
+  const a = [...xs];
+  for (let i = 1; i < a.length; i++) {
+    const key = a[i];
+    let j = i - 1;
+    while (j >= 0 && a[j] > key) {
+      a[j + 1] = a[j];
+      j--;
+    }
+    a[j + 1] = key;
+  }
+  return a;
+}
+const input = [9, 4, 7, 1, 8, 2, 6, 3, 5, 0];
+console.log(bubble(input).join(""), selection(input).join(""), insertion(input).join(""));
+--- p04 merge dan quick sort
+function mergeSort(xs: number[]): number[] {
+  if (xs.length <= 1) return xs;
+  const mid = xs.length >> 1;
+  const l = mergeSort(xs.slice(0, mid));
+  const r = mergeSort(xs.slice(mid));
+  const out: number[] = [];
+  let i = 0, j = 0;
+  while (i < l.length && j < r.length) out.push(l[i] <= r[j] ? l[i++] : r[j++]);
+  return out.concat(l.slice(i), r.slice(j));
+}
+function quick(a: number[], lo = 0, hi = a.length - 1): number[] {
+  if (lo < hi) {
+    const pivot = a[hi];
+    let p = lo;
+    for (let j = lo; j < hi; j++) if (a[j] < pivot) { [a[p], a[j]] = [a[j], a[p]]; p++; }
+    [a[p], a[hi]] = [a[hi], a[p]];
+    quick(a, lo, p - 1);
+    quick(a, p + 1, hi);
+  }
+  return a;
+}
+const mixed = [38, 27, 43, 3, 9, 82, 10, 15, 1, 60, 22, 5];
+console.log(mergeSort(mixed).join(","));
+console.log(quick([...mixed]).join(","));
+--- p05 two pointers dan sliding window
+function pair(xs: number[], target: number): [number, number] | null {
+  let l = 0, r = xs.length - 1;
+  while (l < r) {
+    const sum = xs[l] + xs[r];
+    if (sum === target) return [l, r];
+    sum < target ? l++ : r--;
+  }
+  return null;
+}
+console.log(JSON.stringify(pair([1, 3, 4, 6, 8, 11], 10)), pair([1, 2], 9));
+function longest(s: string): number {
+  const last = new Map<string, number>();
+  let start = 0, best = 0;
+  for (let i = 0; i < s.length; i++) {
+    const prev = last.get(s[i]);
+    if (prev !== undefined && prev >= start) start = prev + 1;
+    last.set(s[i], i);
+    best = Math.max(best, i - start + 1);
+  }
+  return best;
+}
+console.log(longest("abcabcbb"), longest("pwwkew"));
+--- p05 prefix sum dan anagram
+const nums = [2, 4, 1, 7, 3];
+const prefix = [0];
+for (const v of nums) prefix.push(prefix[prefix.length - 1] + v);
+const range = (l: number, r: number): number => prefix[r + 1] - prefix[l];
+console.log(range(1, 3), range(0, 4));
+function anagram(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  const count: { [key: string]: number } = {};
+  for (const ch of a) count[ch] = (count[ch] || 0) + 1;
+  for (const ch of b) {
+    if (!count[ch]) return false;
+    count[ch]--;
+  }
+  return true;
+}
+console.log(anagram("listen", "silent"), anagram("aab", "abb"));
+--- p05 fast and slow pointers
+interface Node1 { val: number; next?: Node1 }
+const c3: Node1 = { val: 3 };
+const c2: Node1 = { val: 2, next: c3 };
+const c1: Node1 = { val: 1, next: c2 };
+function hasCycle(head?: Node1): boolean {
+  let slow = head, fast = head;
+  while (fast?.next) {
+    slow = slow!.next;
+    fast = fast.next.next;
+    if (slow === fast) return true;
+  }
+  return false;
+}
+console.log(hasCycle(c1));
+c3.next = c1;
+console.log(hasCycle(c1));

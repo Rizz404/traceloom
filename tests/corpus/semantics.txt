@@ -1,0 +1,216 @@
+--- temporal dead zone dan const
+try {
+  console.log(early);
+  let early = 1;
+} catch (e) {
+  console.log((e as Error).name, (e as Error).message);
+}
+const fixed = 1;
+try {
+  (fixed as any)++;
+} catch (e) {
+  console.log((e as Error).message);
+}
+--- var hoisting
+function f() {
+  console.log(v);
+  if (true) { var v = 5; }
+  return v;
+}
+console.log(f());
+for (var i = 0; i < 3; i++) {}
+console.log(i);
+--- pesan error umum
+const empty: any = {};
+const attempts: (() => unknown)[] = [
+  () => (undefined as any).x,
+  () => ((null as any).x = 1),
+  () => (missing as any),
+  () => empty.go(),
+  () => "x".repeat(-1),
+  () => new Array(-1),
+  () => (1).toFixed(200),
+  () => [].reduce((a: any, b: any) => a),
+  () => Object.freeze([1]).push(2),
+  () => { (Object.freeze({ a: 1 }) as any).a = 2; },
+  () => JSON.parse("{bad"),
+  () => { throw "text"; },
+];
+for (const attempt of attempts)
+  try {
+    attempt();
+  } catch (e) {
+    console.log(e instanceof Error ? `${e.name}: ${e.message}` : e);
+  }
+--- finally dan urutan
+function order(): string {
+  try {
+    console.log("try");
+    return "from try";
+  } finally {
+    console.log("finally");
+  }
+}
+console.log(order());
+function override(): number {
+  for (const x of [1, 2]) {
+    try { continue; } finally { if (x === 2) return x; }
+  }
+  return 0;
+}
+console.log(override());
+--- closure pada for menangkap per iterasi
+const fs: (() => number)[] = [];
+for (let i = 0; i < 3; i++) {
+  fs.push(() => i);
+  i += 0;
+}
+console.log(fs.map((f) => f()));
+let shared = 0;
+const inc = () => ++shared;
+inc(); inc();
+console.log(shared);
+--- pewarisan, super, getter, static
+abstract class Shape {
+  static count = 0;
+  constructor(protected label: string) { Shape.count++; }
+  abstract area(): number;
+  describe(): string { return `${this.label}: ${this.area()}`; }
+}
+class Square extends Shape {
+  constructor(private side: number) { super("square"); }
+  area() { return this.side ** 2; }
+  get double(): number { return this.side * 2; }
+  set double(v: number) { this.side = v / 2; }
+  describe() { return super.describe() + "!"; }
+}
+class Tiny extends Square { extra = 1; }
+const s = new Tiny(3);
+console.log(s.describe(), s.double, Shape.count, s instanceof Shape, s instanceof Tiny);
+s.double = 10;
+console.log(s.area(), s, Square.count);
+--- error kustom
+class NotFound extends Error {
+  constructor(public key: string) {
+    super(`missing ${key}`);
+    this.name = "NotFound";
+  }
+}
+try { throw new NotFound("a"); } catch (e) {
+  console.log(e instanceof NotFound, e instanceof Error, String(e), (e as NotFound).key);
+}
+class Plain extends Error {}
+console.log(new Plain("x").name, `${new RangeError("r")}`);
+--- this pada method, arrow, dan bind
+const counter = {
+  n: 0,
+  add() { [1, 2, 3].forEach((v) => { this.n += v; }); return this; },
+};
+console.log(counter.add().add().n);
+const { add } = counter;
+try { add(); } catch (e) { console.log((e as Error).name); }
+console.log(counter.add.call({ n: 10, add: counter.add } as any).n, add.bind(counter)().n);
+--- destructuring lengkap
+const { a, b: { c = 5, ...others }, ...rest } = { a: 1, b: { d: 2, e: 3 } as any, f: 4, g: 5 };
+console.log(a, c, others, rest);
+const [p, , q = 9, ...tail] = [1, 2, undefined, 4, 5];
+console.log(p, q, tail);
+let x = 1, y = 2;
+[x, y] = [y, x];
+console.log(x, y);
+function opts({ size = 1, name }: { size?: number; name: string }, ...more: number[]) {
+  return [size, name, more.length];
+}
+console.log(opts({ name: "n" }, 1, 2));
+--- optional chaining dan nullish
+const o: any = { a: { f() { return this.v; }, v: 7 }, n: null };
+console.log(o?.a?.f(), o.b?.c.d.e, o.n?.x(), o.a.g?.(), o?.["a"]?.v);
+o.z ??= 3; o.z ||= 4; o.z &&= 5;
+console.log(o.z, delete o.z, o.z, "a" in o, "z" in o);
+--- konversi implisit
+console.log(1 + "2", "3" * 1 as any, [] + "", [1, 2] + "!", {} + "", null + 1, undefined + 1, true + true);
+console.log(null == undefined, null == 0, "1" == 1 as any, [1] == 1 as any, NaN === NaN, "b" > "a", "10" < "9", "10" < 9 as any);
+class Money { constructor(public v: number) {} valueOf() { return this.v; } toString() { return `$${this.v}`; } }
+console.log(new Money(3) as any + 4, `${new Money(3)}`, (new Money(5) as any) > new Money(4));
+--- urutan evaluasi
+const log: string[] = [];
+const t = (n: string, v: any) => { log.push(n); return v; };
+t("obj", { k: 0 })[t("key", "k")] = t("value", 1);
+t("l", 1) + t("r", 2) * t("s", 3);
+console.log(log.join(" "));
+let i = 1;
+const arr = [0, 0, 0];
+arr[i++] = i++;
+console.log(arr, i, i++ + ++i);
+--- mutasi saat iterasi
+const xs = [1, 2, 3];
+for (const x of xs) { if (x < 3) xs.push(x + 10); if (xs.length > 8) break; }
+console.log(xs);
+const m = new Map([[1, "a"], [2, "b"]]);
+for (const [k] of m) if (k < 4) m.set(k + 2, "n");
+console.log(m);
+[1, 2, 3].forEach((v, i, all) => { if (i === 0) all.pop(); console.log(v); });
+--- sort bawaan dan stabil
+console.log([10, 9, 1, 100].sort(), ["b", undefined, "a"].sort(), [3, 1, 2].sort((a, b) => b - a));
+console.log([{ k: 1, v: "a" }, { k: 0, v: "b" }, { k: 1, v: "c" }].sort((a, b) => a.k - b.k).map((e) => e.v).join(""));
+--- array berlubang dan metode lain
+const holes = new Array(3);
+console.log(holes, holes.map(() => 1), [...holes], holes.length);
+console.log([1, [2, [3, [4]]]].flat(), [1, [2, [3, [4]]]].flat(Infinity), [3, 4].entries().next());
+console.log(Array.from("abc", (c, i) => c + i), Array.from(new Set([1, 1, 2])), Array.of(7), [1, 2, 3].at(-1), [1, 2, 3].with(0, 9));
+console.log([1, 2, 3, 4].findLast((v) => v % 2 === 1), [1, 2, 3].reduceRight((a, b) => a + "-" + b, ""), [1, 2, 3].fill(0, 1));
+--- urutan kunci objek
+const keys: any = { b: 1, 2: "x", a: 2, 1: "y" };
+console.log(keys, Object.keys(keys), JSON.stringify(keys));
+for (const k in keys) console.log(k);
+for (const i in ["p", "q"]) console.log(typeof i, i);
+console.log(Object.fromEntries([["a", 1]]), Object.assign({}, { z: 1 }, null, { y: 2 }), { ...[5, 6], ..."hi" });
+--- JSON
+console.log(JSON.stringify({ a: [1, undefined, () => 1], b: undefined, c: NaN, d: "q\"", e: { f: null } }));
+console.log(JSON.stringify({ a: [1, { b: 2 }], c: [], d: {} }, null, 2));
+console.log(JSON.parse('{"a":[1,{"b":null}],"__proto__":1}').a, JSON.stringify("x"), JSON.stringify(undefined));
+--- angka dan teks
+console.log((1234.5678).toFixed(2), (255).toString(16), 0.1 * 3, 1e21, 1 / 3, -0, [-0], 2 ** 53, 5 % -3, 7 >>> 1);
+console.log("a,b,,c".split(","), "abc".split(""), "x".split("x"), "aXbX".replace("X", "-"), "aXbX".replaceAll("X", (m) => m.toLowerCase()));
+console.log("abc".at(-1), "abc"[5], "a".codePointAt(0), "z".localeCompare("a"), "é".length, [..."héy"]);
+--- switch dengan scope dan default di tengah
+function pick(v: unknown): string {
+  switch (v) {
+    default: { const r = "default"; return r; }
+    case 1: { const r = "one"; return r; }
+    case "1": return "text";
+  }
+}
+console.log(pick(1), pick("1"), pick(2));
+--- label, koma, do while
+let n = 0;
+a: do {
+  for (let i = 0, j = 5; i < j; i++, j--) {
+    n++;
+    if (i === 1) continue a;
+    if (n > 10) break a;
+  }
+} while (n < 6);
+console.log(n);
+--- function expression bernama dan IIFE
+const fac = function self(n: number): number { return n < 2 ? 1 : n * self(n - 1); };
+console.log(fac(5), fac.name, (() => {}).name, (function () { return typeof this; })());
+console.log(fac, class A {}, class B extends Error {}, () => 1);
+--- console.log struktur bersarang
+class Node2 { next: Node2 | null = null; constructor(public value: number) {} }
+const n1 = new Node2(1);
+n1.next = new Node2(2);
+n1.next.next = new Node2(3);
+n1.next.next.next = new Node2(4);
+console.log(n1);
+n1.next.next.next.next = n1;
+console.log(n1);
+console.log({ a: { b: { c: { d: 1 } } } }, [[[[1]]]], new Map([["k", new Set([1])]]), { "a-b": 1, f() {}, g: undefined });
+console.log([1.5, "it's", 'q"', null, undefined, true], [], {}, new Map(), new Set(), [[]], [{}]);
+--- enum objek, iterator map, spread argumen
+const freq = new Map<string, number>([["x", 2], ["y", 1]]);
+console.log(Math.max(...freq.values()), [...freq.keys()], Array.from(freq, ([k, v]) => k + v));
+const it = freq.entries();
+console.log(it.next().value, it.next().done, it.next());
+freq.forEach((v, k) => console.log(k, v));
+console.log(typeof null, typeof undefined, typeof {}, typeof [], typeof "", typeof Math.max, typeof class {}, typeof nothing);

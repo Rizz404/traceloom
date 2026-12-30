@@ -1,0 +1,22 @@
+{
+  "name": "traceloom",
+  "version": "0.0.0",
+  "description": "Learn DSA by tracing real execution",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@babel/parser": "^7.29.21"
+  },
+  "devDependencies": {
+    "@babel/types": "^7.29.20",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

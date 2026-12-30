@@ -137,7 +137,8 @@
     "expected": "Seharusnya",
     "verdict": "Hasil",
     "explanation": "Penjelasan",
-    "counterexample": "Coba n = {n}: rumusmu menghasilkan {given}, sedangkan program menghasilkan {expected}."
+    "counterexample": "Coba n = {n}: rumusmu menghasilkan {given}, sedangkan program menghasilkan {expected}.",
+    "mistakes": "Pola kesalahan: {labels}."
   },
   "growth": {
     "constant": "Konstan",
@@ -214,5 +215,20 @@
     "invalid": "File ini tidak bisa diimpor. Detail: {reason}",
     "notEmpty": "Akun ini sudah punya progres, jadi tidak ada yang diimpor.",
     "failed": "Impor gagal. Periksa koneksimu, lalu pilih file lagi."
+  },
+  "mistake": {
+    "missed-output": "ada output yang terlewat",
+    "output-order": "urutan output tertukar",
+    "last-log-vs-final-value": "nilai cetakan terakhir dianggap nilai akhir",
+    "wrong-binding": "memakai variabel lain yang bernama sama",
+    "loop-boundary": "salah batas loop",
+    "break-continue": "salah alur break atau continue",
+    "nested-accumulator": "salah menjumlahkan di loop bersarang",
+    "return-vs-output": "nilai return dianggap output",
+    "formula-constant": "konstanta pada rumus keliru",
+    "formula-inconsistent": "rumus tidak cocok dengan hitungan",
+    "growth-pattern": "pola pertumbuhan keliru",
+    "off-by-one": "selisih satu",
+    "edge-case": "kasus tepi belum tertangani"
   }
 }

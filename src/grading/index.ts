@@ -2,6 +2,7 @@ import { type RunError, run, type Snap, type State, stateAt, type Trace } from "
 import { linePath } from "@/engine/path";
 import { writeValue } from "@/engine/visits";
 import { parseFormula, sameNumber } from "./formula";
+import { labelMistakes, type MistakeLabel } from "./labels";
 
 export type Growth = "constant" | "logarithmic" | "linear" | "linearithmic" | "quadratic" | "cubic" | "exponential";
 
@@ -52,6 +53,8 @@ export interface Grade {
   /** All parts are correct. Only this counts towards the round score. */
   correct: boolean;
   parts: Part[];
+  /** Recognized mistakes. Absent when nothing clear was found. */
+  labels?: MistakeLabel[];
 }
 
 export const roundScore = (grades: Grade[]): number => grades.filter((g) => g.correct).length;
@@ -59,6 +62,12 @@ export const roundScore = (grades: Grade[]): number => grades.filter((g) => g.co
 const finish = (parts: Part[]): Grade => ({ correct: parts.every((p) => p.correct), parts });
 
 export function grade(task: Task, answer: Answer): Grade {
+  const result = check(task, answer);
+  const labels = labelMistakes(task, answer, result.parts);
+  return labels.length ? { ...result, labels } : result;
+}
+
+function check(task: Task, answer: Answer): Grade {
   if (task.type === "choice" && answer.type === "choice")
     return finish(
       task.answers.map((expected, i) => ({

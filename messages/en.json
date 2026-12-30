@@ -137,7 +137,8 @@
     "expected": "Expected",
     "verdict": "Result",
     "explanation": "Explanation",
-    "counterexample": "Try n = {n}: your formula gives {given}, but the program gives {expected}."
+    "counterexample": "Try n = {n}: your formula gives {given}, but the program gives {expected}.",
+    "mistakes": "Mistake pattern: {labels}."
   },
   "growth": {
     "constant": "Constant",
@@ -214,5 +215,20 @@
     "invalid": "This file cannot be imported. Details: {reason}",
     "notEmpty": "This account already has progress, so nothing was imported.",
     "failed": "The import failed. Check your connection, then choose the file again."
+  },
+  "mistake": {
+    "missed-output": "some output was missed",
+    "output-order": "output in the wrong order",
+    "last-log-vs-final-value": "last printed value taken as the final value",
+    "wrong-binding": "used another variable with the same name",
+    "loop-boundary": "wrong loop limit",
+    "break-continue": "wrong break or continue flow",
+    "nested-accumulator": "wrong sum in a nested loop",
+    "return-vs-output": "return value taken as output",
+    "formula-constant": "wrong constant in the formula",
+    "formula-inconsistent": "formula does not fit the count",
+    "growth-pattern": "wrong growth pattern",
+    "off-by-one": "off by one",
+    "edge-case": "edge case not handled"
   }
 }

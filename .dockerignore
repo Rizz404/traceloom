@@ -1,0 +1,13 @@
+.git
+.github
+.impeccable
+.next
+.pglite
+.env*
+dist
+docs
+node_modules
+private
+tests
+*.md
+*.tsbuildinfo

@@ -2,7 +2,7 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import type { Question } from "@/content/types";
 import type * as schema from "@/db/schema";
-import { levelProgress, round, roundQuestion } from "@/db/schema";
+import { type InterviewNotes, levelProgress, round, roundQuestion } from "@/db/schema";
 import { type Answer, type Grade, grade, roundScore, type Task } from "@/grading";
 import { missingTrace } from "@/grading/answer";
 
@@ -45,16 +45,17 @@ export async function openRoundId(
 export async function startRound(
   db: Db,
   userId: string,
-  start: { mode: Mode; level: string | null; questions: Question[]; repeated?: boolean },
+  start: { mode: Mode; level: string | null; questions: Question[]; repeated?: boolean; minutes?: number },
 ): Promise<string> {
-  const { mode, level, questions, repeated } = start;
-  if (questions.length !== 3 || new Set(questions.map((q) => q.id)).size !== 3)
-    throw new Error("A round needs three different questions");
+  const { mode, level, questions, repeated, minutes } = start;
+  const size = mode === "interview" ? 1 : 3;
+  if (questions.length !== size || new Set(questions.map((q) => q.id)).size !== size)
+    throw new Error(`This round needs ${size} different questions`);
   return db.transaction(async (tx) => {
     const id = crypto.randomUUID();
     const [created] = await tx
       .insert(round)
-      .values({ id, userId, mode, level, repeated })
+      .values({ id, userId, mode, level, repeated, minutes })
       .onConflictDoNothing()
       .returning();
     if (!created) {
@@ -119,6 +120,19 @@ export async function saveDraft(
     const revision = current.revision + 1;
     await tx.update(roundQuestion).set({ answer: draft.answer, revision }).where(where);
     return { saved: true, revision };
+  });
+}
+
+/**
+ * Stores what the learner writes during an interview.
+ * shortcut: the last device to save wins, add a revision like drafts have when people interview on two devices
+ */
+export async function saveNotes(db: Db, userId: string, roundId: string, notes: InterviewNotes): Promise<void> {
+  await db.transaction(async (tx) => {
+    const owned = await lockRound(tx, userId, roundId);
+    if (owned.submittedAt) throw new RoundError("already-submitted");
+    if (owned.mode !== "interview") throw new RoundError("not-found");
+    await tx.update(round).set({ notes }).where(eq(round.id, roundId));
   });
 }
 

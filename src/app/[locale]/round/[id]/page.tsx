@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import { toPublic } from "@/content/public";
 import { levels } from "@/content/roadmap";
 import { db } from "@/db";
+import { noteSteps } from "@/db/schema";
 import { Link, redirect } from "@/i18n/navigation";
 import { currentUser } from "@/lib/auth";
 import { loadRound } from "@/rounds";
+import { InterviewNotes } from "./interview-notes";
 import { Labels } from "./labels";
 import { Result } from "./result";
 import { RoundForm } from "./round-form";
@@ -16,11 +18,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RoundPage({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, locale, t, r, user] = await Promise.all([
+  const [{ id }, locale, t, r, talk, user] = await Promise.all([
     params,
     getLocale(),
     getTranslations("round"),
     getTranslations("result"),
+    getTranslations("interview"),
     currentUser(),
   ]);
   if (!user) return redirect({ href: "/roadmap", locale });
@@ -28,6 +31,13 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
   if (!found) notFound();
   const { round, questions } = found;
   const level = levels.find((l) => l.id === round.level);
+  const interview = round.mode === "interview";
+  const spent = Math.round(((round.submittedAt?.getTime() ?? Date.now()) - round.createdAt.getTime()) / 60_000);
+  const title = interview
+    ? talk(round.submittedAt ? (round.score ? "passed" : "failed") : "title")
+    : round.submittedAt
+      ? t("score", { score: round.score ?? 0 })
+      : t("title");
 
   return (
     <main>
@@ -37,11 +47,35 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
         </p>
       )}
       <div className="page-head">
-        <h1>{round.submittedAt ? t("score", { score: round.score ?? 0 }) : t("title")}</h1>
+        <h1>{title}</h1>
         <p>
-          {!round.submittedAt && t("intro")} {round.repeated && t("repeated")}
+          {interview
+            ? round.submittedAt
+              ? talk("spent", { spent, minutes: round.minutes ?? 0 })
+              : talk("roundIntro")
+            : !round.submittedAt && t("intro")}{" "}
+          {round.repeated && t("repeated")}
         </p>
       </div>
+      {interview && !round.submittedAt && (
+        <InterviewNotes
+          roundId={round.id}
+          notes={round.notes}
+          left={round.createdAt.getTime() + (round.minutes ?? 0) * 60_000 - Date.now()}
+        />
+      )}
+      {round.submittedAt && round.notes && (
+        <section className="panel question" aria-labelledby="notes-title">
+          <h2 id="notes-title">{talk("notesTitle")}</h2>
+          <p>{talk("compare")}</p>
+          {noteSteps.map((step) => (
+            <div key={step}>
+              <h3>{talk(step)}</h3>
+              <pre className="note">{round.notes?.[step].trim() || talk("nothing")}</pre>
+            </div>
+          ))}
+        </section>
+      )}
       {round.submittedAt ? (
         questions.map((q) => (
           <Result

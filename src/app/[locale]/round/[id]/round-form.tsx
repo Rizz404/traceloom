@@ -122,7 +122,7 @@ export function RoundForm({ roundId, items }: { roundId: string; items: Item[] }
   return (
     <>
       {items.map(({ question }, i) => (
-        <section className="panel question" key={question.id} aria-labelledby={`question-${i}`}>
+        <section className="panel question" key={i} aria-labelledby={`question-${i}`}>
           <div className="graph-head">
             <h2 id={`question-${i}`}>{t("question", { number: i + 1 })}</h2>
             <p className="quiet" role="status">{statuses[i] !== "idle" && t(`saving.${statuses[i]}`)}</p>
@@ -160,7 +160,7 @@ export function RoundForm({ roundId, items }: { roundId: string; items: Item[] }
 
       <div className="actions">
         <button type="button" className="primary" disabled={phase === "sending"} onClick={() => void finish()}>
-          {phase === "sending" ? t("sending") : phase === "confirm" ? t("submitAnyway") : t("submit")}
+          {phase === "sending" ? t("sending") : phase === "confirm" ? t("submitAnyway") : t(items.length === 1 ? "submitOne" : "submit")}
         </button>
         <p role="alert">
           {phase === "confirm" && t("blank", { questions: blanks.join(", ") })}

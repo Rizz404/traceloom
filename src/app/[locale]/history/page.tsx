@@ -29,7 +29,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
   const items = filterHistory(all, filter);
 
   const selects: { name: "mode" | "phase" | "topic" | "type" | "result" | "label"; options: [string, string][] }[] = [
-    { name: "mode", options: (["continue", "random"] as const).map((m) => [m, t(m)]) },
+    { name: "mode", options: (["continue", "random", "interview"] as const).map((m) => [m, t(m)]) },
     { name: "phase", options: phases.map((p) => [String(p.number), `${p.number}. ${p.title[locale]}`]) },
     { name: "topic", options: phases.flatMap((p) => p.topics).filter((x) => x.levels.length).map((x) => [x.id, x.title[locale]]) },
     { name: "type", options: taskTypes.map((type) => [type, types(type)]) },

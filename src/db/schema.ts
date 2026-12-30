@@ -105,6 +105,10 @@ export const userSettings = pgTable("user_settings", {
   updatedAt,
 });
 
+/** The steps of an interview around the code itself. */
+export const noteSteps = ["clarify", "approach", "edgeCases", "complexity"] as const;
+export type InterviewNotes = Record<(typeof noteSteps)[number], string>;
+
 export const levelStatusEnum = pgEnum("level_status", [
   "BELUM",
   "AKTIF",
@@ -113,7 +117,7 @@ export const levelStatusEnum = pgEnum("level_status", [
   "DITUNDA",
   "SKIP",
 ]);
-export const roundModeEnum = pgEnum("round_mode", ["continue", "random"]);
+export const roundModeEnum = pgEnum("round_mode", ["continue", "random", "interview"]);
 
 export const levelProgress = pgTable(
   "level_progress",
@@ -140,6 +144,9 @@ export const round = pgTable(
     /** Played before TraceLoom: it has a score but no questions, and its date is not real. */
     imported: boolean("imported").default(false).notNull(),
     score: integer("score"),
+    /** Only for interviews: the planned length, and what the learner wrote next to the code. */
+    minutes: integer("minutes"),
+    notes: jsonb("notes").$type<InterviewNotes>(),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
     createdAt,
   },
@@ -194,4 +201,10 @@ export const backlogItem = pgTable(
     createdAt,
   },
   (t) => [primaryKey({ columns: [t.userId, t.topic] })],
+);
+/** LeetCode problems the learner marked as solved. */
+export const leetcodeDone = pgTable(
+  "leetcode_done",
+  { userId: userId(), slug: text("slug").notNull(), createdAt },
+  (t) => [primaryKey({ columns: [t.userId, t.slug] })],
 );

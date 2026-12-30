@@ -9,7 +9,8 @@
     "history": "History",
     "backlog": "Weak spots",
     "dashboard": "Home",
-    "playground": "Playground"
+    "playground": "Playground",
+    "interview": "Interview"
   },
   "theme": {
     "label": "Theme",
@@ -69,7 +70,8 @@
       "SKIP": "Skipped"
     },
     "data": "Progress data",
-    "placement": "Placement test"
+    "placement": "Placement test",
+    "interview": "Open the interview page"
   },
   "level": {
     "back": "Back to the roadmap",
@@ -132,7 +134,8 @@
     "companion": "Trace table",
     "companionRequired": "This topic is on your practice list, so the trace table must be filled in. It does not affect your score.",
     "companionOptional": "You may leave this empty. It is checked, but it does not affect your score.",
-    "untraced": "First fill in the required trace table of question {questions}."
+    "untraced": "First fill in the required trace table of question {questions}.",
+    "submitOne": "Submit answer"
   },
   "result": {
     "correct": "Correct",
@@ -206,7 +209,8 @@
     "all": "All",
     "apply": "Apply",
     "reset": "Clear filters",
-    "found": "{count, plural, =0 {No questions match.} one {# question matches.} other {# questions match.}}"
+    "found": "{count, plural, =0 {No questions match.} one {# question matches.} other {# questions match.}}",
+    "interview": "Interview"
   },
   "stepper": {
     "start": "Run step by step",
@@ -295,7 +299,10 @@
     "toBacklog": "Open weak spots ({count})",
     "recent": "Latest scores",
     "randomRound": "Random practice",
-    "score": "{score} of 3 correct"
+    "score": "{score} of 3 correct",
+    "interview": "Interview simulation",
+    "passed": "Passed every test",
+    "failed": "Did not pass every test"
   },
   "retry": {
     "title": "Try again",
@@ -341,5 +348,44 @@
     "open": "Rounds not submitted yet",
     "mistakes": "Mistake patterns",
     "mixed": "Random practice"
+  },
+  "interview": {
+    "title": "Interview simulation",
+    "intro": "One coding question with a time limit. Its topic is shown after you submit. The result goes to your history and does not change level status.",
+    "few": "There are no coding questions from levels you have worked on yet. Choose all levels to start.",
+    "length": "Interview length",
+    "minutes": "{minutes} minutes",
+    "start": "Start interview",
+    "resume": "Resume interview",
+    "roundIntro": "Write down your thinking as if you explain it to an interviewer. The test cases decide whether your code is correct.",
+    "notesTitle": "Interview notes",
+    "notesIntro": "These notes are not graded. Fill them in before and after writing code.",
+    "clarify": "Clarify: what do you ask or assume?",
+    "approach": "Approach: what is your plan, and why does it fit?",
+    "edgeCases": "Edge cases: which inputs should be tried?",
+    "complexity": "Complexity: how much time and memory, and why?",
+    "left": "Time left {clock}",
+    "timeUp": "Time is up. You can still submit.",
+    "saving": {
+      "saving": "Saving notes...",
+      "saved": "Notes saved",
+      "failed": "Notes not saved. Edit them or click outside the field to try again."
+    },
+    "passed": "Your code passed every test",
+    "failed": "Your code did not pass every test",
+    "spent": "Time used: {spent} of {minutes} minutes.",
+    "compare": "Compare your notes with the explanation below.",
+    "nothing": "(empty)",
+    "leetcodeTitle": "LeetCode exercises",
+    "leetcodeIntro": "Solve these on LeetCode, then mark them yourself. {done} of {total} done.",
+    "problem": "Problem",
+    "topic": "Topic",
+    "difficulty": "Difficulty",
+    "status": "Status",
+    "Easy": "Easy",
+    "Medium": "Medium",
+    "solved": "Done",
+    "mark": "Mark as done",
+    "undo": "Undo"
   }
 }

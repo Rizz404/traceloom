@@ -80,10 +80,12 @@ export default async function DashboardPage() {
                   <span>{title(r.level)}</span>
                 ) : (
                   <Link href={`/round/${r.id}`}>
-                    {title(r.level) ?? t("randomRound")}, {format.dateTime(r.submittedAt!, { dateStyle: "medium" })}
+                    {title(r.level) ?? t(r.mode === "interview" ? "interview" : "randomRound")}, {format.dateTime(r.submittedAt!, { dateStyle: "medium" })}
                   </Link>
                 )}
-                <span>{t("score", { score: r.score ?? 0 })}</span>
+                <span>
+                  {r.mode === "interview" ? t(r.score ? "passed" : "failed") : t("score", { score: r.score ?? 0 })}
+                </span>
               </li>
             ))}
           </ol>

@@ -34,6 +34,7 @@ it.each(questions)("$id hides its key before submission", (question) => {
   const text = JSON.stringify(sent);
   for (const secret of ["explanation", "solution", "answers", "formula", "growth"])
     expect(text).not.toContain(`"${secret}":`);
+  expect(text).not.toContain(question.id);
   if (question.task.type !== "code" || sent.task.type !== "code") return;
   const hidden = question.task.tests.filter((t) => t.hidden);
   expect(sent.task.hiddenTests).toBe(hidden.length);

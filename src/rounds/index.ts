@@ -3,7 +3,7 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import type { Question } from "@/content/types";
 import type * as schema from "@/db/schema";
 import { levelProgress, round, roundQuestion } from "@/db/schema";
-import { type Answer, type Grade, grade, roundScore } from "@/grading";
+import { type Answer, type Grade, grade, roundScore, type Task } from "@/grading";
 
 type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 type Mode = typeof round.$inferSelect.mode;
@@ -62,6 +62,21 @@ export async function startRound(
   });
 }
 
+/** A round with its questions in order, or null when it is not the learner's own. */
+export async function loadRound(db: Db, userId: string, roundId: string) {
+  const [owned] = await db
+    .select()
+    .from(round)
+    .where(and(eq(round.id, roundId), eq(round.userId, userId)));
+  if (!owned) return null;
+  const questions = await db
+    .select()
+    .from(roundQuestion)
+    .where(eq(roundQuestion.roundId, roundId))
+    .orderBy(asc(roundQuestion.position));
+  return { round: owned, questions };
+}
+
 export type DraftResult =
   | { saved: true; revision: number }
   /** Another device saved first; the learner chooses which answer to keep. */
@@ -91,11 +106,16 @@ export async function saveDraft(
   });
 }
 
-/** Grades a round once. Sending it again returns the first result. */
+/**
+ * Grades a round once. Sending it again returns the first result.
+ * The app passes `gradeInWorker`, so learner code never blocks the server.
+ */
 export async function submitRound(
   db: Db,
   userId: string,
   roundId: string,
+  gradeAll: (items: { task: Task; answer: Answer }[]) => Grade[] | Promise<Grade[]> = (items) =>
+    items.map(({ task, answer }) => grade(task, answer)),
 ): Promise<{ score: number; grades: Grade[] }> {
   return db.transaction(async (tx) => {
     const owned = await lockRound(tx, userId, roundId);
@@ -106,15 +126,14 @@ export async function submitRound(
       .orderBy(asc(roundQuestion.position));
     if (owned.submittedAt) return { score: owned.score!, grades: questions.map((q) => q.result!) };
 
-    const grades: Grade[] = [];
-    for (const { position, question, answer } of questions) {
-      const result = grade(question.task, answer ?? emptyAnswers[question.task.type]);
-      grades.push(result);
+    const grades = await gradeAll(
+      questions.map(({ question: { task }, answer }) => ({ task, answer: answer ?? emptyAnswers[task.type] })),
+    );
+    for (const [i, { position }] of questions.entries())
       await tx
         .update(roundQuestion)
-        .set({ result })
+        .set({ result: grades[i] })
         .where(and(eq(roundQuestion.roundId, roundId), eq(roundQuestion.position, position)));
-    }
     const score = roundScore(grades);
     await tx.update(round).set({ score, submittedAt: sql`now()` }).where(eq(round.id, roundId));
     if (owned.mode === "continue" && owned.level && score === 3)

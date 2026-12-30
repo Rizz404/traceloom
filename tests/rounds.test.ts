@@ -5,7 +5,7 @@ import { beforeAll, beforeEach, expect, it } from "vitest";
 import type { Question } from "@/content/types";
 import * as schema from "@/db/schema";
 import type { Answer } from "@/grading";
-import { decideLevel, saveDraft, startRound, submitRound } from "@/rounds";
+import { decideLevel, loadRound, saveDraft, startRound, submitRound } from "@/rounds";
 
 const db = drizzle({ schema });
 const text = { id: "", en: "" };
@@ -102,6 +102,8 @@ it("hides rounds from other users", async () => {
     saveDraft(db, "b", { roundId, position: 0, revision: 0, answer: output(1) }),
   ).rejects.toThrow("not-found");
   expect(await status("b")).toBeUndefined();
+  expect(await loadRound(db, "b", roundId)).toBeNull();
+  expect((await loadRound(db, "a", roundId))?.questions.map((q) => q.position)).toEqual([0, 1, 2]);
 });
 
 it("refuses an answer of another type", async () => {

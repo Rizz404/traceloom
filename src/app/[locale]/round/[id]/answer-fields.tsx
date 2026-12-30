@@ -1,0 +1,151 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { CodeBlock } from "@/components/code-block";
+import type { PublicQuestion } from "@/content/public";
+import type { Answer, Growth } from "@/grading";
+import { growths } from "@/grading/answer";
+
+interface Props {
+  question: PublicQuestion;
+  answer: Answer;
+  /** Makes field names unique on the page. */
+  name: string;
+  onChange: (answer: Answer) => void;
+}
+
+const plain = { autoComplete: "off", autoCapitalize: "off", spellCheck: false } as const;
+
+export function AnswerFields({ question, answer, name, onChange }: Props) {
+  const t = useTranslations("round");
+  const growth = useTranslations("growth");
+  const locale = useLocale();
+  const { task } = question;
+  const code = question.code ?? ("code" in task ? task.code : undefined);
+
+  return (
+    <>
+      {code && <CodeBlock code={code} />}
+
+      {answer.type === "choice" &&
+        question.choices?.map((choice, i) => (
+          <fieldset className="choices" key={i}>
+            <legend>{choice.prompt[locale]}</legend>
+            {choice.options.map((option, o) => (
+              <label key={o}>
+                <input
+                  type="radio"
+                  name={`${name}-${i}`}
+                  checked={answer.picked[i] === o}
+                  onChange={() => onChange({ ...answer, picked: answer.picked.with(i, o) })}
+                />
+                {option[locale]}
+              </label>
+            ))}
+          </fieldset>
+        ))}
+
+      {answer.type === "output" && (
+        <label className="field">
+          {t("output")}
+          <textarea
+            {...plain}
+            className="mono"
+            rows={6}
+            value={answer.text}
+            onChange={(e) => onChange({ ...answer, text: e.target.value })}
+          />
+        </label>
+      )}
+
+      {answer.type === "trace" && task.type === "trace" && (
+        <ol className="checkpoints">
+          {task.checkpoints.map(({ line, visit, variables }, row) => (
+            <li key={row}>
+              <fieldset>
+                <legend>{t("checkpoint", { line, visit })}</legend>
+                {variables.map((variable, column) => (
+                  <label key={variable}>
+                    <code>{variable}</code>
+                    <input
+                      {...plain}
+                      className="mono"
+                      value={answer.values[row][column]}
+                      onChange={(e) =>
+                        onChange({
+                          ...answer,
+                          values: answer.values.with(row, answer.values[row].with(column, e.target.value)),
+                        })
+                      }
+                    />
+                  </label>
+                ))}
+              </fieldset>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {answer.type === "complexity" && task.type === "complexity" && (
+        <div className="fields">
+          <label className="field">
+            {t("count", { n: task.n })}
+            <input
+              {...plain}
+              className="mono"
+              inputMode="numeric"
+              value={answer.count}
+              onChange={(e) => onChange({ ...answer, count: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            {t("formula")}
+            <input
+              {...plain}
+              className="mono"
+              value={answer.formula}
+              onChange={(e) => onChange({ ...answer, formula: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            {t("growth")}
+            <select
+              value={answer.growth ?? ""}
+              onChange={(e) => onChange({ ...answer, growth: (e.target.value || null) as Growth | null })}
+            >
+              <option value="">{t("choose")}</option>
+              {growths.map((g) => (
+                <option key={g} value={g}>{growth(g)}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+
+      {answer.type === "code" && task.type === "code" && (
+        <>
+          <p>{t("tests", { hidden: task.hiddenTests })}</p>
+          <ul className="tests">
+            {task.tests.map(({ call, expected }) => (
+              <li key={call}>
+                <code>{call}</code> {t("returns")} <code>{expected}</code>
+              </li>
+            ))}
+          </ul>
+          <label className="field">
+            {t("code")}
+            <textarea
+              {...plain}
+              className="mono"
+              rows={14}
+              wrap="off"
+              value={answer.code}
+              onChange={(e) => onChange({ ...answer, code: e.target.value })}
+            />
+          </label>
+          <p className="quiet">{t("typesIgnored")}</p>
+        </>
+      )}
+    </>
+  );
+}

@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { type CSSProperties, type ReactNode, useState } from "react";
+import { CodeBlock } from "@/components/code-block";
 import { TraceGraph } from "@/components/trace-graph";
 import { divergence } from "@/engine/path";
 import type { Guess } from "./demo-program";
@@ -95,13 +96,7 @@ export function Demo({ code, program, guesses }: Props) {
       <div className="columns">
         <section className="panel" aria-labelledby="code-title">
           <h2 id="code-title">{t("code")}</h2>
-          <ol className="code">
-            {lines.map((line, i) => (
-              <li key={line} aria-current={i + 1 === visit.line ? "step" : undefined}>
-                <code>{line}</code>
-              </li>
-            ))}
-          </ol>
+          <CodeBlock code={code} line={visit.line} />
         </section>
 
         <div className="stack">

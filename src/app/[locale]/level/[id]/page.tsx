@@ -1,0 +1,85 @@
+import type { Metadata } from "next";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { questionsOf } from "@/content";
+import { levels } from "@/content/roadmap";
+import { db } from "@/db";
+import { Link } from "@/i18n/navigation";
+import { currentUser } from "@/lib/auth";
+import { progressOf } from "@/rounds/progress";
+import { decide, signIn, startLevel } from "../../actions";
+
+type Props = { params: Promise<{ id: string }> };
+
+async function findLevel(params: Props["params"]) {
+  const { id } = await params;
+  return levels.find((l) => l.id === id) ?? notFound();
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: (await findLevel(params)).title[await getLocale()] };
+}
+
+export default async function LevelPage({ params }: Props) {
+  const level = await findLevel(params);
+  const [t, format, locale, user] = await Promise.all([
+    getTranslations("level"),
+    getFormatter(),
+    getLocale(),
+    currentUser(),
+  ]);
+  const history = user ? (await progressOf(db, user.id)).get(level.id) : undefined;
+  const rounds = history?.rounds ?? [];
+  const status = history?.status ?? "BELUM";
+  const available = questionsOf(level.id).length >= 3;
+
+  return (
+    <main>
+      <p>
+        <Link href="/roadmap">{t("back")}</Link>
+      </p>
+      <div className="page-head">
+        <h1>{level.title[locale]}</h1>
+        <p>{t("intro")}</p>
+      </div>
+
+      {!available ? (
+        <p>{t("planned")}</p>
+      ) : user ? (
+        <form className="actions" action={startLevel.bind(null, level.id)}>
+          <button type="submit" className="primary">{rounds.length ? t("again") : t("start")}</button>
+        </form>
+      ) : (
+        <form className="actions" action={signIn}>
+          <button type="submit" className="primary">{t("signIn")}</button>
+        </form>
+      )}
+
+      {rounds.length > 0 && (
+        <section className="panel" aria-labelledby="history-title">
+          <h2 id="history-title">{t("history")}</h2>
+          <ol className="history">
+            {rounds.map((r) => (
+              <li key={r.id}>
+                <Link href={`/round/${r.id}`}>{format.dateTime(r.submittedAt, { dateStyle: "medium", timeStyle: "short" })}</Link>
+                <span>
+                  {t("score", { score: r.score })}
+                  {r.repeated && `, ${t("repeated")}`}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {user && status !== "LULUS" && (
+        <form className="actions" action={decide.bind(null, level.id)}>
+          <p>{t("decide")}</p>
+          <button type="submit" name="status" value="DILANJUTKAN">{t("moveOn")}</button>
+          <button type="submit" name="status" value="DITUNDA">{t("postpone")}</button>
+          <button type="submit" name="status" value="SKIP">{t("skip")}</button>
+        </form>
+      )}
+    </main>
+  );
+}

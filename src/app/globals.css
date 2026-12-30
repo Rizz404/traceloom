@@ -130,3 +130,49 @@ dd { overflow-wrap: anywhere; }
 @media (max-width: 30rem) {
   .choices label { flex: 1 1 100%; }
 }
+
+main a { color: var(--accent); text-underline-offset: 0.2em; }
+h3 { font-size: 1rem; font-weight: 600; }
+.quiet { color: var(--muted); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+button.primary:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.account, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-block: 1.1rem; }
+.account p { margin: 0; }
+.phase { margin-top: 2rem; }
+.topics { list-style: none; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.topics > li { display: grid; grid-template-columns: 15rem 1fr; gap: 0.3rem 1.1rem; padding: 0.8rem 1.25rem; }
+.topics > li + li { border-top: 1px solid var(--line); }
+.topics ol, .history { list-style: none; padding: 0; display: grid; gap: 0.35rem; }
+.topics ol:empty { display: none; }
+.topics ol li, .history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 1.1rem; }
+@media (max-width: 40rem) {
+  .topics > li { grid-template-columns: 1fr; }
+}
+
+.question { margin-top: 1.1rem; }
+.question h3 { margin-top: 1rem; }
+.question .code { margin-block: 0.8rem; }
+.bare, .checkpoints fieldset { border: 0; padding: 0; min-width: 0; }
+.mono { font-family: var(--font-code), monospace; font-variant-ligatures: none; }
+textarea, main input:not([type]), main select {
+  padding: 0.5rem 0.7rem; background: var(--panel);
+  border: 1px solid var(--control); border-radius: var(--radius);
+}
+textarea { display: block; width: 100%; resize: vertical; line-height: 1.6; }
+.field { display: grid; gap: 0.35rem; font-weight: 600; }
+.field > * { font-weight: 400; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.8rem; align-items: end; }
+.checkpoints { list-style: none; padding: 0; display: grid; gap: 0.8rem; }
+.checkpoints fieldset { display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; }
+.checkpoints legend { padding: 0; margin-bottom: 0.35rem; }
+.checkpoints label { display: flex; align-items: center; gap: 0.5rem; }
+.checkpoints input { width: 8rem; }
+.tests, .bullets { padding-left: 1.2rem; margin-block: 0.5rem 0.8rem; }
+summary { cursor: pointer; font-weight: 600; }
+.notice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-block: 0.8rem; padding: 0.7rem; background: var(--cursor); border-radius: var(--radius); }
+.table { overflow-x: auto; margin-top: 0.8rem; }
+table { width: 100%; border-collapse: collapse; }
+table th, table td { padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+tbody th { font-weight: 400; }
+td { white-space: pre-wrap; overflow-wrap: anywhere; }
+.differs > * { background: var(--cursor); }

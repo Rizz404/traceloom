@@ -2,20 +2,27 @@
   "meta": {
     "description": "Learn DSA with TypeScript and see the first step where your trace differs from what the code really does."
   },
-  "nav": { "label": "Main" },
-  "theme": { "label": "Theme", "system": "Match system", "light": "Light", "dark": "Dark" },
+  "nav": {
+    "label": "Main"
+  },
+  "theme": {
+    "label": "Theme",
+    "system": "Match system",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "demo": {
-    "parts": "Your path leaves the program after step {step}",
+    "parts": "{mine, select, yes {Your path} other {The example guess}} leaves the program after step {step}",
     "same": "Your path matches the program",
-    "intro": "TraceLoom helps you learn DSA by running the code, then showing the first step where your guess differs. Try it with this short loop.",
-    "question": "What happens when i is 3?",
+    "intro": "Guess how the code runs, then see the first step that differs.",
+    "question": "What happens when <code>i</code> is 3?",
     "guess": {
       "stops": "The loop stops",
       "skips": "The rest of that turn is skipped, the loop goes on",
       "ignored": "Nothing is skipped"
     },
-    "graph": "Line of code that runs at each step",
-    "learner": "Your path",
+    "graph": "Line at each step",
+    "learner": "{mine, select, yes {Your path} other {Example guess}}",
     "program": "Program path",
     "back": "Back",
     "next": "Next",
@@ -25,14 +32,16 @@
     "state": "What happens at this step",
     "programLine": "The program runs line {line}.",
     "programDone": "The program has already ended.",
-    "learnerLine": "Your path is on line {line}.",
-    "learnerDone": "Your path has already ended.",
+    "learnerLine": "{mine, select, yes {Your path} other {The example guess}} is on line {line}.",
+    "learnerDone": "{mine, select, yes {Your path} other {The example guess}} has already ended.",
     "output": "output",
     "noOutput": "none yet",
     "why": {
-      "stops": "It is break that stops a loop. continue only skips the rest of the turn where i is 3, then the loop goes on to i = 4. That is why the total ends at 7, not 3.",
-      "skips": "Exactly. When i is 3, lines 4 and 5 are skipped, then the loop goes on to i = 4. The total ends at 1 + 2 + 4 = 7.",
-      "ignored": "continue skips lines 4 and 5 when i is 3, so 3 is never added. That is why the total ends at 7, not 10."
-    }
+      "stops": "It is <code>break</code> that stops a loop. <code>continue</code> only skips the rest of the turn where <code>i</code> is 3, then the loop goes on to <code>i = 4</code>. That is why the total ends at 7, not 3.",
+      "skips": "Exactly. When <code>i</code> is 3, lines 4 and 5 are skipped, then the loop goes on to <code>i = 4</code>. The total ends at 1 + 2 + 4 = 7.",
+      "ignored": "<code>continue</code> skips lines 4 and 5 when <code>i</code> is 3, so 3 is never added. That is why the total ends at 7, not 10."
+    },
+    "whyParts": "Why they part",
+    "whySame": "Why they match"
   }
 }

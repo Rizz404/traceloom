@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { parseAnswer } from "@/grading/answer";
 import { gradeInWorker } from "@/grading/in-worker";
 import { currentUser } from "@/lib/auth";
+import { limitRate } from "@/lib/rate-limit";
 import { mistakeLabels } from "@/grading/labels";
 import { type DraftResult, saveDraft, submitRound } from "@/rounds";
 import { relabel, retryQuestion } from "@/rounds/retry";
@@ -24,6 +25,7 @@ export async function saveAnswer(
 export async function submit(roundId: string): Promise<void> {
   const user = await currentUser();
   if (!user) throw new Error("Not signed in");
+  limitRate(`grade ${user.id}`, 20);
   await submitRound(db, user.id, roundId, gradeInWorker);
   revalidatePath("/[locale]/round/[id]", "page");
 }
@@ -33,6 +35,7 @@ export async function sendRetry(id: string, roundId: string, position: number, v
   const user = await currentUser();
   const answer = parseAnswer(value);
   if (!user || !answer || !/^[\da-f-]{36}$/.test(id)) throw new Error("Answer refused");
+  limitRate(`grade ${user.id}`, 20);
   await retryQuestion(db, user.id, { id, roundId, position, answer }, gradeInWorker);
   revalidatePath("/[locale]/round/[id]/question/[number]", "page");
 }

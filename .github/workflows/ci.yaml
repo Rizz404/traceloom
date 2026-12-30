@@ -1,0 +1,101 @@
+name: Continuous Integration
+
+# Shared pipeline: https://github.com/Rizz404/platform-workflows (pinned to v0.14.1).
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'platform-cd' }}
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  plan:
+    name: PR validation plan
+    permissions:
+      contents: read
+      actions: read
+    uses: Rizz404/platform-workflows/.github/workflows/pr-plan.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a
+    with:
+      force-full: true
+      fast-paths: "[]"
+      non-app-paths: "[]"
+
+  app:
+    name: App
+    needs: plan
+    if: ${{ !cancelled() }}
+    uses: Rizz404/platform-workflows/.github/workflows/ci-node.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a
+    with:
+      skip: ${{ needs.plan.result == 'success' && needs.plan.outputs.app-changed == 'false' }}
+      node-version: "26"
+
+  source-security:
+    name: Source Security
+    needs: plan
+    if: ${{ !cancelled() }}
+    uses: Rizz404/platform-workflows/.github/workflows/source-security.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a
+    with:
+      secrets-only: ${{ needs.plan.result == 'success' && needs.plan.outputs.app-changed == 'false' }}
+
+  container:
+    name: Container
+    # Runs beside the tests to save time; delivery still waits for all of them through the test gate.
+    needs: plan
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.app-changed != 'false' &&
+          (github.event_name != 'pull_request' || needs.plan.outputs.container-required == 'true') }}
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
+    uses: Rizz404/platform-workflows/.github/workflows/container-release.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a
+    with:
+      image-name: docker.io/rizz404/traceloom
+      container-port: 3000
+      health-path: /api/health
+      smoke-compose-file: compose.ci-smoke.yaml
+      publish: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      registry-username: ${{ vars.DOCKERHUB_USERNAME }}
+    secrets:
+      registry-token: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.DOCKERHUB_TOKEN || '' }}
+
+  test:
+    name: Build and Test
+    needs: [plan, app, source-security, container]
+    if: ${{ always() }}
+    permissions: {}
+    uses: Rizz404/platform-workflows/.github/workflows/ci-gate.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a
+    with:
+      language-results: '["${{ needs.app.result }}"]'
+      security-result: ${{ needs.source-security.result }}
+      plan-result: ${{ needs.plan.result }}
+      container-required: ${{ needs.plan.outputs.container-required }}
+      container-result: ${{ needs.container.result }}
+      app-changed: ${{ needs.plan.outputs.app-changed }}
+
+  delivery:
+    name: Delivery
+    needs: [container, test]
+    if: >-
+      ${{ !cancelled() &&
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          needs.container.result == 'success' &&
+          needs.test.result == 'success' }}
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+      id-token: write
+    uses: Rizz404/platform-workflows/.github/workflows/delivery.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a
+    with:
+      policy: ci-only
+      metadata: ${{ needs.container.outputs.metadata }}
+      records: false

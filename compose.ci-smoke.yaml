@@ -1,0 +1,33 @@
+# Disposable database for the image smoke test in CI.
+services:
+  db:
+    image: docker.io/library/postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_USER: traceloom_ci
+      POSTGRES_PASSWORD: traceloom_ci_only
+      POSTGRES_DB: traceloom_ci
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    image: "${APP_IMAGE:?APP_IMAGE is required}"
+    pull_policy: never
+    restart: "no"
+    user: "1000:1000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://traceloom_ci:traceloom_ci_only@db:5432/traceloom_ci
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: ci-only-ci-only-ci-only-ci-only-ci-only
+    ports:
+      - "127.0.0.1::3000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1g

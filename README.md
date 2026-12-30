@@ -16,30 +16,13 @@ You need Node.js 26. No Docker or PostgreSQL is required.
 
 Checks: `npm run build`, `npm run typecheck` and `npm test`.
 
-## Run it on a server
+## Deployment
 
-Docker Compose starts the app, PostgreSQL and a daily backup. The app listens on `127.0.0.1` only, so put your own HTTPS reverse proxy in front of it.
+CI uses the shared pipeline in [platform-workflows](https://github.com/Rizz404/platform-workflows): it type checks, tests, scans, builds the image and starts it with an empty database. Merges to `main` publish the image to Docker Hub.
 
-Create a `.env` file with `POSTGRES_PASSWORD` (letters and digits only), `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. `APP_PORT` and `BACKUP_DIR` are optional. Then:
+`compose.production.yaml` is the runtime for staging and production. The server keeps its own copy, so changes to this file have to be applied there too. PostgreSQL is backed up before every release and every night by the deployment runtime.
 
-```sh
-docker compose build app
-docker compose run --rm migrate
-docker compose up --detach --wait
-```
-
-Database migrations never run by themselves. Make a backup before you run them on existing data.
-
-### Backups
-
-Dumps are kept for 14 days in `./backups`, or in `BACKUP_DIR`. They stay on the same machine, so copy them somewhere else too.
-
-```sh
-# Back up now
-docker compose run --rm --entrypoint sh backup /ops/backup.sh
-# Restore into a new, empty database called "restored"
-docker compose run --rm --entrypoint sh backup /ops/restore.sh /backups/<file>.dump restored
-```
+The container applies new database migrations when it starts. A release with a migration cannot be promoted automatically, because staging and production then have different schemas. It needs a planned release by the operator.
 
 ## Content
 

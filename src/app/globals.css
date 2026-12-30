@@ -181,3 +181,13 @@ td { white-space: pre-wrap; overflow-wrap: break-word; }
   .pages { order: 1; flex-basis: 100%; }
   .pages a:first-child { margin-left: -0.75rem; }
 }
+
+.lesson { margin-block: 1.1rem; }
+.lesson section { margin-top: 1.6rem; }
+.lesson .panel { margin-top: 0.9rem; }
+.prose { max-width: 68ch; line-height: 1.65; }
+.prose + .prose { margin-top: 0.8rem; }
+.panel > .code + button, .question > .code + button { margin-top: 0.7rem; }
+.columns > * { min-width: 0; }
+h4 { font-size: 1rem; font-weight: 600; }
+pre { white-space: pre-wrap; overflow-wrap: break-word; }

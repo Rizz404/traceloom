@@ -79,7 +79,8 @@
     "decide": "Pindah dari level ini tanpa mengubah skor:",
     "moveOn": "Lanjut saja",
     "postpone": "Tunda",
-    "skip": "Lewati"
+    "skip": "Lewati",
+    "lesson": "Teori"
   },
   "round": {
     "title": "Putaran latihan",
@@ -177,5 +178,22 @@
     "random": "Random",
     "correct": "Benar",
     "wrong": "Salah"
+  },
+  "stepper": {
+    "start": "Jalankan per langkah",
+    "back": "Mundur",
+    "next": "Maju",
+    "slider": "Pilih langkah",
+    "step": "Langkah {step}/{total}",
+    "ran": "Baris {line} baru saja dijalankan.",
+    "calls": "Pemanggilan aktif: {calls}",
+    "output": "Output",
+    "noOutput": "belum ada",
+    "scope": {
+      "global": "global",
+      "block": "blok",
+      "loop": "loop",
+      "class": "class"
+    }
   }
 }

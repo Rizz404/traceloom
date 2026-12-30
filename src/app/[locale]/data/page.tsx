@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { currentUser } from "@/lib/auth";
+import { signOut } from "../actions";
 import { deleteAccount } from "./actions";
 import { ImportForm } from "./import-form";
 
@@ -10,14 +11,23 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DataPage() {
-  const [t, locale, user] = await Promise.all([getTranslations("data"), getLocale(), currentUser()]);
+  const [t, account, locale, user] = await Promise.all([
+    getTranslations("data"),
+    getTranslations("roadmap"),
+    getLocale(),
+    currentUser(),
+  ]);
   if (!user) return redirect({ href: "/roadmap", locale });
   return (
     <main>
       <div className="page-head">
         <h1>{t("title")}</h1>
       </div>
-      <section className="panel question" aria-labelledby="export-title">
+      <form className="actions" action={signOut}>
+        <p>{account("signedIn", { name: user.name })}</p>
+        <button type="submit">{account("signOut")}</button>
+      </form>
+      <section className="question" aria-labelledby="export-title">
         <h2 id="export-title">{t("exportTitle")}</h2>
         <p className="prose">{t("exportText")}</p>
         <p>
@@ -28,12 +38,12 @@ export default async function DataPage() {
           <a href={`/api/export/markdown?locale=${locale}`} download>{t("markdown")}</a>
         </p>
       </section>
-      <section className="panel question" aria-labelledby="import-title">
+      <section className="question" aria-labelledby="import-title">
         <h2 id="import-title">{t("importTitle")}</h2>
         <p className="prose">{t("importText")}</p>
         <ImportForm />
       </section>
-      <section className="panel question" aria-labelledby="delete-title">
+      <section className="question" aria-labelledby="delete-title">
         <h2 id="delete-title">{t("deleteTitle")}</h2>
         <p className="prose">{t("deleteText")}</p>
         <form action={deleteAccount}>

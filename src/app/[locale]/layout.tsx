@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Barlow, Barlow_Semi_Condensed, JetBrains_Mono } from "next/font/google";
+import { Rubik, Source_Code_Pro } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
@@ -9,9 +9,8 @@ import { themeScript } from "@/components/theme-script";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
 
-const text = Barlow({ subsets: ["latin"], weight: ["400", "600"], variable: "--font-text" });
-const display = Barlow_Semi_Condensed({ subsets: ["latin"], weight: "700", variable: "--font-display" });
-const code = JetBrains_Mono({ subsets: ["latin"], variable: "--font-code" });
+const text = Rubik({ subsets: ["latin"], variable: "--font-text" });
+const code = Source_Code_Pro({ subsets: ["latin"], variable: "--font-code" });
 
 type Props = { children: ReactNode; params: Promise<{ locale: string }> };
 
@@ -31,7 +30,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <html
       lang={locale}
-      className={`${text.variable} ${display.variable} ${code.variable}`}
+      className={`${text.variable} ${code.variable}`}
       suppressHydrationWarning
     >
       <body>

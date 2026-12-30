@@ -56,7 +56,7 @@ export function InterviewNotes({ roundId, notes: saved, left: atStart }: Props) 
 
   return (
     <section className="panel question" aria-labelledby="notes-title">
-      <div className="graph-head">
+      <div className="split">
         <h2 id="notes-title">{t("notesTitle")}</h2>
         <p role="timer">{seconds ? t("left", { clock }) : t("timeUp")}</p>
       </div>

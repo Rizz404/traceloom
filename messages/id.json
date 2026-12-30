@@ -10,7 +10,11 @@
     "backlog": "Penguatan",
     "dashboard": "Beranda",
     "playground": "Playground",
-    "interview": "Interview"
+    "interview": "Interview",
+    "practice": "Latihan",
+    "settings": "Pengaturan",
+    "account": "Data dan akun",
+    "start": "Mulai belajar"
   },
   "theme": {
     "label": "Tema",
@@ -19,8 +23,8 @@
     "dark": "Gelap"
   },
   "demo": {
-    "parts": "{mine, select, yes {Jalurmu} other {Contoh tebakan}} berpisah setelah langkah {step}",
-    "same": "Jalurmu sama dengan program",
+    "parts": "{mine, select, yes {Tebakanmu} other {Contoh tebakan}} berbeda di langkah {step}",
+    "same": "Tebakanmu sama dengan program",
     "intro": "Belajar DSA: tebak jalannya kode, lalu lihat langkah pertama yang berbeda.",
     "question": "Apa yang terjadi saat <code>i</code> bernilai 3?",
     "guess": {
@@ -28,19 +32,8 @@
       "skips": "Sisa putaran dilewati, loop lanjut",
       "ignored": "Tidak ada yang dilewati"
     },
-    "graph": "Baris tiap langkah",
-    "learner": "{mine, select, yes {Jalurmu} other {Contoh tebakan}}",
-    "program": "Jalur program",
-    "back": "Mundur",
-    "next": "Maju",
-    "slider": "Pilih langkah",
-    "step": "Langkah {step}/{total}",
-    "code": "Kode",
-    "state": "Yang terjadi di langkah ini",
-    "programLine": "Program menjalankan baris {line}.",
-    "programDone": "Program sudah selesai.",
-    "learnerLine": "{mine, select, yes {Jalurmu} other {Contoh tebakan}} ada di baris {line}.",
-    "learnerDone": "{mine, select, yes {Jalurmu} other {Contoh tebakan}} sudah selesai.",
+    "learner": "{mine, select, yes {Tebakanmu} other {Contoh tebakan}}",
+    "program": "Program",
     "output": "output",
     "noOutput": "belum ada",
     "why": {
@@ -48,8 +41,10 @@
       "skips": "Tepat. Saat <code>i</code> bernilai 3, baris 4 dan 5 dilewati, lalu loop lanjut ke <code>i = 4</code>. Total akhirnya 1 + 2 + 4 = 7.",
       "ignored": "<code>continue</code> melewati baris 4 dan 5 saat <code>i</code> bernilai 3, jadi angka 3 tidak ikut dijumlahkan. Karena itu total akhirnya 7, bukan 10."
     },
-    "whyParts": "Kenapa berpisah",
-    "whySame": "Kenapa sama"
+    "whyParts": "Kenapa berbeda",
+    "whySame": "Kenapa sama",
+    "atLine": "ke baris {line}",
+    "ended": "sudah selesai"
   },
   "roadmap": {
     "title": "Roadmap",
@@ -69,9 +64,12 @@
       "DITUNDA": "Ditunda",
       "SKIP": "Dilewati"
     },
-    "data": "Data progres",
     "placement": "Tes penempatan",
-    "interview": "Buka halaman interview"
+    "interview": "Buka halaman interview",
+    "index": "Daftar fase",
+    "passed": "{passed} dari {total} level lulus",
+    "next": "Lanjut ke {level}",
+    "first": "Mulai dari {level}"
   },
   "level": {
     "back": "Kembali ke roadmap",
@@ -88,7 +86,8 @@
     "postpone": "Tunda",
     "skip": "Lewati",
     "lesson": "Teori",
-    "imported": "Sebelum TraceLoom"
+    "imported": "Sebelum TraceLoom",
+    "contents": "Isi teori"
   },
   "round": {
     "title": "Putaran latihan",
@@ -217,7 +216,8 @@
     "apply": "Terapkan",
     "reset": "Hapus filter",
     "found": "{count, plural, =0 {Tidak ada soal yang cocok.} other {# soal cocok.}}",
-    "interview": "Interview"
+    "interview": "Interview",
+    "filter": "Filter"
   },
   "stepper": {
     "start": "Jalankan per langkah",
@@ -297,9 +297,9 @@
   },
   "dashboard": {
     "title": "Beranda",
-    "open": "Putaran {level} belum dikirim.",
-    "next": "Level berikutnya: {level}.",
-    "allDone": "Tidak ada level baru yang tersedia. Kamu bisa berlatih dengan soal random.",
+    "open": "Putaran yang belum dikirim",
+    "next": "Level berikutnya",
+    "allDone": "Tidak ada level baru. Kamu bisa berlatih dengan soal random.",
     "continue": "Lanjut",
     "random": "Random",
     "due": "Waktunya diulas",

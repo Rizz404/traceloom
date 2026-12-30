@@ -7,23 +7,24 @@ related_targets: []
 
 # Practice result and app shell
 
-Mode: operate. Audience: a learner who has just submitted a round, on a laptop or phone. Task: find the first step where their trace left the real execution, understand why, then practise it. Constraints: real engine data only, WCAG 2.2 AA, Indonesian and English, light and dark themes.
+Mode: operate. Audience: a learner on a laptop or phone who predicts what code does. Task: find the first step where their guess left the real execution, understand why, then practise. Constraints: real engine data only, WCAG 2.2 AA, Indonesian and English, light and dark themes. All screens share this world.
+
+The user rejected the railway train graph: dull green, flat boxed lists, hard to navigate, confusing graph. None of these may return.
 
 ## Direction contract
 
-THESIS: The learner's trace and the program are two runs on one graph, together until the point where they part. Refuses the right/wrong answer table as the lead.
+THESIS: Code is read like karaoke lyrics: the running line lights up, so the eye always knows where to look. Refuses the line chart and the boxed list as the page structure.
 
-OWN-WORLD: Railway train graph. Pale green sheet, deep green shell and program line, orange dashed learner line, fine time grid. Barlow Semi Condensed headings, Barlow text, JetBrains Mono for code and values only.
+OWN-WORLD: Karaoke screen. Saturated blue ground, deeper blue wells, white text, yellow for what is running or next, coral for where the guess differs. Rubik for everything, Source Code Pro for code and values. The light theme uses pale blue with the same blue as ink and yellow as a fill.
 
-STORY: The learner sees where the paths part, steps through it, reads the reason beside the code, and starts practice on that mistake.
+STORY: The learner picks a guess, sees the line where it leaves the program, reads why, steps through, and opens the roadmap to start.
 
-FIRST VIEWPORT: Green top bar with standard navigation. Heading names the step of divergence, question tabs at right. Full-width graph panel: steps across, code lines down, step slider below. Under it, code at left and the state plus explanation at right, with the primary action "Latih kesalahan ini".
+FIRST VIEWPORT: Compact top bar with grouped navigation. Heading names the step that differs, choices below. Very large code at left with one lit line; guess, program, reason and state in one well at right. A bar at the bottom holds one segment per step, Back, Next and the step count.
 
-FORM: Candidate 1 of the grounded list, chosen by the user on the decision page over the assigned candidate 7. seed:cc0b7ee08ee6b87e
+FORM: Candidate from the second hand of the grounded list, picked by the user on the decision page over the assigned one. Approved sketch: .impeccable/mocks/decision/karaoke.html. Signature interaction: the yellow sweep across the running line on each step. seed:faf558d2fc053ea8
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
 ## Unresolved
 
-- Long traces need a windowed graph; the sketch shows 17 steps.
-- Dark theme colors are not in the sketch.
+- Light theme colors are not in the approved sketch.

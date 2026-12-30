@@ -36,7 +36,7 @@ export default async function AdminPage() {
         <p>{reports.length ? t("intro") : t("empty")}</p>
       </div>
       {reports.map((r) => (
-        <section className="panel question" key={r.id}>
+        <section className="question" key={r.id}>
           <h2><code>{r.questionId}</code></h2>
           <p>
             {reasons(r.reason)}, {t("version", { version: r.version })}, {format.dateTime(r.createdAt, { dateStyle: "medium" })}

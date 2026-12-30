@@ -28,7 +28,7 @@ export default async function AttemptsPage({ params }: { params: Promise<{ id: s
 
   return (
     <main>
-      <p>
+      <p className="back">
         <Link href={`/round/${id}#result-${number}`}>{t("back")}</Link>
       </p>
       <div className="page-head">

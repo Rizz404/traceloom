@@ -43,7 +43,7 @@ export default async function BacklogPage() {
       </div>
 
       {suggestions.length > 0 && (
-        <section className="panel question" aria-labelledby="suggestions-title">
+        <section className="question" aria-labelledby="suggestions-title">
           <h2 id="suggestions-title">{t("suggestions")}</h2>
           {suggestions.map(({ topic, label }) => (
             <form className="actions" key={`${topic} ${label}`} action={changeBacklog.bind(null, topic)}>
@@ -56,7 +56,7 @@ export default async function BacklogPage() {
 
       {rows.length === 0 && <p>{t("empty")}</p>}
       {rows.map(({ topic, priority, due, ready }) => (
-        <section className="panel question" key={topic} aria-labelledby={`topic-${topic}`}>
+        <section className="question" key={topic} aria-labelledby={`topic-${topic}`}>
           <h2 id={`topic-${topic}`}>{name(topic)}</h2>
           <p>{due <= now ? t("dueNow") : t("due", { date: format.dateTime(due, { dateStyle: "medium" }) })}</p>
           {ready && <p>{t("ready")}</p>}
@@ -85,7 +85,7 @@ export default async function BacklogPage() {
       ))}
 
       {open.length > 0 && (
-        <section className="panel question" aria-labelledby="add-title">
+        <section className="question" aria-labelledby="add-title">
           <h2 id="add-title">{t("addTitle")}</h2>
           <form className="actions" action={changeBacklog.bind(null, null)}>
             <label>

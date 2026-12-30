@@ -18,7 +18,7 @@ Checks: `npm run build`, `npm run typecheck` and `npm test`.
 
 ## Deployment
 
-CI uses the shared pipeline in [platform-workflows](https://github.com/Rizz404/platform-workflows): it type checks, tests, scans, builds the image and starts it with an empty database. Merges to `main` publish the image to Docker Hub.
+CI uses the shared pipeline in [platform-workflows](https://github.com/Rizz404/platform-workflows): it type checks, tests, scans, builds the image and starts it with an empty database. Merges to `main` publish the image to Docker Hub, release it to staging and then to production.
 
 `compose.production.yaml` is the runtime for staging and production. The server keeps its own copy, so changes to this file have to be applied there too. PostgreSQL is backed up before every release and every night by the deployment runtime.
 

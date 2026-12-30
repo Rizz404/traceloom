@@ -1,11 +1,12 @@
 import { phases } from "@/content/roadmap";
-import type { Backup } from "./backup";
+import { type Backup, summarize } from "./backup";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 /** A readable summary to hand to another AI session. Open rounds are listed without their answers. */
 export function toMarkdown(backup: Backup, locale: "id" | "en", t: Translate): string {
   const levels = phases.flatMap((p) => p.topics.flatMap((topic) => topic.levels.map((l) => ({ ...l, topic: topic.title[locale] }))));
+  const roundName = (r: Backup["rounds"][number]) => (r.mode === "interview" ? t("interview.title") : nameOf(r.level));
   const nameOf = (id: string | null) => {
     const level = levels.find((l) => l.id === id);
     return level ? `${level.topic}: ${level.title[locale]}` : t("markdown.mixed");
@@ -15,7 +16,7 @@ export function toMarkdown(backup: Backup, locale: "id" | "en", t: Translate): s
     .sort((a, b) => a.submittedAt!.localeCompare(b.submittedAt!));
   const score = done.reduce((sum, r) => sum + (r.score ?? 0), 0);
 
-  const lines = [`# ${t("markdown.title")}`, "", t("markdown.total", { rounds: done.length, score, questions: done.length * 3 })];
+  const lines = [`# ${t("markdown.title")}`, "", t("markdown.total", { rounds: done.length, score, questions: summarize(backup).questions })];
 
   lines.push("", `## ${t("markdown.levels")}`, "");
   for (const { id } of levels) {
@@ -26,7 +27,7 @@ export function toMarkdown(backup: Backup, locale: "id" | "en", t: Translate): s
   }
 
   const open = backup.rounds.filter((r) => r.submittedAt === null);
-  if (open.length) lines.push("", `## ${t("markdown.open")}`, "", ...open.map((r) => `- ${nameOf(r.level)}`));
+  if (open.length) lines.push("", `## ${t("markdown.open")}`, "", ...open.map((r) => `- ${roundName(r)}`));
 
   if (backup.backlog.length) {
     lines.push("", `## ${t("backlog.title")}`, "");

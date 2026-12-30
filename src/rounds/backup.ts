@@ -1,10 +1,12 @@
 import { asc, eq } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import { leetcode } from "@/content/leetcode";
 import { levels, phases } from "@/content/roadmap";
 import type * as schema from "@/db/schema";
 import {
   backlogItem,
+  leetcodeDone,
   levelProgress,
   levelStatusEnum,
   priorityEnum,
@@ -86,6 +88,8 @@ const retry = z.object({
   submittedAt: z.iso.datetime({ offset: true }),
 });
 
+const sizeOf = (r: { mode: string }) => (r.mode === "interview" ? 1 : 3);
+
 const roundSchema = z
   .object({
     mode: z.enum(roundModeEnum.enumValues),
@@ -94,11 +98,15 @@ const roundSchema = z
     /** Played before TraceLoom: only the score is known, and the date only gives the order. */
     imported: z.boolean().default(false),
     score: z.int().min(0).max(3).nullable(),
+    minutes: z.int().min(1).max(180).nullish(),
+    notes: z.object({ clarify: text, approach: text, edgeCases: text, complexity: text }).nullish(),
+    startedAt: z.iso.datetime({ offset: true }).optional(),
     submittedAt: z.iso.datetime({ offset: true }).nullable(),
     questions: z.array(z.object({ question, answer, result: result.nullable(), retries: z.array(retry).max(1000).default([]) })),
   })
   .refine((r) => (r.submittedAt === null) === (r.score === null), "A score needs a submission date")
-  .refine((r) => r.questions.length === (r.imported ? 0 : 3), "A round needs three questions")
+  .refine((r) => r.questions.length === (r.imported ? 0 : sizeOf(r)), "Wrong number of questions in a round")
+  .refine((r) => (r.score ?? 0) <= sizeOf(r), "The score is higher than the number of questions")
   .refine((r) => !r.imported || r.submittedAt !== null, "An imported round needs a score")
   .refine((r) => r.questions.every((q) => (q.result === null) === (r.submittedAt === null)), "Results do not fit the round");
 
@@ -118,6 +126,7 @@ const backupSchema = z
       )
       .max(100)
       .default([]),
+    leetcode: z.array(z.string().refine((s) => leetcode.some((p) => p.slug === s), "Unknown LeetCode problem")).max(500).optional(),
   })
   .refine((b) => new Set(b.backlog.map((i) => i.topic)).size === b.backlog.length, "A backlog topic appears twice")
   .refine((b) => new Set(b.levels.map((l) => l.level)).size === b.levels.length, "A level appears twice")
@@ -144,7 +153,7 @@ export function parseBackup(json: string): Backup {
 
 export function summarize({ levels, rounds, backlog }: Backup) {
   const done = rounds.filter((r) => r.submittedAt);
-  return { levels: levels.length, rounds: done.length, questions: done.length * 3, open: rounds.length - done.length, backlog: backlog.length };
+  return { levels: levels.length, rounds: done.length, questions: done.reduce((sum, r) => sum + sizeOf(r), 0), open: rounds.length - done.length, backlog: backlog.length };
 }
 
 export async function exportBackup(db: Db, userId: string): Promise<Backup> {
@@ -164,18 +173,23 @@ export async function exportBackup(db: Db, userId: string): Promise<Backup> {
     .where(eq(round.userId, userId))
     .orderBy(asc(questionRetry.submittedAt));
   const byQuestion = Map.groupBy(retries, ({ r }) => `${r.roundId} ${r.position}`);
+  const solved = await db.select().from(leetcodeDone).where(eq(leetcodeDone.userId, userId)).orderBy(asc(leetcodeDone.slug));
   const byRound = Map.groupBy(rows, ({ q }) => q.roundId);
   return {
     format: "traceloom",
     version: 1,
     levels: progress.map(({ level, status }) => ({ level, status })),
     backlog: backlog.map(({ topic, priority, createdAt }) => ({ topic, priority, createdAt: createdAt.toISOString() })),
-    rounds: rounds.map(({ id, mode, level, repeated, imported, score, submittedAt }) => ({
+    leetcode: solved.map((s) => s.slug),
+    rounds: rounds.map(({ id, mode, level, repeated, imported, score, minutes, notes, createdAt, submittedAt }) => ({
       mode,
       level,
       repeated,
       imported,
       score,
+      minutes,
+      notes,
+      startedAt: createdAt.toISOString(),
       submittedAt: submittedAt?.toISOString() ?? null,
       questions: (byRound.get(id) ?? []).map(({ q: { position, question, answer, result } }) => ({
         question,
@@ -204,10 +218,13 @@ export async function importBackup(db: Db, userId: string, backup: Backup): Prom
         .values(backup.backlog.map((i) => ({ ...i, userId, createdAt: new Date(i.createdAt) })));
     if (backup.levels.length)
       await tx.insert(levelProgress).values(backup.levels.map((l) => ({ ...l, userId })));
-    for (const { questions, submittedAt, ...rest } of backup.rounds) {
+    if (backup.leetcode?.length)
+      await tx.insert(leetcodeDone).values(backup.leetcode.map((slug) => ({ userId, slug }))).onConflictDoNothing();
+    for (const { questions, submittedAt, startedAt, ...rest } of backup.rounds) {
       const id = crypto.randomUUID();
       const date = submittedAt === null ? null : new Date(submittedAt);
-      await tx.insert(round).values({ ...rest, id, userId, submittedAt: date, ...(date && { createdAt: date }) });
+      const started = startedAt ? new Date(startedAt) : date;
+      await tx.insert(round).values({ ...rest, id, userId, submittedAt: date, ...(started && { createdAt: started }) });
       if (questions.length)
         await tx.insert(roundQuestion).values(questions.map(({ retries: _, ...q }, position) => ({ ...q, roundId: id, position })));
       const again = questions.flatMap(({ retries }, position) =>

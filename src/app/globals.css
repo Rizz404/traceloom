@@ -207,3 +207,5 @@ main a.button.primary:hover { background: var(--ink); border-color: var(--ink); 
 .checks legend { padding: 0; margin-bottom: 0.35rem; }
 .fields input, .fields select { height: 2.75rem; }
 .question > p + p, .question > .prose + * { margin-top: 0.6rem; }
+.note-steps { display: grid; gap: 0.8rem; margin-block: 0.8rem; }
+.note { font: inherit; }

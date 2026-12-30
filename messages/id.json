@@ -9,7 +9,8 @@
     "history": "Riwayat",
     "backlog": "Penguatan",
     "dashboard": "Beranda",
-    "playground": "Playground"
+    "playground": "Playground",
+    "interview": "Interview"
   },
   "theme": {
     "label": "Tema",
@@ -69,7 +70,8 @@
       "SKIP": "Dilewati"
     },
     "data": "Data progres",
-    "placement": "Tes penempatan"
+    "placement": "Tes penempatan",
+    "interview": "Buka halaman interview"
   },
   "level": {
     "back": "Kembali ke roadmap",
@@ -132,7 +134,8 @@
     "companion": "Trace table",
     "companionRequired": "Topik ini ada di daftar penguatanmu, jadi trace table wajib diisi. Isinya tidak memengaruhi skor.",
     "companionOptional": "Boleh dikosongkan. Isinya diperiksa, tetapi tidak memengaruhi skor.",
-    "untraced": "Isi dulu trace table wajib di soal {questions}."
+    "untraced": "Isi dulu trace table wajib di soal {questions}.",
+    "submitOne": "Kirim jawaban"
   },
   "result": {
     "correct": "Benar",
@@ -206,7 +209,8 @@
     "all": "Semua",
     "apply": "Terapkan",
     "reset": "Hapus filter",
-    "found": "{count, plural, =0 {Tidak ada soal yang cocok.} other {# soal cocok.}}"
+    "found": "{count, plural, =0 {Tidak ada soal yang cocok.} other {# soal cocok.}}",
+    "interview": "Interview"
   },
   "stepper": {
     "start": "Jalankan per langkah",
@@ -295,7 +299,10 @@
     "toBacklog": "Buka penguatan ({count} topik)",
     "recent": "Skor terbaru",
     "randomRound": "Latihan random",
-    "score": "{score} dari 3 benar"
+    "score": "{score} dari 3 benar",
+    "interview": "Simulasi interview",
+    "passed": "Lolos semua tes",
+    "failed": "Belum lolos semua tes"
   },
   "retry": {
     "title": "Kerjakan ulang",
@@ -341,5 +348,44 @@
     "open": "Putaran yang belum dikirim",
     "mistakes": "Pola kesalahan",
     "mixed": "Latihan random"
+  },
+  "interview": {
+    "title": "Simulasi interview",
+    "intro": "Satu soal kode dengan batas waktu. Topiknya baru terlihat setelah dikirim. Hasilnya masuk riwayat dan tidak mengubah status level.",
+    "few": "Belum ada soal kode dari level yang kamu pelajari. Pilih semua level untuk mulai.",
+    "length": "Lama interview",
+    "minutes": "{minutes} menit",
+    "start": "Mulai interview",
+    "resume": "Lanjutkan interview",
+    "roundIntro": "Tulis pemikiranmu seperti sedang menjelaskannya kepada interviewer. Test case menentukan benar atau tidaknya kodemu.",
+    "notesTitle": "Catatan interview",
+    "notesIntro": "Catatan ini tidak dinilai. Isi sebelum dan sesudah menulis kode.",
+    "clarify": "Klarifikasi: apa yang kamu tanyakan atau asumsikan?",
+    "approach": "Pendekatan: apa rencanamu, dan kenapa cocok?",
+    "edgeCases": "Kasus tepi: input apa saja yang perlu dicoba?",
+    "complexity": "Kompleksitas: berapa waktu dan memorinya, dan kenapa?",
+    "left": "Sisa waktu {clock}",
+    "timeUp": "Waktu habis. Kamu masih bisa mengirim.",
+    "saving": {
+      "saving": "Menyimpan catatan...",
+      "saved": "Catatan tersimpan",
+      "failed": "Catatan belum tersimpan. Ubah lagi atau klik di luar kolom untuk mencoba ulang."
+    },
+    "passed": "Kodemu lolos semua tes",
+    "failed": "Kodemu belum lolos semua tes",
+    "spent": "Waktu yang dipakai: {spent} dari {minutes} menit.",
+    "compare": "Bandingkan catatanmu dengan penjelasan di bawah.",
+    "nothing": "(kosong)",
+    "leetcodeTitle": "Latihan LeetCode",
+    "leetcodeIntro": "Kerjakan soal ini di LeetCode, lalu tandai sendiri. {done} dari {total} sudah selesai.",
+    "problem": "Soal",
+    "topic": "Topik",
+    "difficulty": "Kesulitan",
+    "status": "Status",
+    "Easy": "Mudah",
+    "Medium": "Sedang",
+    "solved": "Selesai",
+    "mark": "Tandai selesai",
+    "undo": "Batalkan"
   }
 }

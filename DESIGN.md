@@ -113,7 +113,7 @@ Flat, quiet, instrument-like. Green is structure and truth; orange is the learne
 
 **Theme provenance:** the user chose the light sketch. The dark theme was derived during the build and was not part of that sketch. Treat dark values as unapproved.
 
-**Scope:** evidence is one screen, the public demo. Dashboard, rounds and tutor screens are **not designed**.
+**Scope:** the public demo was reviewed as a design. The other screens (dashboard, roadmap, level, round, result, history, practice, interview, playground, data) reuse its tokens and parts and had only a visual check. Tutor and admin screens do not exist yet.
 
 **Key Characteristics:**
 - Program line solid, learner line dashed.
@@ -189,7 +189,7 @@ Gently rounded corners (6px) on panels, controls and top bar items; 4px on the c
 ## Components
 
 ### Buttons
-One neutral style: panel fill, 1px `control` border, 600 weight. Hover: `accent` border, `ground` fill. Disabled: 50% opacity. **No primary (filled) button exists.**
+One neutral style: panel fill, 1px `control` border, 600 weight. Hover: `accent` border, `ground` fill. Disabled: 50% opacity. **Primary** (`button.primary`, `a.button.primary`): `accent` fill, `panel` text, hover `ink` fill. One main action per screen, such as start, submit or continue.
 
 ### Choice options
 Radio inside a bordered label. Hover: `accent` border. Checked: `accent` border plus 1px outline, 600 weight, filled dot. Keyboard focus outlines the whole label.
@@ -201,7 +201,7 @@ Flat bordered container with an `h2` title.
 Shell Green bar. Items are white, no underline, hover `#ffffff24`, focus outline white. Theme select is native, transparent, `#ffffff80` border.
 
 ### Inputs
-Native radio and range, restyled; both revert to `appearance: auto` under `forced-colors`. Range: 6px track, `accent` fill, 1.1rem thumb. Text fields are not designed.
+Native radio and range, restyled; both revert to `appearance: auto` under `forced-colors`. Range: 6px track, `accent` fill, 1.1rem thumb. Text fields, text areas and selects: panel fill, 1px `control` border, 6px corners. In a `.fields` row they are 2.75rem high. Labels sit above in 600 weight.
 
 ### Code listing and state list
 Numbered rows; the current row has `aria-current="step"` and a `cursor` fill. State is a `dl` with a 6rem name column, `muted` names, mono values.
@@ -209,8 +209,17 @@ Numbered rows; the current row has `aria-current="step"` and a `cursor` fill. St
 ### Train graph (signature)
 SVG, steps across, code lines down. Cursor column behind, then grid, solid program polyline, dashed learner polyline (`9 5`, offset 4px down so shared runs stay visible), a 9px-radius ring on the last shared step, and the pinned line-number gutter. The SVG is `aria-hidden`; a focusable labelled region scrolls it, and the state panel gives the text description. The legend repeats both line styles. Windowing for long traces is open.
 
+### Tables
+Full width inside a panel, 1px `line` between rows, sideways scroll when narrow. A row with a wrong answer has a `cursor` fill, and its last column says so in words.
+
+### Notices and status
+`.notice`: `cursor` fill, no border, for conflicts and errors that need a choice. Saving and loading states are short text in `muted`. Empty states are one plain sentence.
+
+### Disclosure
+Native `details` with a 600 weight `summary`: theory, checklist, trace table and mistake labels.
+
 ### Not designed
-Dashboard, rounds (including question tabs), tutor, "practise this mistake" action, text inputs, error, loading and empty states.
+Tutor, admin and the "practise this mistake" action.
 
 ## Do's and Don'ts
 

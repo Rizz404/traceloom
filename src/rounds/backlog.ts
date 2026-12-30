@@ -70,7 +70,8 @@ export function reviewOf(item: Pick<BacklogItem, "topic" | "createdAt">, history
     if (!own.length || at <= item.createdAt) continue;
     if (own.some((q) => !q.correct)) stage = 0;
     else {
-      if (own.length === questions.length) perfectDays.add(day(at));
+      // An interview has one question, which is not a perfect round.
+      if (own.length === 3) perfectDays.add(day(at));
       // Practice before the due date does not push the review further away.
       if (at < due) continue;
       stage = Math.min(stage + 1, REVIEW_DAYS.length - 1);

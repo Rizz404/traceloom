@@ -39,7 +39,11 @@ export default async function RoadmapPage() {
             {phase.topics.map((topic) => (
               <li key={topic.id}>
                 <h3>{topic.title[locale]}</h3>
-                {topic.levels.length === 0 && <p className="quiet">{t("planned")}</p>}
+                {topic.levels.length === 0 && (
+                  <p>
+                    <Link href="/interview">{t("interview")}</Link>
+                  </p>
+                )}
                 <ol>
                   {topic.levels.map((level) => {
                     const { status = "BELUM", rounds = [] } = progress.get(level.id) ?? {};

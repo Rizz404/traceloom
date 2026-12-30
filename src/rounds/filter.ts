@@ -27,7 +27,7 @@ export function parseHistoryFilter(get: (name: string) => unknown): HistoryFilte
   const [text, from, to] = [get("text"), get("from"), get("to")];
   return {
     text: typeof text === "string" ? text.trim().slice(0, 100) : "",
-    mode: (["continue", "random"] as const).find((m) => m === get("mode")),
+    mode: (["continue", "random", "interview"] as const).find((m) => m === get("mode")),
     phase: phases.find((p) => String(p.number) === get("phase"))?.number,
     topic: topics.find((t) => t.id === get("topic"))?.id,
     type: taskTypes.find((t) => t === get("type")),

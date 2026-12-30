@@ -8,13 +8,16 @@ export type PublicTask =
   | { type: "complexity"; code: string; n: number }
   | { type: "code"; tests: Pick<TestCase, "call" | "expected">[]; hiddenTests: number };
 
-export type PublicQuestion = Pick<Question, "id" | "prompt" | "code" | "choices" | "starter"> & {
+export type PublicQuestion = Pick<Question, "prompt" | "code" | "choices" | "starter"> & {
   task: PublicTask;
 };
 
-/** The parts of a question a learner may see before submitting. New fields stay out by default. */
-export function toPublic({ id, prompt, code, choices, starter, task }: Question): PublicQuestion {
-  return { id, prompt, code, choices, starter, task: publicTask(task) };
+/**
+ * The parts of a question a learner may see before submitting. New fields stay out by default.
+ * The id stays out too, because it names the topic of a random round or an interview.
+ */
+export function toPublic({ prompt, code, choices, starter, task }: Question): PublicQuestion {
+  return { prompt, code, choices, starter, task: publicTask(task) };
 }
 
 function publicTask(task: Task): PublicTask {

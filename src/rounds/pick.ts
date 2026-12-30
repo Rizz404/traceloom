@@ -5,16 +5,17 @@ import type * as schema from "@/db/schema";
 import { round, roundQuestion } from "@/db/schema";
 
 /**
- * Takes the three questions the learner has submitted least often, in curated order.
- * Null when the pool is too small for a round.
+ * Takes the questions the learner has submitted least often, in the order of the pool.
+ * Null when the pool is too small.
  */
 export function pickQuestions(
   pool: Question[],
   timesSeen: Map<string, number>,
+  size = 3,
 ): { questions: Question[]; repeated: boolean } | null {
-  if (pool.length < 3) return null;
+  if (pool.length < size) return null;
   const seen = (q: Question) => timesSeen.get(q.id) ?? 0;
-  const questions = pool.toSorted((a, b) => seen(a) - seen(b)).slice(0, 3);
+  const questions = pool.toSorted((a, b) => seen(a) - seen(b)).slice(0, size);
   return { questions, repeated: questions.some((q) => seen(q) > 0) };
 }
 

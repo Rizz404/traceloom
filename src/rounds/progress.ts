@@ -1,5 +1,6 @@
-import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { levels } from "@/content/roadmap";
 import type * as schema from "@/db/schema";
 import { levelProgress, round, roundQuestion } from "@/db/schema";
 
@@ -27,6 +28,25 @@ export async function progressOf(db: Db, userId: string): Promise<Map<string, Le
     if (level) history.get(level)?.rounds.push({ id, score: score!, submittedAt: submittedAt!, repeated, imported });
   return history;
 }
+
+/** The level in progress, or the first one not started yet, among levels that have questions. */
+export function nextLevel(
+  progress: Map<string, Pick<LevelHistory, "status">>,
+  available: (level: string) => boolean,
+): string | undefined {
+  const ids = levels.map((l) => l.id).filter(available);
+  const status = (id: string) => progress.get(id)?.status ?? "BELUM";
+  return ids.find((id) => status(id) === "AKTIF") ?? ids.find((id) => status(id) === "BELUM");
+}
+
+/** Open rounds first, then the latest submitted ones. */
+export const recentRounds = (db: Db, userId: string) =>
+  db
+    .select()
+    .from(round)
+    .where(eq(round.userId, userId))
+    .orderBy(sql`${round.submittedAt} desc nulls first`, desc(round.createdAt))
+    .limit(50);
 
 /** Every submitted question of every mode, newest first. */
 export const historyOf = (db: Db, userId: string) =>

@@ -19,7 +19,7 @@ const decisions = ["DILANJUTKAN", "DITUNDA", "SKIP"] as const;
 
 export async function signIn() {
   const { url } = await auth.api.signInSocial({
-    body: { provider: "github", callbackURL: `/${await getLocale()}/roadmap` },
+    body: { provider: "github", callbackURL: `/${await getLocale()}/dashboard` },
     headers: await headers(),
   });
   if (!url) throw new Error("GitHub sign-in returned no address");

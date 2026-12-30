@@ -6,7 +6,7 @@ import type { Question } from "@/content/types";
 import * as schema from "@/db/schema";
 import type { Answer } from "@/grading";
 import { decideLevel, loadRound, openRoundId, saveDraft, startRound, submitRound } from "@/rounds";
-import { historyOf } from "@/rounds/progress";
+import { historyOf, nextLevel } from "@/rounds/progress";
 
 const db = drizzle({ schema });
 const text = { id: "", en: "" };
@@ -76,7 +76,7 @@ it("keeps a passed level passed", async () => {
 it("never changes a level from a random round, and keeps both drafts", async () => {
   const main = await startRound(db, "a", start);
   await answer(main, [7]);
-  const random = await startRound(db, "a", { ...start, mode: "random" });
+  const random = await startRound(db, "a", { ...start, mode: "random", level: null });
   await answer(random, [1, 2, 3]);
   expect((await submitRound(db, "a", random)).score).toBe(3);
   expect(await status()).toBe("AKTIF");
@@ -97,13 +97,30 @@ it("refuses an outdated draft and returns the newer one", async () => {
 });
 
 it("lists submitted questions in the history of their owner only", async () => {
-  const id = await startRound(db, "a", { ...start, mode: "random" });
+  const id = await startRound(db, "a", { ...start, mode: "random", level: null });
   expect(await openRoundId(db, "a", "random")).toBe(id);
   expect(await historyOf(db, "a")).toEqual([]);
   await submitRound(db, "a", id);
   expect(await openRoundId(db, "a", "random")).toBeUndefined();
   expect((await historyOf(db, "a")).map((h) => [h.mode, h.position])).toEqual([["random", 0], ["random", 1], ["random", 2]]);
   expect(await historyOf(db, "b")).toEqual([]);
+});
+
+it("keeps one open round for each level", async () => {
+  const first = await startRound(db, "a", start);
+  const other = await startRound(db, "a", { ...start, level: "looping-1" });
+  expect(other).not.toBe(first);
+  expect(await startRound(db, "a", start)).toBe(first);
+  expect(await startRound(db, "a", { ...start, level: "looping-1" })).toBe(other);
+});
+
+it("continues with the active level, then the first new one that has questions", () => {
+  const all = () => true;
+  expect(nextLevel(new Map(), all)).toBe("variables-1");
+  expect(nextLevel(new Map([["looping-2", { status: "AKTIF" }]]), all)).toBe("looping-2");
+  expect(nextLevel(new Map([["variables-1", { status: "SKIP" }]]), all)).toBe("variables-2");
+  expect(nextLevel(new Map(), (id) => id === "looping-3")).toBe("looping-3");
+  expect(nextLevel(new Map(), () => false)).toBeUndefined();
 });
 
 it("hides rounds from other users", async () => {

@@ -108,9 +108,9 @@ const backupSchema = z
   .refine((b) => new Set(b.backlog.map((i) => i.topic)).size === b.backlog.length, "A backlog topic appears twice")
   .refine((b) => new Set(b.levels.map((l) => l.level)).size === b.levels.length, "A level appears twice")
   .refine((b) => {
-    const open = b.rounds.filter((r) => !r.submittedAt).map((r) => r.mode);
+    const open = b.rounds.filter((r) => !r.submittedAt).map((r) => `${r.mode} ${r.level}`);
     return new Set(open).size === open.length;
-  }, "More than one open round of the same mode");
+  }, "More than one open round of the same mode and level");
 
 export type Backup = z.infer<typeof backupSchema>;
 

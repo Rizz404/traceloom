@@ -7,7 +7,8 @@
     "roadmap": "Roadmap",
     "random": "Random",
     "history": "History",
-    "backlog": "Weak spots"
+    "backlog": "Weak spots",
+    "dashboard": "Home"
   },
   "theme": {
     "label": "Theme",
@@ -251,5 +252,19 @@
     "remove": "Remove",
     "addTitle": "Add a topic",
     "topic": "Topic"
+  },
+  "dashboard": {
+    "title": "Home",
+    "open": "Your round on {level} is not submitted yet.",
+    "next": "Next level: {level}.",
+    "allDone": "No new levels are available. You can practise with random questions.",
+    "continue": "Continue",
+    "random": "Random",
+    "due": "Due for review",
+    "nothingDue": "No reviews are due.",
+    "toBacklog": "Open weak spots ({count})",
+    "recent": "Latest scores",
+    "randomRound": "Random practice",
+    "score": "{score} of 3 correct"
   }
 }

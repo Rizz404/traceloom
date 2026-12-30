@@ -5,11 +5,12 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect as redirectTo } from "next/navigation";
 import { questions, questionsOf } from "@/content";
-import { levels } from "@/content/roadmap";
+import { levels, phases } from "@/content/roadmap";
 import { db } from "@/db";
 import { redirect } from "@/i18n/navigation";
 import { auth, currentUser } from "@/lib/auth";
 import { decideLevel, openRoundId, startRound } from "@/rounds";
+import { backlogOf, putInBacklog, removeFromBacklog, topicOf } from "@/rounds/backlog";
 import { pickQuestions, timesSeen } from "@/rounds/pick";
 import { progressOf } from "@/rounds/progress";
 import { parseFilter, randomPool } from "@/rounds/random";
@@ -52,7 +53,10 @@ export async function startRandom(form: FormData) {
   if (open) return redirect({ href: `/round/${open}`, locale });
   const filter = parseFilter((name) => form.get(name));
   const progress = await progressOf(db, user.id);
-  const pool = randomPool(questions, filter, (level) => progress.get(level)?.status);
+  const backlog = new Set((await backlogOf(db, user.id)).map((i) => i.topic));
+  const pool = randomPool(questions, filter, (level) => progress.get(level)?.status, (q) =>
+    backlog.has(topicOf(q.level) ?? ""),
+  );
   const picked = pickQuestions(pool, await timesSeen(db, user.id));
   if (!picked) {
     const query = { few: "1", scope: filter.scope, phase: String(filter.phase ?? ""), type: filter.type ?? "" };
@@ -60,6 +64,34 @@ export async function startRandom(form: FormData) {
   }
   const id = await startRound(db, user.id, { mode: "random", level: null, ...picked });
   redirect({ href: `/round/${id}`, locale });
+}
+
+/** A random round about one topic. An unfinished random round is resumed first. */
+export async function practiceTopic(topic: string) {
+  const user = await requireUser();
+  const locale = await getLocale();
+  let id = await openRoundId(db, user.id, "random");
+  if (!id) {
+    const pool = questions.filter((q) => topicOf(q.level) === topic);
+    const picked = pickQuestions(pool, await timesSeen(db, user.id));
+    if (!picked) throw new Error(`No round for topic ${topic}`);
+    id = await startRound(db, user.id, { mode: "random", level: null, ...picked });
+  }
+  redirect({ href: `/round/${id}`, locale });
+}
+
+/** Adds a topic, changes its priority, or removes it. Without a bound topic the form names it. */
+export async function changeBacklog(bound: string | null, form: FormData) {
+  const user = await requireUser();
+  const topic = bound ?? form.get("topic");
+  const known = phases.flatMap((p) => p.topics).find((t) => t.id === topic);
+  if (!known) throw new Error("Unknown topic");
+  const value = form.get("priority");
+  const priority = (["high", "medium", "low"] as const).find((p) => p === value);
+  if (priority) await putInBacklog(db, user.id, known.id, priority);
+  else if (value === "remove") await removeFromBacklog(db, user.id, known.id);
+  else throw new Error("Unknown priority");
+  revalidatePath("/[locale]/backlog", "page");
 }
 
 export async function decide(level: string, form: FormData) {

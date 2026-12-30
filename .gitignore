@@ -6,3 +6,5 @@ coverage/
 !.env.example
 /private/
 
+.pglite/
+next-env.d.ts

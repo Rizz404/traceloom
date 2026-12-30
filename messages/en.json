@@ -125,7 +125,8 @@
     "submitAnyway": "Submit with empty parts",
     "sending": "Checking your answers...",
     "blank": "Some parts are still empty in question {questions}.",
-    "submitFailed": "Your answers were not submitted. Make sure every question is saved, then try again."
+    "submitFailed": "Your answers were not submitted. Make sure every question is saved, then try again.",
+    "formulaHint": "How to write a formula: 2n+1, n^2, n(n+1)/2, log n or floor(log n). log means log base 2, and floor rounds down."
   },
   "result": {
     "correct": "Correct",

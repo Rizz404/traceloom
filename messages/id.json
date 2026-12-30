@@ -125,7 +125,8 @@
     "submitAnyway": "Kirim dengan bagian kosong",
     "sending": "Memeriksa jawaban...",
     "blank": "Masih ada bagian yang belum diisi di soal {questions}.",
-    "submitFailed": "Jawaban belum terkirim. Pastikan semua soal tersimpan, lalu coba lagi."
+    "submitFailed": "Jawaban belum terkirim. Pastikan semua soal tersimpan, lalu coba lagi.",
+    "formulaHint": "Cara menulis rumus: 2n+1, n^2, n(n+1)/2, log n, atau floor(log n). log berarti log basis 2, dan floor membulatkan ke bawah."
   },
   "result": {
     "correct": "Benar",

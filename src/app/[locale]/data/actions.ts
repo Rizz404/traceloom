@@ -10,6 +10,7 @@ import { gradeInWorker } from "@/grading/in-worker";
 import { toPublic } from "@/content/public";
 import { redirect } from "@/i18n/navigation";
 import { auth, currentUser } from "@/lib/auth";
+import { limitRate } from "@/lib/rate-limit";
 import { importBackup, parseBackup, summarize } from "@/rounds/backup";
 
 export type ImportResult =
@@ -21,6 +22,7 @@ export type ImportResult =
 export async function importProgress(json: string, confirmed: boolean): Promise<ImportResult> {
   const user = await currentUser();
   if (!user) throw new Error("Not signed in");
+  limitRate(`grade ${user.id}`, 20);
   try {
     const backup = parseBackup(json);
     // An open round still has to be graded, so its keys must work.

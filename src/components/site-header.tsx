@@ -1,0 +1,21 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { Link, usePathname } from "@/i18n/navigation";
+import { ThemeSelect } from "./theme-select";
+
+export function SiteHeader() {
+  const t = useTranslations("nav");
+  const other = useLocale() === "id" ? "en" : "id";
+  return (
+    <header className="shell">
+      <nav aria-label={t("label")}>
+        <Link className="brand" href="/">TraceLoom</Link>
+        <Link href={usePathname()} locale={other} lang={other} hrefLang={other}>
+          {other === "en" ? "English" : "Indonesia"}
+        </Link>
+        <ThemeSelect />
+      </nav>
+    </header>
+  );
+}

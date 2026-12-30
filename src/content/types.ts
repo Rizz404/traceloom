@@ -19,3 +19,16 @@ export interface Question {
   explanation: Localized;
   task: Task;
 }
+
+export interface LessonSection {
+  title: Localized;
+  /** Paragraphs separated by a blank line. Text between backticks is shown as code. */
+  body: Localized;
+  /** A complete program the learner can step through. */
+  code?: string;
+}
+
+export interface Lesson {
+  level: string;
+  sections: LessonSection[];
+}

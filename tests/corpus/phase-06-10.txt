@@ -1,0 +1,347 @@
+--- p06 factorial dan fibonacci
+function fact(n: number): number {
+  return n <= 1 ? 1 : n * fact(n - 1);
+}
+function fib(n: number): number {
+  if (n < 2) return n;
+  return fib(n - 1) + fib(n - 2);
+}
+console.log(fact(10), fib(12));
+--- p06 recursion sedalam 150
+function depth(n: number): number {
+  if (n === 0) return 0;
+  return 1 + depth(n - 1);
+}
+console.log(depth(150));
+--- p06 subset, kombinasi, permutasi
+function subsets(xs: number[]): number[][] {
+  const out: number[][] = [];
+  const path: number[] = [];
+  const go = (i: number): void => {
+    if (i === xs.length) {
+      out.push([...path]);
+      return;
+    }
+    path.push(xs[i]);
+    go(i + 1);
+    path.pop();
+    go(i + 1);
+  };
+  go(0);
+  return out;
+}
+function permute(xs: number[]): number[][] {
+  if (xs.length === 0) return [[]];
+  return xs.flatMap((x, i) => permute([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p]));
+}
+console.log(subsets([1, 2, 3]).map((s) => s.join("")).join("|"));
+console.log(permute([1, 2, 3]).map((s) => s.join("")).join("|"));
+--- p06 permutasi 4 elemen dengan swap
+const results: string[] = [];
+function go(a: string[], k: number): void {
+  if (k === a.length) {
+    results.push(a.join(""));
+    return;
+  }
+  for (let i = k; i < a.length; i++) {
+    [a[k], a[i]] = [a[i], a[k]];
+    go(a, k + 1);
+    [a[k], a[i]] = [a[i], a[k]];
+  }
+}
+go(["a", "b", "c", "d"], 0);
+console.log(results.length, results[23]);
+--- p06 empat ratu
+function queens(n: number): number {
+  const cols = new Set<number>(), d1 = new Set<number>(), d2 = new Set<number>();
+  let found = 0;
+  function place(r: number): void {
+    if (r === n) { found++; return; }
+    for (let c = 0; c < n; c++) {
+      if (cols.has(c) || d1.has(r - c) || d2.has(r + c)) continue;
+      cols.add(c); d1.add(r - c); d2.add(r + c);
+      place(r + 1);
+      cols.delete(c); d1.delete(r - c); d2.delete(r + c);
+    }
+  }
+  place(0);
+  return found;
+}
+console.log(queens(4));
+--- p07 BST dan traversal
+class TreeNode {
+  left: TreeNode | null = null;
+  right: TreeNode | null = null;
+  constructor(public_value: number) {
+    this.value = public_value;
+  }
+  value: number;
+}
+function insert(root: TreeNode | null, value: number): TreeNode {
+  if (root === null) return new TreeNode(value);
+  if (value < root.value) root.left = insert(root.left, value);
+  else root.right = insert(root.right, value);
+  return root;
+}
+let root: TreeNode | null = null;
+for (const v of [8, 3, 10, 1, 6, 14, 4, 7]) root = insert(root, v);
+const order: number[] = [];
+(function walk(node: TreeNode | null): void {
+  if (!node) return;
+  walk(node.left);
+  order.push(node.value);
+  walk(node.right);
+})(root);
+const height = (node: TreeNode | null): number => (node ? 1 + Math.max(height(node.left), height(node.right)) : 0);
+console.log(order.join(","), height(root));
+--- p07 parameter property
+class Point {
+  constructor(public x: number, public y: number) {}
+  sum(): number {
+    return this.x + this.y;
+  }
+}
+console.log(new Point(2, 3).sum());
+--- p07 BFS dan DFS
+const graph: Record<string, string[]> = { A: ["B", "C"], B: ["D"], C: ["D", "E"], D: ["F"], E: ["F"], F: [] };
+function bfs(start: string): string {
+  const seen = new Set([start]);
+  const queue = [start];
+  const order: string[] = [];
+  while (queue.length) {
+    const node = queue.shift() as string;
+    order.push(node);
+    for (const next of graph[node]) if (!seen.has(next)) { seen.add(next); queue.push(next); }
+  }
+  return order.join("");
+}
+function dfs(node: string, seen = new Set<string>()): string {
+  if (seen.has(node)) return "";
+  seen.add(node);
+  return node + graph[node].map((next) => dfs(next, seen)).join("");
+}
+console.log(bfs("A"), dfs("A"));
+--- p07 jumlah pulau pada grid
+const map = ["11000", "11000", "00100", "00011"].map((row) => row.split(""));
+let islands = 0;
+function sink(r: number, c: number): void {
+  if (r < 0 || c < 0 || r >= map.length || c >= map[0].length || map[r][c] !== "1") return;
+  map[r][c] = "0";
+  for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) sink(r + dr, c + dc);
+}
+for (let r = 0; r < map.length; r++)
+  for (let c = 0; c < map[0].length; c++)
+    if (map[r][c] === "1") { islands++; sink(r, c); }
+console.log(islands);
+--- p07 topological sort
+const edges: [number, number][] = [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4]];
+const adj = new Map<number, number[]>();
+const indeg = new Array<number>(5).fill(0);
+for (const [from, to] of edges) {
+  if (!adj.has(from)) adj.set(from, []);
+  adj.get(from)!.push(to);
+  indeg[to]++;
+}
+const ready = indeg.map((d, i) => (d === 0 ? i : -1)).filter((i) => i >= 0);
+const sorted: number[] = [];
+while (ready.length) {
+  const node = ready.shift()!;
+  sorted.push(node);
+  for (const next of adj.get(node) ?? []) if (--indeg[next] === 0) ready.push(next);
+}
+console.log(sorted.join(" "));
+--- p08 min heap
+class MinHeap {
+  private a: number[] = [];
+  get size(): number {
+    return this.a.length;
+  }
+  push(v: number): void {
+    this.a.push(v);
+    let i = this.a.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (this.a[p] <= this.a[i]) break;
+      [this.a[p], this.a[i]] = [this.a[i], this.a[p]];
+      i = p;
+    }
+  }
+  pop(): number | undefined {
+    if (this.a.length === 0) return undefined;
+    const top = this.a[0];
+    const last = this.a.pop()!;
+    if (this.a.length) {
+      this.a[0] = last;
+      let i = 0;
+      while (true) {
+        let m = i;
+        const l = 2 * i + 1, r = l + 1;
+        if (l < this.a.length && this.a[l] < this.a[m]) m = l;
+        if (r < this.a.length && this.a[r] < this.a[m]) m = r;
+        if (m === i) break;
+        [this.a[m], this.a[i]] = [this.a[i], this.a[m]];
+        i = m;
+      }
+    }
+    return top;
+  }
+}
+const heap = new MinHeap();
+for (const v of [5, 2, 9, 1, 7, 3]) heap.push(v);
+const drained: number[] = [];
+while (heap.size > 0) drained.push(heap.pop()!);
+console.log(drained.join(","));
+--- p08 trie
+class TrieNode {
+  children = new Map<string, TrieNode>();
+  end = false;
+}
+class Trie {
+  root = new TrieNode();
+  insert(word: string): void {
+    let node = this.root;
+    for (const ch of word) {
+      if (!node.children.has(ch)) node.children.set(ch, new TrieNode());
+      node = node.children.get(ch)!;
+    }
+    node.end = true;
+  }
+  find(word: string): TrieNode | undefined {
+    let node: TrieNode | undefined = this.root;
+    for (const ch of word) node = node?.children.get(ch);
+    return node;
+  }
+}
+const trie = new Trie();
+for (const w of ["car", "card", "care", "dog"]) trie.insert(w);
+console.log(trie.find("car")?.end, trie.find("ca")?.end, trie.find("cat") === undefined);
+--- p08 union find
+class UnionFind {
+  parent: number[];
+  rank: number[];
+  constructor(n: number) {
+    this.parent = Array.from({ length: n }, (_, i) => i);
+    this.rank = Array(n).fill(0);
+  }
+  find(x: number): number {
+    if (this.parent[x] !== x) this.parent[x] = this.find(this.parent[x]);
+    return this.parent[x];
+  }
+  union(a: number, b: number): boolean {
+    const ra = this.find(a), rb = this.find(b);
+    if (ra === rb) return false;
+    if (this.rank[ra] < this.rank[rb]) this.parent[ra] = rb;
+    else {
+      this.parent[rb] = ra;
+      if (this.rank[ra] === this.rank[rb]) this.rank[ra]++;
+    }
+    return true;
+  }
+}
+const uf = new UnionFind(6);
+console.log(uf.union(0, 1), uf.union(1, 2), uf.union(0, 2), uf.find(2) === uf.find(0), uf.find(3) === uf.find(0));
+--- p09 interval greedy
+const meetings = [[1, 4], [3, 5], [0, 6], [5, 7], [8, 9], [5, 9]];
+meetings.sort((a, b) => a[1] - b[1]);
+let end = -Infinity;
+let picked = 0;
+for (const [start, finish] of meetings) if (start >= end) { picked++; end = finish; }
+console.log(picked);
+--- p09 memoization dan tabulation
+const memo: Record<number, number> = {};
+function fibMemo(n: number): number {
+  if (n in memo) return memo[n];
+  return (memo[n] = n < 2 ? n : fibMemo(n - 1) + fibMemo(n - 2));
+}
+console.log(fibMemo(50));
+function coins(values: number[], amount: number): number {
+  const dp = new Array(amount + 1).fill(Infinity);
+  dp[0] = 0;
+  for (let a = 1; a <= amount; a++)
+    for (const v of values) if (v <= a) dp[a] = Math.min(dp[a], dp[a - v] + 1);
+  return dp[amount];
+}
+console.log(coins([1, 5, 10, 25], 63));
+--- p09 longest common subsequence
+function lcs(a: string, b: string): number {
+  const dp = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+  return dp[a.length][b.length];
+}
+console.log(lcs("AGGTABQWER", "GXTXAYBWRE"));
+--- p09 knapsack kapasitas 50
+const weights = [10, 20, 30, 5, 15];
+const values = [60, 100, 120, 30, 70];
+const best = new Array(51).fill(0);
+for (let i = 0; i < weights.length; i++)
+  for (let w = 50; w >= weights[i]; w--) best[w] = Math.max(best[w], best[w - weights[i]] + values[i]);
+console.log(best[50]);
+--- p09 dijkstra
+const net: Record<string, Record<string, number>> = { A: { B: 4, C: 1 }, B: { D: 1 }, C: { B: 2, D: 5 }, D: {} };
+const dist: Record<string, number> = {};
+for (const node of Object.keys(net)) dist[node] = Infinity;
+dist.A = 0;
+const open = new Set(Object.keys(net));
+while (open.size) {
+  let cur = "";
+  for (const node of open) if (cur === "" || dist[node] < dist[cur]) cur = node;
+  open.delete(cur);
+  for (const [next, w] of Object.entries(net[cur])) dist[next] = Math.min(dist[next], dist[cur] + w);
+}
+console.log(Object.entries(dist).map(([k, v]) => `${k}:${v}`).join(" "));
+--- p10 two sum dan group anagrams
+function twoSum(nums: number[], target: number): number[] {
+  const seen = new Map<number, number>();
+  for (const [i, v] of nums.entries()) {
+    const j = seen.get(target - v);
+    if (j !== undefined) return [j, i];
+    seen.set(v, i);
+  }
+  return [];
+}
+console.log(twoSum([2, 7, 11, 15], 26).join(","));
+const groups: Record<string, string[]> = {};
+for (const w of ["eat", "tea", "tan", "ate", "nat", "bat"]) (groups[[...w].sort().join("")] ??= []).push(w);
+console.log(Object.values(groups).map((g) => g.join("/")).join(" "));
+--- p10 LRU cache
+class LRU {
+  static created = 0;
+  private map = new Map<number, number>();
+  constructor(private_cap: number) {
+    this.cap = private_cap;
+    LRU.created++;
+  }
+  cap: number;
+  get(key: number): number {
+    if (!this.map.has(key)) return -1;
+    const v = this.map.get(key)!;
+    this.map.delete(key);
+    this.map.set(key, v);
+    return v;
+  }
+  put(key: number, value: number): void {
+    this.map.delete(key);
+    this.map.set(key, value);
+    if (this.map.size > this.cap) this.map.delete(this.map.keys().next().value!);
+  }
+}
+const cache = new LRU(2);
+cache.put(1, 1);
+cache.put(2, 2);
+console.log(cache.get(1));
+cache.put(3, 3);
+console.log(cache.get(2), cache.get(3), LRU.created);
+--- p10 test case dengan try/catch
+function assertEqual(actual: unknown, expected: unknown): void {
+  if (actual !== expected) throw new Error(`expected ${expected}, got ${actual}`);
+}
+try {
+  assertEqual(1 + 1, 2);
+  assertEqual("a", "b");
+} catch (e) {
+  console.log((e as Error).message);
+} finally {
+  console.log("checked");
+}

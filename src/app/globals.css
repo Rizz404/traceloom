@@ -200,3 +200,4 @@ main a.button {
 main a.button:hover { border-color: var(--accent); background: var(--ground); }
 main a.button.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); }
 main a.button.primary:hover { background: var(--ink); border-color: var(--ink); }
+.hint { grid-column: 1 / -1; }

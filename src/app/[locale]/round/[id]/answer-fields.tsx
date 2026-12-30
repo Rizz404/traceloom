@@ -104,6 +104,7 @@ export function AnswerFields({ question, answer, name, onChange }: Props) {
               {...plain}
               className="mono"
               value={answer.formula}
+              aria-describedby={`${name}-formula-hint`}
               onChange={(e) => onChange({ ...answer, formula: e.target.value })}
             />
           </label>
@@ -119,6 +120,7 @@ export function AnswerFields({ question, answer, name, onChange }: Props) {
               ))}
             </select>
           </label>
+          <p className="quiet hint" id={`${name}-formula-hint`}>{t("formulaHint")}</p>
         </div>
       )}
 

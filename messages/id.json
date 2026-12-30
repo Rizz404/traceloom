@@ -64,7 +64,8 @@
       "DILANJUTKAN": "Dilanjutkan",
       "DITUNDA": "Ditunda",
       "SKIP": "Dilewati"
-    }
+    },
+    "data": "Data progres"
   },
   "level": {
     "back": "Kembali ke roadmap",
@@ -80,7 +81,8 @@
     "moveOn": "Lanjut saja",
     "postpone": "Tunda",
     "skip": "Lewati",
-    "lesson": "Teori"
+    "lesson": "Teori",
+    "imported": "Sebelum TraceLoom"
   },
   "round": {
     "title": "Putaran latihan",
@@ -195,5 +197,22 @@
       "loop": "loop",
       "class": "class"
     }
+  },
+  "data": {
+    "title": "Data progres",
+    "exportTitle": "Ekspor",
+    "exportText": "Unduh semua status level, putaran, jawaban, dan hasilmu sebagai file JSON.",
+    "export": "Unduh progres",
+    "importTitle": "Impor",
+    "importText": "Pilih file progres untuk melihat isinya dulu. Impor hanya bisa dilakukan ke akun yang belum punya progres, jadi data yang sudah ada tidak akan tertimpa.",
+    "file": "File progres",
+    "checking": "Memeriksa file...",
+    "preview": "File ini berisi {levels} level, {rounds} putaran selesai ({questions} soal), dan {open} putaran yang belum dikirim.",
+    "confirm": "Impor progres ini",
+    "done": "Progres sudah diimpor.",
+    "toRoadmap": "Buka roadmap",
+    "invalid": "File ini tidak bisa diimpor. Detail: {reason}",
+    "notEmpty": "Akun ini sudah punya progres, jadi tidak ada yang diimpor.",
+    "failed": "Impor gagal. Periksa koneksimu, lalu pilih file lagi."
   }
 }

@@ -9,7 +9,7 @@ export type LevelStatus = typeof levelProgress.$inferSelect.status;
 export interface LevelHistory {
   status: LevelStatus;
   /** Submitted rounds of continue mode, oldest first. */
-  rounds: { id: string; score: number; submittedAt: Date; repeated: boolean }[];
+  rounds: { id: string; score: number; submittedAt: Date; repeated: boolean; imported: boolean }[];
 }
 
 /** Status and scores by level. Totals are always derived from rounds, never stored. */
@@ -23,8 +23,8 @@ export async function progressOf(db: Db, userId: string): Promise<Map<string, Le
   const history = new Map<string, LevelHistory>(
     statuses.map((s) => [s.level, { status: s.status, rounds: [] }]),
   );
-  for (const { id, level, score, submittedAt, repeated } of rounds)
-    if (level) history.get(level)?.rounds.push({ id, score: score!, submittedAt: submittedAt!, repeated });
+  for (const { id, level, score, submittedAt, repeated, imported } of rounds)
+    if (level) history.get(level)?.rounds.push({ id, score: score!, submittedAt: submittedAt!, repeated, imported });
   return history;
 }
 

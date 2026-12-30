@@ -1,0 +1,159 @@
+import { asc, eq } from "drizzle-orm";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { z } from "zod";
+import { levels } from "@/content/roadmap";
+import type * as schema from "@/db/schema";
+import { levelProgress, levelStatusEnum, round, roundModeEnum, roundQuestion } from "@/db/schema";
+import type { Answer, Grade } from "@/grading";
+import { growths, parseAnswer } from "@/grading/answer";
+
+type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
+
+const text = z.string().max(20_000);
+const localized = z.object({ id: text, en: text });
+const level = z.string().refine((id) => levels.some((l) => l.id === id), "Unknown level");
+
+const task = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("choice"), answers: z.array(z.int().min(0)).min(1).max(20) }),
+  z.object({ type: z.literal("output"), code: text }),
+  z.object({
+    type: z.literal("trace"),
+    code: text,
+    checkpoints: z
+      .array(z.object({ line: z.int().min(1), visit: z.int().min(1), variables: z.array(text).min(1).max(20) }))
+      .min(1)
+      .max(50),
+  }),
+  z.object({
+    type: z.literal("complexity"),
+    code: text,
+    call: text,
+    n: z.int().min(0).max(100),
+    formula: text,
+    growth: z.enum(growths),
+  }),
+  z.object({
+    type: z.literal("code"),
+    tests: z.array(z.object({ call: text, expected: text, hidden: z.boolean().optional() })).min(1).max(50),
+  }),
+]);
+
+const question = z.object({
+  id: text,
+  version: z.int().min(1),
+  level,
+  prompt: localized,
+  code: text.optional(),
+  choices: z.array(z.object({ prompt: localized, options: z.array(localized).min(2).max(10) })).max(20).optional(),
+  starter: text.optional(),
+  solution: text.optional(),
+  explanation: localized,
+  task,
+});
+
+const answer = z.unknown().transform((value, ctx): Answer | null => {
+  if (value === null) return null;
+  const parsed = parseAnswer(value);
+  if (!parsed) ctx.addIssue({ code: "custom", message: "Invalid answer" });
+  return parsed;
+});
+
+const result = z.custom<Grade>(
+  (v) => z.looseObject({ correct: z.boolean(), parts: z.array(z.looseObject({ correct: z.boolean() })) }).safeParse(v).success,
+  "Invalid result",
+);
+
+const roundSchema = z
+  .object({
+    mode: z.enum(roundModeEnum.enumValues),
+    level: level.nullable(),
+    repeated: z.boolean().default(false),
+    /** Played before TraceLoom: only the score is known, and the date only gives the order. */
+    imported: z.boolean().default(false),
+    score: z.int().min(0).max(3).nullable(),
+    submittedAt: z.iso.datetime({ offset: true }).nullable(),
+    questions: z.array(z.object({ question, answer, result: result.nullable() })),
+  })
+  .refine((r) => (r.submittedAt === null) === (r.score === null), "A score needs a submission date")
+  .refine((r) => r.questions.length === (r.imported ? 0 : 3), "A round needs three questions")
+  .refine((r) => !r.imported || r.submittedAt !== null, "An imported round needs a score")
+  .refine((r) => r.questions.every((q) => (q.result === null) === (r.submittedAt === null)), "Results do not fit the round");
+
+const backupSchema = z
+  .object({
+    format: z.literal("traceloom"),
+    version: z.literal(1),
+    levels: z.array(z.object({ level, status: z.enum(levelStatusEnum.enumValues) })).max(1000),
+    rounds: z.array(roundSchema).max(5000),
+  })
+  .refine((b) => new Set(b.levels.map((l) => l.level)).size === b.levels.length, "A level appears twice")
+  .refine((b) => {
+    const open = b.rounds.filter((r) => !r.submittedAt).map((r) => r.mode);
+    return new Set(open).size === open.length;
+  }, "More than one open round of the same mode");
+
+export type Backup = z.infer<typeof backupSchema>;
+
+/** Reads a backup file. Throws a readable message when it is not valid. */
+export function parseBackup(json: string): Backup {
+  let value: unknown;
+  try {
+    value = JSON.parse(json);
+  } catch {
+    throw new Error("Not a JSON file");
+  }
+  const parsed = backupSchema.safeParse(value);
+  if (parsed.success) return parsed.data;
+  const [issue] = parsed.error.issues;
+  throw new Error([issue.path.join("."), issue.message].filter(Boolean).join(": "));
+}
+
+export function summarize({ levels, rounds }: Backup) {
+  const done = rounds.filter((r) => r.submittedAt);
+  return { levels: levels.length, rounds: done.length, questions: done.length * 3, open: rounds.length - done.length };
+}
+
+export async function exportBackup(db: Db, userId: string): Promise<Backup> {
+  const progress = await db.select().from(levelProgress).where(eq(levelProgress.userId, userId));
+  const rounds = await db.select().from(round).where(eq(round.userId, userId)).orderBy(asc(round.createdAt));
+  const rows = await db
+    .select({ q: roundQuestion })
+    .from(roundQuestion)
+    .innerJoin(round, eq(round.id, roundQuestion.roundId))
+    .where(eq(round.userId, userId))
+    .orderBy(asc(roundQuestion.position));
+  const byRound = Map.groupBy(rows, ({ q }) => q.roundId);
+  return {
+    format: "traceloom",
+    version: 1,
+    levels: progress.map(({ level, status }) => ({ level, status })),
+    rounds: rounds.map(({ id, mode, level, repeated, imported, score, submittedAt }) => ({
+      mode,
+      level,
+      repeated,
+      imported,
+      score,
+      submittedAt: submittedAt?.toISOString() ?? null,
+      questions: (byRound.get(id) ?? []).map(({ q: { question, answer, result } }) => ({ question, answer, result })),
+    })),
+  };
+}
+
+/** Fills an empty account. Returns false, and changes nothing, when it already has progress. */
+export async function importBackup(db: Db, userId: string, backup: Backup): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [level] = await tx.select().from(levelProgress).where(eq(levelProgress.userId, userId)).limit(1);
+    const [played] = await tx.select().from(round).where(eq(round.userId, userId)).limit(1);
+    if (level || played) return false;
+    if (backup.levels.length)
+      await tx.insert(levelProgress).values(backup.levels.map((l) => ({ ...l, userId })));
+    for (const { questions, submittedAt, ...rest } of backup.rounds) {
+      const id = crypto.randomUUID();
+      const date = submittedAt === null ? null : new Date(submittedAt);
+      await tx.insert(round).values({ ...rest, id, userId, submittedAt: date, ...(date && { createdAt: date }) });
+      if (questions.length)
+        await tx.insert(roundQuestion).values(questions.map((q, position) => ({ ...q, roundId: id, position })));
+    }
+    return true;
+  });
+}

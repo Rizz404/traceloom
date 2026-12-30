@@ -64,7 +64,8 @@
       "DILANJUTKAN": "Moved on",
       "DITUNDA": "Postponed",
       "SKIP": "Skipped"
-    }
+    },
+    "data": "Progress data"
   },
   "level": {
     "back": "Back to the roadmap",
@@ -80,7 +81,8 @@
     "moveOn": "Move on",
     "postpone": "Postpone",
     "skip": "Skip",
-    "lesson": "Theory"
+    "lesson": "Theory",
+    "imported": "Before TraceLoom"
   },
   "round": {
     "title": "Practice round",
@@ -195,5 +197,22 @@
       "loop": "loop",
       "class": "class"
     }
+  },
+  "data": {
+    "title": "Progress data",
+    "exportTitle": "Export",
+    "exportText": "Download all your level statuses, rounds, answers and results as a JSON file.",
+    "export": "Download progress",
+    "importTitle": "Import",
+    "importText": "Choose a progress file to see what it holds first. You can only import into an account without progress, so existing data is never overwritten.",
+    "file": "Progress file",
+    "checking": "Checking the file...",
+    "preview": "This file holds {levels} levels, {rounds} finished rounds ({questions} questions) and {open} unsubmitted rounds.",
+    "confirm": "Import this progress",
+    "done": "Your progress was imported.",
+    "toRoadmap": "Open the roadmap",
+    "invalid": "This file cannot be imported. Details: {reason}",
+    "notEmpty": "This account already has progress, so nothing was imported.",
+    "failed": "The import failed. Check your connection, then choose the file again."
   }
 }

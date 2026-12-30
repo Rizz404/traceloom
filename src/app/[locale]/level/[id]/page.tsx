@@ -83,7 +83,11 @@ export default async function LevelPage({ params }: Props) {
           <ol className="history">
             {rounds.map((r) => (
               <li key={r.id}>
-                <Link href={`/round/${r.id}`}>{format.dateTime(r.submittedAt, { dateStyle: "medium", timeStyle: "short" })}</Link>
+                {r.imported ? (
+                  <span>{t("imported")}</span>
+                ) : (
+                  <Link href={`/round/${r.id}`}>{format.dateTime(r.submittedAt, { dateStyle: "medium", timeStyle: "short" })}</Link>
+                )}
                 <span>
                   {t("score", { score: r.score })}
                   {r.repeated && `, ${t("repeated")}`}

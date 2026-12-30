@@ -15,6 +15,13 @@
       "when": 1798607715754,
       "tag": "0001_rounds",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798610419114,
+      "tag": "0002_imported_rounds",
+      "breakpoints": true
     }
   ]
 }

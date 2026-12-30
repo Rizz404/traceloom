@@ -136,6 +136,8 @@ export const round = pgTable(
     level: text("level"),
     /** The level had no unseen questions left. */
     repeated: boolean("repeated").default(false).notNull(),
+    /** Played before TraceLoom: it has a score but no questions, and its date is not real. */
+    imported: boolean("imported").default(false).notNull(),
     score: integer("score"),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
     createdAt,

@@ -36,6 +36,13 @@
       "when": 1798611020454,
       "tag": "0004_open_round_per_level",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798611999700,
+      "tag": "0005_question_retry",
+      "breakpoints": true
     }
   ]
 }

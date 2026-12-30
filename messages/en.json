@@ -8,7 +8,8 @@
     "random": "Random",
     "history": "History",
     "backlog": "Weak spots",
-    "dashboard": "Home"
+    "dashboard": "Home",
+    "playground": "Playground"
   },
   "theme": {
     "label": "Theme",
@@ -67,7 +68,8 @@
       "DITUNDA": "Postponed",
       "SKIP": "Skipped"
     },
-    "data": "Progress data"
+    "data": "Progress data",
+    "placement": "Placement test"
   },
   "level": {
     "back": "Back to the roadmap",
@@ -126,7 +128,11 @@
     "sending": "Checking your answers...",
     "blank": "Some parts are still empty in question {questions}.",
     "submitFailed": "Your answers were not submitted. Make sure every question is saved, then try again.",
-    "formulaHint": "How to write a formula: 2n+1, n^2, n(n+1)/2, log n or floor(log n). log means log base 2, and floor rounds down."
+    "formulaHint": "How to write a formula: 2n+1, n^2, n(n+1)/2, log n or floor(log n). log means log base 2, and floor rounds down.",
+    "companion": "Trace table",
+    "companionRequired": "This topic is on your practice list, so the trace table must be filled in. It does not affect your score.",
+    "companionOptional": "You may leave this empty. It is checked, but it does not affect your score.",
+    "untraced": "First fill in the required trace table of question {questions}."
   },
   "result": {
     "correct": "Correct",
@@ -141,7 +147,13 @@
     "verdict": "Result",
     "explanation": "Explanation",
     "counterexample": "Try n = {n}: your formula gives {given}, but the program gives {expected}.",
-    "mistakes": "Mistake pattern: {labels}."
+    "mistakes": "Mistake pattern: {labels}.",
+    "companion": "This part does not affect your score.",
+    "editLabels": "Change mistake patterns",
+    "labelsLegend": "Pick the patterns that match your mistake",
+    "saveLabels": "Save patterns",
+    "retry": "Try again",
+    "attempts": "See all attempts"
   },
   "growth": {
     "constant": "Constant",
@@ -183,7 +195,18 @@
     "continue": "Continue",
     "random": "Random",
     "correct": "Correct",
-    "wrong": "Wrong"
+    "wrong": "Wrong",
+    "search": "Search titles, questions or code",
+    "phase": "Phase",
+    "topic": "Topic",
+    "type": "Question type",
+    "label": "Mistake pattern",
+    "from": "From date",
+    "to": "To date",
+    "all": "All",
+    "apply": "Apply",
+    "reset": "Clear filters",
+    "found": "{count, plural, =0 {No questions match.} one {# question matches.} other {# questions match.}}"
   },
   "stepper": {
     "start": "Run step by step",
@@ -203,7 +226,7 @@
     }
   },
   "data": {
-    "title": "Progress data",
+    "title": "Data and account",
     "exportTitle": "Export",
     "exportText": "Download all your level statuses, rounds, answers and results as a JSON file.",
     "export": "Download progress",
@@ -217,7 +240,13 @@
     "toRoadmap": "Open the roadmap",
     "invalid": "This file cannot be imported. Details: {reason}",
     "notEmpty": "This account already has progress, so nothing was imported.",
-    "failed": "The import failed. Check your connection, then choose the file again."
+    "failed": "The import failed. Check your connection, then choose the file again.",
+    "markdownText": "A readable summary, for example to continue learning with an AI. It has level status, scores, topics to practice and mistake patterns, without your answers.",
+    "markdown": "Download Markdown summary",
+    "deleteTitle": "Delete account",
+    "deleteText": "Your account, progress, answers and history are deleted for good and cannot be restored. Download your progress first if you still need it.",
+    "deleteSure": "Yes, delete my account and all my data",
+    "delete": "Delete account"
   },
   "mistake": {
     "missed-output": "some output was missed",
@@ -267,5 +296,50 @@
     "recent": "Latest scores",
     "randomRound": "Random practice",
     "score": "{score} of 3 correct"
+  },
+  "retry": {
+    "title": "Try again",
+    "intro": "Your earlier answer stays hidden until you send this attempt. Round scores and level status do not change.",
+    "send": "Send answer",
+    "sending": "Checking your answer...",
+    "blank": "Some parts are still empty.",
+    "failed": "Your answer was not sent. Check your connection and try again.",
+    "back": "Back to the round",
+    "attemptsTitle": "All attempts",
+    "attemptsIntro": "Newest first. Only the first attempt counts towards the round score.",
+    "attempt": "Attempt {number}, {date}"
+  },
+  "placement": {
+    "title": "Placement test",
+    "intro": "{count} short questions to find a good place to start. Leave a question empty when you do not know it. Answers are not saved.",
+    "send": "See suggestion",
+    "skip": "Skip the test",
+    "failed": "Your answers were not checked. Check your connection and try again.",
+    "result": "{correct} of {total} correct. Suggested starting point: {level}.",
+    "onlySuggestion": "This is only a suggestion. Your level status does not change, and every level stays open.",
+    "open": "Open this level",
+    "roadmap": "See the roadmap"
+  },
+  "playground": {
+    "title": "Playground",
+    "intro": "Write TypeScript, run it, and follow what changes line by line. Your code only runs in your browser and is not saved.",
+    "code": "Code",
+    "limits": "Types are ignored, not checked. Imports, async, regular expressions and generators are not supported.",
+    "run": "Run",
+    "running": "Running...",
+    "failed": "This code takes too long to show. Try it with less data.",
+    "result": "Result",
+    "output": "Output",
+    "noOutput": "nothing yet",
+    "errorAt": "Line {line}: {message}",
+    "cut": "Only the first {steps} steps can be followed. The output above is still complete."
+  },
+  "markdown": {
+    "title": "TraceLoom progress",
+    "total": "{rounds} rounds finished, {score} of {questions} questions correct.",
+    "levels": "Levels",
+    "open": "Rounds not submitted yet",
+    "mistakes": "Mistake patterns",
+    "mixed": "Random practice"
   }
 }

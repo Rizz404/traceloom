@@ -8,6 +8,7 @@ import {
   levelProgress,
   levelStatusEnum,
   priorityEnum,
+  questionRetry,
   round,
   roundModeEnum,
   roundQuestion,
@@ -22,16 +23,23 @@ const text = z.string().max(20_000);
 const localized = z.object({ id: text, en: text });
 const level = z.string().refine((id) => levels.some((l) => l.id === id), "Unknown level");
 
+const checkpoints = z
+  .array(z.object({ line: z.int().min(1), visit: z.int().min(1), variables: z.array(text).min(1).max(20) }))
+  .min(1)
+  .max(50);
+
 const task = z.discriminatedUnion("type", [
   z.object({ type: z.literal("choice"), answers: z.array(z.int().min(0)).min(1).max(20) }),
-  z.object({ type: z.literal("output"), code: text }),
+  z.object({
+    type: z.literal("output"),
+    code: text,
+    checkpoints: checkpoints.optional(),
+    traceRequired: z.boolean().optional(),
+  }),
   z.object({
     type: z.literal("trace"),
     code: text,
-    checkpoints: z
-      .array(z.object({ line: z.int().min(1), visit: z.int().min(1), variables: z.array(text).min(1).max(20) }))
-      .min(1)
-      .max(50),
+    checkpoints,
   }),
   z.object({
     type: z.literal("complexity"),
@@ -72,6 +80,12 @@ const result = z.custom<Grade>(
   "Invalid result",
 );
 
+const retry = z.object({
+  answer: answer.refine((a) => a !== null, "A retry needs an answer"),
+  result,
+  submittedAt: z.iso.datetime({ offset: true }),
+});
+
 const roundSchema = z
   .object({
     mode: z.enum(roundModeEnum.enumValues),
@@ -81,7 +95,7 @@ const roundSchema = z
     imported: z.boolean().default(false),
     score: z.int().min(0).max(3).nullable(),
     submittedAt: z.iso.datetime({ offset: true }).nullable(),
-    questions: z.array(z.object({ question, answer, result: result.nullable() })),
+    questions: z.array(z.object({ question, answer, result: result.nullable(), retries: z.array(retry).max(1000).default([]) })),
   })
   .refine((r) => (r.submittedAt === null) === (r.score === null), "A score needs a submission date")
   .refine((r) => r.questions.length === (r.imported ? 0 : 3), "A round needs three questions")
@@ -143,6 +157,13 @@ export async function exportBackup(db: Db, userId: string): Promise<Backup> {
     .where(eq(round.userId, userId))
     .orderBy(asc(roundQuestion.position));
   const backlog = await db.select().from(backlogItem).where(eq(backlogItem.userId, userId));
+  const retries = await db
+    .select({ r: questionRetry })
+    .from(questionRetry)
+    .innerJoin(round, eq(round.id, questionRetry.roundId))
+    .where(eq(round.userId, userId))
+    .orderBy(asc(questionRetry.submittedAt));
+  const byQuestion = Map.groupBy(retries, ({ r }) => `${r.roundId} ${r.position}`);
   const byRound = Map.groupBy(rows, ({ q }) => q.roundId);
   return {
     format: "traceloom",
@@ -156,7 +177,16 @@ export async function exportBackup(db: Db, userId: string): Promise<Backup> {
       imported,
       score,
       submittedAt: submittedAt?.toISOString() ?? null,
-      questions: (byRound.get(id) ?? []).map(({ q: { question, answer, result } }) => ({ question, answer, result })),
+      questions: (byRound.get(id) ?? []).map(({ q: { position, question, answer, result } }) => ({
+        question,
+        answer,
+        result,
+        retries: (byQuestion.get(`${id} ${position}`) ?? []).map(({ r }) => ({
+          answer: r.answer,
+          result: r.result,
+          submittedAt: r.submittedAt.toISOString(),
+        })),
+      })),
     })),
   };
 }
@@ -179,7 +209,18 @@ export async function importBackup(db: Db, userId: string, backup: Backup): Prom
       const date = submittedAt === null ? null : new Date(submittedAt);
       await tx.insert(round).values({ ...rest, id, userId, submittedAt: date, ...(date && { createdAt: date }) });
       if (questions.length)
-        await tx.insert(roundQuestion).values(questions.map((q, position) => ({ ...q, roundId: id, position })));
+        await tx.insert(roundQuestion).values(questions.map(({ retries: _, ...q }, position) => ({ ...q, roundId: id, position })));
+      const again = questions.flatMap(({ retries }, position) =>
+        retries.map((r) => ({
+          id: crypto.randomUUID(),
+          roundId: id,
+          position,
+          answer: r.answer!,
+          result: r.result,
+          submittedAt: new Date(r.submittedAt),
+        })),
+      );
+      if (again.length) await tx.insert(questionRetry).values(again);
     }
     return true;
   });

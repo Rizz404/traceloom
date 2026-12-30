@@ -3,7 +3,7 @@ import type { Question } from "./types";
 
 export type PublicTask =
   | { type: "choice" }
-  | { type: "output"; code: string }
+  | { type: "output"; code: string; checkpoints?: Checkpoint[]; traceRequired?: boolean }
   | { type: "trace"; code: string; checkpoints: Checkpoint[] }
   | { type: "complexity"; code: string; n: number }
   | { type: "code"; tests: Pick<TestCase, "call" | "expected">[]; hiddenTests: number };
@@ -22,7 +22,7 @@ function publicTask(task: Task): PublicTask {
     case "choice":
       return { type: "choice" };
     case "output":
-      return { type: "output", code: task.code };
+      return { type: "output", code: task.code, checkpoints: task.checkpoints, traceRequired: task.traceRequired };
     case "trace":
       return { type: "trace", code: task.code, checkpoints: task.checkpoints };
     case "complexity":

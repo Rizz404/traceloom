@@ -27,6 +27,7 @@ export default async function RoadmapPage() {
             {user ? t("signOut") : t("signIn")}
           </button>
           {user && <Link href="/data">{t("data")}</Link>}
+          {user && <Link href="/placement">{t("placement")}</Link>}
         </form>
       </div>
       {phases.map((phase) => (

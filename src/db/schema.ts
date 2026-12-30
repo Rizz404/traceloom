@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -162,6 +163,23 @@ export const roundQuestion = pgTable(
     revision: integer("revision").default(0).notNull(),
   },
   (t) => [primaryKey({ columns: [t.roundId, t.position] })],
+);
+
+/** Another attempt at a submitted question. It never counts as a round. */
+export const questionRetry = pgTable(
+  "question_retry",
+  {
+    id: text("id").primaryKey(),
+    roundId: text("round_id").notNull(),
+    position: integer("position").notNull(),
+    answer: jsonb("answer").$type<Answer>().notNull(),
+    result: jsonb("result").$type<Grade>().notNull(),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.roundId, t.position], foreignColumns: [roundQuestion.roundId, roundQuestion.position] }).onDelete("cascade"),
+    index("question_retry_question_idx").on(t.roundId, t.position),
+  ],
 );
 
 export const priorityEnum = pgEnum("priority", ["high", "medium", "low"]);

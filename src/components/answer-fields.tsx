@@ -1,10 +1,10 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { CodeBlock } from "@/components/code-block";
+import { CodeBlock } from "./code-block";
 import type { PublicQuestion } from "@/content/public";
-import type { Answer, Growth } from "@/grading";
-import { growths } from "@/grading/answer";
+import type { Answer, Checkpoint, Growth } from "@/grading";
+import { blankRows, growths } from "@/grading/answer";
 
 interface Props {
   question: PublicQuestion;
@@ -15,6 +15,38 @@ interface Props {
 }
 
 const plain = { autoComplete: "off", autoCapitalize: "off", spellCheck: false } as const;
+
+interface TraceProps {
+  checkpoints: Checkpoint[];
+  values: string[][];
+  onChange: (values: string[][]) => void;
+}
+
+function TraceFields({ checkpoints, values, onChange }: TraceProps) {
+  const t = useTranslations("round");
+  return (
+    <ol className="checkpoints">
+      {checkpoints.map(({ line, visit, variables }, row) => (
+        <li key={row}>
+          <fieldset>
+            <legend>{t("checkpoint", { line, visit })}</legend>
+            {variables.map((variable, column) => (
+              <label key={variable}>
+                <code>{variable}</code>
+                <input
+                  {...plain}
+                  className="mono"
+                  value={values[row][column]}
+                  onChange={(e) => onChange(values.with(row, values[row].with(column, e.target.value)))}
+                />
+              </label>
+            ))}
+          </fieldset>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export function AnswerFields({ question, answer, name, onChange }: Props) {
   const t = useTranslations("round");
@@ -58,32 +90,24 @@ export function AnswerFields({ question, answer, name, onChange }: Props) {
         </label>
       )}
 
+      {answer.type === "output" && task.type === "output" && task.checkpoints && (
+        <details className="companion" open={task.traceRequired}>
+          <summary>{t("companion")}</summary>
+          <p>{t(task.traceRequired ? "companionRequired" : "companionOptional")}</p>
+          <TraceFields
+            checkpoints={task.checkpoints}
+            values={answer.trace ?? blankRows(task.checkpoints)}
+            onChange={(trace) => onChange({ ...answer, trace })}
+          />
+        </details>
+      )}
+
       {answer.type === "trace" && task.type === "trace" && (
-        <ol className="checkpoints">
-          {task.checkpoints.map(({ line, visit, variables }, row) => (
-            <li key={row}>
-              <fieldset>
-                <legend>{t("checkpoint", { line, visit })}</legend>
-                {variables.map((variable, column) => (
-                  <label key={variable}>
-                    <code>{variable}</code>
-                    <input
-                      {...plain}
-                      className="mono"
-                      value={answer.values[row][column]}
-                      onChange={(e) =>
-                        onChange({
-                          ...answer,
-                          values: answer.values.with(row, answer.values[row].with(column, e.target.value)),
-                        })
-                      }
-                    />
-                  </label>
-                ))}
-              </fieldset>
-            </li>
-          ))}
-        </ol>
+        <TraceFields
+          checkpoints={task.checkpoints}
+          values={answer.values}
+          onChange={(values) => onChange({ ...answer, values })}
+        />
       )}
 
       {answer.type === "complexity" && task.type === "complexity" && (

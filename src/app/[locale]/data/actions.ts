@@ -1,10 +1,15 @@
 "use server";
 
+import { eq } from "drizzle-orm";
+import { getLocale } from "next-intl/server";
+import { headers } from "next/headers";
 import { db } from "@/db";
+import { user as userTable } from "@/db/schema";
 import { blankAnswer } from "@/grading/answer";
 import { gradeInWorker } from "@/grading/in-worker";
 import { toPublic } from "@/content/public";
-import { currentUser } from "@/lib/auth";
+import { redirect } from "@/i18n/navigation";
+import { auth, currentUser } from "@/lib/auth";
 import { importBackup, parseBackup, summarize } from "@/rounds/backup";
 
 export type ImportResult =
@@ -29,4 +34,14 @@ export async function importProgress(json: string, confirmed: boolean): Promise<
     console.error("import refused", e instanceof Error ? e.message : e);
     return { status: "invalid", reason: e instanceof Error ? e.message.slice(0, 200) : "" };
   }
+}
+
+/** Removes the account; every row that belongs to it goes with it. */
+export async function deleteAccount(form: FormData): Promise<void> {
+  const user = await currentUser();
+  if (!user) throw new Error("Not signed in");
+  if (form.get("sure") !== "yes") throw new Error("Not confirmed");
+  await auth.api.signOut({ headers: await headers() });
+  await db.delete(userTable).where(eq(userTable.id, user.id));
+  redirect({ href: "/", locale: await getLocale() });
 }

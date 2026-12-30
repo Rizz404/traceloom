@@ -154,7 +154,7 @@ button.primary:hover:not(:disabled) { background: var(--ink); border-color: var(
 .question .code { margin-block: 0.8rem; }
 .bare, .checkpoints fieldset { border: 0; padding: 0; min-width: 0; }
 .mono { font-family: var(--font-code), monospace; font-variant-ligatures: none; }
-textarea, main input:not([type]), main select {
+textarea, main input:not([type]), main input:is([type="search"], [type="date"]), main select {
   padding: 0.5rem 0.7rem; background: var(--panel);
   border: 1px solid var(--control); border-radius: var(--radius);
 }
@@ -201,3 +201,9 @@ main a.button:hover { border-color: var(--accent); background: var(--ground); }
 main a.button.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); }
 main a.button.primary:hover { background: var(--ink); border-color: var(--ink); }
 .hint { grid-column: 1 / -1; }
+.companion { margin-top: 1rem; }
+.companion > * + * { margin-top: 0.6rem; }
+.checks { border: 0; padding: 0; margin-block: 0.6rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.35rem 1.1rem; }
+.checks legend { padding: 0; margin-bottom: 0.35rem; }
+.fields input, .fields select { height: 2.75rem; }
+.question > p + p, .question > .prose + * { margin-top: 0.6rem; }

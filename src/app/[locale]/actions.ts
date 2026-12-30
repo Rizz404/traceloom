@@ -4,13 +4,15 @@ import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect as redirectTo } from "next/navigation";
-import { questionsOf } from "@/content";
+import { questions, questionsOf } from "@/content";
 import { levels } from "@/content/roadmap";
 import { db } from "@/db";
 import { redirect } from "@/i18n/navigation";
 import { auth, currentUser } from "@/lib/auth";
-import { decideLevel, startRound } from "@/rounds";
+import { decideLevel, openRoundId, startRound } from "@/rounds";
 import { pickQuestions, timesSeen } from "@/rounds/pick";
+import { progressOf } from "@/rounds/progress";
+import { parseFilter, randomPool } from "@/rounds/random";
 
 const decisions = ["DILANJUTKAN", "DITUNDA", "SKIP"] as const;
 
@@ -40,6 +42,24 @@ export async function startLevel(level: string) {
   if (!picked) throw new Error(`No round for level ${level}`);
   const id = await startRound(db, user.id, { mode: "continue", level, ...picked });
   redirect({ href: `/round/${id}`, locale: await getLocale() });
+}
+
+/** Opens the unfinished random round when there is one, whatever the filter says. */
+export async function startRandom(form: FormData) {
+  const user = await requireUser();
+  const locale = await getLocale();
+  const open = await openRoundId(db, user.id, "random");
+  if (open) return redirect({ href: `/round/${open}`, locale });
+  const filter = parseFilter((name) => form.get(name));
+  const progress = await progressOf(db, user.id);
+  const pool = randomPool(questions, filter, (level) => progress.get(level)?.status);
+  const picked = pickQuestions(pool, await timesSeen(db, user.id));
+  if (!picked) {
+    const query = { few: "1", scope: filter.scope, phase: String(filter.phase ?? ""), type: filter.type ?? "" };
+    return redirect({ href: { pathname: "/random", query }, locale });
+  }
+  const id = await startRound(db, user.id, { mode: "random", level: null, ...picked });
+  redirect({ href: `/round/${id}`, locale });
 }
 
 export async function decide(level: string, form: FormData) {

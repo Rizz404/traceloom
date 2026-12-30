@@ -1,7 +1,7 @@
-import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import type * as schema from "@/db/schema";
-import { levelProgress, round } from "@/db/schema";
+import { levelProgress, round, roundQuestion } from "@/db/schema";
 
 type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 export type LevelStatus = typeof levelProgress.$inferSelect.status;
@@ -27,3 +27,21 @@ export async function progressOf(db: Db, userId: string): Promise<Map<string, Le
     if (level) history.get(level)?.rounds.push({ id, score: score!, submittedAt: submittedAt!, repeated });
   return history;
 }
+
+/** Every submitted question of every mode, newest first. */
+export const historyOf = (db: Db, userId: string) =>
+  db
+    .select({
+      roundId: round.id,
+      mode: round.mode,
+      submittedAt: round.submittedAt,
+      position: roundQuestion.position,
+      question: roundQuestion.question,
+      result: roundQuestion.result,
+    })
+    .from(roundQuestion)
+    .innerJoin(round, eq(round.id, roundQuestion.roundId))
+    .where(and(eq(round.userId, userId), isNotNull(round.submittedAt)))
+    .orderBy(desc(round.submittedAt), asc(roundQuestion.position))
+    // shortcut: shows the latest 300 questions, add paging when someone passes 100 rounds
+    .limit(300);

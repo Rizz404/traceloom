@@ -1,7 +1,9 @@
 import { useLocale, useTranslations } from "next-intl";
 import { CodeBlock } from "@/components/code-block";
+import { levels } from "@/content/roadmap";
 import type { Question } from "@/content/types";
 import type { Answer, Grade, Growth, Part } from "@/grading";
+import { Link } from "@/i18n/navigation";
 
 interface Props {
   number: number;
@@ -15,6 +17,7 @@ export function Result({ number, question, answer, grade }: Props) {
   const round = useTranslations("round");
   const growth = useTranslations("growth");
   const locale = useLocale();
+  const level = levels.find((l) => l.id === question.level);
   const { task, choices } = question;
   const code = question.code ?? ("code" in task ? task.code : undefined);
   const written = answer?.type === "code" ? answer.code : undefined;
@@ -49,6 +52,11 @@ export function Result({ number, question, answer, grade }: Props) {
       <h2 id={`result-${number}`}>
         {round("question", { number })}: {grade.correct ? t("correct") : t("wrong")}
       </h2>
+      {level && (
+        <p>
+          <Link href={`/level/${level.id}`}>{level.title[locale]}</Link>
+        </p>
+      )}
       <p className="why">{question.prompt[locale]}</p>
       {code && <CodeBlock code={code} />}
       {written && (

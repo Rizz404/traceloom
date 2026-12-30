@@ -1,25 +1,21 @@
 :root {
   color-scheme: light dark;
-  --blue: #1735b8;
-  --deep: #0f2486;
-  --navy: #10205f;
-  --yellow: #ffe14a;
-  --ground: light-dark(#e4eaff, #1735b8);
-  --panel: light-dark(#ffffff, #0f2486);
-  --ink: light-dark(#10205f, #ffffff);
-  --muted: light-dark(#43528f, #c3ceff);
-  --line: light-dark(#b4c1f3, #4d64cf);
-  --control: light-dark(#6073c8, #8fa1f5);
-  --accent: light-dark(#1735b8, #ffe14a);
-  --on-accent: light-dark(#ffffff, #10205f);
-  --picked: light-dark(#1735b8, #ffffff);
-  /* The running line: yellow behind dark text, or yellow text on deep blue. */
-  --cursor: light-dark(#ffe14a, #0f2486);
-  --lit: light-dark(#10205f, #ffe14a);
-  --differs: light-dark(#a82a14, #ffab9b);
-  --differs-wash: light-dark(#ffe0d9, #5a2358);
-  --literal: light-dark(#7d4600, #ffd2a1);
-  --focus: light-dark(#10205f, #ffffff);
+  --bar: light-dark(#eae7ef, #1c1a22);
+  --ground: light-dark(#f5f3f8, #23212a);
+  --panel: light-dark(#ffffff, #2e2b37);
+  --ink: light-dark(#302c3a, #dfdce6);
+  --muted: light-dark(#625b70, #ada7ba);
+  --line: light-dark(#dcd7e4, #423e4d);
+  --control: light-dark(#837b93, #827b91);
+  --ahead: light-dark(#c9c2d6, #4d485a);
+  --accent: light-dark(#66548f, #c0b2e0);
+  --on-accent: light-dark(#ffffff, #262036);
+  --cursor: light-dark(#e7e0f3, #423b54);
+  --lit: light-dark(#4a3a72, #d9cff0);
+  --differs: light-dark(#9c4050, #e6a3aa);
+  --differs-wash: light-dark(#f6e1e5, #4a2f38);
+  --literal: light-dark(#7d4a2a, #e0bf9f);
+  --focus: light-dark(#302c3a, #dfdce6);
   --radius: 10px;
 }
 [data-theme="light"] { color-scheme: light; }
@@ -35,7 +31,7 @@ body {
   accent-color: var(--accent);
   caret-color: var(--accent);
 }
-::selection { background: var(--yellow); color: var(--navy); }
+::selection { background: var(--accent); color: var(--on-accent); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 h1, h2, h3 { font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
 h1 { font-size: 2.25rem; line-height: 1.15; }
@@ -50,28 +46,27 @@ pre { white-space: pre-wrap; overflow-wrap: break-word; }
 .quiet { color: var(--muted); }
 .note { font: inherit; }
 
-/* Top bar: the same blue in both themes. */
-.shell { background: var(--blue); color: #fff; }
+/* Top bar */
+.shell { background: var(--bar); }
 .shell nav, .wrap, main:not(.stage-page) { width: 100%; max-width: 90rem; margin-inline: auto; padding-inline: clamp(1rem, 3.4vw, 3rem); }
 .shell nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding-block: 1rem; }
 .shell a, .shell nav > button, .pages button {
   display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.4rem 0.9rem;
-  border: 0; border-radius: var(--radius); background: transparent; color: #fff; font-weight: 400; text-decoration: none; cursor: pointer;
+  border: 0; border-radius: var(--radius); background: transparent; color: var(--ink); font-weight: 400; text-decoration: none; cursor: pointer;
 }
-.shell a:hover, .shell nav > button:hover, .pages button:hover { background: #ffffff26; }
-.shell :is(a, button)[aria-current] { background: var(--deep); font-weight: 500; }
+.shell a:hover, .shell nav > button:hover, .pages button:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.shell :is(a, button)[aria-current] { background: var(--cursor); color: var(--lit); font-weight: 500; }
 .shell .brand { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; margin-right: 1.25rem; padding-inline: 0; }
 .shell .brand:hover { background: none; }
-.shell .brand[aria-current] { background: none; font-weight: 700; }
-.shell .start { background: var(--yellow); color: var(--navy); font-weight: 700; padding-inline: 1.25rem; }
-.shell .start:hover { background: #fff; }
-.shell :focus-visible, .player :focus-visible { outline-color: #fff; }
+.shell .brand[aria-current] { background: none; color: var(--ink); font-weight: 700; }
+.shell .start { background: var(--accent); color: var(--on-accent); font-weight: 700; padding-inline: 1.25rem; }
+.shell .start:hover { background: var(--ink); color: var(--ground); }
 .pages { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-right: auto; }
 .chevron { width: 0.7rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .settings-icon { display: none; width: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .menu {
-  margin: auto; padding: 0.5rem; min-width: 13rem; color: #fff;
-  background: var(--deep); border: 1px solid #8fa1f5; border-radius: 14px;
+  margin: auto; padding: 0.5rem; min-width: 13rem; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--control); border-radius: 14px;
 }
 .menu:popover-open { display: grid; gap: 0.15rem; }
 /* Without anchor positioning a menu opens in the middle of the screen. */
@@ -80,7 +75,7 @@ pre { white-space: pre-wrap; overflow-wrap: break-word; }
   .menu.end { position-area: bottom span-left; }
 }
 .menu label { display: grid; gap: 0.3rem; padding: 0.5rem 0.9rem; }
-.menu select { padding: 0.5rem 0.7rem; border: 1px solid #8fa1f5; border-radius: var(--radius); background: var(--blue); color: #fff; }
+.menu select { padding: 0.5rem 0.7rem; border: 1px solid var(--control); border-radius: var(--radius); background: var(--ground); }
 
 main { flex: 1; }
 main:not(.stage-page) { padding-block: 2rem 5rem; }
@@ -110,7 +105,7 @@ main button:disabled { opacity: 0.5; cursor: default; }
   border: 2px solid var(--control); border-radius: var(--radius);
 }
 .choices label:hover { border-color: var(--ink); }
-.choices label:has(:checked) { background: var(--picked); border-color: var(--picked); color: var(--on-accent); font-weight: 500; }
+.choices label:has(:checked) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
 .choices label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .choices input:focus-visible { outline: none; }
 input[type="radio"] { appearance: none; flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid currentColor; }
@@ -141,26 +136,22 @@ input[type="checkbox"] { width: 1.15rem; height: 1.15rem; vertical-align: -0.2em
 @keyframes sweep-back { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
 @keyframes sweep-text { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
-/* Step controls: the same deep blue in both themes. */
-.player { background: var(--deep); color: #fff; }
+/* Step controls */
+.player { background: var(--bar); }
 .player .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
-.player button { color: #fff; border-color: #8fa1f5; }
-.player button:hover:not(:disabled) { border-color: #fff; }
-.player button.primary { background: var(--yellow); border-color: var(--yellow); color: var(--navy); }
-.player button.primary:hover:not(:disabled) { background: #fff; border-color: #fff; color: var(--navy); }
 .player output { margin-left: auto; font-variant-numeric: tabular-nums; }
 .player input {
   --rail:
-    repeating-linear-gradient(to right, transparent 0 calc(var(--segment) - var(--gap)), var(--deep) calc(var(--segment) - var(--gap)) var(--segment)),
-    linear-gradient(to right, transparent var(--from), #ff9d8a var(--from) var(--to), transparent var(--to)),
-    linear-gradient(to right, var(--yellow) var(--fill), #5d73d8 var(--fill));
+    repeating-linear-gradient(to right, transparent 0 calc(var(--segment) - var(--gap)), var(--bar) calc(var(--segment) - var(--gap)) var(--segment)),
+    linear-gradient(to right, transparent var(--from), var(--differs) var(--from) var(--to), transparent var(--to)),
+    linear-gradient(to right, var(--accent) var(--fill), var(--ahead) var(--fill));
   appearance: none; display: block; width: 100%; height: 2rem; margin-bottom: 0.5rem; background: transparent; cursor: pointer;
 }
 .player input::-webkit-slider-runnable-track { height: 0.8rem; border-radius: 3px; background: var(--rail); }
 .player input::-moz-range-track { height: 0.8rem; border-radius: 3px; background: var(--rail); }
 /* One thumb width is one step, so the thumb always covers its own segment. */
-.player input::-webkit-slider-thumb { appearance: none; width: max(var(--segment), 0.9rem); height: 1.5rem; margin-top: -0.35rem; border: 3px solid #fff; border-radius: 5px; background: transparent; }
-.player input::-moz-range-thumb { box-sizing: border-box; width: max(var(--segment), 0.9rem); height: 1.5rem; border: 3px solid #fff; border-radius: 5px; background: transparent; }
+.player input::-webkit-slider-thumb { appearance: none; width: max(var(--segment), 0.9rem); height: 1.5rem; margin-top: -0.35rem; border: 3px solid var(--ink); border-radius: 5px; background: transparent; }
+.player input::-moz-range-thumb { box-sizing: border-box; width: max(var(--segment), 0.9rem); height: 1.5rem; border: 3px solid var(--ink); border-radius: 5px; background: transparent; }
 @media (forced-colors: active) {
   input[type="radio"], .player input { appearance: auto; }
   .code li[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
@@ -174,7 +165,6 @@ input[type="checkbox"] { width: 1.15rem; height: 1.15rem; vertical-align: -0.2em
 .stage-page .choices { margin-block: 1rem 1.5rem; }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) 25rem; gap: 3rem; align-items: start; }
 .stage .code { font-size: min(1.75rem, 2.1vw); }
-.stage .code li:not([aria-current]) { color: light-dark(var(--ink), #dbe2ff); }
 @media (min-width: 64rem) and (max-height: 48rem) {
   .stage .code { font-size: 1.35rem; }
 }
@@ -246,7 +236,7 @@ section.question:not(.panel) + section.question:not(.panel) { margin-top: 3rem; 
 .work { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem 3rem; align-items: start; margin-top: 1.25rem; }
 .work:has(.run) { grid-template-columns: minmax(0, 1fr); }
 .work > .table { margin-block: 0; }
-.work .code, .lesson .code, .question > .code, .question > .run > .code { --cursor: light-dark(var(--yellow), var(--blue)); background: var(--panel); border-radius: 14px; padding: 1rem 0.5rem; }
+.work .code, .lesson .code, .question > .code, .question > .run > .code { background: var(--panel); border-radius: 14px; padding: 1rem 0.5rem; }
 .work .choices { flex-direction: column; margin-block: 0; }
 .work .choices + .choices { margin-top: 1.5rem; }
 .verdict-wrong { color: var(--differs); }

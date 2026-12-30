@@ -16,6 +16,8 @@ interface Props {
   grade: Grade;
   /** Heading instead of the question number. */
   title?: string;
+  /** False when the page already names the level. */
+  showLevel?: boolean;
   /** Labels, links and other controls below the explanation. */
   children?: ReactNode;
 }
@@ -54,7 +56,7 @@ function Parts({ parts, label, value }: PartsProps) {
   );
 }
 
-export function Result({ number, question, answer, grade, title, children }: Props) {
+export function Result({ number, question, answer, grade, title, showLevel = true, children }: Props) {
   const t = useTranslations("result");
   const round = useTranslations("round");
   const growth = useTranslations("growth");
@@ -93,28 +95,35 @@ export function Result({ number, question, answer, grade, title, children }: Pro
   }
 
   return (
-    <section className="panel question" aria-labelledby={`result-${number}`}>
+    <section className="question" aria-labelledby={`result-${number}`}>
       <h2 id={`result-${number}`}>
-        {title ?? round("question", { number })}: {grade.correct ? t("correct") : t("wrong")}
+        {title ?? round("question", { number })}:{" "}
+        <span className={grade.correct ? "verdict-correct" : "verdict-wrong"}>{grade.correct ? t("correct") : t("wrong")}</span>
       </h2>
-      {level && (
+      {showLevel && level && (
         <p>
           <Link href={`/level/${level.id}`}>{level.title[locale]}</Link>
         </p>
       )}
       <p className="why"><Inline text={question.prompt[locale]} /></p>
-      {task.type === "output" || task.type === "trace" ? (
-        <CodeStepper code={task.code} visits={visitsOf(task.code)} />
-      ) : (
-        code && <CodeBlock code={code} />
-      )}
-      {written && (
-        <>
-          <h3>{t("yourCode")}</h3>
-          <CodeBlock code={written} />
-        </>
-      )}
-      <Parts parts={grade.parts} label={label} value={value} />
+      <div className={code || written ? "work" : undefined}>
+        {(code || written) && (
+          <div>
+            {task.type === "output" || task.type === "trace" ? (
+              <CodeStepper code={task.code} visits={visitsOf(task.code)} />
+            ) : (
+              code && <CodeBlock code={code} />
+            )}
+            {written && (
+              <>
+                <h3>{t("yourCode")}</h3>
+                <CodeBlock code={written} />
+              </>
+            )}
+          </div>
+        )}
+        <Parts parts={grade.parts} label={label} value={value} />
+      </div>
       {grade.parts.map(
         ({ counterexample: c }, i) => c && <p key={i} className="why">{t("counterexample", { ...c })}</p>,
       )}

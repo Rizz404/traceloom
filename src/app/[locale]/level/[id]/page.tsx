@@ -38,47 +38,58 @@ export default async function LevelPage({ params }: Props) {
   const available = questionsOf(level.id).length >= 3;
   const sections = lessonOf(level.id)?.sections ?? [];
 
+  const start = !available ? (
+    <p className="actions">{t("planned")}</p>
+  ) : user ? (
+    <form className="actions" action={startLevel.bind(null, level.id)}>
+      <button type="submit" className="primary">{rounds.length ? t("again") : t("start")}</button>
+    </form>
+  ) : (
+    <form className="actions" action={signIn}>
+      <button type="submit" className="primary">{t("signIn")}</button>
+    </form>
+  );
+
   return (
     <main>
-      <p>
+      <p className="back">
         <Link href="/roadmap">{t("back")}</Link>
       </p>
       <div className="page-head">
         <h1>{level.title[locale]}</h1>
         <p>{t("intro")}</p>
       </div>
+      {start}
 
       {sections.length > 0 && (
         <details className="lesson" open={rounds.length === 0}>
           <summary>{t("lesson")}</summary>
-          {sections.map(({ title, body, code }) => (
-            <section key={title.en}>
-              <h2>{title[locale]}</h2>
-              <Prose text={body[locale]} />
-              {code && (
-                <div className="panel">
-                  <CodeStepper code={code} visits={visitsOf(code)} />
-                </div>
-              )}
-            </section>
-          ))}
+          <div className="with-index">
+            <nav className="index" aria-label={t("contents")}>
+              <ol>
+                {sections.map(({ title }, i) => (
+                  <li key={title.en}>
+                    <a href={`#lesson-${i + 1}`}>{title[locale]}</a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+            <div>
+              {sections.map(({ title, body, code }, i) => (
+                <section key={title.en}>
+                  <h2 id={`lesson-${i + 1}`}>{title[locale]}</h2>
+                  <Prose text={body[locale]} />
+                  {code && <CodeStepper code={code} visits={visitsOf(code)} />}
+                </section>
+              ))}
+              {start}
+            </div>
+          </div>
         </details>
       )}
 
-      {!available ? (
-        <p>{t("planned")}</p>
-      ) : user ? (
-        <form className="actions" action={startLevel.bind(null, level.id)}>
-          <button type="submit" className="primary">{rounds.length ? t("again") : t("start")}</button>
-        </form>
-      ) : (
-        <form className="actions" action={signIn}>
-          <button type="submit" className="primary">{t("signIn")}</button>
-        </form>
-      )}
-
       {rounds.length > 0 && (
-        <section className="panel" aria-labelledby="history-title">
+        <section className="question" aria-labelledby="history-title">
           <h2 id="history-title">{t("history")}</h2>
           <ol className="history">
             {rounds.map((r) => (

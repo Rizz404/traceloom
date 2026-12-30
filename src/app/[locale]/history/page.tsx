@@ -44,39 +44,42 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
         <p>{all.length ? t("intro") : t("empty")}</p>
       </div>
       {all.length > 0 && (
-        <form className="panel question" key={JSON.stringify(filter)}>
-          <div className="fields">
-            <label className="field">
-              {t("search")}
-              <input name="text" type="search" maxLength={100} defaultValue={filter.text} />
-            </label>
-            {selects.map(({ name, options }) => (
-              <label className="field" key={name}>
-                {t(name)}
-                <select name={name} defaultValue={String(filter[name] ?? "")}>
-                  <option value="">{t("all")}</option>
-                  {options.map(([value, text]) => (
-                    <option key={value} value={value}>{text}</option>
-                  ))}
-                </select>
+        <form className="question" key={JSON.stringify(filter)}>
+          <details className="panel" open={Object.values(filter).some(Boolean)}>
+            <summary>{t("filter")}</summary>
+            <div className="fields">
+              <label className="field">
+                {t("search")}
+                <input name="text" type="search" maxLength={100} defaultValue={filter.text} />
               </label>
-            ))}
-            {(["from", "to"] as const).map((name) => (
-              <label className="field" key={name}>
-                {t(name)}
-                <input name={name} type="date" defaultValue={filter[name]} />
-              </label>
-            ))}
-          </div>
-          <div className="actions">
-            <button type="submit">{t("apply")}</button>
-            <Link href="/history">{t("reset")}</Link>
-            <p>{t("found", { count: items.length })}</p>
-          </div>
+              {selects.map(({ name, options }) => (
+                <label className="field" key={name}>
+                  {t(name)}
+                  <select name={name} defaultValue={String(filter[name] ?? "")}>
+                    <option value="">{t("all")}</option>
+                    {options.map(([value, text]) => (
+                      <option key={value} value={value}>{text}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+              {(["from", "to"] as const).map((name) => (
+                <label className="field" key={name}>
+                  {t(name)}
+                  <input name={name} type="date" defaultValue={filter[name]} />
+                </label>
+              ))}
+            </div>
+            <div className="actions">
+              <button type="submit">{t("apply")}</button>
+              <Link href="/history">{t("reset")}</Link>
+              <p>{t("found", { count: items.length })}</p>
+            </div>
+          </details>
         </form>
       )}
       {items.length > 0 && (
-        <div className="panel question table">
+        <div className="question table">
           <table>
             <thead>
               <tr>

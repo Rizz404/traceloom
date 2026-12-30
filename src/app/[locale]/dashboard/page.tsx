@@ -37,24 +37,19 @@ export default async function DashboardPage() {
 
   return (
     <main>
-      <div className="page-head">
-        <h1>{t("title")}</h1>
-        <p>
-          {open
-            ? t("open", { level: title(open.level) ?? "" })
-            : next
-              ? t("next", { level: title(next) ?? "" })
-              : t("allDone")}
-        </p>
-      </div>
-      <div className="actions">
-        {(open || next) && (
-          <Link className="button primary" href={open ? `/round/${open.id}` : `/level/${next}`}>{t("continue")}</Link>
-        )}
-        <Link className="button" href="/random">{t("random")}</Link>
+      <div className="upcoming">
+        <h1>{title(open?.level ?? next ?? null) ?? t("allDone")}</h1>
+        {(open || next) && <p>{t(open ? "open" : "next")}</p>}
+        <div className="actions">
+          {(open || next) && (
+            <Link className="button primary" href={open ? `/round/${open.id}` : `/level/${next}`}>{t("continue")}</Link>
+          )}
+          <Link className="button" href="/random">{t("random")}</Link>
+        </div>
       </div>
 
-      <section className="panel question" aria-labelledby="due-title">
+      <div className="halves">
+      <section aria-labelledby="due-title">
         <h2 id="due-title">{t("due")}</h2>
         {due.length ? (
           <ul className="bullets">
@@ -71,7 +66,7 @@ export default async function DashboardPage() {
       </section>
 
       {done.length > 0 && (
-        <section className="panel question" aria-labelledby="recent-title">
+        <section aria-labelledby="recent-title">
           <h2 id="recent-title">{t("recent")}</h2>
           <ol className="history">
             {done.map((r) => (
@@ -91,6 +86,7 @@ export default async function DashboardPage() {
           </ol>
         </section>
       )}
+      </div>
     </main>
   );
 }

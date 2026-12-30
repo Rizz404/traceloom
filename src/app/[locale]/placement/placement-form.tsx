@@ -45,7 +45,7 @@ export function PlacementForm({ questions }: { questions: PublicQuestion[] }) {
   return (
     <>
       {questions.map((question, i) => (
-        <section className="panel question" key={i} aria-labelledby={`question-${i}`}>
+        <section className="question" key={i} aria-labelledby={`question-${i}`}>
           <h2 id={`question-${i}`}>{round("question", { number: i + 1 })}</h2>
           <p className="why"><Inline text={question.prompt[locale]} /></p>
           <fieldset className="bare" disabled={phase === "sending"}>

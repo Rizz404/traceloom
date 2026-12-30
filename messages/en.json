@@ -10,7 +10,11 @@
     "backlog": "Weak spots",
     "dashboard": "Home",
     "playground": "Playground",
-    "interview": "Interview"
+    "interview": "Interview",
+    "practice": "Practice",
+    "settings": "Settings",
+    "account": "Data and account",
+    "start": "Start learning"
   },
   "theme": {
     "label": "Theme",
@@ -19,8 +23,8 @@
     "dark": "Dark"
   },
   "demo": {
-    "parts": "{mine, select, yes {Your path} other {The example guess}} leaves the program after step {step}",
-    "same": "Your path matches the program",
+    "parts": "{mine, select, yes {Your guess} other {The example guess}} differs at step {step}",
+    "same": "Your guess matches the program",
     "intro": "Learn DSA: guess how the code runs, then see the first step that differs.",
     "question": "What happens when <code>i</code> is 3?",
     "guess": {
@@ -28,19 +32,8 @@
       "skips": "The rest of that turn is skipped, the loop goes on",
       "ignored": "Nothing is skipped"
     },
-    "graph": "Line at each step",
-    "learner": "{mine, select, yes {Your path} other {Example guess}}",
-    "program": "Program path",
-    "back": "Back",
-    "next": "Next",
-    "slider": "Choose a step",
-    "step": "Step {step}/{total}",
-    "code": "Code",
-    "state": "What happens at this step",
-    "programLine": "The program runs line {line}.",
-    "programDone": "The program has already ended.",
-    "learnerLine": "{mine, select, yes {Your path} other {The example guess}} is on line {line}.",
-    "learnerDone": "{mine, select, yes {Your path} other {The example guess}} has already ended.",
+    "learner": "{mine, select, yes {Your guess} other {Example guess}}",
+    "program": "Program",
     "output": "output",
     "noOutput": "none yet",
     "why": {
@@ -48,8 +41,10 @@
       "skips": "Exactly. When <code>i</code> is 3, lines 4 and 5 are skipped, then the loop goes on to <code>i = 4</code>. The total ends at 1 + 2 + 4 = 7.",
       "ignored": "<code>continue</code> skips lines 4 and 5 when <code>i</code> is 3, so 3 is never added. That is why the total ends at 7, not 10."
     },
-    "whyParts": "Why they part",
-    "whySame": "Why they match"
+    "whyParts": "Why they differ",
+    "whySame": "Why they match",
+    "atLine": "to line {line}",
+    "ended": "already ended"
   },
   "roadmap": {
     "title": "Roadmap",
@@ -69,9 +64,12 @@
       "DITUNDA": "Postponed",
       "SKIP": "Skipped"
     },
-    "data": "Progress data",
     "placement": "Placement test",
-    "interview": "Open the interview page"
+    "interview": "Open the interview page",
+    "index": "Phases",
+    "passed": "{passed} of {total} levels passed",
+    "next": "Continue to {level}",
+    "first": "Start with {level}"
   },
   "level": {
     "back": "Back to the roadmap",
@@ -88,7 +86,8 @@
     "postpone": "Postpone",
     "skip": "Skip",
     "lesson": "Theory",
-    "imported": "Before TraceLoom"
+    "imported": "Before TraceLoom",
+    "contents": "In this lesson"
   },
   "round": {
     "title": "Practice round",
@@ -217,7 +216,8 @@
     "apply": "Apply",
     "reset": "Clear filters",
     "found": "{count, plural, =0 {No questions match.} one {# question matches.} other {# questions match.}}",
-    "interview": "Interview"
+    "interview": "Interview",
+    "filter": "Filter"
   },
   "stepper": {
     "start": "Run step by step",
@@ -297,9 +297,9 @@
   },
   "dashboard": {
     "title": "Home",
-    "open": "Your round on {level} is not submitted yet.",
-    "next": "Next level: {level}.",
-    "allDone": "No new levels are available. You can practise with random questions.",
+    "open": "Round not submitted yet",
+    "next": "Next level",
+    "allDone": "No new levels. You can practise with random questions.",
     "continue": "Continue",
     "random": "Random",
     "due": "Due for review",

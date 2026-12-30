@@ -19,7 +19,7 @@ const MAX_LENGTH = 20_000;
 
 // Colors come from the page, so both themes follow. The Tab key keeps moving the focus on purpose.
 const look = EditorView.theme({
-  "&": { background: "var(--panel)", color: "var(--ink)", border: "1px solid var(--control)", borderRadius: "var(--radius)" },
+  "&": { background: "var(--panel)", color: "var(--ink)", border: "2px solid var(--control)", borderRadius: "var(--radius)" },
   "&.cm-focused": { outline: "3px solid var(--focus)", outlineOffset: "2px" },
   ".cm-scroller": { fontFamily: "var(--font-code), monospace", fontVariantLigatures: "none", lineHeight: "1.6", minHeight: "16rem" },
   ".cm-content": { caretColor: "var(--ink)" },
@@ -29,14 +29,14 @@ const look = EditorView.theme({
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground": {
     background: "color-mix(in srgb, var(--accent) 30%, transparent)",
   },
-  ".cm-matchingBracket": { background: "var(--cursor)", color: "inherit" },
+  ".cm-matchingBracket": { background: "transparent", color: "inherit", outline: "1px solid var(--accent)" },
   ".cm-tooltip, .cm-panels": { background: "var(--panel)", color: "var(--ink)", border: "1px solid var(--line)" },
-  ".cm-tooltip-autocomplete ul li[aria-selected]": { background: "var(--accent)", color: "var(--panel)" },
+  ".cm-tooltip-autocomplete ul li[aria-selected]": { background: "var(--accent)", color: "var(--on-accent)" },
 });
 
 const colors = HighlightStyle.define([
   { tag: [tags.keyword, tags.operatorKeyword, tags.controlKeyword], color: "var(--accent)", fontWeight: "600" },
-  { tag: [tags.string, tags.number, tags.bool, tags.null], color: "var(--focus)" },
+  { tag: [tags.string, tags.number, tags.bool, tags.null], color: "var(--literal)" },
   { tag: [tags.comment, tags.typeName], color: "var(--muted)" },
 ]);
 

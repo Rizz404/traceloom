@@ -64,7 +64,7 @@ export default async function InterviewPage({ searchParams }: { searchParams: Pr
         </div>
       </form>
 
-      <section className="panel question" aria-labelledby="leetcode-title">
+      <section className="question" aria-labelledby="leetcode-title">
         <h2 id="leetcode-title">{t("leetcodeTitle")}</h2>
         <p className="prose">{t("leetcodeIntro", { done: solved.size, total: leetcode.length })}</p>
         <div className="table">

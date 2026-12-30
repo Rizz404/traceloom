@@ -52,7 +52,7 @@ export function Playground() {
 
   return (
     <>
-      <section className="panel question">
+      <section className="question">
         <p className="field" id="playground-code">{t("code")}</p>
         <CodeEditor value={code} labelledBy="playground-code" onChange={setCode} />
         <p className="quiet">{t("limits")}</p>
@@ -64,7 +64,7 @@ export function Playground() {
         </div>
       </section>
       {ran && (
-        <section className="panel question" aria-labelledby="ran-title">
+        <section className="question" aria-labelledby="ran-title">
           <h2 id="ran-title">{t("result")}</h2>
           {ran.error && (
             <p className="notice" role="alert">

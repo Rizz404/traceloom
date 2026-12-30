@@ -43,7 +43,7 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
   return (
     <main>
       {level && (
-        <p>
+        <p className="back">
           <Link href={`/level/${level.id}`}>{level.title[locale]}</Link>
         </p>
       )}
@@ -66,7 +66,7 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
         />
       )}
       {round.submittedAt && round.notes && (
-        <section className="panel question" aria-labelledby="notes-title">
+        <section className="question" aria-labelledby="notes-title">
           <h2 id="notes-title">{talk("notesTitle")}</h2>
           <p>{talk("compare")}</p>
           {noteSteps.map((step) => (
@@ -85,6 +85,7 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
             question={q.question}
             answer={q.answer}
             grade={q.result!}
+            showLevel={!level}
           >
             {(!q.result!.correct || q.result!.labels) && (
               <Labels roundId={round.id} position={q.position} labels={q.result!.labels ?? []} />

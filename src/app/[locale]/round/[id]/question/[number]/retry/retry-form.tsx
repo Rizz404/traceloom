@@ -29,7 +29,7 @@ export function RetryForm({ roundId, position, question }: { roundId: string; po
   }
 
   return (
-    <section className="panel question">
+    <section className="question">
       <p className="why"><Inline text={question.prompt[locale]} /></p>
       <fieldset className="bare" disabled={phase === "sending"}>
         <AnswerFields

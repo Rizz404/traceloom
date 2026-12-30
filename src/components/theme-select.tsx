@@ -24,7 +24,7 @@ export function ThemeSelect() {
   }
 
   return (
-    <select ref={select} aria-label={t("label")} defaultValue="system" onChange={(e) => change(e.target.value)}>
+    <select ref={select} defaultValue="system" onChange={(e) => change(e.target.value)}>
       {themes.map((theme) => (
         <option key={theme} value={theme}>{t(theme)}</option>
       ))}

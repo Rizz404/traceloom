@@ -1,5 +1,38 @@
 {
   "meta": {
     "description": "Belajar DSA dengan TypeScript dan lihat langkah pertama tempat penelusuranmu berbeda dari eksekusi kode."
+  },
+  "nav": { "label": "Utama" },
+  "theme": { "label": "Tema", "system": "Ikuti sistem", "light": "Terang", "dark": "Gelap" },
+  "demo": {
+    "parts": "Jalurmu berpisah setelah langkah {step}",
+    "same": "Jalurmu sama dengan program",
+    "intro": "TraceLoom membantumu belajar DSA dengan menjalankan kode, lalu menunjukkan langkah pertama tempat tebakanmu berbeda. Coba dengan loop pendek ini.",
+    "question": "Apa yang terjadi saat i bernilai 3?",
+    "guess": {
+      "stops": "Loop berhenti",
+      "skips": "Sisa putaran dilewati, loop lanjut",
+      "ignored": "Tidak ada yang dilewati"
+    },
+    "graph": "Baris kode yang dijalankan pada tiap langkah",
+    "learner": "Jalurmu",
+    "program": "Jalur program",
+    "back": "Mundur",
+    "next": "Maju",
+    "slider": "Pilih langkah",
+    "step": "Langkah {step}/{total}",
+    "code": "Kode",
+    "state": "Yang terjadi di langkah ini",
+    "programLine": "Program menjalankan baris {line}.",
+    "programDone": "Program sudah selesai.",
+    "learnerLine": "Jalurmu ada di baris {line}.",
+    "learnerDone": "Jalurmu sudah selesai.",
+    "output": "output",
+    "noOutput": "belum ada",
+    "why": {
+      "stops": "Yang menghentikan loop adalah break. continue hanya melewati sisa putaran saat i bernilai 3, lalu loop lanjut ke i = 4. Karena itu total akhirnya 7, bukan 3.",
+      "skips": "Tepat. Saat i bernilai 3, baris 4 dan 5 dilewati, lalu loop lanjut ke i = 4. Total akhirnya 1 + 2 + 4 = 7.",
+      "ignored": "continue melewati baris 4 dan 5 saat i bernilai 3, jadi angka 3 tidak ikut dijumlahkan. Karena itu total akhirnya 7, bukan 10."
+    }
   }
 }

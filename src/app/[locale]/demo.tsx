@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { TraceGraph } from "@/components/trace-graph";
 import { divergence } from "@/engine/path";
 import type { Guess } from "./demo-program";
@@ -19,10 +19,14 @@ interface Props {
 }
 
 const names: Guess[] = ["stops", "skips", "ignored"];
+const rich = { code: (chunks: ReactNode) => <code>{chunks}</code> };
 
 export function Demo({ code, program, guesses }: Props) {
   const t = useTranslations("demo");
-  const [guess, setGuess] = useState<Guess>("stops");
+  const [picked, setPicked] = useState<Guess | null>(null);
+  // Until the visitor picks, one wrong guess is shown as an example.
+  const guess = picked ?? "stops";
+  const mine = picked ? "yes" : "no";
   const learner = guesses[guess];
   const partsAt = divergence(learner.map((line) => ({ line })), program);
   const [step, setStep] = useState(partsAt);
@@ -32,35 +36,38 @@ export function Demo({ code, program, guesses }: Props) {
   const lines = code.split("\n");
 
   function choose(next: Guess) {
-    setGuess(next);
-    setStep(Math.max(0, divergence(guesses[next].map((line) => ({ line })), program)));
+    setPicked(next);
+    const parts = divergence(guesses[next].map((line) => ({ line })), program);
+    setStep(parts < 0 ? Math.min(step, program.length - 1) : parts);
   }
 
   return (
     <main>
       <div className="page-head">
         <div>
-          <h1>{partsAt < 0 ? t("same") : t("parts", { step: partsAt })}</h1>
+          <h1>{partsAt < 0 ? t("same") : t("parts", { step: partsAt, mine })}</h1>
           <p>{t("intro")}</p>
         </div>
       </div>
 
       <fieldset className="choices">
-        <legend>{t("question")}</legend>
+        <legend>{t.rich("question", rich)}</legend>
         {names.map((name) => (
           <label key={name}>
-            <input type="radio" name="guess" checked={guess === name} onChange={() => choose(name)} />
+            <input type="radio" name="guess" checked={picked === name} onChange={() => choose(name)} />
             {t(`guess.${name}`)}
           </label>
         ))}
       </fieldset>
 
       <section className="panel" aria-labelledby="graph-title">
-        <h2 id="graph-title">{t("graph")}</h2>
-        <p className="legend">
-          <span className="legend-learner">{t("learner")}</span>
-          <span className="legend-program">{t("program")}</span>
-        </p>
+        <div className="graph-head">
+          <h2 id="graph-title">{t("graph")}</h2>
+          <p className="legend">
+            <span className="legend-learner">{t("learner", { mine })}</span>
+            <span className="legend-program">{t("program")}</span>
+          </p>
+        </div>
         <TraceGraph
           program={program.map((v) => v.line)}
           learner={learner}
@@ -71,15 +78,16 @@ export function Demo({ code, program, guesses }: Props) {
         />
         <div className="stepper">
           <button type="button" disabled={step === 0} onClick={() => setStep(step - 1)}>{t("back")}</button>
+          <button type="button" disabled={step === steps - 1} onClick={() => setStep(step + 1)}>{t("next")}</button>
           <input
             type="range"
             min={1}
             max={steps}
             value={step + 1}
             aria-label={t("slider")}
+            style={{ "--fill": `${(step / (steps - 1)) * 100}%` } as CSSProperties}
             onChange={(e) => setStep(Number(e.target.value) - 1)}
           />
-          <button type="button" disabled={step === steps - 1} onClick={() => setStep(step + 1)}>{t("next")}</button>
           <output>{t("step", { step: step + 1, total: steps })}</output>
         </div>
       </section>
@@ -96,11 +104,12 @@ export function Demo({ code, program, guesses }: Props) {
           </ol>
         </section>
 
+        <div className="stack">
         <section className="panel" aria-labelledby="state-title">
           <h2 id="state-title">{t("state")}</h2>
           <p aria-live="polite">
             {step < program.length ? t("programLine", { line: visit.line }) : t("programDone")}{" "}
-            {learner[step] === undefined ? t("learnerDone") : t("learnerLine", { line: learner[step] })}
+            {learner[step] === undefined ? t("learnerDone", { mine }) : t("learnerLine", { line: learner[step], mine })}
           </p>
           <dl>
             {visit.variables.map(([name, value]) => (
@@ -114,8 +123,12 @@ export function Demo({ code, program, guesses }: Props) {
               <dd>{visit.output.join(", ") || t("noOutput")}</dd>
             </div>
           </dl>
-          <p className="why">{t(`why.${guess}`)}</p>
         </section>
+        <section className="panel" aria-labelledby="why-title">
+          <h2 id="why-title">{partsAt < 0 ? t("whySame") : t("whyParts")}</h2>
+          <p className="why">{t.rich(`why.${guess}`, rich)}</p>
+        </section>
+        </div>
       </div>
     </main>
   );

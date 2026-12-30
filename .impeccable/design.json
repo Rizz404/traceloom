@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T00:00:00Z",
+  "title": "Design System: TraceLoom",
+  "extensions": {
+    "colorMeta": {
+      "ground": { "role": "neutral", "displayName": "Sheet", "canonical": "light-dark(#e3f0e8, #0a1f19)", "tonalRamp": ["oklch(15% 0.02 165)", "oklch(26% 0.03 165)", "oklch(38% 0.04 165)", "oklch(50% 0.05 165)", "oklch(62% 0.05 165)", "oklch(74% 0.04 165)", "oklch(85% 0.03 165)", "oklch(95% 0.015 165)"] },
+      "panel": { "role": "neutral", "displayName": "Panel", "canonical": "light-dark(#fbfefc, #112b23)" },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "light-dark(#0d3229, #e3f0e8)" },
+      "muted": { "role": "neutral", "displayName": "Muted Ink", "canonical": "light-dark(#44685c, #9cc0b1)" },
+      "line": { "role": "neutral", "displayName": "Grid", "canonical": "light-dark(#b5d3c4, #2f5447)" },
+      "control": { "role": "neutral", "displayName": "Control Edge", "canonical": "light-dark(#587f6f, #6b9483)" },
+      "accent": { "role": "primary", "displayName": "Line Green", "canonical": "light-dark(#0b5a45, #5fd3a8)", "tonalRamp": ["oklch(17% 0.035 168)", "oklch(28% 0.06 168)", "oklch(40% 0.08 168)", "oklch(52% 0.1 168)", "oklch(65% 0.12 168)", "oklch(78% 0.12 168)", "oklch(87% 0.08 168)", "oklch(95% 0.03 168)"] },
+      "shell": { "role": "primary", "displayName": "Shell Green", "canonical": "#0b5a45" },
+      "learner": { "role": "secondary", "displayName": "Signal Orange", "canonical": "light-dark(#d9500a, #ff9a5c)", "tonalRamp": ["oklch(18% 0.05 45)", "oklch(30% 0.09 45)", "oklch(44% 0.13 45)", "oklch(56% 0.17 45)", "oklch(68% 0.17 45)", "oklch(78% 0.13 45)", "oklch(87% 0.08 45)", "oklch(95% 0.03 45)"] },
+      "cursor": { "role": "secondary", "displayName": "Cursor Wash", "canonical": "light-dark(#fde3d3, #4d2f1d)" },
+      "focus": { "role": "secondary", "displayName": "Focus Orange", "canonical": "light-dark(#b8400a, #ffb78a)" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page heading that states the result." },
+      "headline": { "displayName": "Headline", "purpose": "Panel titles." },
+      "brand": { "displayName": "Brand", "purpose": "Wordmark in the top bar." },
+      "body": { "displayName": "Body", "purpose": "Prose." },
+      "label": { "displayName": "Label", "purpose": "Buttons, legends, checked choice." },
+      "code": { "displayName": "Code", "purpose": "Code listing and executed values." },
+      "graph-axis": { "displayName": "Graph axis", "purpose": "Step and line numbers." }
+    },
+    "shadows": [],
+    "motion": [],
+    "breakpoints": [
+      { "name": "narrow", "value": "30rem" },
+      { "name": "stack", "value": "52rem" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "The only button style; used by the stepper.",
+      "html": "<button class=\"ds-btn\">Next</button>",
+      "css": ".ds-btn { font: 600 1rem/1.5 Barlow, sans-serif; padding: 0.55rem 1rem; cursor: pointer; color: var(--ink, #0d3229); background: var(--panel, #fbfefc); border: 1px solid var(--control, #587f6f); border-radius: 6px; } .ds-btn:hover:not(:disabled) { border-color: var(--accent, #0b5a45); background: var(--ground, #e3f0e8); } .ds-btn:focus-visible { outline: 3px solid var(--focus, #b8400a); outline-offset: 2px; } .ds-btn:disabled { opacity: 0.5; cursor: default; }"
+    },
+    {
+      "name": "Choice option",
+      "kind": "input",
+      "refersTo": "choice",
+      "description": "Single-answer radio in a bordered label.",
+      "html": "<label class=\"ds-choice\"><input type=\"radio\" name=\"ds-guess\" checked> The loop stops</label>",
+      "css": ".ds-choice { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.9rem; cursor: pointer; font: 1rem/1.5 Barlow, sans-serif; color: var(--ink, #0d3229); background: var(--panel, #fbfefc); border: 1px solid var(--control, #587f6f); border-radius: 6px; } .ds-choice:hover { border-color: var(--accent, #0b5a45); } .ds-choice:has(:checked) { border-color: var(--accent, #0b5a45); outline: 1px solid var(--accent, #0b5a45); font-weight: 600; } .ds-choice:has(:focus-visible) { outline: 3px solid var(--focus, #b8400a); outline-offset: 2px; } .ds-choice input { appearance: none; margin: 0; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid var(--control, #587f6f); } .ds-choice input:checked { border-color: var(--accent, #0b5a45); background: radial-gradient(var(--accent, #0b5a45) 45%, transparent 50%); } .ds-choice input:focus-visible { outline: none; }"
+    },
+    {
+      "name": "Top bar",
+      "kind": "nav",
+      "refersTo": "shell",
+      "description": "Brand, language link, theme select.",
+      "html": "<nav class=\"ds-shell\"><a class=\"ds-brand\" href=\"#\">TraceLoom</a><a href=\"#\">English</a><select aria-label=\"Theme\"><option>System</option></select></nav>",
+      "css": ".ds-shell { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1rem; background: #0b5a45; color: #fff; font: 1rem/1.5 Barlow, sans-serif; } .ds-shell a, .ds-shell select { font: inherit; color: #fff; text-decoration: none; padding: 0.5rem 0.75rem; border-radius: 6px; } .ds-shell a:hover, .ds-shell select:hover { background: #ffffff24; } .ds-shell select { background: transparent; border: 1px solid #ffffff80; } .ds-shell option { color: #0d3229; } .ds-shell .ds-brand { margin-right: auto; padding-left: 0; font: 700 1.45rem 'Barlow Semi Condensed', sans-serif; letter-spacing: -0.02em; } .ds-shell :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Flat bordered container.",
+      "html": "<section class=\"ds-panel\"><h2>Code</h2><p>Panel content</p></section>",
+      "css": ".ds-panel { background: var(--panel, #fbfefc); color: var(--ink, #0d3229); border: 1px solid var(--line, #b5d3c4); border-radius: 6px; padding: 1.1rem 1.25rem; font: 1rem/1.5 Barlow, sans-serif; } .ds-panel h2 { margin: 0 0 0.6rem; font: 700 1.15rem 'Barlow Semi Condensed', sans-serif; letter-spacing: -0.02em; } .ds-panel p { margin: 0; }"
+    },
+    {
+      "name": "Code listing",
+      "kind": "custom",
+      "refersTo": "code-row-current",
+      "description": "Numbered code with the current line washed.",
+      "html": "<ol class=\"ds-code\"><li><code>let total = 0;</code></li><li aria-current=\"step\"><code>total += 1;</code></li></ol>",
+      "css": ".ds-code { list-style: none; margin: 0; padding: 0; counter-reset: line; color: var(--ink, #0d3229); } .ds-code li { counter-increment: line; display: flex; gap: 0.9rem; padding: 0.1rem 0.6rem; border-radius: 4px; } .ds-code li::before { content: counter(line); min-width: 1.2rem; text-align: right; color: var(--muted, #44685c); font-family: 'JetBrains Mono', monospace; } .ds-code li[aria-current] { background: var(--cursor, #fde3d3); } .ds-code code { font: 0.94rem/1.7 'JetBrains Mono', monospace; font-variant-ligatures: none; white-space: pre; }"
+    },
+    {
+      "name": "Train graph",
+      "kind": "custom",
+      "description": "Program and learner runs, parting point ringed (static excerpt).",
+      "html": "<svg class=\"ds-graph\" viewBox=\"0 0 200 120\" role=\"img\" aria-label=\"Two runs parting\"><rect class=\"ds-cur\" x=\"128\" y=\"6\" width=\"44\" height=\"108\" rx=\"4\"/><path class=\"ds-grid\" d=\"M20 10V110M62 10V110M106 10V110M150 10V110M10 30H190M10 70H190\"/><polyline class=\"ds-prog\" points=\"20,30 62,70 106,50 150,20 190,50\"/><polyline class=\"ds-learn\" points=\"20,34 62,74 106,54 150,110\"/><circle class=\"ds-ring\" cx=\"106\" cy=\"50\" r=\"9\"/></svg>",
+      "css": ".ds-graph { display: block; width: 100%; background: var(--panel, #fbfefc); } .ds-cur { fill: var(--cursor, #fde3d3); } .ds-grid { stroke: var(--line, #b5d3c4); } .ds-prog, .ds-learn { fill: none; stroke-width: 4; stroke-linejoin: round; } .ds-prog { stroke: var(--accent, #0b5a45); } .ds-learn { stroke: var(--learner, #d9500a); stroke-dasharray: 9 5; } .ds-ring { fill: var(--panel, #fbfefc); stroke: var(--learner, #d9500a); stroke-width: 4; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Railway train graph",
+    "overview": "The learner's trace and the program are two runs on one graph, together until the point where they part. A pale green sheet (light) carries a deep green top bar, a solid green program line, a dashed orange learner line and a fine grid of steps (across) by code lines (down).\n\nFlat, quiet, instrument-like. Green is structure and truth; orange is the learner and \"where you are\".",
+    "keyCharacteristics": ["Program line solid, learner line dashed.", "Bordered flat panels on a tinted ground.", "Monospace for code, values and graph axes.", "Light, dark and system themes."],
+    "rules": [
+      { "name": "The Two Runs Rule", "body": "Solid green is the program; dashed orange is the learner. Color never carries the difference alone.", "section": "colors" },
+      { "name": "The No Ligature Rule", "body": "Code and values set `font-variant-ligatures: none`; learners see the characters they would type.", "section": "typography" },
+      { "name": "The Mono Means Executed Rule", "body": "JetBrains Mono is for code, values and graph axes, not prose or headings.", "section": "typography" }
+    ],
+    "dos": ["Do use the `light-dark()` custom properties so both themes follow.", "Do pair every color distinction with a line style, weight, shape or text.", "Do keep panels flat with a 1px `line` border."],
+    "donts": ["Don't use orange (`learner`) for decoration or generic actions.", "Don't enable ligatures in code or values.", "Don't treat the dark values as user-approved."]
+  }
+}

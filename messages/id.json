@@ -3,7 +3,8 @@
     "description": "Belajar DSA dengan TypeScript dan lihat langkah pertama tempat penelusuranmu berbeda dari eksekusi kode."
   },
   "nav": {
-    "label": "Utama"
+    "label": "Utama",
+    "roadmap": "Roadmap"
   },
   "theme": {
     "label": "Tema",
@@ -43,5 +44,103 @@
     },
     "whyParts": "Kenapa berpisah",
     "whySame": "Kenapa sama"
+  },
+  "roadmap": {
+    "title": "Roadmap",
+    "intro": "Semua level terbuka. Urutan ini hanya saran, kamu yang menentukan mulai dari mana.",
+    "phase": "Fase {number}: {title}",
+    "planned": "Belum tersedia",
+    "score": "skor terakhir {score} dari 3",
+    "signedIn": "Masuk sebagai {name}.",
+    "signedOut": "Masuk untuk menyimpan jawaban dan progres.",
+    "signIn": "Masuk dengan GitHub",
+    "signOut": "Keluar",
+    "status": {
+      "BELUM": "Belum dimulai",
+      "AKTIF": "Sedang dikerjakan",
+      "LULUS": "Lulus",
+      "DILANJUTKAN": "Dilanjutkan",
+      "DITUNDA": "Ditunda",
+      "SKIP": "Dilewati"
+    }
+  },
+  "level": {
+    "back": "Kembali ke roadmap",
+    "intro": "Satu putaran berisi tiga soal. Hasilnya muncul setelah ketiganya dikirim.",
+    "planned": "Soal untuk level ini belum tersedia.",
+    "start": "Mulai putaran",
+    "again": "Mulai putaran lagi",
+    "signIn": "Masuk dengan GitHub untuk mulai",
+    "history": "Riwayat putaran",
+    "score": "{score} dari 3 benar",
+    "repeated": "soal ulang",
+    "decide": "Pindah dari level ini tanpa mengubah skor:",
+    "moveOn": "Lanjut saja",
+    "postpone": "Tunda",
+    "skip": "Lewati"
+  },
+  "round": {
+    "title": "Putaran latihan",
+    "intro": "Kerjakan tiga soal ini dengan urutan bebas. Jawaban disimpan otomatis.",
+    "repeated": "Putaran ini memuat soal yang pernah kamu kerjakan.",
+    "score": "Skor putaran: {score} dari 3",
+    "question": "Soal {number}",
+    "output": "Output program",
+    "checkpoint": "Setelah baris {line}, kali ke-{visit}",
+    "count": "Jumlah untuk n = {n}",
+    "formula": "Rumus dalam n",
+    "growth": "Pertumbuhan",
+    "choose": "Pilih",
+    "tests": "Kodemu diuji dengan contoh ini{hidden, plural, =0 {} other { dan # tes tersembunyi}}:",
+    "returns": "menghasilkan",
+    "code": "Kodemu",
+    "typesIgnored": "Tipe TypeScript diabaikan, tidak diperiksa.",
+    "saving": {
+      "saving": "Menyimpan...",
+      "saved": "Tersimpan",
+      "failed": "Belum tersimpan",
+      "conflict": "Ada dua versi"
+    },
+    "retry": "Simpan lagi",
+    "conflict": "Jawaban soal ini juga diubah di perangkat lain. Mana yang dipakai?",
+    "keepMine": "Jawaban di sini",
+    "useTheirs": "Jawaban dari perangkat lain",
+    "checklist": "Checklist sebelum mengirim",
+    "checks": {
+      "values": "Aku memakai nilai terbaru, bukan nilai awal.",
+      "binding": "Aku tahu variabel mana yang dibaca dan diubah saat namanya sama.",
+      "limits": "Aku memeriksa batas loop, termasuk <= dan nilai 0.",
+      "flow": "Aku memperhitungkan break, continue, dan return.",
+      "logs": "Semua console.log() tercatat, termasuk yang di luar loop.",
+      "formula": "Rumusku memberi hasil yang sama dengan hitunganku."
+    },
+    "submit": "Kirim tiga jawaban",
+    "submitAnyway": "Kirim dengan bagian kosong",
+    "sending": "Memeriksa jawaban...",
+    "blank": "Masih ada bagian yang belum diisi di soal {questions}.",
+    "submitFailed": "Jawaban belum terkirim. Pastikan semua soal tersimpan, lalu coba lagi."
+  },
+  "result": {
+    "correct": "Benar",
+    "wrong": "Salah",
+    "line": "Baris {number}",
+    "hiddenTest": "{call} (tes tersembunyi)",
+    "empty": "(kosong)",
+    "yourCode": "Kodemu",
+    "part": "Bagian",
+    "given": "Jawabanmu",
+    "expected": "Seharusnya",
+    "verdict": "Hasil",
+    "explanation": "Penjelasan",
+    "counterexample": "Coba n = {n}: rumusmu menghasilkan {given}, sedangkan program menghasilkan {expected}."
+  },
+  "growth": {
+    "constant": "Konstan",
+    "logarithmic": "Logaritmik",
+    "linear": "Linear",
+    "linearithmic": "Linearitmik (n log n)",
+    "quadratic": "Kuadratik",
+    "cubic": "Kubik",
+    "exponential": "Eksponensial"
   }
 }

@@ -3,7 +3,8 @@
     "description": "Learn DSA with TypeScript and see the first step where your trace differs from what the code really does."
   },
   "nav": {
-    "label": "Main"
+    "label": "Main",
+    "roadmap": "Roadmap"
   },
   "theme": {
     "label": "Theme",
@@ -43,5 +44,103 @@
     },
     "whyParts": "Why they part",
     "whySame": "Why they match"
+  },
+  "roadmap": {
+    "title": "Roadmap",
+    "intro": "Every level is open. The order is only a suggestion, you decide where to start.",
+    "phase": "Phase {number}: {title}",
+    "planned": "Not available yet",
+    "score": "last score {score} of 3",
+    "signedIn": "Signed in as {name}.",
+    "signedOut": "Sign in to save your answers and progress.",
+    "signIn": "Sign in with GitHub",
+    "signOut": "Sign out",
+    "status": {
+      "BELUM": "Not started",
+      "AKTIF": "In progress",
+      "LULUS": "Passed",
+      "DILANJUTKAN": "Moved on",
+      "DITUNDA": "Postponed",
+      "SKIP": "Skipped"
+    }
+  },
+  "level": {
+    "back": "Back to the roadmap",
+    "intro": "A round has three questions. Results appear after you submit all three.",
+    "planned": "Questions for this level are not available yet.",
+    "start": "Start a round",
+    "again": "Start another round",
+    "signIn": "Sign in with GitHub to start",
+    "history": "Past rounds",
+    "score": "{score} of 3 correct",
+    "repeated": "repeated questions",
+    "decide": "Leave this level without changing your score:",
+    "moveOn": "Move on",
+    "postpone": "Postpone",
+    "skip": "Skip"
+  },
+  "round": {
+    "title": "Practice round",
+    "intro": "Answer these three questions in any order. Your answers are saved automatically.",
+    "repeated": "This round has questions you have answered before.",
+    "score": "Round score: {score} of 3",
+    "question": "Question {number}",
+    "output": "Program output",
+    "checkpoint": "After line {line}, time {visit}",
+    "count": "Count for n = {n}",
+    "formula": "Formula in n",
+    "growth": "Growth",
+    "choose": "Choose",
+    "tests": "Your code is tested with these examples{hidden, plural, =0 {} one { and # hidden test} other { and # hidden tests}}:",
+    "returns": "gives",
+    "code": "Your code",
+    "typesIgnored": "TypeScript types are ignored, not checked.",
+    "saving": {
+      "saving": "Saving...",
+      "saved": "Saved",
+      "failed": "Not saved yet",
+      "conflict": "Two versions"
+    },
+    "retry": "Save again",
+    "conflict": "This answer was also changed on another device. Which one should be used?",
+    "keepMine": "The answer here",
+    "useTheirs": "The one from the other device",
+    "checklist": "Checklist before you submit",
+    "checks": {
+      "values": "I used the latest values, not the first ones.",
+      "binding": "I know which variable is read and changed when names are the same.",
+      "limits": "I checked the loop limits, including <= and the value 0.",
+      "flow": "I accounted for break, continue and return.",
+      "logs": "Every console.log() is counted, including those outside the loop.",
+      "formula": "My formula gives the same result as my count."
+    },
+    "submit": "Submit three answers",
+    "submitAnyway": "Submit with empty parts",
+    "sending": "Checking your answers...",
+    "blank": "Some parts are still empty in question {questions}.",
+    "submitFailed": "Your answers were not submitted. Make sure every question is saved, then try again."
+  },
+  "result": {
+    "correct": "Correct",
+    "wrong": "Wrong",
+    "line": "Line {number}",
+    "hiddenTest": "{call} (hidden test)",
+    "empty": "(empty)",
+    "yourCode": "Your code",
+    "part": "Part",
+    "given": "Your answer",
+    "expected": "Expected",
+    "verdict": "Result",
+    "explanation": "Explanation",
+    "counterexample": "Try n = {n}: your formula gives {given}, but the program gives {expected}."
+  },
+  "growth": {
+    "constant": "Constant",
+    "logarithmic": "Logarithmic",
+    "linear": "Linear",
+    "linearithmic": "Linearithmic (n log n)",
+    "quadratic": "Quadratic",
+    "cubic": "Cubic",
+    "exponential": "Exponential"
   }
 }

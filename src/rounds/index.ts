@@ -22,15 +22,25 @@ const emptyAnswers: Record<Answer["type"], Answer> = {
   code: { type: "code", code: "" },
 };
 
-const openRound = (userId: string, mode: Mode) =>
-  and(eq(round.userId, userId), eq(round.mode, mode), isNull(round.submittedAt));
+const openRound = (userId: string, mode: Mode, level: string | null) =>
+  and(
+    eq(round.userId, userId),
+    eq(round.mode, mode),
+    level === null ? isNull(round.level) : eq(round.level, level),
+    isNull(round.submittedAt),
+  );
 
-export async function openRoundId(db: Db, userId: string, mode: Mode): Promise<string | undefined> {
-  const [open] = await db.select({ id: round.id }).from(round).where(openRound(userId, mode));
+export async function openRoundId(
+  db: Db,
+  userId: string,
+  mode: Mode,
+  level: string | null = null,
+): Promise<string | undefined> {
+  const [open] = await db.select({ id: round.id }).from(round).where(openRound(userId, mode, level));
   return open?.id;
 }
 
-/** Returns the open round of this mode, or starts one with the given questions. */
+/** Returns the open round of this mode and level, or starts one with the given questions. */
 export async function startRound(
   db: Db,
   userId: string,
@@ -47,7 +57,7 @@ export async function startRound(
       .onConflictDoNothing()
       .returning();
     if (!created) {
-      const open = await openRoundId(tx, userId, mode);
+      const open = await openRoundId(tx, userId, mode, level);
       if (!open) throw new RoundError("already-submitted");
       return open;
     }

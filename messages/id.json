@@ -7,7 +7,8 @@
     "roadmap": "Roadmap",
     "random": "Random",
     "history": "Riwayat",
-    "backlog": "Penguatan"
+    "backlog": "Penguatan",
+    "dashboard": "Beranda"
   },
   "theme": {
     "label": "Tema",
@@ -251,5 +252,19 @@
     "remove": "Keluarkan",
     "addTitle": "Tambah topik",
     "topic": "Topik"
+  },
+  "dashboard": {
+    "title": "Beranda",
+    "open": "Putaran {level} belum dikirim.",
+    "next": "Level berikutnya: {level}.",
+    "allDone": "Tidak ada level baru yang tersedia. Kamu bisa berlatih dengan soal random.",
+    "continue": "Lanjut",
+    "random": "Random",
+    "due": "Waktunya diulas",
+    "nothingDue": "Tidak ada ulasan yang jatuh tempo.",
+    "toBacklog": "Buka penguatan ({count} topik)",
+    "recent": "Skor terbaru",
+    "randomRound": "Latihan random",
+    "score": "{score} dari 3 benar"
   }
 }

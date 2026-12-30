@@ -29,6 +29,13 @@
       "when": 1798610806926,
       "tag": "0003_backlog",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798611020454,
+      "tag": "0004_open_round_per_level",
+      "breakpoints": true
     }
   ]
 }

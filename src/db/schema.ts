@@ -144,7 +144,7 @@ export const round = pgTable(
   },
   (t) => [
     index("round_user_id_idx").on(t.userId, t.submittedAt),
-    uniqueIndex("round_open_idx").on(t.userId, t.mode).where(sql`${t.submittedAt} is null`),
+    uniqueIndex("round_open_idx").on(t.userId, t.mode, sql`coalesce(${t.level}, '')`).where(sql`${t.submittedAt} is null`),
   ],
 );
 

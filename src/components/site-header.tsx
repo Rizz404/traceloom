@@ -12,6 +12,7 @@ export function SiteHeader() {
       <nav aria-label={t("label")}>
         <Link className="brand" href="/">TraceLoom</Link>
         <div className="pages">
+          <Link href="/dashboard">{t("dashboard")}</Link>
           <Link href="/roadmap">{t("roadmap")}</Link>
           <Link href="/random">{t("random")}</Link>
           <Link href="/backlog">{t("backlog")}</Link>

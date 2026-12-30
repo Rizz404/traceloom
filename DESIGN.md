@@ -2,46 +2,39 @@
 name: TraceLoom
 description: A karaoke screen for code, where the running line lights up.
 colors:
-  # Source of truth: src/app/globals.css. Bare name = light, -dark = dark. No -dark = same in both.
-  blue: "#1735b8"
-  deep: "#0f2486"
-  navy: "#10205f"
-  yellow: "#ffe14a"
-  white: "#ffffff"
-  fixed-edge: "#8fa1f5"
-  rail-differs: "#ff9d8a"
-  rail-ahead: "#5d73d8"
-  ground: "#e4eaff"
-  ground-dark: "#1735b8"
+  # Source of truth: light-dark() pairs in src/app/globals.css. Bare name = light, -dark = dark.
+  bar: "#eae7ef"
+  bar-dark: "#1c1a22"
+  ground: "#f5f3f8"
+  ground-dark: "#23212a"
   panel: "#ffffff"
-  panel-dark: "#0f2486"
-  ink: "#10205f"
-  ink-dark: "#ffffff"
-  code-idle-dark: "#dbe2ff"
-  muted: "#43528f"
-  muted-dark: "#c3ceff"
-  line: "#b4c1f3"
-  line-dark: "#4d64cf"
-  control: "#6073c8"
-  control-dark: "#8fa1f5"
-  accent: "#1735b8"
-  accent-dark: "#ffe14a"
+  panel-dark: "#2e2b37"
+  ink: "#302c3a"
+  ink-dark: "#dfdce6"
+  muted: "#625b70"
+  muted-dark: "#ada7ba"
+  line: "#dcd7e4"
+  line-dark: "#423e4d"
+  control: "#837b93"
+  control-dark: "#827b91"
+  ahead: "#c9c2d6"
+  ahead-dark: "#4d485a"
+  accent: "#66548f"
+  accent-dark: "#c0b2e0"
   on-accent: "#ffffff"
-  on-accent-dark: "#10205f"
-  picked: "#1735b8"
-  picked-dark: "#ffffff"
-  cursor: "#ffe14a"
-  cursor-dark: "#0f2486"
-  lit: "#10205f"
-  lit-dark: "#ffe14a"
-  differs: "#a82a14"
-  differs-dark: "#ffab9b"
-  differs-wash: "#ffe0d9"
-  differs-wash-dark: "#5a2358"
-  literal: "#7d4600"
-  literal-dark: "#ffd2a1"
-  focus: "#10205f"
-  focus-dark: "#ffffff"
+  on-accent-dark: "#262036"
+  cursor: "#e7e0f3"
+  cursor-dark: "#423b54"
+  lit: "#4a3a72"
+  lit-dark: "#d9cff0"
+  differs: "#9c4050"
+  differs-dark: "#e6a3aa"
+  differs-wash: "#f6e1e5"
+  differs-wash-dark: "#4a2f38"
+  literal: "#7d4a2a"
+  literal-dark: "#e0bf9f"
+  focus: "#302c3a"
+  focus-dark: "#dfdce6"
 typography:
   display:
     fontFamily: "Rubik, sans-serif"
@@ -126,7 +119,7 @@ components:
     padding: "0.5rem 1.1rem"
     height: "2.75rem"
   choice-checked:
-    backgroundColor: "{colors.picked}"
+    backgroundColor: "{colors.accent}"
     textColor: "{colors.on-accent}"
   well:
     backgroundColor: "{colors.panel}"
@@ -138,23 +131,24 @@ components:
     rounded: "{rounded.base}"
     padding: "0.55rem 0.8rem"
   shell:
-    backgroundColor: "{colors.blue}"
-    textColor: "{colors.white}"
+    backgroundColor: "{colors.bar}"
+    textColor: "{colors.ink}"
   shell-item:
-    textColor: "{colors.white}"
+    textColor: "{colors.ink}"
     rounded: "{rounded.base}"
     padding: "0.4rem 0.9rem"
     height: "2.75rem"
   shell-item-current:
-    backgroundColor: "{colors.deep}"
+    backgroundColor: "{colors.cursor}"
+    textColor: "{colors.lit}"
   menu:
-    backgroundColor: "{colors.deep}"
-    textColor: "{colors.white}"
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.ink}"
     rounded: "{rounded.well}"
     padding: "0.5rem"
   step-bar:
-    backgroundColor: "{colors.deep}"
-    textColor: "{colors.white}"
+    backgroundColor: "{colors.bar}"
+    textColor: "{colors.ink}"
   code-line-current:
     backgroundColor: "{colors.cursor}"
     textColor: "{colors.lit}"
@@ -171,49 +165,50 @@ components:
 
 **Creative North Star: "Karaoke screen"**
 
-Code is read like song lyrics: the running line lights up, so the eye always knows where to look. A saturated blue ground, deeper blue wells, white text, large monospace code and a yellow line that moves as the program runs.
+Code is read like song lyrics: the running line lights up, so the eye always knows where to look. A quiet grey-violet ground, large monospace code and a soft lavender band that moves as the program runs.
 
-Bold, flat and focused. Yellow says what is running, what passed, or what to press next. Coral says the guess differs or an answer is wrong.
+Calm, flat and focused. Lavender says what is running, what passed, or what to press next. Rose says the guess differs or an answer is wrong.
 
-**Theme provenance:** the user approved the dark blue screen in the sketch. The light theme (pale blue ground, blue ink, yellow fill) was derived during the build and is **not separately approved**.
+**Theme provenance:** the user rejected a saturated blue and yellow palette because it hurt their eyes, then chose this lavender palette from samples in both light and dark. Both themes are approved.
 
 **Scope:** all pages share this system.
 
 **Key Characteristics:**
 - One lit line in the code listing.
-- Blue top bar and deeper blue step bar, the same in both themes.
+- Top bar and step bar one shade away from the ground, following the theme.
 - Flat wells on the ground; no drop shadows.
 - Rubik for text, Source Code Pro for code and values.
 - Light, dark and system themes.
 
 ## Colors
 
-A committed blue field with two signal colors: yellow and coral.
+Low-saturation violet greys with two muted signal colors: lavender and rose.
 
 ### Primary
-- **Stage Blue** (`blue`): top bar in both themes, dark ground, light accent, icon tile.
-- **Well Blue** (`deep`): step bar, menus and current top bar item in both themes; dark wells.
-- **Lyric Yellow** (`yellow`): filled step segments, main action on blue, text selection, light running line.
+- **Lavender** (`accent`): main action, checked choice, links, passed and correct, filled step segments, text selection. `on-accent` is its text.
+- **Lit Lavender** (`cursor`, `lit`): fill and text of the running line and of the current top bar item.
 
 ### Secondary
-- **Coral** (`differs`): the guessed line's ring and label, a differing position, a wrong verdict. `differs-wash` fills notices and wrong table rows. The step bar uses `rail-differs`.
+- **Rose** (`differs`): the guessed line's ring and label, a differing position or step, a wrong verdict. `differs-wash` fills notices and wrong table rows.
 
 ### Neutral
+- **Bar** (`bar`): top bar and step bar.
 - **Ground** (`ground`): page background.
-- **Well** (`panel`): panels, fields, code boxes inside pages.
-- **Ink** (`ink`): text. `code-idle-dark` softens unlit stage code in dark.
+- **Well** (`panel`): panels, fields, menus, code boxes inside pages.
+- **Ink** (`ink`): text and the step thumb.
 - **Muted Ink** (`muted`): line numbers, variable names, secondary text.
 - **Divider** (`line`): row rules.
-- **Control Edge** (`control`): control borders, scrollbars, drawing strokes. `fixed-edge` is the edge on the always-blue bars and menus.
-- **Ahead Blue** (`rail-ahead`): step segments not yet reached.
+- **Control Edge** (`control`): control and menu borders, scrollbars, drawing strokes.
+- **Ahead** (`ahead`): step segments not yet reached.
 
-### Theme roles
-`accent` is blue in light and yellow in dark; `on-accent` is its text. So "passed", "correct", links and the main button outside the step bar are **blue in light, yellow in dark**. `picked` fills a checked choice (blue in light, white in dark). `cursor` and `lit` are the running line's fill and text. `literal` colors strings and numbers in the code editor.
+`literal` colors strings and numbers in the code editor.
 
 ### Named Rules
-**The Running Line Rule.** Yellow marks the running line in both themes. In the dark theme it also marks passed and the main action; in the light theme those are blue. It is not decoration.
+**The Running Line Rule.** Lavender marks what is running, passed, selected or the main action. It is not decoration.
 
-**The Coral Means Different Rule.** Coral is only for a guess that differs or a wrong answer (including errors that need attention).
+**The Quiet Rule.** No saturated fields and no pure white text on dark. Large areas stay grey-violet; color stays in small, meaningful places.
+
+**The Rose Means Different Rule.** Rose is only for a guess that differs or a wrong answer (including errors that need attention).
 
 **The Say It Too Rule.** No meaning by color alone: add words, a tick, a ring or a weight change.
 
@@ -256,7 +251,7 @@ Code, tables and structures scroll sideways.
 
 ## Elevation & Depth
 
-No drop shadows. Depth is tonal: wells on the ground, deep bars against the page. Menus add a 1px `fixed-edge` border. The only `box-shadow` is the 2px inset coral ring on a guessed line.
+No drop shadows. Depth is tonal: wells and bars one shade away from the ground. Menus add a 1px `control` border. The only `box-shadow` is the 2px inset rose ring on a guessed line.
 
 ## Shapes
 
@@ -265,30 +260,30 @@ Soft corners in two main sizes: 10px on controls, fields, notices and top bar it
 ## Components
 
 ### Buttons
-Outlined by default: transparent, 2px `control` border, 500 weight, at least 2.75rem high. Hover: `ink` border. Disabled: 50% opacity. **Primary**: `accent` fill, `on-accent` text, 700; hover `ink` fill, `ground` text. In the step bar and top bar the main action is always `yellow` with `navy` text, hover white.
+Outlined by default: transparent, 2px `control` border, 500 weight, at least 2.75rem high. Hover: `ink` border. Disabled: 50% opacity. **Primary**: `accent` fill, `on-accent` text, 700; hover `ink` fill, `ground` text. The same in the top bar and step bar.
 
 ### Choices
-A bordered label around a radio or checkbox. Hover: `ink` border. Checked radio choice: `picked` fill, `on-accent` text, 500, filled dot. Keyboard focus outlines the whole label.
+A bordered label around a radio or checkbox. Hover: `ink` border. Checked radio choice: `accent` fill, `on-accent` text, 500, filled dot. Keyboard focus outlines the whole label.
 
 ### Wells
 `panel` fill, 14px corners, 1.4rem padding (1.1rem at ≤48rem), no border.
 
 ### Navigation
-`blue` bar, brand left, page links with a Practice menu, Settings menu right, yellow Start button on the home page. Current item: `deep` fill, 500. Hover `#ffffff26`. Menus are native popovers.
+`bar` fill, brand left, page links with a Practice menu, Settings menu right, primary Start button on the home page. Current item: `cursor` fill, `lit` text, 500. Hover: 9% `ink`. Menus are native popovers.
 
 ### Fields
 `panel` fill, 2px `control` border, 10px corners; 2.9rem high in a field row. The code editor follows the same colors and border.
 
 ### Focus
-3px `focus` outline, 2px offset; white on the top bar and step bar.
+3px `focus` outline, 2px offset.
 
 ### Running line (signature)
-The current line gets a `cursor` fill and `lit` text. On each step a **320ms** yellow sweep (`cubic-bezier(0.16, 1, 0.3, 1)`) runs across it: fill grows left to right while the text color follows through a clipped gradient. It is off under reduced motion. Forced colors use an outline instead. In code boxes inside pages, the dark cursor is `blue` against the `deep` well.
+The current line gets a `cursor` fill and `lit` text. On each step a **320ms** lavender sweep (`cubic-bezier(0.16, 1, 0.3, 1)`) runs across it: fill grows left to right while the text color follows through a clipped gradient. It is off under reduced motion. Forced colors use an outline instead.
 
-The guessed line, when different, has a 2px inset coral ring and a coral text label.
+The guessed line, when different, has a 2px inset rose ring and a rose text label.
 
 ### Step bar
-`deep` in both themes. A native range drawn as one segment per step: yellow up to the current step, `rail-ahead` after, `rail-differs` on the first differing step, white outlined thumb. Back, Next (yellow) and the step count below. A program starts with a button that opens its stepper.
+`bar` fill. A native range drawn as one segment per step: `accent` up to the current step, `ahead` after, `differs` on the first differing step, `ink` outlined thumb. Back, Next (primary) and the step count below. A program starts with a button that opens its stepper.
 
 ### State and tables
 Name left in `muted`, value right in 600, `line` rules between rows. Wrong rows use `differs-wash`.
@@ -300,14 +295,14 @@ Cells, grids and node graphs: `control` strokes; named nodes have a 3px `accent`
 
 ### Do:
 - **Do** use the `light-dark()` custom properties so both themes follow.
-- **Do** keep the top bar and step bar the same blues in both themes.
+- **Do** keep large areas low in saturation.
 - **Do** pair every color meaning with words, a shape or a weight.
 - **Do** turn motion off under `prefers-reduced-motion`.
 
 ### Don't:
-- **Don't** use yellow or coral for decoration.
+- **Don't** use lavender or rose for decoration.
 - **Don't** put gradients on text; the running-line sweep is the one exception.
 - **Don't** enable ligatures in code or values.
 - **Don't** set prose or headings in the mono font.
 - **Don't** add drop shadows.
-- **Don't** treat the light theme as separately approved.
+- **Don't** bring back the saturated blue and yellow.

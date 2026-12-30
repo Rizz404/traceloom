@@ -4,52 +4,172 @@
   "title": "Design System: TraceLoom",
   "extensions": {
     "colorMeta": {
-      "blue": { "role": "primary", "displayName": "Stage Blue", "canonical": "#1735b8", "tonalRamp": ["oklch(17% 0.07 266)", "oklch(29% 0.14 266)", "oklch(41% 0.2 266)", "oklch(52% 0.2 266)", "oklch(64% 0.16 266)", "oklch(76% 0.11 266)", "oklch(86% 0.06 266)", "oklch(95% 0.02 266)"] },
-      "deep": { "role": "primary", "displayName": "Well Blue", "canonical": "#0f2486" },
-      "navy": { "role": "neutral", "displayName": "Navy", "canonical": "#10205f" },
-      "yellow": { "role": "primary", "displayName": "Lyric Yellow", "canonical": "#ffe14a", "tonalRamp": ["oklch(20% 0.04 96)", "oklch(34% 0.07 96)", "oklch(48% 0.1 96)", "oklch(62% 0.13 96)", "oklch(76% 0.15 96)", "oklch(86% 0.16 96)", "oklch(91% 0.16 96)", "oklch(96% 0.05 96)"] },
-      "white": { "role": "neutral", "displayName": "White", "canonical": "#ffffff" },
-      "fixed-edge": { "role": "neutral", "displayName": "Bar Edge", "canonical": "#8fa1f5" },
-      "rail-differs": { "role": "secondary", "displayName": "Rail Coral", "canonical": "#ff9d8a" },
-      "rail-ahead": { "role": "neutral", "displayName": "Ahead Blue", "canonical": "#5d73d8" },
-      "ground": { "role": "neutral", "displayName": "Ground", "canonical": "light-dark(#e4eaff, #1735b8)" },
-      "panel": { "role": "neutral", "displayName": "Well", "canonical": "light-dark(#ffffff, #0f2486)" },
-      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "light-dark(#10205f, #ffffff)" },
-      "code-idle-dark": { "role": "neutral", "displayName": "Unlit Code", "canonical": "#dbe2ff" },
-      "muted": { "role": "neutral", "displayName": "Muted Ink", "canonical": "light-dark(#43528f, #c3ceff)" },
-      "line": { "role": "neutral", "displayName": "Divider", "canonical": "light-dark(#b4c1f3, #4d64cf)" },
-      "control": { "role": "neutral", "displayName": "Control Edge", "canonical": "light-dark(#6073c8, #8fa1f5)" },
-      "accent": { "role": "primary", "displayName": "Accent", "canonical": "light-dark(#1735b8, #ffe14a)" },
-      "on-accent": { "role": "neutral", "displayName": "On Accent", "canonical": "light-dark(#ffffff, #10205f)" },
-      "picked": { "role": "primary", "displayName": "Picked", "canonical": "light-dark(#1735b8, #ffffff)" },
-      "cursor": { "role": "primary", "displayName": "Running Fill", "canonical": "light-dark(#ffe14a, #0f2486)" },
-      "lit": { "role": "primary", "displayName": "Running Text", "canonical": "light-dark(#10205f, #ffe14a)" },
-      "differs": { "role": "secondary", "displayName": "Coral", "canonical": "light-dark(#a82a14, #ffab9b)", "tonalRamp": ["oklch(18% 0.05 32)", "oklch(31% 0.1 32)", "oklch(45% 0.16 32)", "oklch(56% 0.18 32)", "oklch(68% 0.16 32)", "oklch(78% 0.11 32)", "oklch(87% 0.07 32)", "oklch(95% 0.025 32)"] },
-      "differs-wash": { "role": "secondary", "displayName": "Coral Wash", "canonical": "light-dark(#ffe0d9, #5a2358)" },
-      "literal": { "role": "tertiary", "displayName": "Literal", "canonical": "light-dark(#7d4600, #ffd2a1)" },
-      "focus": { "role": "neutral", "displayName": "Focus", "canonical": "light-dark(#10205f, #ffffff)" }
+      "bar": {
+        "role": "neutral",
+        "displayName": "Bar",
+        "canonical": "light-dark(#eae7ef, #1c1a22)"
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "light-dark(#f5f3f8, #23212a)"
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Well",
+        "canonical": "light-dark(#ffffff, #2e2b37)"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "light-dark(#302c3a, #dfdce6)"
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "light-dark(#625b70, #ada7ba)"
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Divider",
+        "canonical": "light-dark(#dcd7e4, #423e4d)"
+      },
+      "control": {
+        "role": "neutral",
+        "displayName": "Control Edge",
+        "canonical": "light-dark(#837b93, #827b91)"
+      },
+      "ahead": {
+        "role": "neutral",
+        "displayName": "Ahead",
+        "canonical": "light-dark(#c9c2d6, #4d485a)"
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Lavender",
+        "canonical": "light-dark(#66548f, #c0b2e0)",
+        "tonalRamp": [
+          "oklch(18% 0.04 298)",
+          "oklch(31% 0.08 298)",
+          "oklch(45% 0.08 298)",
+          "oklch(56% 0.08 298)",
+          "oklch(68% 0.08 298)",
+          "oklch(78% 0.08 298)",
+          "oklch(87% 0.08 298)",
+          "oklch(95% 0.04 298)"
+        ]
+      },
+      "on-accent": {
+        "role": "neutral",
+        "displayName": "On Accent",
+        "canonical": "light-dark(#ffffff, #262036)"
+      },
+      "cursor": {
+        "role": "primary",
+        "displayName": "Running Fill",
+        "canonical": "light-dark(#e7e0f3, #423b54)"
+      },
+      "lit": {
+        "role": "primary",
+        "displayName": "Running Text",
+        "canonical": "light-dark(#4a3a72, #d9cff0)"
+      },
+      "differs": {
+        "role": "secondary",
+        "displayName": "Rose",
+        "canonical": "light-dark(#9c4050, #e6a3aa)",
+        "tonalRamp": [
+          "oklch(18% 0.045 12)",
+          "oklch(31% 0.09 12)",
+          "oklch(45% 0.09 12)",
+          "oklch(56% 0.09 12)",
+          "oklch(68% 0.09 12)",
+          "oklch(78% 0.09 12)",
+          "oklch(87% 0.09 12)",
+          "oklch(95% 0.045 12)"
+        ]
+      },
+      "differs-wash": {
+        "role": "secondary",
+        "displayName": "Rose Wash",
+        "canonical": "light-dark(#f6e1e5, #4a2f38)"
+      },
+      "literal": {
+        "role": "tertiary",
+        "displayName": "Literal",
+        "canonical": "light-dark(#7d4a2a, #e0bf9f)"
+      },
+      "focus": {
+        "role": "neutral",
+        "displayName": "Focus",
+        "canonical": "light-dark(#302c3a, #dfdce6)"
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "Dashboard heading." },
-      "headline": { "displayName": "Headline", "purpose": "Page heading." },
-      "title": { "displayName": "Title", "purpose": "Section titles." },
-      "subtitle": { "displayName": "Subtitle", "purpose": "Sub-sections." },
-      "body": { "displayName": "Body", "purpose": "Text." },
-      "label": { "displayName": "Label", "purpose": "Buttons and legends." },
-      "stage-code": { "displayName": "Stage code", "purpose": "Demo listing." },
-      "code": { "displayName": "Code", "purpose": "Listings and values." },
-      "drawing": { "displayName": "Drawing", "purpose": "Node values in structure SVG." },
-      "drawing-label": { "displayName": "Drawing label", "purpose": "Names and edge labels in structure SVG." }
+      "display": {
+        "displayName": "Display",
+        "purpose": "Dashboard heading."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page heading."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section titles."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "Sub-sections."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons and legends."
+      },
+      "stage-code": {
+        "displayName": "Stage code",
+        "purpose": "Demo listing."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Listings and values."
+      },
+      "drawing": {
+        "displayName": "Drawing",
+        "purpose": "Node values in structure SVG."
+      },
+      "drawing-label": {
+        "displayName": "Drawing label",
+        "purpose": "Names and edge labels in structure SVG."
+      }
     },
     "shadows": [
-      { "name": "guess-ring", "value": "inset 0 0 0 2px light-dark(#a82a14, #ffab9b)", "purpose": "Ring on the guessed line. Not elevation." }
+      {
+        "name": "guess-ring",
+        "value": "inset 0 0 0 2px light-dark(#9c4050, #e6a3aa)",
+        "purpose": "Ring on the guessed line. Not elevation."
+      }
     ],
     "motion": [
-      { "name": "line-sweep", "value": "320ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Yellow sweep across the running line. Off under reduced motion." }
+      {
+        "name": "line-sweep",
+        "value": "320ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Lavender sweep across the running line. Off under reduced motion."
+      }
     ],
     "breakpoints": [
-      { "name": "narrow", "value": "48rem" },
-      { "name": "stack", "value": "64rem" }
+      {
+        "name": "narrow",
+        "value": "48rem"
+      },
+      {
+        "name": "stack",
+        "value": "64rem"
+      }
     ]
   },
   "components": [
@@ -59,7 +179,7 @@
       "refersTo": "button",
       "description": "Default outlined button.",
       "html": "<button class=\"ds-btn\">Back</button>",
-      "css": ".ds-btn { min-height: 2.75rem; padding: 0.55rem 1.25rem; font: 500 1.0625rem/1.4 Rubik, sans-serif; background: transparent; color: var(--ink, #fff); border: 2px solid var(--control, #8fa1f5); border-radius: 10px; cursor: pointer; } .ds-btn:hover { border-color: var(--ink, #fff); } .ds-btn:focus-visible { outline: 3px solid var(--focus, #fff); outline-offset: 2px; }"
+      "css": ".ds-btn { min-height: 2.75rem; padding: 0.55rem 1.25rem; font: 500 1.0625rem/1.4 Rubik, sans-serif; background: transparent; color: var(--ink, #dfdce6); border: 2px solid var(--control, #827b91); border-radius: 10px; cursor: pointer; } .ds-btn:hover { border-color: var(--ink, #dfdce6); } .ds-btn:focus-visible { outline: 3px solid var(--focus, #dfdce6); outline-offset: 2px; }"
     },
     {
       "name": "Primary Button",
@@ -67,7 +187,7 @@
       "refersTo": "button-primary",
       "description": "The main action.",
       "html": "<button class=\"ds-primary\">Next</button>",
-      "css": ".ds-primary { min-height: 2.75rem; padding: 0.55rem 1.25rem; font: 700 1.0625rem/1.4 Rubik, sans-serif; background: var(--accent, #ffe14a); color: var(--on-accent, #10205f); border: 2px solid var(--accent, #ffe14a); border-radius: 10px; cursor: pointer; } .ds-primary:hover { background: var(--ink, #fff); border-color: var(--ink, #fff); color: var(--ground, #1735b8); } .ds-primary:focus-visible { outline: 3px solid var(--focus, #fff); outline-offset: 2px; }"
+      "css": ".ds-primary { min-height: 2.75rem; padding: 0.55rem 1.25rem; font: 700 1.0625rem/1.4 Rubik, sans-serif; background: var(--accent, #c0b2e0); color: var(--on-accent, #262036); border: 2px solid var(--accent, #c0b2e0); border-radius: 10px; cursor: pointer; } .ds-primary:hover { background: var(--ink, #dfdce6); border-color: var(--ink, #dfdce6); color: var(--ground, #23212a); } .ds-primary:focus-visible { outline: 3px solid var(--focus, #dfdce6); outline-offset: 2px; }"
     },
     {
       "name": "Choice",
@@ -75,15 +195,15 @@
       "refersTo": "choice",
       "description": "Radio inside a bordered label.",
       "html": "<label class=\"ds-choice\"><input type=\"radio\" checked> The loop stops</label>",
-      "css": ".ds-choice { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.5rem 1.1rem; font: 500 1.0625rem Rubik, sans-serif; border: 2px solid var(--picked, #fff); border-radius: 10px; background: var(--picked, #fff); color: var(--on-accent, #10205f); cursor: pointer; } .ds-choice:focus-within { outline: 3px solid var(--focus, #fff); outline-offset: 2px; } .ds-choice input { appearance: none; width: 1.1rem; height: 1.1rem; margin: 0; border-radius: 50%; border: 2px solid currentColor; } .ds-choice input:checked { background: radial-gradient(currentColor 45%, transparent 50%); }"
+      "css": ".ds-choice { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.5rem 1.1rem; font: 500 1.0625rem Rubik, sans-serif; border: 2px solid var(--accent, #c0b2e0); border-radius: 10px; background: var(--accent, #c0b2e0); color: var(--on-accent, #262036); cursor: pointer; } .ds-choice:focus-within { outline: 3px solid var(--focus, #dfdce6); outline-offset: 2px; } .ds-choice input { appearance: none; width: 1.1rem; height: 1.1rem; margin: 0; border-radius: 50%; border: 2px solid currentColor; } .ds-choice input:checked { background: radial-gradient(currentColor 45%, transparent 50%); }"
     },
     {
       "name": "Top Bar",
       "kind": "nav",
       "refersTo": "shell",
-      "description": "Blue bar, the same in both themes.",
+      "description": "Quiet bar one shade away from the ground.",
       "html": "<nav class=\"ds-nav\"><b>TraceLoom</b><a href=\"#\" aria-current=\"page\">Roadmap</a><a href=\"#\">History</a><a href=\"#\" class=\"ds-start\">Start learning</a></nav>",
-      "css": ".ds-nav { display: flex; align-items: center; gap: 0.25rem; padding: 1rem; background: #1735b8; color: #fff; font: 1.0625rem Rubik, sans-serif; } .ds-nav b { font-size: 1.5rem; letter-spacing: -0.02em; margin-right: 1.25rem; } .ds-nav a { padding: 0.6rem 0.9rem; color: #fff; text-decoration: none; border-radius: 10px; } .ds-nav a:hover { background: #ffffff26; } .ds-nav a[aria-current] { background: #0f2486; font-weight: 500; } .ds-nav a.ds-start { margin-left: auto; background: #ffe14a; color: #10205f; font-weight: 700; } .ds-nav a.ds-start:hover { background: #fff; } .ds-nav a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }"
+      "css": ".ds-nav { display: flex; align-items: center; gap: 0.25rem; padding: 1rem; background: var(--bar, #1c1a22); color: var(--ink, #dfdce6); font: 1.0625rem Rubik, sans-serif; } .ds-nav b { font-size: 1.5rem; letter-spacing: -0.02em; margin-right: 1.25rem; } .ds-nav a { padding: 0.6rem 0.9rem; color: inherit; text-decoration: none; border-radius: 10px; } .ds-nav a:hover { background: color-mix(in srgb, var(--ink, #dfdce6) 9%, transparent); } .ds-nav a[aria-current] { background: var(--cursor, #423b54); color: var(--lit, #d9cff0); font-weight: 500; } .ds-nav a.ds-start { margin-left: auto; background: var(--accent, #c0b2e0); color: var(--on-accent, #262036); font-weight: 700; } .ds-nav a.ds-start:hover { background: var(--ink, #dfdce6); color: var(--ground, #23212a); } .ds-nav a:focus-visible { outline: 3px solid var(--focus, #dfdce6); outline-offset: 2px; }"
     },
     {
       "name": "Running Line",
@@ -91,7 +211,7 @@
       "refersTo": "code-line-current",
       "description": "Code as lyrics: the running line lights up.",
       "html": "<ol class=\"ds-code\"><li><i>1</i>let total = 0;</li><li aria-current=\"step\"><i>2</i><span>for (let i = 1; i &lt;= 4; i++) {</span></li><li class=\"ds-guess\"><i>3</i>  if (i === 3) continue;<em>Your guess</em></li></ol>",
-      "css": ".ds-code { list-style: none; margin: 0; padding: 0; font: 1.0625rem/1.55 'Source Code Pro', monospace; font-variant-ligatures: none; color: var(--ink, #fff); } .ds-code li { display: flex; gap: 1.2em; padding: 0.16em 0.8em; border-radius: 0.4em; white-space: pre; } .ds-code i { font-style: normal; font-size: 0.75em; color: var(--muted, #c3ceff); } .ds-code li[aria-current] { background: linear-gradient(var(--cursor, #0f2486), var(--cursor, #0f2486)) no-repeat; font-weight: 600; } .ds-code li[aria-current] i { color: var(--lit, #ffe14a); } .ds-code li[aria-current] span { color: transparent; -webkit-background-clip: text; background-clip: text; background-image: linear-gradient(to right, var(--lit, #ffe14a) 50%, var(--ink, #fff) 50%); background-size: 200% 100%; } .ds-code .ds-guess { box-shadow: inset 0 0 0 2px var(--differs, #ffab9b); } .ds-code em { margin-left: auto; font: 500 1rem Rubik, sans-serif; color: var(--differs, #ffab9b); } @media (prefers-reduced-motion: no-preference) { .ds-code li[aria-current] { animation: ds-back 320ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-code li[aria-current] span { animation: ds-text 320ms cubic-bezier(0.16, 1, 0.3, 1); } } @keyframes ds-back { from { background-size: 0 100%; } to { background-size: 100% 100%; } } @keyframes ds-text { from { background-position: 100% 0; } to { background-position: 0 0; } }"
+      "css": ".ds-code { list-style: none; margin: 0; padding: 0; font: 1.0625rem/1.55 'Source Code Pro', monospace; font-variant-ligatures: none; color: var(--ink, #dfdce6); } .ds-code li { display: flex; gap: 1.2em; padding: 0.16em 0.8em; border-radius: 0.4em; white-space: pre; } .ds-code i { font-style: normal; font-size: 0.75em; color: var(--muted, #ada7ba); } .ds-code li[aria-current] { background: linear-gradient(var(--cursor, #423b54), var(--cursor, #423b54)) no-repeat; font-weight: 600; } .ds-code li[aria-current] i { color: var(--lit, #d9cff0); } .ds-code li[aria-current] span { color: transparent; -webkit-background-clip: text; background-clip: text; background-image: linear-gradient(to right, var(--lit, #d9cff0) 50%, var(--ink, #dfdce6) 50%); background-size: 200% 100%; } .ds-code .ds-guess { box-shadow: inset 0 0 0 2px var(--differs, #e6a3aa); } .ds-code em { margin-left: auto; font: 500 1rem Rubik, sans-serif; color: var(--differs, #e6a3aa); } @media (prefers-reduced-motion: no-preference) { .ds-code li[aria-current] { animation: ds-back 320ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-code li[aria-current] span { animation: ds-text 320ms cubic-bezier(0.16, 1, 0.3, 1); } } @keyframes ds-back { from { background-size: 0 100%; } to { background-size: 100% 100%; } } @keyframes ds-text { from { background-position: 100% 0; } to { background-position: 0 0; } }"
     },
     {
       "name": "Step Bar",
@@ -99,7 +219,7 @@
       "refersTo": "step-bar",
       "description": "One segment per step, with Back, Next and the count.",
       "html": "<div class=\"ds-player\"><div class=\"ds-rail\"><b class=\"f\"></b><b class=\"f\"></b><b class=\"x\"></b><b></b><b></b></div><div class=\"ds-row\"><button>Back</button><button class=\"ds-next\">Next</button><output>Step 3/5</output></div></div>",
-      "css": ".ds-player { padding: 0.7rem 1.1rem 1rem; background: #0f2486; color: #fff; border-radius: 14px; font: 1.0625rem Rubik, sans-serif; } .ds-rail { display: flex; gap: 3px; margin: 0.6rem 0 1rem; } .ds-rail b { flex: 1; height: 0.8rem; border-radius: 3px; background: #5d73d8; } .ds-rail .f { background: #ffe14a; } .ds-rail .x { background: #ff9d8a; outline: 3px solid #fff; } .ds-row { display: flex; align-items: center; gap: 0.6rem; } .ds-row button { min-height: 2.75rem; padding: 0.55rem 1.25rem; font: inherit; font-weight: 500; color: #fff; background: transparent; border: 2px solid #8fa1f5; border-radius: 10px; cursor: pointer; } .ds-row button:hover { border-color: #fff; } .ds-row .ds-next { background: #ffe14a; border-color: #ffe14a; color: #10205f; font-weight: 700; } .ds-row .ds-next:hover { background: #fff; border-color: #fff; } .ds-row button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; } .ds-row output { margin-left: auto; font-variant-numeric: tabular-nums; }"
+      "css": ".ds-player { padding: 0.7rem 1.1rem 1rem; background: var(--bar, #1c1a22); color: var(--ink, #dfdce6); border-radius: 14px; font: 1.0625rem Rubik, sans-serif; } .ds-rail { display: flex; gap: 3px; margin: 0.6rem 0 1rem; } .ds-rail b { flex: 1; height: 0.8rem; border-radius: 3px; background: var(--ahead, #4d485a); } .ds-rail .f { background: var(--accent, #c0b2e0); } .ds-rail .x { background: var(--differs, #e6a3aa); outline: 3px solid var(--ink, #dfdce6); } .ds-row { display: flex; align-items: center; gap: 0.6rem; } .ds-row button { min-height: 2.75rem; padding: 0.55rem 1.25rem; font: inherit; font-weight: 500; color: inherit; background: transparent; border: 2px solid var(--control, #827b91); border-radius: 10px; cursor: pointer; } .ds-row button:hover { border-color: var(--ink, #dfdce6); } .ds-row .ds-next { background: var(--accent, #c0b2e0); border-color: var(--accent, #c0b2e0); color: var(--on-accent, #262036); font-weight: 700; } .ds-row .ds-next:hover { background: var(--ink, #dfdce6); border-color: var(--ink, #dfdce6); color: var(--ground, #23212a); } .ds-row button:focus-visible { outline: 3px solid var(--ink, #dfdce6); outline-offset: 2px; } .ds-row output { margin-left: auto; font-variant-numeric: tabular-nums; }"
     },
     {
       "name": "State Well",
@@ -107,7 +227,7 @@
       "refersTo": "well",
       "description": "Flat well holding program values.",
       "html": "<section class=\"ds-well\"><h2>Why they differ</h2><dl><div><dt>total</dt><dd>3</dd></div><div><dt>i</dt><dd>4</dd></div></dl></section>",
-      "css": ".ds-well { padding: 1.4rem; background: var(--panel, #0f2486); color: var(--ink, #fff); border-radius: 14px; font: 1.0625rem Rubik, sans-serif; } .ds-well h2 { margin: 0 0 0.5rem; font-size: 1.25rem; letter-spacing: -0.02em; } .ds-well dl { margin: 0; font-family: 'Source Code Pro', monospace; font-variant-ligatures: none; } .ds-well dl div { display: flex; justify-content: space-between; padding: 0.4rem 0; border-top: 1px solid var(--line, #4d64cf); } .ds-well dt { color: var(--muted, #c3ceff); } .ds-well dd { margin: 0; font-weight: 600; }"
+      "css": ".ds-well { padding: 1.4rem; background: var(--panel, #2e2b37); color: var(--ink, #dfdce6); border-radius: 14px; font: 1.0625rem Rubik, sans-serif; } .ds-well h2 { margin: 0 0 0.5rem; font-size: 1.25rem; letter-spacing: -0.02em; } .ds-well dl { margin: 0; font-family: 'Source Code Pro', monospace; font-variant-ligatures: none; } .ds-well dl div { display: flex; justify-content: space-between; padding: 0.4rem 0; border-top: 1px solid var(--line, #423e4d); } .ds-well dt { color: var(--muted, #ada7ba); } .ds-well dd { margin: 0; font-weight: 600; }"
     },
     {
       "name": "Field",
@@ -115,29 +235,72 @@
       "refersTo": "field",
       "description": "Text input, select and text area.",
       "html": "<input class=\"ds-field\" type=\"search\" placeholder=\"Search\">",
-      "css": ".ds-field { padding: 0.55rem 0.8rem; font: 1.0625rem Rubik, sans-serif; color: var(--ink, #fff); background: var(--panel, #0f2486); border: 2px solid var(--control, #8fa1f5); border-radius: 10px; } .ds-field:focus-visible { outline: 3px solid var(--focus, #fff); outline-offset: 2px; }"
+      "css": ".ds-field { padding: 0.55rem 0.8rem; font: 1.0625rem Rubik, sans-serif; color: var(--ink, #dfdce6); background: var(--panel, #2e2b37); border: 2px solid var(--control, #827b91); border-radius: 10px; } .ds-field:focus-visible { outline: 3px solid var(--focus, #dfdce6); outline-offset: 2px; }"
     },
     {
       "name": "Notice",
       "kind": "custom",
       "refersTo": "notice",
-      "description": "Coral wash for errors and conflicts.",
+      "description": "Rose wash for errors and conflicts.",
       "html": "<div class=\"ds-notice\">Not enough questions for this set.</div>",
-      "css": ".ds-notice { padding: 0.9rem 1.1rem; font: 1.0625rem Rubik, sans-serif; color: var(--ink, #fff); background: var(--differs-wash, #5a2358); border-radius: 10px; }"
+      "css": ".ds-notice { padding: 0.9rem 1.1rem; font: 1.0625rem Rubik, sans-serif; color: var(--ink, #dfdce6); background: var(--differs-wash, #4a2f38); border-radius: 10px; }"
     }
   ],
   "narrative": {
     "northStar": "Karaoke screen",
-    "overview": "Code is read like song lyrics: the running line lights up, so the eye always knows where to look. A saturated blue ground, deeper blue wells, white text, large monospace code and a yellow line that moves as the program runs.\n\nBold, flat and focused. Yellow says what is running, what passed, or what to press next. Coral says the guess differs or an answer is wrong.\n\nTheme provenance: the user approved the dark blue screen in the sketch. The light theme (pale blue ground, blue ink, yellow fill) was derived during the build and is not separately approved.",
-    "keyCharacteristics": ["One lit line in the code listing.", "Blue top bar and deeper blue step bar, the same in both themes.", "Flat wells on the ground; no drop shadows.", "Rubik for text, Source Code Pro for code and values.", "Light, dark and system themes."],
-    "rules": [
-      { "name": "The Running Line Rule", "body": "Yellow marks the running line in both themes. In the dark theme it also marks passed and the main action; in the light theme those are blue. It is not decoration.", "section": "colors" },
-      { "name": "The Coral Means Different Rule", "body": "Coral is only for a guess that differs or a wrong answer (including errors that need attention).", "section": "colors" },
-      { "name": "The Say It Too Rule", "body": "No meaning by color alone: add words, a tick, a ring or a weight change.", "section": "colors" },
-      { "name": "The No Ligature Rule", "body": "Code and values set font-variant-ligatures: none; learners see the characters they would type.", "section": "typography" },
-      { "name": "The Mono Means Code Rule", "body": "Source Code Pro is for code and values only.", "section": "typography" }
+    "overview": "Code is read like song lyrics: the running line lights up, so the eye always knows where to look. A quiet grey-violet ground, large monospace code and a soft lavender band that moves as the program runs.\n\nCalm, flat and focused. Lavender says what is running, what passed, or what to press next. Rose says the guess differs or an answer is wrong.\n\nTheme provenance: the user rejected a saturated blue and yellow palette because it hurt their eyes, then chose this lavender palette from samples in both light and dark. Both themes are approved.",
+    "keyCharacteristics": [
+      "One lit line in the code listing.",
+      "Top bar and step bar one shade away from the ground, following the theme.",
+      "Flat wells on the ground; no drop shadows.",
+      "Rubik for text, Source Code Pro for code and values.",
+      "Light, dark and system themes."
     ],
-    "dos": ["Do use the light-dark() custom properties so both themes follow.", "Do keep the top bar and step bar the same blues in both themes.", "Do pair every color meaning with words, a shape or a weight.", "Do turn motion off under prefers-reduced-motion."],
-    "donts": ["Don't use yellow or coral for decoration.", "Don't put gradients on text; the running-line sweep is the one exception.", "Don't enable ligatures in code or values.", "Don't set prose or headings in the mono font.", "Don't add drop shadows.", "Don't treat the light theme as separately approved."]
+    "rules": [
+      {
+        "name": "The Running Line Rule",
+        "body": "Lavender marks what is running, passed, selected or the main action. It is not decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Rule",
+        "body": "No saturated fields and no pure white text on dark. Large areas stay grey-violet; color stays in small, meaningful places.",
+        "section": "colors"
+      },
+      {
+        "name": "The Rose Means Different Rule",
+        "body": "Rose is only for a guess that differs or a wrong answer (including errors that need attention).",
+        "section": "colors"
+      },
+      {
+        "name": "The Say It Too Rule",
+        "body": "No meaning by color alone: add words, a tick, a ring or a weight change.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Ligature Rule",
+        "body": "Code and values set font-variant-ligatures: none; learners see the characters they would type.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mono Means Code Rule",
+        "body": "Source Code Pro is for code and values only.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do use the light-dark() custom properties so both themes follow.",
+      "Do keep large areas low in saturation.",
+      "Do pair every color meaning with words, a shape or a weight.",
+      "Do turn motion off under prefers-reduced-motion."
+    ],
+    "donts": [
+      "Don't use lavender or rose for decoration.",
+      "Don't put gradients on text; the running-line sweep is the one exception.",
+      "Don't enable ligatures in code or values.",
+      "Don't set prose or headings in the mono font.",
+      "Don't add drop shadows.",
+      "Don't bring back the saturated blue and yellow."
+    ]
   }
 }

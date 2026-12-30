@@ -6,6 +6,7 @@ import type * as schema from "@/db/schema";
 import { levelProgress, levelStatusEnum, round, roundModeEnum, roundQuestion } from "@/db/schema";
 import type { Answer, Grade } from "@/grading";
 import { growths, parseAnswer } from "@/grading/answer";
+import { mistakeLabels } from "@/grading/labels";
 
 type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
@@ -59,7 +60,7 @@ const answer = z.unknown().transform((value, ctx): Answer | null => {
 });
 
 const result = z.custom<Grade>(
-  (v) => z.looseObject({ correct: z.boolean(), parts: z.array(z.looseObject({ correct: z.boolean() })) }).safeParse(v).success,
+  (v) => z.looseObject({ correct: z.boolean(), parts: z.array(z.looseObject({ correct: z.boolean() })), labels: z.array(z.enum(mistakeLabels)).optional() }).safeParse(v).success,
   "Invalid result",
 );
 

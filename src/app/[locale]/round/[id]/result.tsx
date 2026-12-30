@@ -19,6 +19,7 @@ export function Result({ number, question, answer, grade }: Props) {
   const t = useTranslations("result");
   const round = useTranslations("round");
   const growth = useTranslations("growth");
+  const mistake = useTranslations("mistake");
   const locale = useLocale();
   const level = levels.find((l) => l.id === question.level);
   const { task, choices } = question;
@@ -97,6 +98,7 @@ export function Result({ number, question, answer, grade }: Props) {
       {grade.parts.map(
         ({ counterexample: c }, i) => c && <p key={i} className="why">{t("counterexample", { ...c })}</p>,
       )}
+      {grade.labels && <p>{t("mistakes", { labels: grade.labels.map((l) => mistake(l)).join(", ") })}</p>}
       <h3>{t("explanation")}</h3>
       <p className="why"><Inline text={question.explanation[locale]} /></p>
     </section>

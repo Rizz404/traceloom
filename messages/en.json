@@ -485,6 +485,9 @@
       "again": "Play again"
     }
   },
+  "editor": {
+    "suggestions": "Show code suggestions while typing"
+  },
   "shortcuts": {
     "title": "Keyboard shortcuts",
     "submit": "Continue, submit or run code",

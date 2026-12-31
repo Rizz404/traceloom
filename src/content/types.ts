@@ -1,4 +1,5 @@
 import type { Task } from "@/grading";
+import type { Int } from "./vary";
 
 export type Localized = Record<"id" | "en", string>;
 
@@ -18,6 +19,8 @@ export interface Question {
   solution?: string;
   explanation: Localized;
   task: Task;
+  /** Makes the parts that depend on values again with new ones. See `varying`. */
+  vary?: (int: Int) => Pick<Question, "explanation" | "task">;
 }
 
 export interface LessonSection {

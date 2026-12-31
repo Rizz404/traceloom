@@ -485,6 +485,9 @@
       "again": "Putar lagi"
     }
   },
+  "editor": {
+    "suggestions": "Tampilkan saran kode saat mengetik"
+  },
   "shortcuts": {
     "title": "Shortcut keyboard",
     "submit": "Lanjut, kirim, atau jalankan kode",

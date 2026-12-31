@@ -11,6 +11,7 @@ import { type Answer, grade } from "@/grading";
 import { mistakesInGo, runInGo } from "./engine/go/go";
 import { runInJava } from "./engine/java/java";
 import { printed, runInPython } from "./engine/python/python";
+import { withVariants } from "./variants";
 
 type Real = { output: string; error: string | null };
 
@@ -78,7 +79,7 @@ describe.each(Object.entries(languages))("%s", (name, { files, index, real, call
   const programOf = ({ task }: Question) =>
     task.type === "complexity" ? called(task.code, task.call, task.n) : "code" in task ? task.code : undefined;
   const programs = [
-    ...new Set(all.flatMap(({ lesson, questions }) => [...lesson.sections.map((s) => s.code), ...questions.map(programOf)]).filter((p) => p !== undefined)),
+    ...new Set(all.flatMap(({ lesson, questions }) => [...lesson.sections.map((s) => s.code), ...questions.flatMap(withVariants).map(programOf)]).filter((p) => p !== undefined)),
   ];
   const results = real(programs);
   const really = (program: string) => results[programs.indexOf(program)];
@@ -125,7 +126,7 @@ describe.each(Object.entries(languages))("%s", (name, { files, index, real, call
       }
     });
 
-    it.each(questions.map((q) => [q.id, q] as const))("%s", (_, q) => {
+    it.each(questions.flatMap(withVariants).map((q) => [q.id, q] as const))("%s", (_, q) => {
       const { prompt, explanation, choices, solution, starter, code } = q;
       const task = { ...q.task, language };
       for (const text of [prompt, explanation, ...(choices ?? []).flatMap((c) => [c.prompt, ...c.options])])

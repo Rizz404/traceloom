@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "array-1" };
 const predict = {
@@ -101,37 +102,47 @@ export const array1: LevelContent = {
         id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2, 3].",
         en: "Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
       },
-      explanation: {
-        id: "Setiap putaran menimpa `data[i]` dengan jumlahnya dan elemen sebelumnya. Elemen sebelumnya sudah diperbarui, jadi putaran kedua memakai 5, bukan 2. Di situlah banyak orang salah hitung.",
-        en: "Each round overwrites `data[i]` with its sum with the element before it. That element was already updated, so the second round uses 5, not 2. This is where many people miscount.",
-      },
-      task: {
-        type: "trace",
-        code: `void main() {
-    int[] data = {3, 2, 6};
+      ...varying(
+        [3, 2, 6],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Setiap putaran menimpa \`data[i]\` dengan jumlahnya dan elemen sebelumnya. Elemen sebelumnya sudah diperbarui, jadi putaran kedua memakai ${a + b}, bukan ${b}. Di situlah banyak orang salah hitung.`,
+            en: `Each round overwrites \`data[i]\` with its sum with the element before it. That element was already updated, so the second round uses ${a + b}, not ${b}. This is where many people miscount.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    int[] data = {${a}, ${b}, ${c}};
     for (int i = 1; i < data.length; i++) {
         data[i] = data[i] + data[i - 1];
     }
     IO.println(data[2]);
 }`,
-        checkpoints: [
-          { line: 4, visit: 1, variables: ["i", "data"] },
-          { line: 4, visit: 2, variables: ["i", "data"] },
-        ],
-      },
+            checkpoints: [
+              { line: 4, visit: 1, variables: ["i", "data"] },
+              { line: 4, visit: 2, variables: ["i", "data"] },
+            ],
+          },
+        }),
+      ),
     },
     {
       ...base,
       id: "java-array-1-loop-control",
       prompt: predict,
-      explanation: {
-        id: "Untuk -2, `continue` melompati kedua `IO.println`. Untuk 0, baris see berjalan dulu karena ada sebelum `break`, tetapi baris ok tidak. Angka 9 tidak pernah diperiksa, dan done tetap dicetak karena ada di luar loop.",
-        en: "For -2, `continue` skips both `IO.println` calls. For 0, the see line runs first because it comes before `break`, but the ok line does not. The 9 is never checked, and done is still printed because it is outside the loop.",
-      },
-      task: {
-        type: "output",
-        code: `void main() {
-    int[] nums = {4, -2, 7, 0, 9};
+      ...varying(
+        [4, -2, 7, 9],
+        (int) => [int(1, 3), int(-9, -1), int(4, 6), int(7, 9)],
+        ([a, negative, b, last]) => ({
+          explanation: {
+            id: `Untuk ${negative}, \`continue\` melompati kedua \`IO.println\`. Untuk 0, baris see berjalan dulu karena ada sebelum \`break\`, tetapi baris ok tidak. Angka ${last} tidak pernah diperiksa, dan done tetap dicetak karena ada di luar loop.`,
+            en: `For ${negative}, \`continue\` skips both \`IO.println\` calls. For 0, the see line runs first because it comes before \`break\`, but the ok line does not. The ${last} is never checked, and done is still printed because it is outside the loop.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int[] nums = {${a}, ${negative}, ${b}, 0, ${last}};
     for (int i = 0; i < nums.length; i++) {
         if (nums[i] < 0) continue;
         IO.println("see " + nums[i]);
@@ -140,7 +151,9 @@ export const array1: LevelContent = {
     }
     IO.println("done");
 }`,
-      },
+          },
+        }),
+      ),
     },
     {
       ...base,

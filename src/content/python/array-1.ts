@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "array-1" };
 const predict = {
@@ -87,33 +88,43 @@ print(fruits[0], len(fruits))`,
         id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2, 3].",
         en: "Fill in the variables right after the given line has run. Write a list like [1, 2, 3].",
       },
-      explanation: {
-        id: "Setiap putaran menimpa `data[i]` dengan jumlahnya dan elemen sebelumnya. Elemen sebelumnya sudah diperbarui, jadi putaran kedua memakai 5, bukan 2. Di situlah banyak orang salah hitung.",
-        en: "Each round overwrites `data[i]` with its sum with the element before it. That element was already updated, so the second round uses 5, not 2. This is where many people miscount.",
-      },
-      task: {
-        type: "trace",
-        code: `data = [3, 2, 6]
+      ...varying(
+        [3, 2, 6],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Setiap putaran menimpa \`data[i]\` dengan jumlahnya dan elemen sebelumnya. Elemen sebelumnya sudah diperbarui, jadi putaran kedua memakai ${a + b}, bukan ${b}. Di situlah banyak orang salah hitung.`,
+            en: `Each round overwrites \`data[i]\` with its sum with the element before it. That element was already updated, so the second round uses ${a + b}, not ${b}. This is where many people miscount.`,
+          },
+          task: {
+            type: "trace",
+            code: `data = [${a}, ${b}, ${c}]
 for i in range(1, len(data)):
     data[i] = data[i] + data[i - 1]
 print(data[2])`,
-        checkpoints: [
-          { line: 3, visit: 1, variables: ["i", "data"] },
-          { line: 3, visit: 2, variables: ["i", "data"] },
-        ],
-      },
+            checkpoints: [
+              { line: 3, visit: 1, variables: ["i", "data"] },
+              { line: 3, visit: 2, variables: ["i", "data"] },
+            ],
+          },
+        }),
+      ),
     },
     {
       ...base,
       id: "python-array-1-loop-control",
       prompt: predict,
-      explanation: {
-        id: "Untuk -2, `continue` melompati kedua `print`. Untuk 0, `print` see berjalan dulu karena ada sebelum `break`, tetapi `print` ok tidak. Angka 9 tidak pernah diperiksa, dan done tetap dicetak karena ada di luar loop.",
-        en: "For -2, `continue` skips both `print` calls. For 0, the see `print` runs first because it comes before `break`, but the ok `print` does not. The 9 is never checked, and done is still printed because it is outside the loop.",
-      },
-      task: {
-        type: "output",
-        code: `nums = [4, -2, 7, 0, 9]
+      ...varying(
+        [4, -2, 7, 9],
+        (int) => [int(1, 3), int(-9, -1), int(4, 6), int(7, 9)],
+        ([a, negative, b, last]) => ({
+          explanation: {
+            id: `Untuk ${negative}, \`continue\` melompati kedua \`print\`. Untuk 0, \`print\` see berjalan dulu karena ada sebelum \`break\`, tetapi \`print\` ok tidak. Angka ${last} tidak pernah diperiksa, dan done tetap dicetak karena ada di luar loop.`,
+            en: `For ${negative}, \`continue\` skips both \`print\` calls. For 0, the see \`print\` runs first because it comes before \`break\`, but the ok \`print\` does not. The ${last} is never checked, and done is still printed because it is outside the loop.`,
+          },
+          task: {
+            type: "output",
+            code: `nums = [${a}, ${negative}, ${b}, 0, ${last}]
 for i in range(len(nums)):
     if nums[i] < 0:
         continue
@@ -122,7 +133,9 @@ for i in range(len(nums)):
         break
     print("ok", i)
 print("done")`,
-      },
+          },
+        }),
+      ),
     },
     {
       ...base,

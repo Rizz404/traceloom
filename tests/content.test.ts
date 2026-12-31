@@ -50,7 +50,7 @@ describe.each(lessons)("lesson $level", ({ level, sections }) => {
 });
 
 describe.each(questions.flatMap(withVariants))("$id", (question) => {
-  const { task, prompt, explanation, choices, solution, starter } = question;
+  const { task, prompt, explanation, choices, solution, starter, code } = question;
 
   it("is written in both languages", () => {
     const texts = [prompt, explanation, ...(choices ?? []).flatMap((c) => [c.prompt, ...c.options])];
@@ -84,6 +84,12 @@ describe.each(questions.flatMap(withVariants))("$id", (question) => {
     };
     expect(grade(task, key())).toMatchObject({ correct: true });
   });
+
+  // Code shown with a choice question may fail on purpose, but it must be code the engine can read.
+  if (code)
+    it("shows code the engine can read", () => {
+      expect(["syntax", "unsupported"]).not.toContain(run(code).error?.kind);
+    });
 
   if (task.type === "choice")
     it("has an option for every answer", () => {

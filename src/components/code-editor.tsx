@@ -1,5 +1,6 @@
 "use client";
 
+import { autocompletion } from "@codemirror/autocomplete";
 import { go } from "@codemirror/lang-go";
 import { java } from "@codemirror/lang-java";
 import { javascript } from "@codemirror/lang-javascript";
@@ -8,8 +9,10 @@ import { HighlightStyle, indentUnit, type LanguageSupport, syntaxHighlighting } 
 import { Compartment, EditorState } from "@codemirror/state";
 import { tags } from "@lezer/highlight";
 import { basicSetup, EditorView } from "codemirror";
-import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
 import type { Language } from "@/engine/language";
+import { suggest } from "./suggestions";
 
 interface Props {
   /** Read once, when the editor opens. TypeScript when absent. */
@@ -53,10 +56,25 @@ const colors = HighlightStyle.define([
   { tag: [tags.comment, tags.typeName], color: "var(--muted)" },
 ]);
 
+/** Without sources, neither typing nor Ctrl+Space opens the list. */
+const suggesting = (on: boolean) => (on ? [] : autocompletion({ override: [] }));
+
+function suggestionsOn(): boolean {
+  try {
+    return localStorage.suggestions !== "off";
+  } catch {
+    return true;
+  }
+}
+
 export default function CodeEditor({ language = "typescript", value, onChange, labelledBy, readOnly = false }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(undefined);
   const locked = useRef(new Compartment());
+  const helper = useRef(new Compartment());
+  const t = useTranslations("editor");
+  // This component never renders on the server, so storage can be read right away.
+  const [suggestions, setSuggestions] = useState(suggestionsOn);
   const latest = useRef(onChange);
 
   useEffect(() => {
@@ -65,6 +83,7 @@ export default function CodeEditor({ language = "typescript", value, onChange, l
 
   // The editor is made once; later values arrive through the effects below.
   useEffect(() => {
+    const sources = suggest(language).map((autocomplete) => ({ autocomplete }));
     const editor = new EditorView({
       parent: host.current!,
       doc: value,
@@ -72,6 +91,8 @@ export default function CodeEditor({ language = "typescript", value, onChange, l
         basicSetup,
         support[language](),
         indentUnit.of(language === "typescript" ? "  " : language === "go" ? "\t" : "    "),
+        EditorState.languageData.of(() => sources),
+        helper.current.of(suggesting(suggestions)),
         syntaxHighlighting(colors),
         look,
         EditorView.contentAttributes.of({ "aria-labelledby": labelledBy }),
@@ -96,5 +117,22 @@ export default function CodeEditor({ language = "typescript", value, onChange, l
     view.current!.dispatch({ effects: locked.current.reconfigure(EditorState.readOnly.of(readOnly)) });
   }, [readOnly]);
 
-  return <div ref={host} className="editor" />;
+  function change(on: boolean) {
+    setSuggestions(on);
+    view.current!.dispatch({ effects: helper.current.reconfigure(suggesting(on)) });
+    try {
+      localStorage.suggestions = on ? "on" : "off";
+    } catch {
+      // Storage can be blocked; the choice then lasts for this editor only.
+    }
+  }
+
+  return (
+    <>
+      <div ref={host} className="editor" />
+      <label className="suggestions">
+        <input type="checkbox" checked={suggestions} onChange={(e) => change(e.target.checked)} /> {t("suggestions")}
+      </label>
+    </>
+  );
 }

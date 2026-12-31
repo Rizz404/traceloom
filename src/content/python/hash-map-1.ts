@@ -50,7 +50,7 @@ print(notes.get("z", -1))`,
       {
         title: { id: "Jenis key", en: "Kinds of keys" },
         body: {
-          id: "`dict` membandingkan key dari nilainya. Number `1` dan string `\"1\"` adalah dua key yang berbeda. Sebaliknya, `1` dan `1.0` sama nilainya, sehingga menjadi satu key.\n\nKey harus bisa di-hash. String, angka, dan tuple boleh. List tidak boleh, karena isinya bisa berubah, dan Python menimbulkan `TypeError`.\n\nDi program ini, baris 4 mengganti value milik key `1`. Baris 5 mencetak `2 c`.",
+          id: "`dict` membandingkan key dari nilainya. Angka `1` dan string `\"1\"` adalah dua key yang berbeda. Sebaliknya, `1` dan `1.0` sama nilainya, sehingga menjadi satu key.\n\nKey harus bisa di-hash. String, angka, dan tuple boleh. List tidak boleh, karena isinya bisa berubah, dan Python menimbulkan `TypeError`.\n\nDi program ini, baris 4 mengganti value milik key `1`. Baris 5 mencetak `2 c`.",
           en: "A `dict` compares keys by value. The number `1` and the string `\"1\"` are two different keys. On the other hand, `1` and `1.0` are equal, so they are one key.\n\nA key must be hashable. Strings, numbers and tuples are fine. A list is not, because its content can change, and Python raises `TypeError`.\n\nIn this program, line 4 replaces the value of key `1`. Line 5 prints `2 c`.",
         },
         code: `table = {}
@@ -62,8 +62,8 @@ print(len(table), table[1])`,
       {
         title: { id: "Ringkasan", en: "Summary" },
         body: {
-          id: "`dict` mengingat urutan key pertama kali dimasukkan. Mengganti value tidak memindahkan key, tetapi menghapus lalu memasukkan lagi memindahkannya ke akhir.\n\nSaat menelusuri program, catat isi `dict` setelah setiap penyimpanan dan `del`. Tanyakan: apakah key ini sudah ada? Apa type-nya? Apakah value `0` atau `None` mungkin muncul?",
-          en: "A `dict` remembers the order in which keys were first inserted. Replacing a value does not move the key, but deleting it and inserting it again moves it to the end.\n\nWhen you trace a program, write down the `dict` after every store and `del`. Ask: does this key already exist? What is its type? Can the value be `0` or `None`?",
+          id: "`dict` mengingat urutan key pertama kali dimasukkan. Mengganti value tidak memindahkan key, tetapi menghapus lalu memasukkan lagi memindahkannya ke akhir. Loop `for key, value in ages.items():` memberi satu pasangan per putaran, sesuai urutan itu.\n\nSaat menelusuri program, catat isi `dict` setelah setiap penyimpanan dan `del`. Tanyakan: apakah key ini sudah ada? Apa type-nya? Apakah value `0` atau `None` mungkin muncul?",
+          en: "A `dict` remembers the order in which keys were first inserted. Replacing a value does not move the key, but deleting it and inserting it again moves it to the end. The loop `for key, value in ages.items():` gives one pair per turn, in that order.\n\nWhen you trace a program, write down the `dict` after every store and `del`. Ask: does this key already exist? What is its type? Can the value be `0` or `None`?",
         },
       },
     ],
@@ -109,7 +109,7 @@ print(len(names), names[1])`,
         },
       ],
       explanation: {
-        id: "Number `1` dan string `\"1\"` tidak sama, jadi keduanya adalah key yang berbeda. Panjangnya 2 dan `names[1]` tetap `\"number\"`.",
+        id: "Angka `1` dan string `\"1\"` tidak sama, jadi keduanya adalah key yang berbeda. Panjangnya 2 dan `names[1]` tetap `\"number\"`.",
         en: "The number `1` and the string `\"1\"` are not equal, so they are different keys. The length is 2 and `names[1]` is still `\"number\"`.",
       },
       task: { type: "choice", answers: [1] },

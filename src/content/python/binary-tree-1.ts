@@ -199,7 +199,7 @@ export const binaryTree1: LevelContent = {
       {
         title: { id: "Bentuk bercabang", en: "A branching shape" },
         body: {
-          id: "Bayangkan silsilah pertandingan atau folder di komputer. Ada satu titik paling atas, lalu setiap titik bisa bercabang ke bawah. Itulah tree.\n\nDi binary tree, setiap node punya paling banyak dua anak: `left` dan `right`. Node paling atas disebut root. Node tanpa anak disebut leaf. Anak yang tidak ada ditulis `None`.\n\nDi Python, node biasanya dibuat dengan class kecil yang mengisi `value`, `left`, dan `right` di `__init__`. Anak beserta semua keturunannya membentuk subtree, dan subtree itu juga sebuah tree.",
+          id: "Bayangkan bagan pertandingan atau folder di komputer. Ada satu titik paling atas, lalu setiap titik bisa bercabang ke bawah. Itulah tree.\n\nDi binary tree, setiap node punya paling banyak dua anak: `left` dan `right`. Node paling atas disebut root. Node tanpa anak disebut leaf. Anak yang tidak ada ditulis `None`.\n\nDi Python, node biasanya dibuat dengan class kecil yang mengisi `value`, `left`, dan `right` di `__init__`. Anak beserta semua keturunannya membentuk subtree, dan subtree itu juga sebuah tree.",
           en: "Picture a tournament bracket or the folders on a computer. There is one point at the top, and every point can branch downward. That is a tree.\n\nIn a binary tree, every node has at most two children: `left` and `right`. The top node is called the root. A node without children is a leaf. A missing child is written as `None`.\n\nIn Python, a node is usually made with a small class that sets `value`, `left` and `right` in `__init__`. A child and all its descendants form a subtree, and that subtree is a tree too.",
         },
       },

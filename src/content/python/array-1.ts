@@ -127,7 +127,10 @@ print("done")`,
     {
       ...base,
       id: "python-array-1-backward",
-      prompt: predict,
+      prompt: {
+        id: "`letters[start:end]` disebut slice: list baru berisi elemen dari index `start` sampai sebelum `end`. Tulis semua output program, satu baris per print().",
+        en: "`letters[start:end]` is called a slice: a new list with the elements from index `start` up to but not including `end`. Write everything the program prints, one line per print().",
+      },
       explanation: {
         id: "Batas 0 pada `range` tidak ikut diambil, jadi index 0 terlewat dan `word` berisi srq. `letters[-1]` adalah elemen terakhir. Slice `letters[1:10]` melewati ujung list tanpa error dan berhenti di elemen terakhir. Ini beda dengan `letters[10]`, yang menimbulkan `IndexError`.",
         en: "The stop value 0 of `range` is not included, so index 0 is missed and `word` is srq. `letters[-1]` is the last element. The slice `letters[1:10]` goes past the end without an error and stops at the last element. This differs from `letters[10]`, which raises `IndexError`.",

@@ -49,8 +49,8 @@ print(c)`,
       {
         title: { id: "Salinan dangkal", en: "Shallow copies" },
         body: {
-          id: "`copy` dan `[:]` hanya menyalin satu lapisan. Pada list bersarang, list luarnya baru, tetapi list di dalamnya masih sama. Di sini `copy[0]` dan `grid[0]` adalah list yang sama, sedangkan `copy[1] = [9]` hanya mengganti isi slot pada list luar `copy`.\n\nJebakan yang mirip: `[[0] * 2] * 3` berisi tiga referensi ke satu baris yang sama. Mengubah satu baris terlihat di semua baris.\n\nPakai `[[0] * 2 for _ in range(3)]` supaya setiap baris dibuat sendiri.",
-          en: "`copy` and `[:]` copy only one layer. With nested lists, the outer list is new, but the inner lists are still the same ones. Here `copy[0]` and `grid[0]` are the same list, while `copy[1] = [9]` only replaces a slot in the outer list of `copy`.\n\nA similar trap: `[[0] * 2] * 3` holds three references to one row. Changing one row shows up in all rows.\n\nUse `[[0] * 2 for _ in range(3)]` so that every row is made separately.",
+          id: "`copy` dan `[:]` hanya menyalin satu lapisan. Pada list bersarang, list luarnya baru, tetapi list di dalamnya masih sama. Di sini `copy[0]` dan `grid[0]` adalah list yang sama, sedangkan `copy[1] = [9]` hanya mengganti isi slot pada list luar `copy`.\n\nJebakan yang mirip: `[[0] * 2] * 3` berisi tiga referensi ke satu baris yang sama. Mengubah satu baris terlihat di semua baris.\n\nPakai `[[0] * 2 for _ in range(3)]`. Bentuk ini menjalankan `[0] * 2` sekali per putaran dan mengumpulkan hasilnya, jadi setiap baris dibuat sendiri.",
+          en: "`copy` and `[:]` copy only one layer. With nested lists, the outer list is new, but the inner lists are still the same ones. Here `copy[0]` and `grid[0]` are the same list, while `copy[1] = [9]` only replaces a slot in the outer list of `copy`.\n\nA similar trap: `[[0] * 2] * 3` holds three references to one row. Changing one row shows up in all rows.\n\nUse `[[0] * 2 for _ in range(3)]`. This form runs `[0] * 2` once per turn and collects the results, so every row is made separately.",
         },
         code: `grid = [[1], [2]]
 copy = grid[:]

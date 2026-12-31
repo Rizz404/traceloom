@@ -156,8 +156,8 @@ print(count)`,
     ...base,
     id: "python-greedy-2-fewest-checks",
     prompt: {
-      id: "Setiap elemen shifts adalah [mulai, selesai] dari satu shift, dengan mulai ≤ selesai. Seorang pengawas datang pada beberapa waktu tertentu. Sebuah shift terperiksa jika ada kunjungan pada waktu t dengan mulai ≤ t ≤ selesai. Tulis fewest_visits(shifts) yang mengembalikan banyaknya kunjungan paling sedikit agar semua shift terperiksa. List kosong menghasilkan 0.",
-      en: "Every element of shifts is [start, end] of one shift, with start ≤ end. An inspector visits at certain times. A shift is checked if some visit happens at a time t with start ≤ t ≤ end. Write fewest_visits(shifts), which returns the smallest number of visits that checks every shift. An empty list gives 0.",
+      id: "Setiap elemen shifts adalah [mulai, selesai] dari satu shift, dengan mulai ≤ selesai. Waktu berupa bilangan bulat dan bisa negatif. Seorang pengawas datang pada beberapa waktu tertentu. Sebuah shift terperiksa jika ada kunjungan pada waktu t dengan mulai ≤ t ≤ selesai. Tulis fewest_visits(shifts) yang mengembalikan banyaknya kunjungan paling sedikit agar semua shift terperiksa. List kosong menghasilkan 0.",
+      en: "Every element of shifts is [start, end] of one shift, with start ≤ end. Times are whole numbers and can be negative. An inspector visits at certain times. A shift is checked if some visit happens at a time t with start ≤ t ≤ end. Write fewest_visits(shifts), which returns the smallest number of visits that checks every shift. An empty list gives 0.",
     },
     starter: `def fewest_visits(shifts):
     pass`,

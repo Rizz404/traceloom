@@ -17,7 +17,7 @@ export const prefixSum2: LevelContent = {
       {
         title: { id: "Mencari selisih yang pas", en: "Looking for the right difference" },
         body: {
-          id: "Kamu mencatat total tabungan setiap hari. Hari ini totalnya 50. Kamu ingin tahu kapan kamu menabung tepat 20 sampai hari ini. Jawabannya: cari hari saat totalnya 30.\n\nItu inti prefix sum dengan hash map, yaitu `dict` di Python. Jumlah sebuah subarray adalah total sekarang dikurangi total lama. Supaya hasilnya `k`, total lama harus sama dengan `total - k`.\n\nDaripada memeriksa semua total lama satu per satu, simpan mereka di `dict`. Pencarian di `dict` O(1) rata-rata.",
+          id: "Kamu mencatat total tabungan setiap hari. Hari ini totalnya 50. Kamu ingin tahu sejak kapan tabunganmu bertambah tepat 20. Jawabannya: cari hari saat totalnya 30.\n\nItu inti prefix sum dengan hash map, yaitu `dict` di Python. Jumlah sebuah subarray adalah total sekarang dikurangi total lama. Supaya hasilnya `k`, total lama harus sama dengan `total - k`.\n\nDaripada memeriksa semua total lama satu per satu, simpan mereka di `dict`. Pencarian di `dict` O(1) rata-rata.",
           en: "You write down your total savings every day. Today the total is 50. You want to know since when you have saved exactly 20. The answer: find a day when the total was 30.\n\nThat is the core of prefix sum with a hash map, which is a `dict` in Python. The sum of a subarray is the current total minus an earlier total. For the result to be `k`, the earlier total must equal `total - k`.\n\nInstead of checking every earlier total one by one, store them in a `dict`. A `dict` lookup is O(1) on average.",
         },
       },

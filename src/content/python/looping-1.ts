@@ -144,8 +144,8 @@ print(total)`,
       ...base,
       id: "python-looping-1-sum-fours",
       prompt: {
-        id: "Lengkapi sum_fours(n) agar mengembalikan jumlah semua kelipatan 4 dari 4 sampai n, termasuk n jika n kelipatan 4. n adalah bilangan bulat ≥ 0. Jika tidak ada kelipatan seperti itu, kembalikan 0.",
-        en: "Complete sum_fours(n) so it returns the sum of all multiples of 4 from 4 up to n, including n when n is a multiple of 4. n is a whole number ≥ 0. Return 0 when there is no such multiple.",
+        id: "Lengkapi sum_fours(n) agar mengembalikan jumlah semua kelipatan 4 dari 4 sampai n, termasuk n jika n kelipatan 4. n adalah bilangan bulat ≥ 0. Jika tidak ada kelipatan seperti itu, kembalikan 0. pass tidak melakukan apa pun, jadi ganti dengan kodemu.",
+        en: "Complete sum_fours(n) so it returns the sum of all multiples of 4 from 4 up to n, including n when n is a multiple of 4. n is a whole number ≥ 0. Return 0 when there is no such multiple. pass does nothing, so replace it with your code.",
       },
       starter: `def sum_fours(n):
     pass`,

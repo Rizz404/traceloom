@@ -71,7 +71,7 @@ def has_cycle(u, seen):
       },
     ],
     explanation: {
-      id: "Dari 2, neighbor 0 sudah ada di seen karena itu vertex asal kita. Edge yang sama terbaca dari dua sisi, bukan cycle. Kirim parent sebagai parameter dan lewati ia.",
+      id: "Dari 2, neighbor 0 sudah ada di seen karena itu vertex asal kita. Edge yang sama terbaca dari dua sisi, bukan cycle. Kirim parent sebagai parameter dan lewati vertex itu.",
       en: "From 2, neighbor 0 is already in seen because it is where we came from. That is the same edge read from its other side, not a cycle. Pass the parent as a parameter and skip it.",
     },
     task: { type: "choice", answers: [0, 1] },

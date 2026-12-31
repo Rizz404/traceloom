@@ -63,8 +63,8 @@ print("car" < "cart")`,
       {
         title: { id: "Ringkasan", en: "Summary" },
         body: {
-          id: "Perhatikan sisi mana karakter baru ditempel.\n\nCek pemisah pada `split` dan `join`, karena string kosong dan spasi memberi hasil yang sangat berbeda.\n\nSebelum membandingkan teks, samakan huruf besar kecilnya, dan pastikan kamu memang ingin urutan karakter, bukan urutan angka.",
-          en: "Watch which side a new character is attached to.\n\nCheck the separator in `split` and `join`, because an empty string and a space give very different results.\n\nBefore you compare texts, make the letter case the same, and make sure you really want character order, not number order.",
+          id: "Perhatikan sisi mana karakter baru ditempel.\n\nCek pemisah pada `split` dan `join`. `\"\".join(parts)` menyambung tanpa jarak, sedangkan `\" \".join(parts)` memberi spasi. `split(\"\")` menimbulkan `ValueError`, jadi pakai `list(text)` untuk memecah per karakter.\n\nSebelum membandingkan teks, samakan huruf besar kecilnya, dan pastikan kamu memang ingin urutan karakter, bukan urutan angka.",
+          en: "Watch which side a new character is attached to.\n\nCheck the separator in `split` and `join`. `\"\".join(parts)` joins without a gap, while `\" \".join(parts)` puts spaces in between. `split(\"\")` raises `ValueError`, so use `list(text)` to split into characters.\n\nBefore you compare texts, make the letter case the same, and make sure you really want character order, not number order.",
         },
       },
     ],

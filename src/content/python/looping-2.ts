@@ -71,7 +71,7 @@ print("End", n)`,
       {
         title: { id: "Else milik loop", en: "The else of a loop" },
         body: {
-          id: "Di Python, loop boleh punya `else`. Blok itu berjalan jika loop selesai tanpa `break`. Bacalah sebagai \"kalau tidak ada break\".\n\nProgram di bawah mencari kelipatan 4 di antara 5, 6, dan 7. Tidak ada, jadi `break` tidak pernah berjalan dan baris 6 mencetak `Not found`. Jika `range(5, 8)` diganti `range(5, 10)`, angka 8 ditemukan. Outputnya menjadi `Found 8`, dan `else` dilewati.\n\nPerhatikan jorokannya. `else` di baris 5 sejajar dengan `for`, bukan dengan `if`. Jika kamu menjorokkannya sejajar `if`, `Not found` akan dicetak untuk setiap angka yang tidak cocok.",
+          id: "Di Python, loop boleh punya `else`. Blok itu berjalan jika loop selesai tanpa `break`. Bacalah sebagai \"kalau tidak ada break\".\n\nProgram di bawah mencari kelipatan 4 di antara 5, 6, dan 7. Tidak ada, jadi `break` tidak pernah berjalan dan baris 6 mencetak `Not found`. Jika `range(5, 8)` diganti `range(5, 10)`, angka 8 ditemukan. Outputnya menjadi `Found 8`, dan `else` dilewati.\n\nPerhatikan indentasinya. `else` di baris 5 sejajar dengan `for`, bukan dengan `if`. Jika kamu menjorokkannya sejajar `if`, `Not found` akan dicetak untuk setiap angka yang tidak cocok.",
           en: "In Python a loop may have an `else`. That block runs if the loop ends without a `break`. Read it as \"if there was no break\".\n\nThe program below looks for a multiple of 4 among 5, 6 and 7. There is none, so `break` never runs and line 6 prints `Not found`. If you change `range(5, 8)` to `range(5, 10)`, the number 8 is found. The output becomes `Found 8`, and the `else` is skipped.\n\nMind the indentation. The `else` on line 5 lines up with `for`, not with `if`. If you indent it to match the `if`, `Not found` is printed for every number that does not match.",
         },
         code: `for n in range(5, 8):
@@ -186,7 +186,7 @@ while i < 4:
       id: "python-looping-2-first-odd",
       prompt: {
         id: "xs adalah list bilangan bulat, yaitu daftar nilai. first_odd harus mengembalikan bilangan ganjil pertama di xs, atau None jika tidak ada. Kode ini mengembalikan yang terakhir. Perbaiki.",
-        en: "xs is a list of whole numbers. first_odd must return the first odd number in xs, or None when there is none. This code returns the last one. Fix it.",
+        en: "xs is a list, which is a series of values, and holds whole numbers. first_odd must return the first odd number in xs, or None when there is none. This code returns the last one. Fix it.",
       },
       starter: `def first_odd(xs):
     found = None

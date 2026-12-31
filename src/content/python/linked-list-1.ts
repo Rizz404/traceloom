@@ -27,8 +27,8 @@ export const linkedList1: LevelContent = {
       {
         title: { id: "Rantai petunjuk", en: "A chain of clues" },
         body: {
-          id: "Bayangkan berburu harta. Setiap petunjuk berisi satu hadiah kecil dan alamat petunjuk berikutnya. Kamu hanya tahu alamat petunjuk pertama.\n\nLinked list bekerja begitu. Setiap node menyimpan `value` dan `next`, yaitu referensi ke node berikutnya. Node pertama disebut `head`. Node terakhir punya `next` bernilai `None`, artinya tidak ada lanjutan.\n\nDi sini node dibuat dari class kecil bernama `Node`. `Node(3)` membuat node tanpa lanjutan, `Node(2, third)` membuat node yang menunjuk `third`, dan `head.next.value` membacanya berantai dengan titik.",
-          en: "Think of a treasure hunt. Every clue holds a small prize and the address of the next clue. You only know the address of the first one.\n\nA linked list works like that. Every node stores a `value` and `next`, a reference to the following node. The first node is called `head`. The last node has `next` set to `None`, which means nothing follows.\n\nHere nodes come from a small class named `Node`. `Node(3)` makes a node with nothing after it, `Node(2, third)` makes a node that points to `third`, and `head.next.value` reads them in a chain with dots.",
+          id: "Bayangkan berburu harta. Setiap petunjuk berisi satu hadiah kecil dan alamat petunjuk berikutnya. Kamu hanya tahu alamat petunjuk pertama.\n\nLinked list bekerja begitu. Setiap node menyimpan `value` dan `next`, yaitu referensi ke node berikutnya. Node pertama disebut `head`. Node terakhir punya `next` bernilai `None`, artinya tidak ada lanjutan.\n\nDi sini node dibuat dari class kecil bernama `Node`. `__init__` berjalan saat node dibuat dan menyimpan nilainya di `self`, yaitu node itu sendiri. `Node(3)` membuat node tanpa lanjutan, `Node(2, third)` membuat node yang menunjuk `third`, dan `head.next.value` membacanya berantai dengan titik.",
+          en: "Think of a treasure hunt. Every clue holds a small prize and the address of the next clue. You only know the address of the first one.\n\nA linked list works like that. Every node stores a `value` and `next`, a reference to the following node. The first node is called `head`. The last node has `next` set to `None`, which means nothing follows.\n\nHere nodes come from a small class named `Node`. `__init__` runs when a node is created and stores the values in `self`, which is the node itself. `Node(3)` makes a node with nothing after it, `Node(2, third)` makes a node that points to `third`, and `head.next.value` reads them in a chain with dots.",
         },
         code: `${node}
 third = Node(3)
@@ -193,8 +193,8 @@ def value_at(head, index):
       id: "python-linked-list-1-lost-head",
       prompt: predict,
       explanation: {
-        id: "Loop memindahkan `head` sampai node terakhir, yaitu 35. `first` masih menunjuk node pertama, jadi list masih bisa dijangkau lewat `first`. Tanpa `first`, node 15 dan 25 tidak bisa dicapai lagi dari `head`.",
-        en: "The loop moves `head` to the last node, which is 35. `first` still refers to the first node, so the list can still be reached through `first`. Without `first`, nodes 15 and 25 could no longer be reached from `head`.",
+        id: "Loop memindahkan `head` sampai node terakhir, yaitu 35. `first` masih menunjuk node pertama, jadi list masih bisa dijangkau lewat `first`. Dari `head` sendiri, node 15 dan 25 tidak bisa dicapai lagi.",
+        en: "The loop moves `head` to the last node, which is 35. `first` still refers to the first node, so the list can still be reached through `first`. From `head` itself, nodes 15 and 25 can no longer be reached.",
       },
       task: {
         type: "output",

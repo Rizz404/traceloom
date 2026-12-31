@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "linear-search-1" };
 const predict = {
@@ -302,6 +303,344 @@ void main() {
           { call: "firstAndLast(new int[]{}, 1)", expected: "new int[]{-1, -1}", hidden: true },
           { call: "firstAndLast(new int[]{6}, 6)", expected: "new int[]{0, 0}", hidden: true },
           { call: "firstAndLast(new int[]{-3, 0, -3}, -3)", expected: "new int[]{0, 2}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-linear-search-1-last-skips-first",
+      prompt: predict,
+      ...varying(
+        [1, 6, 7],
+        (int) => [int(1, 3), int(4, 6), int(7, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Scan dari belakang menemukan ${b} di index 3 dan ${c} di index 2. Untuk ${a}, hasilnya -1 padahal ${a} ada di index 0: \`i > 0\` berhenti sebelum index 0 diperiksa.`,
+            en: `The scan from the back finds ${b} at index 3 and ${c} at index 2. For ${a} the result is -1 although ${a} is at index 0: \`i > 0\` stops before index 0 is checked.`,
+          },
+          task: {
+            type: "output",
+            code: `int lastIndex(int[] xs, int target) {
+    for (int i = xs.length - 1; i > 0; i--) {
+        if (xs[i] == target) return i;
+    }
+    return -1;
+}
+
+void main() {
+    int[] xs = {${a}, ${b}, ${c}, ${b}};
+    IO.println(lastIndex(xs, ${b}));
+    IO.println(lastIndex(xs, ${a}));
+    IO.println(lastIndex(xs, ${c}));
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-linear-search-1-zero-is-found",
+      prompt: predict,
+      ...varying(
+        [3, 5, 12],
+        (int) => [int(1, 4), int(5, 8), int(9, 12)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `${c} ada di index 2, jadi dicetak found 2. ${a} ada di index 0, tetapi 0 > 0 bernilai salah, jadi program mencetak missing padahal nilainya ada. 0 memang tidak ada. Cek yang benar adalah i >= 0 atau membandingkan dengan -1.`,
+            en: `${c} is at index 2, so found 2 is printed. ${a} is at index 0, but 0 > 0 is false, so the program prints missing although the value is there. 0 really is missing. The right check is i >= 0 or a comparison with -1.`,
+          },
+          task: {
+            type: "output",
+            code: `int indexOf(int[] xs, int target) {
+    for (int i = 0; i < xs.length; i++) {
+        if (xs[i] == target) return i;
+    }
+    return -1;
+}
+
+void report(int target) {
+    int i = indexOf(new int[]{${a}, ${b}, ${c}}, target);
+    if (i > 0) {
+        IO.println("found " + i);
+    } else {
+        IO.println("missing");
+    }
+}
+
+void main() {
+    report(${c});
+    report(${a});
+    report(0);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-linear-search-1-parallel-lookup",
+      prompt: predict,
+      ...varying(
+        [5, 7, 13],
+        (int) => [int(3, 6), int(7, 9), int(10, 14)],
+        ([p, m, late]) => ({
+          explanation: {
+            id: `Kedua data dihubungkan lewat index yang sama. egg ada di index 1, jadi ${m}. apple ada di index 0 dan 2, dan pencarian berhenti di yang pertama, jadi ${p}, bukan ${late}. fish tidak ada, jadi 0. Teks dibandingkan dengan equals.`,
+            en: `The two lists of data are linked by the same index. egg is at index 1, so ${m}. apple is at indexes 0 and 2, and the search stops at the first, so ${p}, not ${late}. fish is missing, so 0. Text is compared with equals.`,
+          },
+          task: {
+            type: "output",
+            code: `String[] names = {"apple", "egg", "apple"};
+int[] prices = {${p}, ${m}, ${late}};
+
+int priceOf(String name) {
+    for (int i = 0; i < names.length; i++) {
+        if (names[i].equals(name)) return prices[i];
+    }
+    return 0;
+}
+
+void main() {
+    IO.println(priceOf("egg"));
+    IO.println(priceOf("apple"));
+    IO.println(priceOf("fish"));
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-linear-search-1-first-without-break",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [3, 8, 10],
+        (int) => [int(1, 4), int(5, 9), int(10, 14)],
+        ([a, t, b]) => ({
+          explanation: {
+            id: `Cocok pertama ada di index 1. Loop tidak berhenti, tetapi syarat found == -1 hanya benar sekali, jadi found tetap 1 sementara count terus naik sampai 3. Tanpa syarat itu, found akan berisi index terakhir, yaitu 4.`,
+            en: `The first match is at index 1. The loop does not stop, but the condition found == -1 is true only once, so found stays 1 while count keeps rising to 3. Without that condition found would hold the last index, 4.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    int[] xs = {${a}, ${t}, ${b}, ${t}, ${t}};
+    int found = -1;
+    int count = 0;
+    for (int i = 0; i < xs.length; i++) {
+        if (xs[i] == ${t}) {
+            count++;
+            if (found == -1) found = i;
+        }
+    }
+    IO.println(found + " " + count);
+}`,
+            checkpoints: [
+              { line: 7, visit: 1, variables: ["i", "found", "count"] },
+              { line: 7, visit: 2, variables: ["i", "found", "count"] },
+              { line: 11, visit: 1, variables: ["found", "count"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-linear-search-1-backward-while",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [2, 4, 6, 7, 1],
+        (int) => [int(1, 2), int(3, 4), int(5, 6), int(7, 9), int(0, 2)],
+        ([a, b, c, d, p]) => {
+          const xs = [a, b, c, d];
+          return {
+            explanation: {
+              id: `Loop pertama mundur sampai xs[i] sama dengan ${xs[p]}, jadi berhenti di i = ${p}. Loop kedua mencari 0 yang tidak ada, sehingga j turun sampai -1. Syarat j >= 0 dicek lebih dulu, dan && tidak mengecek sisi kanan kalau sisi kiri salah, jadi xs[-1] tidak pernah dibaca, sehingga tidak ada exception.`,
+              en: `The first loop walks back until xs[i] equals ${xs[p]}, so it stops at i = ${p}. The second loop looks for 0, which is missing, so j falls to -1. The condition j >= 0 is checked first, and && skips the right side when the left side is false, so xs[-1] is never read, so there is no exception.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    int[] xs = {${a}, ${b}, ${c}, ${d}};
+    int i = xs.length - 1;
+    while (i >= 0 && xs[i] != ${xs[p]}) {
+        i--;
+    }
+    IO.println(i);
+    int j = xs.length - 1;
+    while (j >= 0 && xs[j] != 0) {
+        j--;
+    }
+    IO.println(j);
+}`,
+              checkpoints: [
+                { line: 5, visit: 1, variables: ["i"] },
+                { line: 7, visit: 1, variables: ["i"] },
+                { line: 10, visit: 4, variables: ["i", "j"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-linear-search-1-missing-as-index",
+      prompt: {
+        id: "Target yang dicari tidak ada. Jawab kedua pertanyaan.",
+        en: "The target searched for is missing. Answer both questions.",
+      },
+      code: `int indexOf(int[] xs, int target) {
+    for (int i = 0; i < xs.length; i++) {
+        if (xs[i] == target) return i;
+    }
+    return -1;
+}
+
+void main() {
+    int[] xs = {5, 1, 4};
+    int i = indexOf(xs, 8);
+    IO.println(xs[i]);
+}`,
+      choices: [
+        {
+          prompt: { id: "Hasil IO.println(xs[i])", en: "Result of IO.println(xs[i])" },
+          options: [
+            { id: "4", en: "4" },
+            { id: "ArrayIndexOutOfBoundsException", en: "ArrayIndexOutOfBoundsException" },
+            { id: "0", en: "0" },
+            { id: "-1", en: "-1" },
+          ],
+        },
+        {
+          prompt: { id: "Perbaikan yang tepat", en: "The right fix" },
+          options: [
+            { id: "Mulai loop dari index 1", en: "Start the loop at index 1" },
+            { id: "Kembalikan 0 kalau tidak ketemu", en: "Return 0 when not found" },
+            { id: "Cetak hanya jika i != -1", en: "Print only if i != -1" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "indexOf mengembalikan -1. Java tidak punya index negatif, jadi membaca xs[-1] menimbulkan ArrayIndexOutOfBoundsException. Cek dulu i != -1. Mengembalikan 0 tidak membantu, karena 0 adalah index elemen pertama.",
+        en: "indexOf returns -1. Java has no negative indexes, so reading xs[-1] throws ArrayIndexOutOfBoundsException. Check i != -1 first. Returning 0 does not help, because 0 is the index of the first element.",
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "java-linear-search-1-early-break",
+      prompt: {
+        id: "has seharusnya mengembalikan true jika target ada di xs. Penulisnya menambahkan break agar pencarian cepat berhenti. Jawab kedua pertanyaan.",
+        en: "has should return true when target is in xs. Its author added a break so that the search stops sooner. Answer both questions.",
+      },
+      code: `boolean has(int[] xs, int target) {
+    for (int x : xs) {
+        if (x == target) return true;
+        if (x > target) break;
+    }
+    return false;
+}
+
+void main() {}`,
+      choices: [
+        {
+          prompt: { id: "Panggilan yang hasilnya salah", en: "The call with a wrong result" },
+          options: [
+            { id: "has(new int[]{3, 6, 9}, 7)", en: "has(new int[]{3, 6, 9}, 7)" },
+            { id: "has(new int[]{7, 1, 4}, 4)", en: "has(new int[]{7, 1, 4}, 4)" },
+            { id: "has(new int[]{3, 6, 9}, 9)", en: "has(new int[]{3, 6, 9}, 9)" },
+            { id: "has(new int[]{2, 4, 5}, 8)", en: "has(new int[]{2, 4, 5}, 8)" },
+          ],
+        },
+        {
+          prompt: { id: "break itu aman jika", en: "That break is safe if" },
+          options: [
+            { id: "xs urut dari kecil ke besar", en: "xs is sorted from small to large" },
+            { id: "Nilai di xs tidak ada yang kembar", en: "xs has no repeated values" },
+            { id: "target bernilai positif", en: "target is positive" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Pada data 7 di depan, 7 lebih besar dari target 4, sehingga break berjalan sebelum 4 diperiksa. Berhenti lebih awal hanya benar kalau semua nilai sesudahnya pasti lebih besar lagi, yaitu saat data urut. Linear search biasa tidak butuh data urut.",
+        en: "In the data that starts with 7, 7 is greater than the target 4, so break runs before 4 is checked. Stopping early is only right when every later value is surely greater still, which means sorted data. A plain linear search needs no sorted data.",
+      },
+      task: { type: "choice", answers: [1, 0] },
+    },
+    {
+      ...base,
+      id: "java-linear-search-1-fix-overwrite",
+      prompt: {
+        id: "has seharusnya mengembalikan true jika target ada di mana saja di xs, dan false jika tidak ada atau xs kosong. Cari dan perbaiki bug-nya.",
+        en: "has should return true when target is anywhere in xs, and false when it is missing or xs is empty. Find and fix the bug.",
+      },
+      starter: `boolean has(int[] xs, int target) {
+    boolean found = false;
+    for (int x : xs) {
+        found = x == target;
+    }
+    return found;
+}`,
+      solution: `boolean has(int[] xs, int target) {
+    for (int x : xs) {
+        if (x == target) return true;
+    }
+    return false;
+}`,
+      explanation: {
+        id: "found ditimpa di setiap putaran, jadi hasilnya hanya menggambarkan elemen terakhir. Begitu cocok, langsung return. Cara lain: hanya ubah found saat cocok, jangan pernah mengembalikannya ke false.",
+        en: "found is overwritten in every turn, so the result only describes the last element. Return as soon as there is a match. Another way: change found only on a match, and never set it back to false.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "has(new int[]{3, 6, 9}, 6)", expected: "true" },
+          { call: "has(new int[]{3, 6, 9}, 4)", expected: "false" },
+          { call: "has(new int[]{}, 2)", expected: "false", hidden: true },
+          { call: "has(new int[]{8, 1, 1}, 8)", expected: "true", hidden: true },
+          { call: "has(new int[]{5, 7}, 7)", expected: "true", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-linear-search-1-second-index",
+      prompt: {
+        id: "Tulis secondIndex(xs, target) yang mengembalikan indeks kemunculan kedua target di xs. Jika target muncul kurang dari dua kali, atau xs kosong, kembalikan -1.",
+        en: "Write secondIndex(xs, target), which returns the index of the second time target appears in xs. If target appears fewer than two times, or xs is empty, return -1.",
+      },
+      starter: `int secondIndex(int[] xs, int target) {
+    return 0;
+}`,
+      solution: `int secondIndex(int[] xs, int target) {
+    int seen = 0;
+    for (int i = 0; i < xs.length; i++) {
+        if (xs[i] == target) {
+            seen++;
+            if (seen == 2) return i;
+        }
+    }
+    return -1;
+}`,
+      explanation: {
+        id: "Hitung berapa kali target sudah ditemukan, dan kembalikan index saat hitungannya menjadi 2. Kemunculan pertama tidak menghentikan loop. Kesalahan umum adalah mengembalikan index terakhir, yang salah kalau target muncul tiga kali.",
+        en: "Count how often target has been found, and return the index when the count becomes 2. The first appearance does not stop the loop. A common mistake is to return the last index, which is wrong when target appears three times.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "secondIndex(new int[]{6, 1, 6, 6}, 6)", expected: "2" },
+          { call: "secondIndex(new int[]{4, 5, 6}, 5)", expected: "-1" },
+          { call: "secondIndex(new int[]{}, 9)", expected: "-1", hidden: true },
+          { call: "secondIndex(new int[]{2, 2}, 2)", expected: "1", hidden: true },
+          { call: "secondIndex(new int[]{9, 3, 3, 9}, 9)", expected: "3", hidden: true },
         ],
       },
     },

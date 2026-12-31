@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "bubble-sort-1" };
 const predict = {
@@ -294,6 +295,361 @@ func main() {
           { call: "func() string { a := []int{8}; n := bubblePass(a); return fmt.Sprint(n, a) }()", expected: `"0 [8]"`, hidden: true },
           { call: "func() string { a := []int{3, 3, 1}; n := bubblePass(a); return fmt.Sprint(n, a) }()", expected: `"1 [3 1 3]"`, hidden: true },
           { call: "func() string { a := []int{-2, -6, -4}; n := bubblePass(a); return fmt.Sprint(n, a) }()", expected: `"2 [-6 -4 -2]"`, hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-bubble-sort-1-pairs",
+      prompt: {
+        id: "Program mencetak setiap pasangan tepat sebelum membandingkannya. Tulis semua output program, satu baris per fmt.Println().",
+        en: "The program prints every pair right before comparing it. Write everything it prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [1, 4, 2, 3],
+        (int) => [int(1, 9), int(1, 5), int(1, 5), int(1, 5)],
+        ([w, gap1, gap2, gap3]) => {
+          const x = w + gap1;
+          const y = x + gap2;
+          const z = y + gap3;
+          return {
+            explanation: {
+              id: `Pasangan diambil dari isi slice saat itu, bukan isi awal. Setelah ${z} ditukar, ia ikut dibandingkan lagi di langkah berikutnya. Pass pertama punya 3 pasangan, lalu 2, lalu 1, karena end mengecil.`,
+              en: `Each pair comes from the slice as it is at that moment, not as it started. After ${z} is swapped it is compared again in the next step. The first pass has 3 pairs, then 2, then 1, because end shrinks.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{${x}, ${z}, ${w}, ${y}}
+	for end := len(a) - 1; end > 0; end-- {
+		for i := 0; i < end; i++ {
+			fmt.Println(a[i], a[i+1])
+			if a[i] > a[i+1] {
+				a[i], a[i+1] = a[i+1], a[i]
+			}
+		}
+	}
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-bubble-sort-1-equal-swaps",
+      prompt: {
+        id: "Perhatikan bahwa pass ini memakai >=. Tulis semua output program, satu baris per fmt.Println().",
+        en: "Note that this pass uses >=. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [1, 5, 2],
+        (int) => [int(1, 9), int(1, 5), int(1, 5)],
+        ([small, gap1, gap2]) => {
+          const middle = small + gap1;
+          const large = middle + gap2;
+          return {
+            explanation: {
+              id: `Dengan >=, dua angka ${middle} yang sama juga ditukar. Isinya tidak berubah, tetapi swaps bertambah. Lalu ${middle} ditukar dengan ${small}, jadi totalnya 2. Dengan > hanya ada 1 swap.`,
+              en: `With >=, the two equal ${middle} values are swapped too. The contents do not change, but swaps goes up. Then ${middle} swaps with ${small}, so the total is 2. With > there is only 1 swap.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{${middle}, ${middle}, ${small}, ${large}}
+	swaps := 0
+	for i := 0; i < len(a)-1; i++ {
+		if a[i] >= a[i+1] {
+			a[i], a[i+1] = a[i+1], a[i]
+			swaps++
+		}
+	}
+	fmt.Println(swaps)
+	fmt.Println(a)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-bubble-sort-1-descending",
+      prompt: {
+        id: "Perhatikan tanda < pada perbandingan. Tulis semua output program, satu baris per fmt.Println().",
+        en: "Note the < in the comparison. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [1, 4, 2, 3],
+        (int) => [int(1, 9), int(1, 5), int(1, 5), int(1, 5)],
+        ([w, gap1, gap2, gap3]) => {
+          const x = w + gap1;
+          const y = x + gap2;
+          const z = y + gap3;
+          return {
+            explanation: {
+              id: `Dengan <, pasangan ditukar kalau yang kiri lebih kecil, jadi urutannya menurun. Yang terbawa ke ujung kanan sekarang nilai terkecil: ${w} di pass pertama, lalu ${x} di pass kedua.`,
+              en: `With <, a pair is swapped when the left one is smaller, so the order is descending. The value carried to the right end is now the smallest: ${w} in the first pass, then ${x} in the second.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{${x}, ${w}, ${z}, ${y}}
+	for pass := 0; pass < 2; pass++ {
+		for i := 0; i < len(a)-1; i++ {
+			if a[i] < a[i+1] {
+				a[i], a[i+1] = a[i+1], a[i]
+			}
+		}
+		fmt.Println(a)
+	}
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-bubble-sort-1-names",
+      prompt: {
+        id: "Nama ikut ditukar bersama nilainya. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [x y].",
+        en: "Each name is swapped together with its score. Fill in the variables right after the given line has run. Write a slice like [x y].",
+      },
+      ...varying(
+        [2, 5],
+        (int) => [int(1, 9), int(1, 5)],
+        ([small, gap]) => {
+          const big = small + gap;
+          return {
+            explanation: {
+              id: `Joni dan Kiki sama-sama ${big}. Perbandingan > tidak menukar nilai yang sama, jadi Joni tetap di depan Kiki. Hanya Lala (${small}) yang melewati mereka satu per satu. Hasil akhirnya Lala, Joni, Kiki.`,
+              en: `Joni and Kiki both have ${big}. The > comparison does not swap equal values, so Joni stays before Kiki. Only Lala (${small}) passes them one by one. The final order is Lala, Joni, Kiki.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+func main() {
+	scores := []int{${big}, ${big}, ${small}}
+	names := []string{"Joni", "Kiki", "Lala"}
+	for end := len(scores) - 1; end > 0; end-- {
+		for i := 0; i < end; i++ {
+			if scores[i] > scores[i+1] {
+				scores[i], scores[i+1] = scores[i+1], scores[i]
+				names[i], names[i+1] = names[i+1], names[i]
+			}
+		}
+	}
+}`,
+              checkpoints: [
+                { line: 10, visit: 1, variables: ["scores", "names"] },
+                { line: 10, visit: 2, variables: ["scores", "names"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-bubble-sort-1-mid-swap",
+      prompt: {
+        id: "Program ini menukar dengan variabel temp. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2 3].",
+        en: "This program swaps with a temp variable. Fill in the variables right after the given line has run. Write a slice like [1 2 3].",
+      },
+      ...varying(
+        [1, 3, 4],
+        (int) => [int(1, 9), int(1, 5), int(1, 5)],
+        ([small, gap1, gap2]) => {
+          const middle = small + gap1;
+          const large = middle + gap2;
+          return {
+            explanation: {
+              id: `Setelah a[i] = a[i+1], nilai yang sama muncul dua kali dan ${large} hanya ada di temp. Baris berikutnya mengembalikannya ke slice. Tanpa temp atau swap satu baris, ${large} akan hilang.`,
+              en: `After a[i] = a[i+1], the same value appears twice and ${large} lives only in temp. The next line puts it back into the slice. Without temp or a one-line swap, ${large} would be lost.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+func main() {
+	a := []int{${large}, ${small}, ${middle}}
+	for i := 0; i < len(a)-1; i++ {
+		if a[i] > a[i+1] {
+			temp := a[i]
+			a[i] = a[i+1]
+			a[i+1] = temp
+		}
+	}
+}`,
+              checkpoints: [
+                { line: 8, visit: 1, variables: ["a", "temp"] },
+                { line: 8, visit: 2, variables: ["a", "temp"] },
+                { line: 9, visit: 2, variables: ["a"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-bubble-sort-1-most-passes",
+      prompt: {
+        id: "Bubble sort menaik berjalan dari kiri ke kanan. Slice mana yang butuh paling banyak pass yang berisi swap?",
+        en: "An ascending bubble sort runs from left to right. Which slice needs the most passes that contain a swap?",
+      },
+      choices: [
+        {
+          prompt: { id: "Slice", en: "Slice" },
+          options: [
+            { id: "[5 6 7 4]", en: "[5 6 7 4]" },
+            { id: "[7 4 5 6]", en: "[7 4 5 6]" },
+            { id: "[5 4 7 6]", en: "[5 4 7 6]" },
+            { id: "[4 6 5 7]", en: "[4 6 5 7]" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Nilai besar bisa berjalan jauh ke kanan dalam satu pass, jadi [7 4 5 6] selesai dalam satu pass. Nilai kecil hanya maju satu langkah ke kiri per pass, sehingga 4 di ujung kanan [5 6 7 4] butuh 3 pass.",
+        en: "A large value can travel far to the right in one pass, so [7 4 5 6] is done in one pass. A small value moves only one step left per pass, so the 4 at the right end of [5 6 7 4] needs 3 passes.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "go-bubble-sort-1-total-swaps",
+      prompt: {
+        id: "Berapa total swap yang dilakukan bubble sort menaik sampai slice terurut?",
+        en: "How many swaps does an ascending bubble sort make in total until the slice is sorted?",
+      },
+      choices: [
+        {
+          prompt: { id: "Untuk [5 9 6 8 7]", en: "For [5 9 6 8 7]" },
+          options: [
+            { id: "2", en: "2" },
+            { id: "10", en: "10" },
+            { id: "4", en: "4" },
+          ],
+        },
+        {
+          prompt: { id: "Untuk [8 7 6 5 4 3 2 1]", en: "For [8 7 6 5 4 3 2 1]" },
+          options: [
+            { id: "7", en: "7" },
+            { id: "28", en: "28" },
+            { id: "8", en: "8" },
+            { id: "56", en: "56" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Setiap swap membetulkan tepat satu pasangan yang urutannya salah. [5 9 6 8 7] punya 4 pasangan seperti itu: (9, 6), (9, 8), (9, 7), (8, 7). Pada slice terbalik berisi 8 nilai, semua 28 pasangan salah urut.",
+        en: "Every swap fixes exactly one pair that is in the wrong order. [5 9 6 8 7] has 4 such pairs: (9, 6), (9, 8), (9, 7), (8, 7). In a reversed slice of 8 values, all 28 pairs are in the wrong order.",
+      },
+      task: { type: "choice", answers: [2, 1] },
+    },
+    {
+      ...base,
+      id: "go-bubble-sort-1-count-passes",
+      prompt: {
+        id: "Tulis sortCountingPasses(values) yang mengurutkan slice itu menaik dengan bubble sort, langsung di tempat. Ulangi pass sampai satu pass tidak menukar apa pun, lalu kembalikan banyaknya pass, termasuk pass terakhir itu. Slice kosong atau satu elemen menghasilkan 1.",
+        en: "Write sortCountingPasses(values), which sorts the slice in ascending order with bubble sort, in place. Repeat passes until one pass swaps nothing, then return the number of passes, including that last one. An empty slice or a single element gives 1.",
+      },
+      starter: `func sortCountingPasses(values []int) int {
+	return 0
+}`,
+      solution: `func sortCountingPasses(values []int) int {
+	passes := 0
+	swapped := true
+	for swapped {
+		swapped = false
+		passes++
+		for i := 0; i < len(values)-1; i++ {
+			if values[i] > values[i+1] {
+				values[i], values[i+1] = values[i+1], values[i]
+				swapped = true
+			}
+		}
+	}
+	return passes
+}`,
+      explanation: {
+        id: "Atur swapped ke false dan tambah penghitung di awal setiap pass. Dengan begitu pass terakhir yang hanya memeriksa ikut terhitung.",
+        en: "Set swapped to false and add to the counter at the start of every pass. That way the last pass, which only checks, is counted too.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "func() string { a := []int{9, 5, 7}; n := sortCountingPasses(a); return fmt.Sprint(n, a) }()", expected: `"2 [5 7 9]"` },
+          { call: "func() string { a := []int{5, 7, 9}; n := sortCountingPasses(a); return fmt.Sprint(n, a) }()", expected: `"1 [5 7 9]"` },
+          { call: "func() string { a := []int{}; n := sortCountingPasses(a); return fmt.Sprint(n, a) }()", expected: `"1 []"`, hidden: true },
+          { call: "func() string { a := []int{6, 4, 2}; n := sortCountingPasses(a); return fmt.Sprint(n, a) }()", expected: `"3 [2 4 6]"`, hidden: true },
+          { call: "func() string { a := []int{6, 7, 8, 3}; n := sortCountingPasses(a); return fmt.Sprint(n, a) }()", expected: `"4 [3 6 7 8]"`, hidden: true },
+          { call: "func() string { a := []int{5, 5}; n := sortCountingPasses(a); return fmt.Sprint(n, a) }()", expected: `"1 [5 5]"`, hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-bubble-sort-1-fix-flag",
+      prompt: {
+        id: "bubbleSort(values) seharusnya mengembalikan slice yang terurut menaik, tetapi untuk sebagian input hasilnya belum urut. Cari dan perbaiki bug-nya.",
+        en: "bubbleSort(values) should return the slice sorted in ascending order, but for some inputs the result is not sorted. Find and fix the bug.",
+      },
+      starter: `func bubbleSort(values []int) []int {
+	swapped := true
+	for swapped {
+		swapped = false
+		for i := 0; i < len(values)-1; i++ {
+			if values[i] > values[i+1] {
+				values[i], values[i+1] = values[i+1], values[i]
+				swapped = true
+			} else {
+				swapped = false
+			}
+		}
+	}
+	return values
+}`,
+      solution: `func bubbleSort(values []int) []int {
+	swapped := true
+	for swapped {
+		swapped = false
+		for i := 0; i < len(values)-1; i++ {
+			if values[i] > values[i+1] {
+				values[i], values[i+1] = values[i+1], values[i]
+				swapped = true
+			}
+		}
+	}
+	return values
+}`,
+      explanation: {
+        id: "Cabang else menghapus catatan swap yang terjadi lebih awal di pass yang sama. swapped hanya boleh diatur ke false sekali, di awal pass.",
+        en: "The else branch erases the record of an earlier swap in the same pass. swapped may be set to false only once, at the start of the pass.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "bubbleSort([]int{7, 5, 3, 9})", expected: "[]int{3, 5, 7, 9}" },
+          { call: "bubbleSort([]int{8, 2, 4})", expected: "[]int{2, 4, 8}" },
+          { call: "bubbleSort([]int{})", expected: "[]int{}", hidden: true },
+          { call: "bubbleSort([]int{8, 6, 4, 2, 10})", expected: "[]int{2, 4, 6, 8, 10}", hidden: true },
+          { call: "bubbleSort([]int{5, 5, 1, 7})", expected: "[]int{1, 5, 5, 7}", hidden: true },
+          { call: "bubbleSort([]int{3})", expected: "[]int{3}", hidden: true },
         ],
       },
     },

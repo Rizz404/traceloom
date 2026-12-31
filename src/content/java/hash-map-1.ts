@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "hash-map-1" };
 const predict = {
@@ -254,6 +255,286 @@ Integer priceOf(Map<String, Integer> prices, String item) {
           { call: `priceOf(one("tea", 5), "milk")`, expected: "-1", hidden: true },
           { call: `priceOf(one("water", 0), "water")`, expected: "0", hidden: true },
           { call: `priceOf(new HashMap<>(), "tea")`, expected: "-1", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-hash-map-1-old-value",
+      prompt: predict,
+      ...varying(
+        [25, 6],
+        (int) => [int(10, 50), int(1, 9)],
+        ([a, b]) => ({
+          explanation: {
+            id: `\`before\` menyimpan angka ${a} yang dibaca saat itu. \`put\` sesudahnya mengganti value di map menjadi ${a + b}, tetapi \`before\` tidak ikut berubah. Jumlah pasangan tetap 1.`,
+            en: `\`before\` holds the number ${a} that was read at that moment. The later \`put\` replaces the value in the map with ${a + b}, but \`before\` does not change with it. The number of pairs stays 1.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    Map<String, Integer> wallet = new HashMap<>();
+    wallet.put("ana", ${a});
+    int before = wallet.get("ana");
+    wallet.put("ana", before + ${b});
+    IO.println(before);
+    IO.println(wallet.get("ana") + " " + wallet.size());
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-hash-map-1-same-value",
+      prompt: predict,
+      ...varying(
+        [9, 5],
+        (int) => [int(2, 30), int(1, 9)],
+        ([a, b]) => ({
+          explanation: {
+            id: `Dua key boleh punya value yang sama, dan tiap pasangan berdiri sendiri. Menghapus \`"ana"\` tidak menghapus \`"budi"\`. Value \`"budi"\` masih ${a}, lalu diganti ${a + b}.`,
+            en: `Two keys may have the same value, and each pair stands on its own. Removing \`"ana"\` does not remove \`"budi"\`. The value of \`"budi"\` is still ${a}, then it is replaced by ${a + b}.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    Map<String, Integer> floor = new HashMap<>();
+    floor.put("ana", ${a});
+    floor.put("budi", ${a});
+    IO.println(floor.size());
+    floor.remove("ana");
+    IO.println(floor.containsKey("ana") + " " + floor.get("budi"));
+    floor.put("budi", ${a + b});
+    IO.println(floor.get("budi") + " " + floor.size());
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-hash-map-1-values-not-keys",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `void main() {
+    Map<String, String> colors = new HashMap<>();
+    colors.put("ana", "red");
+    colors.put("budi", "blue");
+    IO.println(colors.containsKey("red") + " " + colors.containsKey("ana"));
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "true true", en: "true true" },
+            { id: "false false", en: "false false" },
+            { id: "true false", en: "true false" },
+            { id: "false true", en: "false true" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`containsKey` hanya mencari di key. `\"red\"` adalah value, bukan key, jadi hasilnya `false`. `\"ana\"` adalah key, jadi `true`.",
+        en: "`containsKey` only searches the keys. `\"red\"` is a value, not a key, so the result is `false`. `\"ana\"` is a key, so it is `true`.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "java-hash-map-1-alias-copy",
+      prompt: {
+        id: "`new HashMap<>(menu)` membuat salinan map. Tulis semua output program, satu baris per IO.println().",
+        en: "`new HashMap<>(menu)` makes a copy of a map. Write everything the program prints, one line per IO.println().",
+      },
+      ...varying(
+        [8, 15, 27],
+        (int) => [int(1, 9), int(11, 19), int(21, 29)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `\`alias\` menunjuk map yang sama dengan \`menu\`, jadi perubahan lewat \`alias\` terlihat di \`menu\`: tea menjadi ${b} dan \`size()\` 2. \`backup\` adalah salinan yang dibuat sebelumnya, jadi tea masih ${a} dan \`size()\` 1.`,
+            en: `\`alias\` points to the same map as \`menu\`, so changes through \`alias\` show in \`menu\`: tea becomes ${b} and \`size()\` is 2. \`backup\` is a copy made earlier, so tea is still ${a} and its \`size()\` is 1.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    Map<String, Integer> menu = new HashMap<>();
+    menu.put("tea", ${a});
+    Map<String, Integer> alias = menu;
+    Map<String, Integer> backup = new HashMap<>(menu);
+    alias.put("tea", ${b});
+    alias.put("milk", ${c});
+    IO.println(menu.get("tea") + " " + menu.size());
+    IO.println(backup.get("tea") + " " + backup.size());
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-hash-map-1-list-key",
+      prompt: {
+        id: "Key di map ini adalah list. `equals` pada list membandingkan isinya satu per satu, sesuai urutan. Apa output program ini?",
+        en: "The keys of this map are lists. `equals` on a list compares the items one by one, in order. What does this program print?",
+      },
+      code: `void main() {
+    Map<List<Integer>, String> places = new HashMap<>();
+    places.put(List.of(1, 2), "home");
+    IO.println(places.get(List.of(1, 2)) + " " + places.get(List.of(2, 1)));
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "home null", en: "home null" },
+            { id: "home home", en: "home home" },
+            { id: "null null", en: "null null" },
+            { id: "null home", en: "null home" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`equals` pada list membandingkan isinya, jadi list `(1, 2)` yang baru menemukan value-nya. Urutan isi ikut dibandingkan: `(2, 1)` adalah key lain yang tidak ada.",
+        en: "`equals` on a list compares the content, so a new list of `(1, 2)` finds the value. The order of the items counts too: `(2, 1)` is another key, and it is not there.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "java-hash-map-1-chain",
+      prompt: fill,
+      ...varying(
+        [5, 18, 21, 36],
+        (int) => [int(1, 9), int(11, 19), int(21, 29), int(31, 39)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `Value yang dibaca dipakai lagi sebagai key: ${a}, lalu ${b}, ${c}, ${d}. ${d} bukan key, jadi loop berhenti setelah 3 lompatan. Urutan \`put\` tidak menentukan urutan lompatan.`,
+            en: `The value that was read is used as the next key: ${a}, then ${b}, ${c}, ${d}. ${d} is not a key, so the loop stops after 3 hops. The order of the \`put\` calls does not decide the order of the hops.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    Map<Integer, Integer> boss = new HashMap<>();
+    boss.put(${c}, ${d});
+    boss.put(${a}, ${b});
+    boss.put(${b}, ${c});
+    int at = ${a};
+    int hops = 0;
+    while (boss.containsKey(at)) {
+        at = boss.get(at);
+        hops++;
+    }
+}`,
+            checkpoints: [
+              { line: 10, visit: 1, variables: ["at", "hops"] },
+              { line: 10, visit: 3, variables: ["at", "hops"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-hash-map-1-invert",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis string seperti \"budi\".",
+        en: "Fill in the variables right after the given line has run. Write a string like \"budi\".",
+      },
+      ...varying(
+        [15, 80],
+        (int) => [int(10, 40), int(50, 90)],
+        ([x, y]) => ({
+          explanation: {
+            id: `\`LinkedHashMap\` memberi pasangan sesuai urutan dimasukkan. Di \`byScore\`, skor menjadi key. ana dan cici sama-sama punya skor ${x}, jadi \`put\` untuk cici menimpa ana. Karena itu \`size\` tetap 2 pada putaran ketiga, dan \`owner\` adalah \`"cici"\`.`,
+            en: `A \`LinkedHashMap\` gives the pairs in the order they were inserted. In \`byScore\` the score becomes the key. ana and cici both have the score ${x}, so the \`put\` for cici overwrites ana. That is why \`size\` stays 2 on the third pass, and \`owner\` is \`"cici"\`.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    Map<String, Integer> scores = new LinkedHashMap<>();
+    scores.put("ana", ${x});
+    scores.put("budi", ${y});
+    scores.put("cici", ${x});
+    Map<Integer, String> byScore = new HashMap<>();
+    int size = 0;
+    for (var entry : scores.entrySet()) {
+        String name = entry.getKey();
+        byScore.put(entry.getValue(), name);
+        size = byScore.size();
+    }
+    String owner = byScore.get(${x});
+}`,
+            checkpoints: [
+              { line: 11, visit: 2, variables: ["name", "size"] },
+              { line: 11, visit: 3, variables: ["name", "size"] },
+              { line: 13, visit: 1, variables: ["owner"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-hash-map-1-translate",
+      prompt: {
+        id: "Tulis `translate(words, dictionary)`. Kembalikan list baru: setiap kata yang ada di `dictionary` diganti dengan value-nya, dan kata lain tetap. `words` boleh kosong.",
+        en: "Write `translate(words, dictionary)`. Return a new list: every word that is in `dictionary` is replaced by its value, and other words stay. `words` may be empty.",
+      },
+      starter: `List<String> translate(List<String> words, Map<String, String> dictionary) {
+    return words;
+}`,
+      solution: `List<String> translate(List<String> words, Map<String, String> dictionary) {
+    List<String> result = new ArrayList<>();
+    for (String word : words) {
+        result.add(dictionary.getOrDefault(word, word));
+    }
+    return result;
+}`,
+      explanation: {
+        id: "`getOrDefault(word, word)` memberi value kalau key ada, dan kata aslinya kalau tidak. `get` saja akan memasukkan `null` untuk kata yang tidak ada.",
+        en: "`getOrDefault(word, word)` gives the value when the key exists, and the original word when it does not. `get` alone would add `null` for a missing word.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: `translate(List.of("i", "eat"), Map.of("i", "saya", "eat", "makan"))`, expected: `List.of("saya", "makan")` },
+          { call: `translate(List.of("i", "run"), Map.of("i", "saya"))`, expected: `List.of("saya", "run")` },
+          { call: `translate(List.of(), Map.of("i", "saya"))`, expected: "List.of()", hidden: true },
+          { call: `translate(List.of("a", "b", "a"), Map.of("a", "x"))`, expected: `List.of("x", "b", "x")`, hidden: true },
+          { call: `translate(List.of("tea"), Map.of())`, expected: `List.of("tea")`, hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-hash-map-1-rename-key",
+      prompt: {
+        id: "Perbaiki `rename(table, oldKey, newKey)`. Method ini memindahkan value dari key `oldKey` ke key `newKey`, lalu mengembalikan `table`. Kalau `oldKey` tidak ada, atau `oldKey` sama dengan `newKey`, `table` tidak berubah. Kalau `newKey` sudah ada, value-nya diganti.",
+        en: "Fix `rename(table, oldKey, newKey)`. It moves the value from the key `oldKey` to the key `newKey`, then returns `table`. When `oldKey` is missing, or `oldKey` equals `newKey`, `table` does not change. When `newKey` already exists, its value is replaced.",
+      },
+      starter: `Map<String, Integer> rename(Map<String, Integer> table, String oldKey, String newKey) {
+    table.put(newKey, table.get(oldKey));
+    table.remove(oldKey);
+    return table;
+}`,
+      solution: `Map<String, Integer> rename(Map<String, Integer> table, String oldKey, String newKey) {
+    if (oldKey.equals(newKey) || !table.containsKey(oldKey)) return table;
+    table.put(newKey, table.get(oldKey));
+    table.remove(oldKey);
+    return table;
+}`,
+      explanation: {
+        id: "Tanpa pemeriksaan, `oldKey` yang tidak ada membuat key `newKey` berisi `null`. Saat `oldKey` sama dengan `newKey`, `remove` membuang pasangan yang baru saja disimpan.",
+        en: "Without a check, a missing `oldKey` creates the key `newKey` holding `null`. When `oldKey` equals `newKey`, `remove` throws away the pair that was just stored.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: `rename(new HashMap<>(Map.of("a", 1)), "a", "b")`, expected: `Map.of("b", 1)` },
+          { call: `rename(new HashMap<>(Map.of("a", 1)), "x", "y")`, expected: `Map.of("a", 1)` },
+          { call: `rename(new HashMap<>(Map.of("a", 1)), "a", "a")`, expected: `Map.of("a", 1)`, hidden: true },
+          { call: `rename(new HashMap<>(Map.of("a", 0, "b", 5)), "a", "b")`, expected: `Map.of("b", 0)`, hidden: true },
+          { call: `rename(new HashMap<>(), "a", "b")`, expected: "Map.of()", hidden: true },
         ],
       },
     },

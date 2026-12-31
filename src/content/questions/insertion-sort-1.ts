@@ -1,4 +1,5 @@
 import type { Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "insertion-sort-1" };
 const predict = {
@@ -177,6 +178,308 @@ console.log(a.join(","));`,
         { call: "((a) => [insertLast(a), a])([5])", expected: "[0, [5]]", hidden: true },
         { call: "((a) => [insertLast(a), a])([1, 2, 2, 2])", expected: "[0, [1, 2, 2, 2]]", hidden: true },
         { call: "((a) => [insertLast(a), a])([2, 3, -1])", expected: "[2, [-1, 2, 3]]", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "insertion-sort-1-landing",
+    prompt: predict,
+    ...varying(
+      [50, 80, 3, 25],
+      (int) => [int(40, 60), int(70, 90), int(1, 9), int(20, 30)],
+      ([p, q, r, s]) => ({
+        explanation: {
+          id: `Yang dicetak adalah key dan index tempatnya mendarat, yaitu j + 1. ${q} tidak perlu pindah. ${r} lebih kecil dari semuanya, jadi j sampai -1 dan ia mendarat di index 0. ${s} melewati ${q} dan ${p}, tetapi berhenti di belakang ${r}.`,
+          en: `Each line shows the key and the index where it lands, which is j + 1. ${q} does not need to move. ${r} is smaller than everything, so j reaches -1 and it lands at index 0. ${s} passes ${q} and ${p}, but stops behind ${r}.`,
+        },
+        task: {
+          type: "output",
+          code: `const a = [${p}, ${q}, ${r}, ${s}];
+for (let i = 1; i < a.length; i++) {
+  const key = a[i];
+  let j = i - 1;
+  while (j >= 0 && a[j] > key) {
+    a[j + 1] = a[j];
+    j--;
+  }
+  a[j + 1] = key;
+  console.log(key, j + 1);
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "insertion-sort-1-descending",
+    prompt: predict,
+    ...varying(
+      [2, 9, 5],
+      (int) => [int(1, 3), int(7, 9), int(4, 6)],
+      ([low, high, mid]) => ({
+        explanation: {
+          id: `Kondisinya a[j] < key, jadi yang digeser adalah elemen yang lebih kecil. Hasilnya terurut menurun. Putaran pertama membawa ${high} ke depan, putaran kedua menyelipkan ${mid} di antara ${high} dan ${low}.`,
+          en: `The condition is a[j] < key, so the smaller elements are shifted. The result is in descending order. The first round brings ${high} to the front, and the second slips ${mid} between ${high} and ${low}.`,
+        },
+        task: {
+          type: "output",
+          code: `const a = [${low}, ${high}, ${mid}];
+for (let i = 1; i < a.length; i++) {
+  const key = a[i];
+  let j = i - 1;
+  while (j >= 0 && a[j] < key) {
+    a[j + 1] = a[j];
+    j--;
+  }
+  a[j + 1] = key;
+  console.log(a.join(" "));
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "insertion-sort-1-lost-key",
+    prompt: predict,
+    ...varying(
+      [4, 7, 1],
+      (int) => [int(4, 6), int(7, 9), int(1, 3)],
+      ([x, y, z]) => ({
+        explanation: {
+          id: `Program ini tidak menyimpan key, ia terus membaca a[i]. Pergeseran pertama menimpa a[2] dengan ${y}, jadi ${z} hilang. Setelah itu ${x} dibandingkan dengan ${y}, bukan dengan ${z}, dan ${y} ditulis lagi di index 1.`,
+          en: `This program does not save the key, it keeps reading a[i]. The first shift overwrites a[2] with ${y}, so ${z} is lost. After that ${x} is compared with ${y}, not with ${z}, and ${y} is written at index 1 again.`,
+        },
+        task: {
+          type: "output",
+          code: `const a = [${x}, ${y}, ${z}];
+for (let i = 1; i < a.length; i++) {
+  let j = i - 1;
+  while (j >= 0 && a[j] > a[i]) {
+    a[j + 1] = a[j];
+    j--;
+  }
+  a[j + 1] = a[i];
+  console.log(a.join(" "));
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "insertion-sort-1-comparisons",
+    prompt: {
+      id: "comparisons menghitung berapa kali sebuah elemen dibandingkan dengan key. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2, 3].",
+      en: "comparisons counts how many times an element is compared with key. Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
+    },
+    explanation: {
+      id: "Perbandingan yang menghentikan loop juga dihitung. Jadi setiap putaran minimal satu perbandingan, walau tidak ada yang digeser. Hanya key 4 yang butuh dua. Pada input yang hampir terurut, jumlahnya dekat dengan n.",
+      en: "The comparison that stops the loop counts too. So every round makes at least one comparison, even when nothing shifts. Only the key 4 needs two. On almost sorted input the total stays close to n.",
+    },
+    task: {
+      type: "trace",
+      code: `const a = [2, 3, 5, 4, 6];
+let comparisons = 0;
+for (let i = 1; i < a.length; i++) {
+  const key = a[i];
+  let j = i - 1;
+  while (j >= 0) {
+    comparisons++;
+    if (a[j] <= key) break;
+    a[j + 1] = a[j];
+    j--;
+  }
+  a[j + 1] = key;
+}`,
+      checkpoints: [
+        { line: 12, visit: 1, variables: ["j", "comparisons"] },
+        { line: 12, visit: 3, variables: ["a", "j", "comparisons"] },
+        { line: 12, visit: 4, variables: ["j", "comparisons"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "insertion-sort-1-swap-version",
+    prompt: {
+      id: "Versi ini tidak memakai key. Elemen baru ditukar dengan tetangga kirinya sampai pas. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2, 3].",
+      en: "This version has no key. The new element is swapped with its left neighbour until it fits. Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
+    },
+    ...varying(
+      [5, 8, 2],
+      (int) => [int(4, 6), int(7, 9), int(1, 3)],
+      ([x, y, z]) => ({
+        explanation: {
+          id: `Pada i = 1 tidak ada penukaran karena ${x} < ${y}. Pada i = 2, angka ${z} berjalan ke kiri, satu penukaran per langkah. Tidak seperti pergeseran dengan key, setiap kali satu penukaran selesai, tidak ada nilai kembar di array.`,
+          en: `At i = 1 nothing is swapped because ${x} < ${y}. At i = 2, ${z} walks to the left, one swap per step. Unlike shifting with a key, the array holds no doubled value each time a swap is done.`,
+        },
+        task: {
+          type: "trace",
+          code: `const a = [${x}, ${y}, ${z}];
+for (let i = 1; i < a.length; i++) {
+  let j = i;
+  while (j > 0 && a[j - 1] > a[j]) {
+    const t = a[j];
+    a[j] = a[j - 1];
+    a[j - 1] = t;
+    j--;
+  }
+}`,
+          checkpoints: [
+            { line: 8, visit: 1, variables: ["j", "a"] },
+            { line: 8, visit: 2, variables: ["j", "a"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "insertion-sort-1-stable-ties",
+    prompt: {
+      id: "Data masuk berurutan: Ani 80, Budi 70, Citra 80, Dodi 70. Insertion sort mengurutkannya menaik berdasarkan nilai, dan nama ikut pindah bersama nilainya. Jawab untuk dua kondisi while.",
+      en: "The records arrive in this order: Ani 80, Budi 70, Citra 80, Dodi 70. Insertion sort orders them ascending by score, and each name moves with its score. Answer for both while conditions.",
+    },
+    choices: [
+      {
+        prompt: { id: "Digeser jika nilainya > key", en: "Shift when the score is > key" },
+        options: [
+          { id: "Budi, Dodi, Ani, Citra", en: "Budi, Dodi, Ani, Citra" },
+          { id: "Dodi, Budi, Citra, Ani", en: "Dodi, Budi, Citra, Ani" },
+          { id: "Budi, Dodi, Citra, Ani", en: "Budi, Dodi, Citra, Ani" },
+        ],
+      },
+      {
+        prompt: { id: "Digeser jika nilainya >= key", en: "Shift when the score is >= key" },
+        options: [
+          { id: "Budi, Dodi, Ani, Citra", en: "Budi, Dodi, Ani, Citra" },
+          { id: "Dodi, Budi, Ani, Citra", en: "Dodi, Budi, Ani, Citra" },
+          { id: "Dodi, Budi, Citra, Ani", en: "Dodi, Budi, Citra, Ani" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Dengan >, nilai yang sama tidak saling melewati, jadi urutan asli terjaga (stable). Dengan >=, setiap data baru melompati semua yang nilainya sama, sehingga urutan di antara nilai sama terbalik.",
+      en: "With >, equal scores do not pass each other, so the original order is kept (stable). With >=, every new record jumps over all equal ones, so the order among equal scores is reversed.",
+    },
+    task: { type: "choice", answers: [0, 2] },
+  },
+  {
+    ...base,
+    id: "insertion-sort-1-shift-count",
+    prompt: {
+      id: "Insertion sort menaik dijalankan pada tiap array. Bandingkan banyaknya pergeseran.",
+      en: "An ascending insertion sort runs on each array. Compare the number of shifts.",
+    },
+    choices: [
+      {
+        prompt: { id: "Pergeseran paling banyak", en: "Most shifts" },
+        options: [
+          { id: "[6, 1, 2, 3, 4, 5]", en: "[6, 1, 2, 3, 4, 5]" },
+          { id: "[3, 2, 1, 4, 5, 6]", en: "[3, 2, 1, 4, 5, 6]" },
+          { id: "[5, 6, 1, 2, 3, 4]", en: "[5, 6, 1, 2, 3, 4]" },
+        ],
+      },
+      {
+        prompt: { id: "Pergeseran paling sedikit", en: "Fewest shifts" },
+        options: [
+          { id: "[2, 1, 4, 3, 6, 5]", en: "[2, 1, 4, 3, 6, 5]" },
+          { id: "[1, 2, 3, 4, 6, 5]", en: "[1, 2, 3, 4, 6, 5]" },
+          { id: "[3, 2, 1, 4, 5, 6]", en: "[3, 2, 1, 4, 5, 6]" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Satu pergeseran terjadi untuk tiap pasangan yang urutannya terbalik. [5, 6, 1, 2, 3, 4] punya 8 pasangan, lebih banyak dari 5 pada array yang diawali 6. Array dengan satu pasangan terbalik hanya butuh 1 pergeseran.",
+      en: "There is one shift for every pair that is in the wrong order. [5, 6, 1, 2, 3, 4] has 8 such pairs, more than the 5 of the array that starts with 6. An array with one wrong pair needs only 1 shift.",
+    },
+    task: { type: "choice", answers: [2, 1] },
+  },
+  {
+    ...base,
+    id: "insertion-sort-1-sort-and-count",
+    prompt: {
+      id: "Tulis insertionSort(values) yang mengurutkan array itu menaik di tempat dengan insertion sort, lalu mengembalikan total pergeseran elemen. Elemen yang sama dengan key tidak digeser. Untuk array kosong, kembalikan 0.",
+      en: "Write insertionSort(values), which sorts the array itself in ascending order with insertion sort and returns the total number of element shifts. Elements equal to key are not shifted. For an empty array, return 0.",
+    },
+    starter: `function insertionSort(values: number[]): number {
+  return 0;
+}`,
+    solution: `function insertionSort(values: number[]): number {
+  let shifts = 0;
+  for (let i = 1; i < values.length; i++) {
+    const key = values[i];
+    let j = i - 1;
+    while (j >= 0 && values[j] > key) {
+      values[j + 1] = values[j];
+      j--;
+      shifts++;
+    }
+    values[j + 1] = key;
+  }
+  return shifts;
+}`,
+    explanation: {
+      id: "Buat shifts di luar loop luar supaya tidak kembali ke 0 setiap putaran. Naikkan hanya di dalam while, karena di sanalah sebuah elemen digeser.",
+      en: "Create shifts outside the outer loop so it does not go back to 0 every round. Raise it only inside the while loop, because that is where an element is shifted.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "((a) => [insertionSort(a), a])([5, 2, 4])", expected: "[2, [2, 4, 5]]" },
+        { call: "((a) => [insertionSort(a), a])([1, 2, 3])", expected: "[0, [1, 2, 3]]" },
+        { call: "((a) => [insertionSort(a), a])([])", expected: "[0, []]", hidden: true },
+        { call: "((a) => [insertionSort(a), a])([4, 3, 2, 1])", expected: "[6, [1, 2, 3, 4]]", hidden: true },
+        { call: "((a) => [insertionSort(a), a])([2, 1, 2, 1])", expected: "[3, [1, 1, 2, 2]]", hidden: true },
+        { call: "((a) => [insertionSort(a), a])([0, -3])", expected: "[1, [-3, 0]]", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "insertion-sort-1-fix-first",
+    prompt: {
+      id: "insertionSort(values) harus mengurutkan array itu menaik di tempat lalu mengembalikannya. Array boleh kosong, berisi duplikat, atau angka negatif. Kode ini kadang salah. Perbaiki.",
+      en: "insertionSort(values) must sort the array itself in ascending order and return it. The array may be empty or contain duplicates or negative numbers. This code is sometimes wrong. Fix it.",
+    },
+    starter: `function insertionSort(values: number[]): number[] {
+  for (let i = 1; i < values.length; i++) {
+    const key = values[i];
+    let j = i - 1;
+    while (j > 0 && values[j] > key) {
+      values[j + 1] = values[j];
+      j--;
+    }
+    values[j + 1] = key;
+  }
+  return values;
+}`,
+    solution: `function insertionSort(values: number[]): number[] {
+  for (let i = 1; i < values.length; i++) {
+    const key = values[i];
+    let j = i - 1;
+    while (j >= 0 && values[j] > key) {
+      values[j + 1] = values[j];
+      j--;
+    }
+    values[j + 1] = key;
+  }
+  return values;
+}`,
+    explanation: {
+      id: "Dengan j > 0, elemen di index 0 tidak pernah dibandingkan. Key yang lebih kecil darinya berhenti di index 1. Kondisi yang benar adalah j >= 0.",
+      en: "With j > 0, the element at index 0 is never compared. A key smaller than it stops at index 1. The right condition is j >= 0.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "insertionSort([3, 1, 2])", expected: "[1, 2, 3]" },
+        { call: "insertionSort([2, 6, 4])", expected: "[2, 4, 6]" },
+        { call: "insertionSort([])", expected: "[]", hidden: true },
+        { call: "insertionSort([9, 1])", expected: "[1, 9]", hidden: true },
+        { call: "insertionSort([0, -2, 0, -7])", expected: "[-7, -2, 0, 0]", hidden: true },
       ],
     },
   },

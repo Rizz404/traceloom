@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "space-complexity-2" };
 const predict = {
@@ -273,6 +274,313 @@ void main() {}`,
           { call: "buildTotals(0)", expected: "new int[]{0}", hidden: true },
           { call: "buildTotals(1)", expected: "new int[]{0, 1}", hidden: true },
           { call: "buildTotals(1000)[1000]", expected: "500500", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-space-complexity-2-frame-lists",
+      prompt: {
+        id: "Setiap IO.println() menandai satu slot array yang dipakai. Hitung pemanggilan IO.println() saat work(n) dipanggil sekali. Berapa jumlahnya untuk n = 5, apa rumusnya, dan bagaimana memorinya tumbuh?",
+        en: "Every IO.println() marks one array slot that is used. Count the IO.println() calls when work(n) is called once. How many are there for n = 5, what is the formula, and how does the memory grow?",
+      },
+      explanation: {
+        id: "Ada n frame yang membuat array, dan setiap array punya n slot. Setiap frame masih menunggu panggilan di bawahnya, jadi semua array hidup bersamaan: n x n = 25 untuk n = 5. Kedalaman linear tidak berarti memori linear.",
+        en: "There are n frames that make an array, and every array has n slots. Every frame is still waiting for the call below it, so all the arrays are alive together: n x n = 25 for n = 5. Linear depth does not mean linear memory.",
+      },
+      task: {
+        type: "complexity",
+        code: `void dive(int level, int size) {
+    if (level == 0) {
+        return;
+    }
+    int[] items = new int[size];
+    for (int i = 0; i < size; i++) {
+        items[i] = i;
+        IO.println("slot");
+    }
+    dive(level - 1, size);
+}
+
+void work(int n) {
+    dive(n, n);
+}`,
+        call: "work(n)",
+        n: 5,
+        formula: "n^2",
+        growth: "quadratic",
+      },
+    },
+    {
+      ...base,
+      id: "java-space-complexity-2-ask-table",
+      prompt: {
+        id: "Program ini membuat tabel sekali, lalu menjawab n pertanyaan. Setiap IO.println() menandai satu penjumlahan. Berapa jumlahnya untuk n = 7, apa rumusnya, dan bagaimana pekerjaannya tumbuh saat work(n) dipanggil sekali?",
+        en: "This program builds a table once and then answers n questions. Every IO.println() marks one addition. How many are there for n = 7, what is the formula, and how does the work grow when work(n) is called once?",
+      },
+      explanation: {
+        id: "Membuat tabel butuh n penjumlahan. Setelah itu setiap pertanyaan cukup satu penjumlahan dari dua nilai tabel, jadi n lagi. Totalnya 2n = 14 untuk n = 7, linear. Harganya adalah array berisi n + 1 angka.",
+        en: "Building the table takes n additions. After that every question needs just one addition of two table values, so n more. The total is 2n = 14 for n = 7, linear. The price is an array of n + 1 numbers.",
+      },
+      task: {
+        type: "complexity",
+        code: `void work(int n) {
+    int[] totals = new int[n + 1];
+    for (int i = 1; i <= n; i++) {
+        totals[i] = totals[i - 1] + i;
+        IO.println("build");
+    }
+    for (int q = 1; q <= n; q++) {
+        int answer = totals[n] + totals[q];
+        IO.println("answer " + answer);
+    }
+}`,
+        call: "work(n)",
+        n: 7,
+        formula: "2n",
+        growth: "linear",
+      },
+    },
+    {
+      ...base,
+      id: "java-space-complexity-2-return-up",
+      prompt: predict,
+      ...varying(
+        [5, 2],
+        (int) => [int(3, 5), int(2, 9)],
+        ([n, m]) => ({
+          explanation: {
+            id: `Panggilan tidak bisa mencetak sebelum panggilan di bawahnya mengembalikan nilai. Jadi baris pertama berasal dari total(1), bukan total(${n}). Setiap frame menambahkan miliknya ke hasil dari bawah, sampai ${(m * n * (n + 1)) / 2}.`,
+            en: `A call cannot print before the call below it returns a value. So the first line comes from total(1), not total(${n}). Each frame adds its own part to the result from below, up to ${(m * n * (n + 1)) / 2}.`,
+          },
+          task: {
+            type: "output",
+            code: `int total(int n) {
+    if (n == 0) {
+        return 0;
+    }
+    int below = total(n - 1);
+    int result = below + n * ${m};
+    IO.println(n + " " + result);
+    return result;
+}
+
+void main() {
+    IO.println(total(${n}));
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-space-complexity-2-halving-depth",
+      prompt: predict,
+      ...varying(
+        [30],
+        (int) => [int(10, 60)],
+        ([a]) => {
+          const depth = Math.floor(Math.log2(a)) + 1;
+          return {
+            explanation: {
+              id: `Setiap panggilan membagi x menjadi setengah, jadi untuk ${a} ada ${depth} frame. Input dua kali lebih besar, ${2 * a}, hanya menambah satu frame: ${depth + 1}. Rekursi yang membagi dua memakai memori logaritmik.`,
+              en: `Every call halves x, so for ${a} there are ${depth} frames. An input twice as large, ${2 * a}, adds only one frame: ${depth + 1}. Recursion that halves uses logarithmic memory.`,
+            },
+            task: {
+              type: "output",
+              code: `void dive(int x, int frames) {
+    if (x <= 1) {
+        IO.println("frames " + frames);
+        return;
+    }
+    dive(x / 2, frames + 1);
+}
+
+void main() {
+    dive(${a}, 1);
+    dive(${2 * a}, 1);
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-space-complexity-2-product-table",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2].",
+        en: "Fill in the variables right after the given line has run. Write an array like [1, 2].",
+      },
+      ...varying(
+        [5, 2],
+        (int) => [int(1, 9), int(2, 5)],
+        ([start, m]) => ({
+          explanation: {
+            id: `Setiap nilai baru dibuat dari nilai sebelumnya dikali ${m}, cukup satu perkalian: ${start}, ${start * m}, ${start * m * m}, ${start * m ** 3}. Posisi yang belum diisi masih 0. Tabelnya memakai memori, tetapi tidak ada nilai yang dihitung ulang dari awal.`,
+            en: `Every new value is the one before times ${m}, just one multiplication: ${start}, ${start * m}, ${start * m * m}, ${start * m ** 3}. Positions not filled yet are still 0. The table uses memory, but no value is computed from the start again.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    int[] values = new int[5];
+    values[0] = ${start};
+    for (int i = 1; i <= 4; i++) {
+        values[i] = values[i - 1] * ${m};
+    }
+    IO.println(values[3]);
+}`,
+            checkpoints: [
+              { line: 5, visit: 1, variables: ["i", "values"] },
+              { line: 5, visit: 2, variables: ["i", "values"] },
+              { line: 5, visit: 3, variables: ["i", "values"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-space-complexity-2-many-dives",
+      prompt: { id: "Hitung frame dive saja.", en: "Count only the frames of dive." },
+      code: `void dive(int n) {
+    if (n > 0) {
+        dive(n - 1);
+    }
+}
+
+void work(int n) {
+    for (int i = 1; i <= n; i++) {
+        dive(i);
+    }
+}
+
+void main() {}`,
+      choices: [
+        { prompt: { id: "Frame dive yang dibuat seluruhnya oleh work(6)", en: "Frames of dive created in total by work(6)" }, options: numbers("7", "21", "27") },
+        { prompt: { id: "Pertumbuhan memori frame puncak work(n)", en: "Growth of the peak frame memory of work(n)" }, options: [growth[1], growth[2], growth[0]] },
+      ],
+      explanation: {
+        id: "dive(i) membuat i + 1 frame, jadi totalnya 2 + 3 + 4 + 5 + 6 + 7 = 27. Tetapi semua frame satu dive hilang sebelum dive berikutnya dimulai. Puncaknya hanya n + 1 frame dive, jadi linear.",
+        en: "dive(i) creates i + 1 frames, so 2 + 3 + 4 + 5 + 6 + 7 = 27 in total. But all frames of one dive are gone before the next dive starts. The peak is only n + 1 frames of dive, so it is linear.",
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "java-space-complexity-2-table-worth",
+      prompt: {
+        id: "direct menghitung jumlah 1 sampai k setiap kali ditanya. makeTable membuat tabel sekali, lalu jawaban tinggal dibaca. Semua k antara 1 dan 5000.",
+        en: "direct computes the sum of 1 to k every time it is asked. makeTable builds a table once, and after that answers are only read. Every k is between 1 and 5000.",
+      },
+      code: `int direct(int k) {
+    int total = 0;
+    for (int i = 1; i <= k; i++) {
+        total += i;
+    }
+    return total;
+}
+
+int[] makeTable() {
+    int[] totals = new int[5001];
+    for (int i = 1; i <= 5000; i++) {
+        totals[i] = totals[i - 1] + i;
+    }
+    return totals;
+}
+
+void main() {}`,
+      choices: [
+        {
+          prompt: { id: "Hanya satu pertanyaan, k = 15. Cara mana yang lebih hemat pekerjaan?", en: "Only one question, k = 15. Which way does less work?" },
+          options: [
+            { id: "makeTable", en: "makeTable" },
+            { id: "Sama saja", en: "They are equal" },
+            { id: "direct", en: "direct" },
+          ],
+        },
+        {
+          prompt: { id: "200 pertanyaan dengan k = 4000. Cara mana yang lebih hemat pekerjaan?", en: "200 questions with k = 4000. Which way does less work?" },
+          options: [
+            { id: "direct", en: "direct" },
+            { id: "makeTable", en: "makeTable" },
+            { id: "Sama saja", en: "They are equal" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Untuk satu pertanyaan kecil, direct hanya menjumlahkan 15 kali, sedangkan tabel mengerjakan 5000 penjumlahan. Untuk 200 pertanyaan, direct mengerjakan 200 x 4000 = 800000 penjumlahan, tabel tetap 5000. Tabel layak jika hasilnya dipakai berkali-kali.",
+        en: "For one small question, direct adds only 15 times, while the table does 5000 additions. For 200 questions, direct does 200 x 4000 = 800000 additions, the table still 5000. A table pays off when its results are used many times.",
+      },
+      task: { type: "choice", answers: [2, 1] },
+    },
+    {
+      ...base,
+      id: "java-space-complexity-2-count-frames",
+      prompt: {
+        id: "dive(n, step) memanggil dive(n - step, step) selama n lebih besar dari 0. Tulis frames(n, step) yang mengembalikan banyaknya frame dive saat paling dalam, untuk n antara 0 dan 1000 dan step antara 1 dan 1000. Panggilan pertama ikut dihitung.",
+        en: "dive(n, step) calls dive(n - step, step) while n is greater than 0. Write frames(n, step), which returns the number of dive frames at the deepest point, for n between 0 and 1000 and step between 1 and 1000. The first call counts too.",
+      },
+      starter: `int frames(int n, int step) {
+    return 0;
+}`,
+      solution: `int frames(int n, int step) {
+    int count = 1;
+    while (n > 0) {
+        n -= step;
+        count++;
+    }
+    return count;
+}`,
+      explanation: {
+        id: "Panggilan pertama sudah satu frame, lalu setiap pengurangan step menambah satu. Loop ini menghitung kedalaman tanpa membuat frame sebanyak itu. Untuk n = 11 dan step = 5 nilainya 11, 6, 1, -4, jadi 4 frame.",
+        en: "The first call is already one frame, and every subtraction of step adds one. This loop counts the depth without creating that many frames. For n = 11 and step = 5 the values are 11, 6, 1, -4, so 4 frames.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "frames(10, 5)", expected: "3" },
+          { call: "frames(11, 5)", expected: "4" },
+          { call: "frames(0, 4)", expected: "1", hidden: true },
+          { call: "frames(2, 9)", expected: "2", hidden: true },
+          { call: "frames(1000, 100)", expected: "11", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-space-complexity-2-fix-factorials",
+      prompt: {
+        id: "factorials(n) harus mengembalikan array sepanjang n + 1. Elemen ke-0 adalah 1, dan elemen ke-i adalah 1 x 2 x ... x i. n antara 0 dan 12. Kode ini salah. Perbaiki.",
+        en: "factorials(n) must return an array of length n + 1. Element 0 is 1, and element i is 1 x 2 x ... x i. n is between 0 and 12. This code is wrong. Fix it.",
+      },
+      starter: `int[] factorials(int n) {
+    int[] table = new int[n + 1];
+    for (int i = 1; i <= n; i++) {
+        table[i] = table[i - 1] * i;
+    }
+    return table;
+}`,
+      solution: `int[] factorials(int n) {
+    int[] table = new int[n + 1];
+    table[0] = 1;
+    for (int i = 1; i <= n; i++) {
+        table[i] = table[i - 1] * i;
+    }
+    return table;
+}`,
+      explanation: {
+        id: "Array int baru berisi 0, jadi table[0] tetap 0 kalau tidak diisi. Setiap elemen dibuat dari elemen sebelumnya, dan nol dikali apa pun tetap nol. Isi table[0] dengan 1.",
+        en: "A new int array holds zeros, so table[0] stays 0 unless it is set. Every element is built from the one before, and zero times anything stays zero. Set table[0] to 1.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "factorials(3)", expected: "new int[]{1, 1, 2, 6}" },
+          { call: "factorials(4)", expected: "new int[]{1, 1, 2, 6, 24}" },
+          { call: "factorials(0)", expected: "new int[]{1}", hidden: true },
+          { call: "factorials(1)", expected: "new int[]{1, 1}", hidden: true },
+          { call: "factorials(11)[11]", expected: "39916800", hidden: true },
         ],
       },
     },

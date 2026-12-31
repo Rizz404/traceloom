@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "stack-1" };
 const predict = {
@@ -233,6 +234,301 @@ visit(3)`,
           { call: 'remove_pairs("")', expected: "''", hidden: true },
           { call: 'remove_pairs("xyyx")', expected: "''", hidden: true },
           { call: 'remove_pairs("aaa")', expected: "'a'", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-stack-1-drain",
+      prompt: predict,
+      ...varying(
+        [1, 6, 9],
+        (int) => [int(1, 3), int(4, 6), int(7, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Yang masuk terakhir keluar lebih dulu, jadi urutan pop adalah ${c}, ${b}, ${a}. Setiap pop menambah satu digit di kanan, sehingga hasilnya ${c}${b}${a}, bukan ${a}${b}${c}.`,
+            en: `The last one in comes out first, so the pop order is ${c}, ${b}, ${a}. Every pop adds one digit on the right, so the result is ${c}${b}${a}, not ${a}${b}${c}.`,
+          },
+          task: {
+            type: "output",
+            code: `stack = []
+for digit in [${a}, ${b}, ${c}]:
+    stack.append(digit)
+number = 0
+while stack:
+    number = number * 10 + stack.pop()
+print(number)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-stack-1-empty-pops",
+      prompt: predict,
+      ...varying(
+        [4, 9],
+        (int) => [int(1, 5), int(6, 10)],
+        ([a, b]) => ({
+          explanation: {
+            id: `Hanya ada dua elemen. Dua putaran pertama mengeluarkan ${b} lalu ${a}. Di dua putaran terakhir list kosong dianggap salah, jadi yang tercetak empty dan \`pop()\` tidak dipanggil.`,
+            en: `There are only two elements. The first two turns take out ${b} and then ${a}. In the last two turns the empty list counts as false, so empty is printed and \`pop()\` is not called.`,
+          },
+          task: {
+            type: "output",
+            code: `stack = [${a}, ${b}]
+for i in range(4):
+    if stack:
+        print(stack.pop())
+    else:
+        print("empty")`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-stack-1-call-order",
+      prompt: predict,
+      ...varying(
+        8,
+        (int) => int(1, 30),
+        (x) => ({
+          explanation: {
+            id: `Function yang dipanggil selalu selesai sebelum pemanggilnya lanjut. \`work\` memanggil \`step(${x})\` dan baru mencetak work out. Setelah \`work\` selesai, \`run\` memanggil \`step(${x + 1})\`, lalu mencetak run out.`,
+            en: `A called function always finishes before its caller goes on. \`work\` calls \`step(${x})\` and only then prints work out. After \`work\` is done, \`run\` calls \`step(${x + 1})\` and then prints run out.`,
+          },
+          task: {
+            type: "output",
+            code: `def step(n):
+    print("step", n)
+
+def work(n):
+    print("work in")
+    step(n)
+    print("work out")
+
+def run(n):
+    print("run in")
+    work(n)
+    step(n + 1)
+    print("run out")
+
+run(${x})`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-stack-1-trace-subtract",
+      prompt: {
+        id: "Di program ini 0 berarti: ambil dua angka teratas dan push hasil pengurangannya. Tulis isi stack dari bawah ke atas, seperti `[1, 2, 3]`, setelah baris yang diminta selesai dijalankan.",
+        en: "In this program 0 means: take the two top numbers and push their difference. Fill in the stack from bottom to top, like `[1, 2, 3]`, right after the given line has run.",
+      },
+      ...varying(
+        [12, 8, 3],
+        (int) => [int(10, 20), int(6, 9), int(1, 5)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `\`pop()\` pertama memberi angka paling atas sebagai \`right\`, yang kedua memberi yang di bawahnya sebagai \`left\`. Jadi ${b} - ${c} = ${b - c} dihitung dulu, lalu ${a} - ${b - c} = ${a - b + c}. Kalau urutannya dibalik, hasilnya salah.`,
+            en: `The first \`pop()\` gives the top number as \`right\`, the second gives the one below it as \`left\`. So ${b} - ${c} = ${b - c} is computed first, then ${a} - ${b - c} = ${a - b + c}. Swapping the order gives a wrong result.`,
+          },
+          task: {
+            type: "trace",
+            code: `stack = []
+for token in [${a}, ${b}, ${c}, 0, 0]:
+    if token == 0:
+        right = stack.pop()
+        left = stack.pop()
+        stack.append(left - right)
+    else:
+        stack.append(token)
+print(stack[0])`,
+            checkpoints: [
+              { line: 8, visit: 3, variables: ["stack"] },
+              { line: 6, visit: 1, variables: ["stack"] },
+              { line: 6, visit: 2, variables: ["stack"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-stack-1-trace-depth",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      explanation: {
+        id: "`size` adalah banyaknya kurung yang masih terbuka, jadi naik saat push dan turun saat pop. `deepest` hanya naik: ia menyimpan `size` terbesar yang pernah ada, yaitu 3, walaupun di akhir stack kosong.",
+        en: "`size` is the number of brackets still open, so it goes up on push and down on pop. `deepest` only goes up: it keeps the largest `size` seen, 3, even though the stack is empty at the end.",
+      },
+      task: {
+        type: "trace",
+        code: `opened = []
+deepest = 0
+for ch in "(()(()))":
+    if ch == "(":
+        opened.append(ch)
+    else:
+        opened.pop()
+    size = len(opened)
+    if size > deepest:
+        deepest = size
+    print(size)`,
+        checkpoints: [
+          { line: 11, visit: 2, variables: ["size", "deepest"] },
+          { line: 11, visit: 3, variables: ["size", "deepest"] },
+          { line: 11, visit: 5, variables: ["size", "deepest"] },
+          { line: 11, visit: 8, variables: ["size", "deepest"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-stack-1-swap-top",
+      prompt: { id: "Apa yang dicetak program ini?", en: "What does this program print?" },
+      code: `stack = [4, 5, 6]
+first = stack.pop()
+second = stack.pop()
+stack.append(first)
+stack.append(second)
+print(stack.pop(), stack.pop(), stack.pop())`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "6 5 4", en: "6 5 4" },
+            { id: "5 6 4", en: "5 6 4" },
+            { id: "4 6 5", en: "4 6 5" },
+            { id: "4 5 6", en: "4 5 6" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`first` adalah 6 dan `second` adalah 5. Karena `first` di-push lebih dulu, ia sekarang ada di bawah `second`. Stack dari bawah menjadi 4, 6, 5, sehingga pop memberi 5, 6, 4.",
+        en: "`first` is 6 and `second` is 5. Because `first` is pushed back first, it now sits below `second`. From the bottom the stack is 4, 6, 5, so popping gives 5, 6, 4.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "python-stack-1-no-end-check",
+      prompt: {
+        id: "Pemeriksa kurung ini lupa melihat sisa stack di akhir. Apa hasil tiap pemanggilan?",
+        en: "This bracket checker forgets to look at what is left in the stack. What does each call give?",
+      },
+      code: `def check(text):
+    opened = []
+    for ch in text:
+        if ch == "(":
+            opened.append(ch)
+        elif not opened:
+            return False
+        else:
+            opened.pop()
+    return True
+
+print(check("(()"))
+print(check("())"))`,
+      choices: [
+        {
+          prompt: { id: '`check("(()")`', en: '`check("(()")`' },
+          options: [
+            { id: "True", en: "True" },
+            { id: "False", en: "False" },
+          ],
+        },
+        {
+          prompt: { id: '`check("())")`', en: '`check("())")`' },
+          options: [
+            { id: "True", en: "True" },
+            { id: "False", en: "False" },
+          ],
+        },
+      ],
+      explanation: {
+        id: '`"(()"` menyisakan satu kurung buka, tetapi function tidak memeriksanya, jadi hasilnya `True` padahal salah. `"())"` tetap tertangkap, karena penutup terakhir datang saat stack kosong, sehingga hasilnya `False`.',
+        en: '`"(()"` leaves one opening bracket behind, but the function never checks for it, so it gives `True`, which is wrong. `"())"` is still caught, because the last closer arrives when the stack is empty, so it gives `False`.',
+      },
+      task: { type: "choice", answers: [0, 1] },
+    },
+    {
+      ...base,
+      id: "python-stack-1-unmatched-index",
+      prompt: {
+        id: '`text` hanya berisi `(` dan `)`. Lengkapi `unmatched_index(text)`: jika ada `")"` tanpa pasangan, kembalikan index `")"` pertama yang seperti itu. Jika tidak ada tetapi masih ada `"("` yang tidak ditutup, kembalikan index `"("` paling kiri yang tersisa. Jika seimbang (termasuk string kosong), kembalikan -1.',
+        en: '`text` contains only `(` and `)`. Complete `unmatched_index(text)`: if some `")"` has no partner, return the index of the first such `")"`. Otherwise, if some `"("` is never closed, return the index of the leftmost one left over. If balanced (including an empty string), return -1.',
+      },
+      starter: `def unmatched_index(text):
+    return -1`,
+      solution: `def unmatched_index(text):
+    opened = []
+    for i in range(len(text)):
+        if text[i] == "(":
+            opened.append(i)
+        elif not opened:
+            return i
+        else:
+            opened.pop()
+    if opened:
+        return opened[0]
+    return -1`,
+      explanation: {
+        id: "Simpan index, bukan karakter, di stack. Penutup saat stack kosong langsung memberi jawaban. Di akhir, sisa paling kiri ada di dasar stack, bukan di puncaknya.",
+        en: "Store the index on the stack, not the character. A closer on an empty stack gives the answer right away. At the end, the leftmost leftover is at the bottom of the stack, not on top.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: 'unmatched_index("(()")', expected: "0" },
+          { call: 'unmatched_index("())(")', expected: "2" },
+          { call: 'unmatched_index("")', expected: "-1", hidden: true },
+          { call: 'unmatched_index("()(()")', expected: "2", hidden: true },
+          { call: 'unmatched_index("(())")', expected: "-1", hidden: true },
+          { call: 'unmatched_index("((()")', expected: "0", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-stack-1-path-bug",
+      prompt: {
+        id: '`resolve_path(parts)` membaca bagian path satu per satu dan mengembalikan folder yang tersisa. `".."` berarti kembali satu folder (diabaikan jika sudah kosong), `"."` berarti tetap di tempat, selain itu nama folder yang dimasuki. Kode ini salah. Temukan dan perbaiki.',
+        en: '`resolve_path(parts)` reads the parts of a path one by one and returns the folders that remain. `".."` means go back one folder (ignored when already empty), `"."` means stay, anything else is a folder to enter. This code is wrong. Find the bug and fix it.',
+      },
+      starter: `def resolve_path(parts):
+    stack = []
+    for part in parts:
+        if part == "..":
+            if stack:
+                stack.pop(0)
+        elif part != ".":
+            stack.append(part)
+    return stack`,
+      solution: `def resolve_path(parts):
+    stack = []
+    for part in parts:
+        if part == "..":
+            if stack:
+                stack.pop()
+        elif part != ".":
+            stack.append(part)
+    return stack`,
+      explanation: {
+        id: "Kembali satu folder berarti keluar dari folder yang paling baru dimasuki, yaitu puncak stack. `pop(0)` membuang folder tertua, jadi ambil dari ujung belakang dengan `pop()`.",
+        en: "Going back means leaving the folder entered last, which is the top of the stack. `pop(0)` drops the oldest folder, so take from the back end with `pop()`.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: 'resolve_path(["a", "b", "..", "c"])', expected: "['a', 'c']" },
+          { call: 'resolve_path(["a", ".", "b"])', expected: "['a', 'b']" },
+          { call: 'resolve_path(["..", "a"])', expected: "['a']", hidden: true },
+          { call: "resolve_path([])", expected: "[]", hidden: true },
+          { call: 'resolve_path(["x", "y", "..", ".."])', expected: "[]", hidden: true },
         ],
       },
     },

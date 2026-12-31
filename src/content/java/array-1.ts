@@ -239,5 +239,296 @@ export const array1: LevelContent = {
         ],
       },
     },
+    {
+      ...base,
+      id: "java-array-1-picked-index",
+      prompt: predict,
+      ...varying(
+        [18, 44, 53, 77, 1, 2],
+        (int) => [int(10, 30), int(31, 50), int(51, 70), int(71, 99), int(0, 3), int(1, 3)],
+        ([a, b, c, d, p, step]) => {
+          const scores = [a, b, c, d];
+          const q = (p + step) % 4;
+          return {
+            explanation: {
+              id: `\`picks[0]\` berisi ${p}, jadi baris pertama output adalah \`scores[${p}]\`, yaitu ${scores[p]}. \`picks[1]\` berisi ${q}, jadi baris kedua adalah ${scores[q]}. Baris terakhir membaca \`picks[1]\` sendiri, sehingga yang tercetak ${q}, bukan elemen \`scores\`.`,
+              en: `\`picks[0]\` holds ${p}, so the first output line is \`scores[${p}]\`, which is ${scores[p]}. \`picks[1]\` holds ${q}, so the second line is ${scores[q]}. The last line reads \`picks[1]\` itself, so it prints ${q}, not an element of \`scores\`.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    int[] scores = {${a}, ${b}, ${c}, ${d}};
+    int[] picks = {${p}, ${q}};
+    IO.println(scores[picks[0]]);
+    IO.println(scores[picks[1]]);
+    IO.println(picks[picks.length - 1]);
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-array-1-loop-variable",
+      prompt: predict,
+      ...varying(
+        [5, 2, 7],
+        (int) => [int(2, 9), int(2, 9), int(2, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `\`n\` hanya menerima salinan nilai, jadi mengubah \`n\` tidak mengubah array. Baris pertama output tetap \`[${a}, ${b}, ${c}]\`. Loop kedua menulis lewat \`nums[i]\`, sehingga setiap elemen benar-benar naik 1.`,
+            en: `\`n\` only receives a copy of the value, so changing \`n\` does not change the array. The first output line is still \`[${a}, ${b}, ${c}]\`. The second loop writes through \`nums[i]\`, so every element really goes up by 1.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int[] nums = {${a}, ${b}, ${c}};
+    for (int n : nums) {
+        n = n * 10;
+    }
+    IO.println(Arrays.toString(nums));
+    for (int i = 0; i < nums.length; i++) {
+        nums[i] = nums[i] + 1;
+    }
+    IO.println(Arrays.toString(nums));
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-array-1-write-past-end",
+      prompt: { id: "Kali ini program menulis ke index yang belum ada. Apa yang terjadi?", en: "This time the program writes to an index that does not exist yet. What happens?" },
+      code: `void main() {
+    int[] seats = {5, 8};
+    seats[0] = 3;
+    seats[2] = 1;
+    IO.println(seats.length);
+}`,
+      choices: [
+        {
+          prompt: { id: "Hasil", en: "Result" },
+          options: [
+            { id: "Mencetak 3", en: "Prints 3" },
+            { id: "Mencetak 2", en: "Prints 2" },
+            { id: "Error saat berjalan di baris 4", en: "Error while running on line 4" },
+            { id: "Error kompilasi", en: "Compile error" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Panjang array tetap 2, jadi index yang ada hanya 0 dan 1. Kompilasi berhasil, tetapi baris 4 program menulis ke index 2 dan menimbulkan `ArrayIndexOutOfBoundsException`. Menulis lewat index tidak pernah memperpanjang array.",
+        en: "The length of the array stays 2, so the only indexes are 0 and 1. It compiles, but line 4 of the program writes to index 2 and raises `ArrayIndexOutOfBoundsException`. Writing through an index never makes an array longer.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "java-array-1-swap",
+      prompt: predict,
+      ...varying(
+        [31, 72],
+        (int) => [int(10, 49), int(50, 99)],
+        ([a, b]) => ({
+          explanation: {
+            id: `Di \`pair\`, penugasan pertama menimpa ${a} dengan ${b}. Penugasan berikutnya menyalin ${b} kembali, jadi hasilnya ${b} ${b}. Di \`other\`, nilai ${a} disimpan dulu di \`keep\`, sehingga hasilnya benar-benar tertukar: ${b} ${a}.`,
+            en: `In \`pair\`, the first assignment overwrites ${a} with ${b}. The next one copies ${b} back, so the result is ${b} ${b}. In \`other\`, ${a} is saved in \`keep\` first, so the values are really swapped: ${b} ${a}.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int[] pair = {${a}, ${b}};
+    pair[0] = pair[1];
+    pair[1] = pair[0];
+    IO.println(pair[0] + " " + pair[1]);
+    int[] other = {${a}, ${b}};
+    int keep = other[0];
+    other[0] = other[1];
+    other[1] = keep;
+    IO.println(other[0] + " " + other[1]);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-array-1-shift-left",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2, 3].",
+        en: "Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
+      },
+      ...varying(
+        [7, 12, 21, 38],
+        (int) => [int(1, 9), int(10, 19), int(20, 29), int(30, 39)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `Setiap putaran menyalin elemen di kanan ke index \`i\`. Nilai ${a} hilang di putaran pertama. Elemen terakhir tidak ditimpa apa pun, jadi ${d} muncul dua kali di akhir.`,
+            en: `Each round copies the element on the right into index \`i\`. The value ${a} is lost in the first round. Nothing overwrites the last element, so ${d} appears twice at the end.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    int[] data = {${a}, ${b}, ${c}, ${d}};
+    for (int i = 0; i < data.length - 1; i++) {
+        data[i] = data[i + 1];
+    }
+    IO.println(data[0] + " " + data[3]);
+}`,
+            checkpoints: [
+              { line: 4, visit: 1, variables: ["i", "data"] },
+              { line: 4, visit: 2, variables: ["i", "data"] },
+              { line: 4, visit: 3, variables: ["i", "data"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-array-1-best-index",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [4, 7, 3, 13],
+        (int) => [int(4, 6), int(7, 9), int(1, 3), int(10, 15)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `\`best\` menyimpan index, bukan nilai. Ia menjadi 1 karena ${b} lebih besar dari ${a}, tetap 1 saat bertemu nilai ${c}, lalu menjadi 3 karena ${d} lebih besar dari ${b}. \`high\` selalu diambil dari \`data[best]\`.`,
+            en: `\`best\` stores an index, not a value. It becomes 1 because ${b} is bigger than ${a}, stays 1 at the value ${c}, then becomes 3 because ${d} is bigger than ${b}. \`high\` is always taken from \`data[best]\`.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    int[] data = {${a}, ${b}, ${c}, ${d}};
+    int best = 0;
+    int high = data[0];
+    for (int i = 1; i < data.length; i++) {
+        if (data[i] > data[best]) best = i;
+        high = data[best];
+    }
+    IO.println(best + " " + high);
+}`,
+            checkpoints: [
+              { line: 7, visit: 1, variables: ["i", "best", "high"] },
+              { line: 7, visit: 2, variables: ["i", "best", "high"] },
+              { line: 7, visit: 3, variables: ["i", "best", "high"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-array-1-value-or",
+      prompt: {
+        id: "Tulis `valueOr(values, index, fallback)` yang mengembalikan elemen di index `index`. Kalau index itu di luar array, termasuk angka negatif, kembalikan `fallback`. Array bisa kosong.",
+        en: "Write `valueOr(values, index, fallback)`, which returns the element at `index`. If that index is outside the array, negative numbers included, return `fallback`. The array may be empty.",
+      },
+      starter: `int valueOr(int[] values, int index, int fallback) {
+    return values[index];
+}`,
+      solution: `int valueOr(int[] values, int index, int fallback) {
+    if (index >= 0 && index < values.length) return values[index];
+    return fallback;
+}`,
+      explanation: {
+        id: "Index yang sah hanya 0 sampai `values.length` - 1, jadi periksa kedua batas sebelum membaca. Kesalahan umum adalah memakai `index <= values.length`, atau lupa index negatif.",
+        en: "The only valid indexes are 0 to `values.length` - 1, so check both limits before reading. Common mistakes are using `index <= values.length` or forgetting negative indexes.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "valueOr(new int[]{4, 8, 6}, 1, 0)", expected: "8" },
+          { call: "valueOr(new int[]{4, 8, 6}, 3, -1)", expected: "-1" },
+          { call: "valueOr(new int[]{4, 8, 6}, -1, 0)", expected: "0", hidden: true },
+          { call: "valueOr(new int[]{}, 0, 7)", expected: "7", hidden: true },
+          { call: "valueOr(new int[]{4, 8, 6}, 0, 9)", expected: "4", hidden: true },
+          { call: "valueOr(new int[]{4, 8, 6}, 2, 9)", expected: "6", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-array-1-reverse-twice",
+      prompt: {
+        id: "Kode ini ingin membalik urutan array. `values.length - 1 - i` adalah index pasangan dari `i`, dihitung dari belakang.",
+        en: "This code tries to reverse an array. `values.length - 1 - i` is the partner of index `i`, counted from the back.",
+      },
+      code: `void main() {
+    int[] values = {1, 2, 3, 4};
+    for (int i = 0; i < values.length; i++) {
+        int j = values.length - 1 - i;
+        int temp = values[i];
+        values[i] = values[j];
+        values[j] = temp;
+    }
+    IO.println(values[0] + " " + values[3]);
+}`,
+      choices: [
+        {
+          prompt: { id: "Output program", en: "Program output" },
+          options: [
+            { id: "4 1", en: "4 1" },
+            { id: "1 4", en: "1 4" },
+            { id: "4 4", en: "4 4" },
+            { id: "1 1", en: "1 1" },
+          ],
+        },
+        {
+          prompt: { id: "Kondisi loop yang membalik array dengan benar", en: "Loop condition that reverses the array correctly" },
+          options: [
+            { id: "`i < values.length - 1`", en: "`i < values.length - 1`" },
+            { id: "`i < values.length / 2`", en: "`i < values.length / 2`" },
+            { id: "`i <= values.length / 2`", en: "`i <= values.length / 2`" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Setiap pasangan ditukar dua kali: sekali dari sisi kiri, sekali lagi dari sisi kanan. Jadi array kembali seperti semula. Cukup telusuri setengah array, yaitu `i < values.length / 2`.",
+        en: "Every pair is swapped twice: once from the left side and again from the right. So the array ends up as it started. Walk only half the array, `i < values.length / 2`.",
+      },
+      task: { type: "choice", answers: [1, 1] },
+    },
+    {
+      ...base,
+      id: "java-array-1-count-rises",
+      prompt: {
+        id: "`countRises(values)` harus menghitung berapa elemen yang lebih besar dari elemen tepat sebelumnya. Array kosong atau berisi satu elemen menghasilkan 0. Kode ini salah hitung. Perbaiki.",
+        en: "`countRises(values)` must count the elements that are bigger than the element right before them. An empty array or one with a single element gives 0. This code miscounts. Fix it.",
+      },
+      starter: `int countRises(int[] values) {
+    int count = 0;
+    for (int i = 1; i < values.length - 1; i++) {
+        if (values[i] > values[i - 1]) count++;
+    }
+    return count;
+}`,
+      solution: `int countRises(int[] values) {
+    int count = 0;
+    for (int i = 1; i < values.length; i++) {
+        if (values[i] > values[i - 1]) count++;
+    }
+    return count;
+}`,
+      explanation: {
+        id: "Loop mulai dari 1 karena elemen pertama tidak punya elemen sebelumnya. Batasnya harus `i < values.length`. Dengan `values.length - 1`, elemen terakhir tidak pernah diperiksa.",
+        en: "The loop starts at 1 because the first element has nothing before it. The limit must be `i < values.length`. With `values.length - 1`, the last element is never checked.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "countRises(new int[]{1, 3, 2, 5})", expected: "2" },
+          { call: "countRises(new int[]{5, 5, 5})", expected: "0" },
+          { call: "countRises(new int[]{})", expected: "0", hidden: true },
+          { call: "countRises(new int[]{2})", expected: "0", hidden: true },
+          { call: "countRises(new int[]{1, 2})", expected: "1", hidden: true },
+        ],
+      },
+    },
   ],
 };

@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "string-2" };
 const predict = {
@@ -244,6 +245,303 @@ export const string2: LevelContent = {
           { call: `isPalindrome("nurses run")`, expected: "true", hidden: true },
           { call: `isPalindrome("")`, expected: "true", hidden: true },
           { call: `isPalindrome("ab ca")`, expected: "false", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-string-2-both-sides",
+      prompt: fill,
+      ...varying(
+        [1, 0, 2, 2],
+        (int) => [int(0, 2), int(0, 2), int(0, 2), int(0, 2)],
+        ([w, x, y, z]) => {
+          const [a, b, c, d] = ["abc"[w], "def"[x], "mno"[y], "rst"[z]];
+          return {
+            explanation: {
+              id: `Saat \`i\` genap karakter ditempel di belakang, saat \`i\` ganjil di depan. Jadi \`result\` berubah menjadi ${a}, lalu ${b}${a}, lalu ${b}${a}${c}, lalu ${d}${b}${a}${c}.`,
+              en: `When \`i\` is even the character goes to the back, when \`i\` is odd to the front. So \`result\` becomes ${a}, then ${b}${a}, then ${b}${a}${c}, then ${d}${b}${a}${c}.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    String word = "${a}${b}${c}${d}";
+    String result = "";
+    for (int i = 0; i < word.length(); i++) {
+        if (i % 2 == 0) {
+            result = result + word.charAt(i);
+        } else {
+            result = word.charAt(i) + result;
+        }
+    }
+    IO.println(result);
+}`,
+              checkpoints: [
+                { line: 6, visit: 1, variables: ["result"] },
+                { line: 8, visit: 1, variables: ["result"] },
+                { line: 6, visit: 2, variables: ["result"] },
+                { line: 8, visit: 2, variables: ["result"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-string-2-trailing-comma",
+      prompt: predict,
+      ...varying(
+        [2, 0, 1],
+        (int) => [int(0, 2), int(0, 2), int(0, 2)],
+        ([x, y, z]) => {
+          const [a, b, c] = [["red", "tan", "sky"][x], ["tea", "jam", "oil"][y], ["cup", "pan", "box"][z]];
+          return {
+            explanation: {
+              id: `Setiap putaran menambah kata dan satu koma, jadi ada koma sisa di ujung. \`substring(0, line.length() - 1)\` membuang satu karakter terakhir itu. \`String.join\` hanya menaruh pemisah di antara bagian, sehingga tidak ada " + " di awal atau akhir.`,
+              en: `Each round adds a word and a comma, so one comma is left at the end. \`substring(0, line.length() - 1)\` drops that last character. \`String.join\` puts the separator only between parts, so there is no " + " at the start or end.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    String[] words = {"${a}", "${b}", "${c}"};
+    String line = "";
+    for (String word : words) {
+        line += word + ",";
+    }
+    IO.println(line);
+    IO.println(line.substring(0, line.length() - 1));
+    IO.println(String.join(" + ", words));
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-string-2-empty-parts",
+      prompt: predict,
+      ...varying(
+        [2, 2],
+        (int) => [int(0, 5), int(0, 5)],
+        ([x, y]) => {
+          const a = ["ab", "cd", "ef", "gh", "ij", "kl"][x];
+          const b = ["mn", "op", "qr", "st", "uv", "wx"][y];
+          return {
+            explanation: {
+              id: `\`split(",")\` memotong di setiap koma. Koma di awal dan dua koma berurutan menghasilkan string kosong. Tetapi \`split\` di Java membuang string kosong di ujung akhir. Jadi ada 4 bagian: kosong, ${a}, kosong, ${b}.`,
+              en: `\`split(",")\` cuts at every comma. A comma at the start and two commas in a row give empty strings. But \`split\` in Java drops the empty strings at the very end. So there are 4 parts: empty, ${a}, empty, ${b}.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    String text = ",${a},,${b},";
+    String[] parts = text.split(",");
+    IO.println(parts.length);
+    IO.println(String.join("|", parts));
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-string-2-largest-text",
+      prompt: fill,
+      ...varying(
+        [7, 42, 5],
+        (int) => [int(6, 9), int(10, 59), int(2, 5)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `\`values\` berisi string, jadi \`compareTo\` membandingkan karakter, bukan nilai angka. \`"${a}"\` datang sesudah \`"${b}"\` karena ${a} lebih besar dari ${String(b)[0]}. \`"${c}"\` datang sebelum \`"${a}"\`. Sebagai angka, ${b} tetap lebih besar, sehingga baris terakhir mencetak \`true\`.`,
+            en: `\`values\` holds strings, so \`compareTo\` compares characters, not numbers. \`"${a}"\` comes after \`"${b}"\` because ${a} is greater than ${String(b)[0]}. \`"${c}"\` comes before \`"${a}"\`. As numbers, ${b} is still larger, so the last line prints \`true\`.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    String[] values = {"${b}", "${a}", "${c}"};
+    String best = values[0];
+    for (int i = 1; i < values.length; i++) {
+        if (values[i].compareTo(best) > 0) best = values[i];
+    }
+    IO.println(best);
+    IO.println(Integer.parseInt(values[0]) > Integer.parseInt(best));
+}`,
+            checkpoints: [
+              { line: 5, visit: 1, variables: ["i", "best"] },
+              { line: 5, visit: 2, variables: ["i", "best"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-string-2-prefix-order",
+      prompt: {
+        id: "Apakah hasil `compareTo` tiap baris negatif atau positif?",
+        en: "Is the result of `compareTo` on each line negative or positive?",
+      },
+      code: `void main() {
+    IO.println("sun".compareTo("sunday"));
+    IO.println("b".compareTo("apple"));
+}`,
+      choices: [
+        {
+          prompt: { id: "Baris 2", en: "Line 2" },
+          options: [
+            { id: "Positif", en: "Positive" },
+            { id: "Negatif", en: "Negative" },
+            { id: "0", en: "0" },
+          ],
+        },
+        {
+          prompt: { id: "Baris 3", en: "Line 3" },
+          options: [
+            { id: "Negatif", en: "Negative" },
+            { id: "Positif", en: "Positive" },
+            { id: "0", en: "0" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`\"sun\"` habis lebih dulu dan semua karakternya sama dengan awal `\"sunday\"`, jadi ia datang lebih dulu dan hasilnya negatif. Pada baris 3 karakter pertama sudah berbeda: b sesudah a, jadi positif walau `\"b\"` lebih pendek.",
+        en: "`\"sun\"` runs out first and all its characters match the start of `\"sunday\"`, so it comes first and the result is negative. On line 3 the first characters already differ: b comes after a, so it is positive although `\"b\"` is shorter.",
+      },
+      task: { type: "choice", answers: [1, 1] },
+    },
+    {
+      ...base,
+      id: "java-string-2-equals",
+      prompt: { id: "Apa yang dicetak baris 4 dan baris 5 program ini?", en: "What do line 4 and line 5 of this program print?" },
+      code: `void main() {
+    String typed = new StringBuilder("ab").append("c").toString();
+    String saved = "abc";
+    IO.println(typed == saved);
+    IO.println(typed.equals(saved));
+}`,
+      choices: [
+        {
+          prompt: { id: "Baris 4", en: "Line 4" },
+          options: [
+            { id: "true", en: "true" },
+            { id: "false", en: "false" },
+          ],
+        },
+        {
+          prompt: { id: "Baris 5", en: "Line 5" },
+          options: [
+            { id: "true", en: "true" },
+            { id: "false", en: "false" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`toString` membuat object string baru saat program berjalan. `==` memeriksa apakah keduanya object yang sama, jadi `false`. `equals` membandingkan isinya, jadi `true`.",
+        en: "`toString` makes a new string object while the program runs. `==` checks whether both are the same object, so `false`. `equals` compares the contents, so `true`.",
+      },
+      task: { type: "choice", answers: [1, 0] },
+    },
+    {
+      ...base,
+      id: "java-string-2-capitalize",
+      prompt: predict,
+      ...varying(
+        [2, 2],
+        (int) => [int(0, 5), int(0, 4)],
+        ([x, y]) => {
+          const first = ["ana", "budi", "citra", "dewi", "eka", "fajar"][x];
+          const last = ["putri", "wijaya", "lestari", "halim", "santoso"][y];
+          return {
+            explanation: {
+              id: `Di setiap kata, \`substring(0, 1)\` dijadikan huruf besar lalu disambung dengan \`substring(1)\`. Hasilnya disimpan kembali ke array, jadi baris terakhir output memakai huruf besar: ${first[0].toUpperCase()}${last[0].toUpperCase()}. \`name\` tidak berubah.`,
+              en: `In each word, \`substring(0, 1)\` is made uppercase and joined with \`substring(1)\`. The result is stored back in the array, so the last output line uses the capitals: ${first[0].toUpperCase()}${last[0].toUpperCase()}. \`name\` does not change.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    String name = "${first} ${last}";
+    String[] parts = name.split(" ");
+    for (int i = 0; i < parts.length; i++) {
+        parts[i] = parts[i].substring(0, 1).toUpperCase() + parts[i].substring(1);
+    }
+    IO.println(String.join(" ", parts));
+    IO.println(name);
+    IO.println(parts[0].substring(0, 1) + parts[1].substring(0, 1));
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-string-2-compress",
+      prompt: {
+        id: "Tulis `compress(text)` yang mengganti setiap deretan karakter sama dengan karakternya diikuti jumlahnya. Contoh: `\"aaab\"` menjadi `\"a3b1\"`. Teks kosong menghasilkan string kosong.",
+        en: "Write `compress(text)`, which replaces every run of equal characters with the character followed by the run length. Example: `\"aaab\"` becomes `\"a3b1\"`. An empty text gives an empty string.",
+      },
+      starter: `String compress(String text) {
+    return text;
+}`,
+      solution: `String compress(String text) {
+    StringBuilder result = new StringBuilder();
+    int count = 0;
+    for (int i = 0; i < text.length(); i++) {
+        count++;
+        if (i == text.length() - 1 || text.charAt(i) != text.charAt(i + 1)) {
+            result.append(text.charAt(i)).append(count);
+            count = 0;
+        }
+    }
+    return result.toString();
+}`,
+      explanation: {
+        id: "Hitung panjang deretan, dan saat karakter berikutnya berbeda atau teks habis, tempel karakter serta jumlahnya lalu mulai dari 0 lagi. Kesalahan umum adalah lupa menulis deretan terakhir.",
+        en: "Count the length of the run, and when the next character differs or the text ends, append the character and the count, then start from 0 again. The common mistake is to forget the last run.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: `compress("aaab")`, expected: `"a3b1"` },
+          { call: `compress("abc")`, expected: `"a1b1c1"` },
+          { call: `compress("")`, expected: `""`, hidden: true },
+          { call: `compress("aabaa")`, expected: `"a2b1a2"`, hidden: true },
+          { call: `compress("zzzzzzzzzzzz")`, expected: `"z12"`, hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-string-2-each-word",
+      prompt: {
+        id: "`reverseEachWord(text)` harus membalik huruf di setiap kata, tetapi urutan katanya tetap. Kata dipisahkan satu spasi. Contoh: `\"ab cd\"` menjadi `\"ba dc\"`. Teks kosong menghasilkan string kosong. Kode ini salah. Perbaiki.",
+        en: "`reverseEachWord(text)` must reverse the letters of every word but keep the order of the words. Words are separated by one space. Example: `\"ab cd\"` becomes `\"ba dc\"`. An empty text gives an empty string. This code is wrong. Fix it.",
+      },
+      starter: `String reverseEachWord(String text) {
+    return new StringBuilder(text).reverse().toString();
+}`,
+      solution: `String reverseEachWord(String text) {
+    String[] words = text.split(" ");
+    for (int i = 0; i < words.length; i++) {
+        words[i] = new StringBuilder(words[i]).reverse().toString();
+    }
+    return String.join(" ", words);
+}`,
+      explanation: {
+        id: "Membalik seluruh string juga membalik urutan kata. Potong dulu per spasi, balik tiap kata sendiri, lalu gabungkan lagi dengan spasi.",
+        en: "Reversing the whole string also reverses the order of the words. Cut at the spaces first, reverse each word on its own, then join them with spaces again.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: `reverseEachWord("ab cd")`, expected: `"ba dc"` },
+          { call: `reverseEachWord("hello")`, expected: `"olleh"` },
+          { call: `reverseEachWord("")`, expected: `""`, hidden: true },
+          { call: `reverseEachWord("go is fun")`, expected: `"og si nuf"`, hidden: true },
+          { call: `reverseEachWord("A b")`, expected: `"A b"`, hidden: true },
         ],
       },
     },

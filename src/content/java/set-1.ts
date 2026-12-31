@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "set-1" };
 const predict = {
@@ -263,6 +264,303 @@ void main() {
           { call: "unique(List.of())", expected: "List.of()", hidden: true },
           { call: "unique(List.of(0, -1, 0))", expected: "List.of(0, -1)", hidden: true },
           { call: "unique(List.of(9, 4, 7, 4, 9))", expected: "List.of(9, 4, 7)", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-set-1-copy",
+      prompt: predict,
+      ...varying(
+        [8, 16, 21, 34],
+        (int) => [int(1, 9), int(11, 19), int(21, 29), int(31, 39)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `\`new HashSet<>(items)\` menyalin nilai yang ada saat itu, yaitu ${a} dan ${b}. Menambah ${c} ke list sesudahnya tidak masuk ke set. \`new ArrayList<>(set)\` juga list baru, jadi \`add\` ke sana tidak mengubah set.`,
+            en: `\`new HashSet<>(items)\` copies the values that exist at that moment, ${a} and ${b}. Adding ${c} to the list afterwards does not reach the set. \`new ArrayList<>(set)\` is a new list too, so \`add\` on it does not change the set.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    List<Integer> items = new ArrayList<>(List.of(${a}, ${b}, ${a}));
+    Set<Integer> set = new HashSet<>(items);
+    items.add(${c});
+    IO.println(items.size() + " " + set.size());
+    IO.println(set.contains(${c}));
+    List<Integer> list = new ArrayList<>(set);
+    list.add(${d});
+    IO.println(list.size() + " " + set.size());
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-set-1-guest-check",
+      prompt: predict,
+      ...varying(
+        [2, 18, 23, 39],
+        (int) => [int(1, 9), int(11, 19), int(21, 29), int(31, 39)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `Loop berjalan atas \`arrivals\`, bukan atas set. Jadi ${b} dicetak dua kali karena muncul dua kali di \`arrivals\`, dan ${d} dilewati karena tidak diundang. \`contains\` tidak mengubah set, jadi \`size()\` tetap 3.`,
+            en: `The loop runs over \`arrivals\`, not over the set. So ${b} is printed twice because it appears twice in \`arrivals\`, and ${d} is skipped because it was not invited. \`contains\` does not change the set, so \`size()\` stays 3.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    Set<Integer> invited = new HashSet<>(List.of(${a}, ${b}, ${c}));
+    int[] arrivals = {${b}, ${d}, ${b}, ${a}};
+    for (int guest : arrivals) {
+        if (invited.contains(guest)) IO.println(guest);
+    }
+    IO.println(invited.size());
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-set-1-toggle",
+      prompt: predict,
+      ...varying(
+        [4, 19, 22],
+        (int) => [int(1, 9), int(11, 19), int(21, 29)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `\`remove\` mengembalikan \`false\` kalau nilainya tidak ada, dan saat itulah nilai ditambah. Jadi \`size()\` naik turun: 1, 2, 1, 2, 1, 2. ${a} muncul tiga kali sehingga akhirnya ada. ${b} muncul dua kali sehingga akhirnya tidak ada.`,
+            en: `\`remove\` returns \`false\` when the value is missing, and that is when it is added. So \`size()\` goes up and down: 1, 2, 1, 2, 1, 2. ${a} appears three times, so it ends up inside. ${b} appears twice, so it ends up gone.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    Set<Integer> lit = new HashSet<>();
+    int[] rooms = {${a}, ${b}, ${a}, ${c}, ${b}, ${a}};
+    for (int room : rooms) {
+        if (!lit.remove(room)) lit.add(room);
+        IO.println(lit.size());
+    }
+    IO.println(lit.contains(${a}) + " " + lit.contains(${b}));
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-set-1-move-to-end",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `void main() {
+    Set<String> tags = new LinkedHashSet<>(List.of("a", "b", "c"));
+    tags.add("a");
+    tags.remove("b");
+    tags.add("b");
+    IO.println(tags);
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "[a, b, c]", en: "[a, b, c]" },
+            { id: "[c, b, a]", en: "[c, b, a]" },
+            { id: "[a, c, b]", en: "[a, c, b]" },
+            { id: "[a, c, a, b]", en: "[a, c, a, b]" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`LinkedHashSet` menjaga urutan masuk. Menambah `\"a\"` yang sudah ada tidak memindahkannya. `\"b\"` dihapus, lalu ditambah lagi sebagai nilai baru, sehingga pindah ke akhir.",
+        en: "A `LinkedHashSet` keeps the order of insertion. Adding `\"a\"`, which is already there, does not move it. `\"b\"` is removed and then added again as a new value, so it moves to the end.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "java-set-1-count-repeats",
+      prompt: fill,
+      ...varying(
+        [9, 12, 25],
+        (int) => [int(1, 9), int(11, 19), int(21, 29)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Setiap nilai yang sudah ada menambah \`repeats\`, tanpa berhenti. Itu terjadi untuk ${a} (dua kali) dan ${b} (sekali), jadi \`repeats\` = 3. Set hanya berisi ${a}, ${b}, dan ${c}, jadi \`unique\` = 3.`,
+            en: `Every value that is already there raises \`repeats\`, without stopping. That happens for ${a} (twice) and ${b} (once), so \`repeats\` = 3. The set only holds ${a}, ${b} and ${c}, so \`unique\` = 3.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    int[] nums = {${a}, ${b}, ${a}, ${c}, ${a}, ${b}};
+    Set<Integer> seen = new HashSet<>();
+    int repeats = 0;
+    for (int x : nums) {
+        if (seen.contains(x)) {
+            repeats++;
+        } else {
+            seen.add(x);
+        }
+    }
+    int unique = seen.size();
+}`,
+            checkpoints: [
+              { line: 7, visit: 2, variables: ["x", "repeats"] },
+              { line: 12, visit: 1, variables: ["repeats", "unique"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-set-1-mutated-object",
+      prompt: {
+        id: "`User(String name)` adalah constructor yang menyimpan nama di object baru. Apa output program ini?",
+        en: "`User(String name)` is a constructor that stores the name in the new object. What does this program print?",
+      },
+      code: `class User {
+    String name;
+
+    User(String name) {
+        this.name = name;
+    }
+}
+
+void main() {
+    User user = new User("Ana");
+    Set<User> online = new HashSet<>();
+    online.add(user);
+    user.name = "Budi";
+    online.add(user);
+    IO.println(online.contains(user) + " " + online.size());
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "true 1", en: "true 1" },
+            { id: "true 2", en: "true 2" },
+            { id: "false 1", en: "false 1" },
+            { id: "false 2", en: "false 2" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`User` tidak menulis `equals` sendiri, jadi set melihat identitas object. Mengubah `name` tidak membuat object baru, jadi `user` tetap ditemukan dan `add` tidak menambah apa pun.",
+        en: "`User` writes no `equals` of its own, so the set looks at object identity. Changing `name` does not create a new object, so `user` is still found and `add` adds nothing.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "java-set-1-fix-duplicate",
+      prompt: {
+        id: "Perbaiki `hasDuplicate(xs)`. Method ini harus mengembalikan `true` hanya kalau ada nilai yang muncul lebih dari sekali. Untuk list kosong, kembalikan `false`.",
+        en: "Fix `hasDuplicate(xs)`. It must return `true` only when some value appears more than once. For an empty list, return `false`.",
+      },
+      starter: `boolean hasDuplicate(List<Integer> xs) {
+    Set<Integer> seen = new HashSet<>();
+    for (int x : xs) {
+        seen.add(x);
+        if (seen.contains(x)) return true;
+    }
+    return false;
+}`,
+      solution: `boolean hasDuplicate(List<Integer> xs) {
+    Set<Integer> seen = new HashSet<>();
+    for (int x : xs) {
+        if (seen.contains(x)) return true;
+        seen.add(x);
+    }
+    return false;
+}`,
+      explanation: {
+        id: "Kalau nilai ditambah dulu, `contains` pasti `true`, bahkan pada kemunculan pertama. Periksa dulu, baru tambah. `if (!seen.add(x)) return true;` juga benar.",
+        en: "When the value is added first, `contains` is always `true`, even on its first appearance. Check first, then add. `if (!seen.add(x)) return true;` is also correct.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "hasDuplicate(List.of(1, 2, 1))", expected: "true" },
+          { call: "hasDuplicate(List.of(1, 2, 3))", expected: "false" },
+          { call: "hasDuplicate(List.of())", expected: "false", hidden: true },
+          { call: "hasDuplicate(List.of(4, 5, 6, 6))", expected: "true", hidden: true },
+          { call: "hasDuplicate(List.of(0))", expected: "false", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-set-1-jumps",
+      prompt: fill,
+      ...varying(
+        [3, 1, 0],
+        (int) => [int(0, 3), int(0, 2), int(0, 1)],
+        (picks) => {
+          const free = [1, 2, 3, 4];
+          const [p, q, r] = picks.map((i) => free.splice(i, 1)[0]);
+          const jumps = [0, 0, 0, 0, 0];
+          jumps[0] = p;
+          jumps[p] = q;
+          jumps[q] = r;
+          jumps[r] = p;
+          return {
+            explanation: {
+              id: `Program melompat 0, ${p}, ${q}, ${r}, lalu kembali ke ${p}. ${p} sudah ada di \`visited\`, jadi loop berhenti dengan \`i\` = ${p}. Ada 4 posisi yang dikunjungi. Posisi ${free[0]} tidak pernah dicapai. Tanpa set, loop ini tidak akan berhenti.`,
+              en: `The program jumps 0, ${p}, ${q}, ${r}, then back to ${p}. ${p} is already in \`visited\`, so the loop stops with \`i\` = ${p}. 4 positions were visited. Position ${free[0]} is never reached. Without the set this loop would not end.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    int[] jumps = {${jumps.join(", ")}};
+    Set<Integer> visited = new HashSet<>();
+    int i = 0;
+    while (!visited.contains(i)) {
+        visited.add(i);
+        i = jumps[i];
+    }
+    int count = visited.size();
+}`,
+              checkpoints: [
+                { line: 7, visit: 2, variables: ["i"] },
+                { line: 7, visit: 4, variables: ["i"] },
+                { line: 9, visit: 1, variables: ["count"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-set-1-missing",
+      prompt: {
+        id: "Tulis `missing(n, xs)`. Kembalikan list berisi angka dari 1 sampai `n` yang tidak ada di `xs`, dari kecil ke besar. `xs` boleh berisi duplikat dan angka di luar 1 sampai `n`. Kalau `n` adalah 0, kembalikan list kosong.",
+        en: "Write `missing(n, xs)`. Return a list of the numbers from 1 to `n` that are not in `xs`, from small to large. `xs` may hold duplicates and numbers outside 1 to `n`. When `n` is 0, return an empty list.",
+      },
+      starter: `List<Integer> missing(int n, List<Integer> xs) {
+    return new ArrayList<>();
+}`,
+      solution: `List<Integer> missing(int n, List<Integer> xs) {
+    Set<Integer> present = new HashSet<>(xs);
+    List<Integer> result = new ArrayList<>();
+    for (int value = 1; value <= n; value++) {
+        if (!present.contains(value)) result.add(value);
+    }
+    return result;
+}`,
+      explanation: {
+        id: "Masukkan `xs` ke set sekali, lalu periksa setiap angka 1 sampai `n` dengan `contains`. Meloop `xs` saja tidak cukup, karena angka yang hilang tidak ada di `xs`.",
+        en: "Put `xs` into a set once, then check every number from 1 to `n` with `contains`. Looping over `xs` alone is not enough, because the missing numbers are not in `xs`.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "missing(5, List.of(2, 4))", expected: "List.of(1, 3, 5)" },
+          { call: "missing(3, List.of(3, 1, 2))", expected: "List.of()" },
+          { call: "missing(0, List.of(1))", expected: "List.of()", hidden: true },
+          { call: "missing(4, List.of())", expected: "List.of(1, 2, 3, 4)", hidden: true },
+          { call: "missing(3, List.of(2, 2, 9, -1))", expected: "List.of(1, 3)", hidden: true },
         ],
       },
     },

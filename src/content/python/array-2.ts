@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "array-2" };
 const predict = {
@@ -217,6 +218,278 @@ print(grid[1])`,
           { call: "(lambda a: [remove_negatives(a), a][1])([-1, -2, 5, -3, -4])", expected: "[5]", hidden: true },
           { call: "(lambda a: [remove_negatives(a), a][1])([0, -5, 0])", expected: "[0, 0]", hidden: true },
           { call: "(lambda a: [remove_negatives(a), a][1])([])", expected: "[]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-array-2-insert-middle",
+      prompt: {
+        id: "`items.insert(i, x)` menyisipkan `x` di index `i`. Tulis semua output program, satu baris per print().",
+        en: "`items.insert(i, x)` inserts `x` at index `i`. Write everything the program prints, one line per print().",
+      },
+      ...varying(
+        [3, 4, 9, 11, 25],
+        (int) => [int(1, 3), int(4, 6), int(7, 9), int(10, 19), int(20, 29)],
+        ([a, b, c, x, y]) => ({
+          explanation: {
+            id: `Menyisipkan ${x} di index 1 mendorong ${b} dan ${c} ke kanan, jadi index 2 sekarang berisi ${b}. Sisipan kedua memakai index 3 pada list yang sudah berubah, sehingga ${y} masuk di antara ${b} dan ${c}.`,
+            en: `Inserting ${x} at index 1 pushes ${b} and ${c} to the right, so index 2 now holds ${b}. The second insert uses index 3 of the changed list, so ${y} goes between ${b} and ${c}.`,
+          },
+          task: {
+            type: "output",
+            code: `nums = [${a}, ${b}, ${c}]
+nums.insert(1, ${x})
+print(nums)
+print(nums[2])
+nums.insert(3, ${y})
+print(nums)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-array-2-rotate",
+      prompt: predict,
+      ...varying(
+        [2, 4, 6, 8, 3],
+        (int) => [int(1, 3), int(4, 5), int(6, 7), int(8, 9), int(1, 3)],
+        ([a, b, c, d, k]) => {
+          const start = [a, b, c, d];
+          const end = [...start.slice(k), ...start.slice(0, k)];
+          return {
+            explanation: {
+              id: `Setiap putaran membuang elemen depan dengan \`pop(0)\`, lalu memasukkannya lagi di belakang. Jumlah putarannya ${k}, jadi urutan akhirnya \`[${end.join(", ")}]\`. Panjang list tetap 4, hanya index tiap elemen yang berubah.`,
+              en: `Each round removes the front element with \`pop(0)\` and adds it again at the back. The number of rounds is ${k}, so the final order is \`[${end.join(", ")}]\`. The length stays 4, only the index of each element changes.`,
+            },
+            task: {
+              type: "output",
+              code: `line = [${a}, ${b}, ${c}, ${d}]
+for i in range(${k}):
+    first = line.pop(0)
+    line.append(first)
+print(line)
+print(line[0])`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-array-2-rename",
+      prompt: predict,
+      ...varying(
+        [6, 13, 27],
+        (int) => [int(1, 9), int(10, 19), int(20, 29)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `\`a.append(${y})\` yang pertama mengubah list yang juga ditunjuk \`b\`. Lalu \`a = [${z}]\` membuat \`a\` menunjuk list lain. \`b\` tidak ikut pindah, jadi \`b\` tetap \`[${x}, ${y}]\`, sedangkan \`a\` menjadi \`[${z}, ${y}]\`.`,
+            en: `The first \`a.append(${y})\` changes the list that \`b\` also points to. Then \`a = [${z}]\` makes \`a\` point to another list. \`b\` does not move along, so \`b\` stays \`[${x}, ${y}]\` while \`a\` becomes \`[${z}, ${y}]\`.`,
+          },
+          task: {
+            type: "output",
+            code: `a = [${x}]
+b = a
+a.append(${y})
+a = [${z}]
+a.append(${y})
+print(a)
+print(b)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-array-2-move-back",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2, 3].",
+        en: "Fill in the variables right after the given line has run. Write a list like [1, 2, 3].",
+      },
+      ...varying(
+        [3, 4, 9],
+        (int) => [int(1, 3), int(4, 6), int(7, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `\`pop()\` selalu mengambil elemen terakhir dari \`source\`, dan \`append\` menaruhnya di akhir \`target\`. ${c} pindah pertama, lalu ${b}, lalu ${a}. Jadi urutan di \`target\` terbalik dan \`source\` menjadi kosong.`,
+            en: `\`pop()\` always takes the last element of \`source\`, and \`append\` puts it at the end of \`target\`. ${c} moves first, then ${b}, then ${a}. So \`target\` holds the reverse order and \`source\` ends up empty.`,
+          },
+          task: {
+            type: "trace",
+            code: `source = [${a}, ${b}, ${c}]
+target = []
+while len(source) > 0:
+    target.append(source.pop())
+print(target)`,
+            checkpoints: [
+              { line: 4, visit: 1, variables: ["source", "target"] },
+              { line: 4, visit: 2, variables: ["source", "target"] },
+              { line: 4, visit: 3, variables: ["source", "target"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-array-2-insert-loop",
+      prompt: {
+        id: "`items.insert(i, 0)` menyisipkan angka 0 di index `i`. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2, 3].",
+        en: "`items.insert(i, 0)` inserts the number 0 at index `i`. Fill in the variables right after the given line has run. Write a list like [1, 2, 3].",
+      },
+      ...varying(
+        [6, 15],
+        (int) => [int(5, 9), int(10, 19)],
+        ([p, q]) => ({
+          explanation: {
+            id: `Setelah 0 disisipkan, ${p} yang sama pindah ke index \`i + 1\`. \`i += 1\` di dalam \`if\` melompati 0 itu, sehingga ${p} tidak diproses dua kali. Tanpa baris itu, loop akan terus menemukan ${p} yang sama dan tidak pernah berhenti.`,
+            en: `After the 0 is inserted, the same ${p} moves to index \`i + 1\`. The \`i += 1\` inside the \`if\` steps over that 0, so ${p} is not handled twice. Without that line, the loop would keep finding the same ${p} and never stop.`,
+          },
+          task: {
+            type: "trace",
+            code: `items = [${p}, ${q}, ${p}]
+i = 0
+while i < len(items):
+    if items[i] == ${p}:
+        items.insert(i, 0)
+        i += 1
+    i += 1
+print(len(items))`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["i", "items"] },
+              { line: 4, visit: 2, variables: ["i", "items"] },
+              { line: 6, visit: 2, variables: ["i", "items"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-array-2-plus-equals",
+      prompt: {
+        id: "`x + y` membuat list baru berisi isi kedua list. Pada list, `a += x` menambah isi `x` ke akhir list `a` itu sendiri. Apa isi `b` dan `c` di akhir program?",
+        en: "`x + y` makes a new list with the contents of both lists. On a list, `a += x` adds the contents of `x` to the end of that same list `a`. What do `b` and `c` hold at the end?",
+      },
+      code: `a = [1, 2]
+b = a
+a += [3]
+c = a
+a = a + [4]`,
+      choices: [
+        {
+          prompt: { id: "`b`", en: "`b`" },
+          options: [
+            { id: "`[1, 2, 3]`", en: "`[1, 2, 3]`" },
+            { id: "`[1, 2]`", en: "`[1, 2]`" },
+            { id: "`[1, 2, 3, 4]`", en: "`[1, 2, 3, 4]`" },
+          ],
+        },
+        {
+          prompt: { id: "`c`", en: "`c`" },
+          options: [
+            { id: "`[1, 2, 3, 4]`", en: "`[1, 2, 3, 4]`" },
+            { id: "`[1, 2, 3]`", en: "`[1, 2, 3]`" },
+            { id: "`[1, 2]`", en: "`[1, 2]`" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Pada list, `a += [3]` mengubah list yang sama, jadi `b` ikut melihat 3. `a = a + [4]` membuat list baru dan hanya memindahkan nama `a`. `b` dan `c` masih menunjuk list lama, yaitu `[1, 2, 3]`.",
+        en: "On a list, `a += [3]` changes the same list, so `b` sees the 3 too. `a = a + [4]` makes a new list and moves only the name `a`. `b` and `c` still point to the old list, `[1, 2, 3]`.",
+      },
+      task: { type: "choice", answers: [0, 1] },
+    },
+    {
+      ...base,
+      id: "python-array-2-build-cost",
+      prompt: {
+        id: "Sebuah list dibuat dari kosong dengan memasukkan n angka satu per satu. n sangat besar. Pilih biaya total untuk memasukkan semuanya.",
+        en: "A list is built from empty by adding n numbers one by one. n is very large. Pick the total cost of adding all of them.",
+      },
+      choices: [
+        {
+          prompt: { id: "Selalu memakai `append(x)`", en: "Always using `append(x)`" },
+          options: [
+            { id: "O(1)", en: "O(1)" },
+            { id: "O(n)", en: "O(n)" },
+            { id: "O(n²)", en: "O(n²)" },
+          ],
+        },
+        {
+          prompt: { id: "Selalu memakai `insert(0, x)`", en: "Always using `insert(0, x)`" },
+          options: [
+            { id: "O(1)", en: "O(1)" },
+            { id: "O(n)", en: "O(n)" },
+            { id: "O(n²)", en: "O(n²)" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Satu `append` biasanya O(1), jadi n kali menjadi O(n). Satu `insert(0, x)` menggeser semua elemen yang sudah ada: 0, lalu 1, sampai n - 1. Jumlahnya kira-kira n²/2, yaitu O(n²).",
+        en: "One `append` is usually O(1), so n of them make O(n). One `insert(0, x)` moves all the elements already there: 0, then 1, up to n - 1. The sum is about n²/2, which is O(n²).",
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "python-array-2-insert-sorted",
+      prompt: {
+        id: "`values` sudah urut dari kecil ke besar. Tulis `insert_sorted(values, x)` yang menyisipkan `x` sehingga list tetap urut, lalu mengembalikan list itu. List bisa kosong, dan `x` boleh sama dengan angka yang sudah ada.",
+        en: "`values` is sorted from small to large. Write `insert_sorted(values, x)`, which inserts `x` so that the list stays sorted, then returns the list. The list may be empty, and `x` may equal a number already there.",
+      },
+      starter: `def insert_sorted(values, x):
+    pass`,
+      solution: `def insert_sorted(values, x):
+    i = 0
+    while i < len(values) and values[i] < x:
+        i += 1
+    values.insert(i, x)
+    return values`,
+      explanation: {
+        id: "Maju selama elemennya lebih kecil dari `x`, lalu panggil `insert(i, x)`. Kalau semua lebih kecil, atau list kosong, `i` sama dengan `len(values)` dan `x` masuk di akhir.",
+        en: "Move forward while the element is smaller than `x`, then call `insert(i, x)`. If all are smaller, or the list is empty, `i` equals `len(values)` and `x` goes at the end.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "insert_sorted([1, 3, 5], 4)", expected: "[1, 3, 4, 5]" },
+          { call: "insert_sorted([2, 4], 9)", expected: "[2, 4, 9]" },
+          { call: "insert_sorted([], 7)", expected: "[7]", hidden: true },
+          { call: "insert_sorted([5, 6], 1)", expected: "[1, 5, 6]", hidden: true },
+          { call: "insert_sorted([2, 2], 2)", expected: "[2, 2, 2]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-array-2-with-extra",
+      prompt: {
+        id: "`with_extra(values, extra)` harus mengembalikan list baru berisi isi `values` ditambah `extra` di akhir. `values` tidak boleh berubah, juga saat `values` kosong. Kode ini mengubah list milik pemanggil. Perbaiki.",
+        en: "`with_extra(values, extra)` must return a new list with the contents of `values` plus `extra` at the end. `values` must not change, also when it is empty. This code changes the caller's list. Fix it.",
+      },
+      starter: `def with_extra(values, extra):
+    result = values
+    result.append(extra)
+    return result`,
+      solution: `def with_extra(values, extra):
+    result = values.copy()
+    result.append(extra)
+    return result`,
+      explanation: {
+        id: "`result = values` hanya memberi nama kedua untuk list yang sama. `copy` membuat salinan, sehingga `append` hanya mengubah salinan itu.",
+        en: "`result = values` only gives the same list a second name. `copy` makes a copy, so `append` changes only that copy.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "(lambda a: [with_extra(a, 3), a])([1, 2])", expected: "[[1, 2, 3], [1, 2]]" },
+          { call: "with_extra([], 5)", expected: "[5]" },
+          { call: "(lambda a: [with_extra(a, 0), a][1])([])", expected: "[]", hidden: true },
+          { call: "(lambda a: [len(with_extra(a, -1)), len(a)])([4, 4, 4])", expected: "[4, 3]", hidden: true },
+          { call: "(lambda a: [with_extra(a, 9).insert(0, 100), a][1])([1])", expected: "[1]", hidden: true },
         ],
       },
     },

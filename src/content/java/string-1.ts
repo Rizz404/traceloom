@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "string-1" };
 const predict = {
@@ -227,6 +228,300 @@ export const string1: LevelContent = {
           { call: `lastIndex("", 'a')`, expected: "-1", hidden: true },
           { call: `lastIndex("Anna", 'a')`, expected: "3", hidden: true },
           { call: `lastIndex("Abc", 'a')`, expected: "-1", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-string-1-space-count",
+      prompt: predict,
+      ...varying(
+        [3, 2],
+        (int) => [int(0, 5), int(0, 5)],
+        ([x, y]) => {
+          const a = ["red", "blue", "green", "black", "gold", "pink"][x];
+          const b = ["fox", "bird", "whale", "cat", "mouse", "lion"][y];
+          const length = a.length + 1 + b.length;
+          return {
+            explanation: {
+              id: `\`length()\` menghitung ${a.length} huruf, 1 spasi, dan ${b.length} huruf, jadi ${length}. Spasi ada di index ${a.length}, sehingga baris kedua output adalah \`true\` dan huruf pertama kata kedua ada di index ${a.length + 1}. Kesalahan umum adalah tidak menghitung spasi.`,
+              en: `\`length()\` counts ${a.length} letters, 1 space and ${b.length} letters, so ${length}. The space is at index ${a.length}, so the second output line is \`true\` and the first letter of the second word is at index ${a.length + 1}. The common mistake is not to count the space.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    String text = "${a} ${b}";
+    IO.println(text.length());
+    IO.println(text.charAt(${a.length}) == ' ');
+    IO.println(text.charAt(${a.length + 1}));
+    IO.println(text.charAt(${a.length - 1}));
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-string-1-substring-limits",
+      prompt: { id: "Apa yang terjadi di baris 3 dan baris 4 program ini?", en: "What happens on line 3 and line 4 of this program?" },
+      code: `void main() {
+    String word = "planet";
+    IO.println(word.substring(6).length());
+    IO.println(word.substring(3, 100));
+}`,
+      choices: [
+        {
+          prompt: { id: "Baris 3", en: "Line 3" },
+          options: [
+            { id: "Mencetak 0", en: "Prints 0" },
+            { id: "Mencetak 1", en: "Prints 1" },
+            { id: "Error saat berjalan", en: "Error while running" },
+          ],
+        },
+        {
+          prompt: { id: "Baris 4", en: "Line 4" },
+          options: [
+            { id: "Mencetak `net`", en: "Prints `net`" },
+            { id: "Mencetak baris kosong", en: "Prints an empty line" },
+            { id: "Error saat berjalan", en: "Error while running" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Index awal boleh sama dengan panjang string, hasilnya string kosong dengan panjang 0. Tetapi index akhir tidak boleh melewati panjang: `substring(3, 100)` menimbulkan `StringIndexOutOfBoundsException`.",
+        en: "The start index may equal the length of the string, which gives an empty string of length 0. But the end index must not pass the length: `substring(3, 100)` raises `StringIndexOutOfBoundsException`.",
+      },
+      task: { type: "choice", answers: [0, 2] },
+    },
+    {
+      ...base,
+      id: "java-string-1-shift-letter",
+      prompt: {
+        id: "Huruf a berkode 97 dan A berkode 65. Tulis semua output program, satu baris per IO.println().",
+        en: "The letter a has code 97 and A has code 65. Write everything the program prints, one line per IO.println().",
+      },
+      ...varying(
+        [4, 5],
+        (int) => [int(0, 12), int(2, 9)],
+        ([p, k]) => {
+          const code = 97 + p;
+          const letter = String.fromCharCode(code);
+          const next = String.fromCharCode(code + k);
+          return {
+            explanation: {
+              id: `Saat disimpan ke \`int\`, huruf ${letter} menjadi ${code}. Menambah ${k} memberi ${code + k}, dan \`(char)\` mengubahnya menjadi ${next}. Huruf besar berjarak 32 dari huruf kecilnya, jadi ${code - 32} adalah ${letter.toUpperCase()}. Tanpa \`(char)\`, yang tercetak angka.`,
+              en: `Stored in an \`int\`, the letter ${letter} becomes ${code}. Adding ${k} gives ${code + k}, and \`(char)\` turns it into ${next}. An uppercase letter is 32 below its lowercase one, so ${code - 32} is ${letter.toUpperCase()}. Without \`(char)\`, a number is printed.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    char letter = '${letter}';
+    int code = letter;
+    IO.println(code);
+    IO.println((char) (code + ${k}));
+    IO.println((char) (code - 32));
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-string-1-first-match",
+      prompt: fill,
+      ...varying(
+        [3, 1],
+        (int) => [int(0, 3), int(0, 5)],
+        ([x, y]) => {
+          const start = ["b", "fl", "pl", "st"][x];
+          const word = `${start}a${["n", "t", "ss", "ck", "mp", "rd"][y]}a`;
+          return {
+            explanation: {
+              id: `\`found\` mulai dari -1. Huruf a pertama ada di index ${start.length}, jadi \`found\` menjadi ${start.length} dan \`break\` langsung menghentikan loop. Huruf a di akhir tidak pernah diperiksa.`,
+              en: `\`found\` starts at -1. The first a is at index ${start.length}, so \`found\` becomes ${start.length} and \`break\` ends the loop at once. The a at the end is never checked.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    String word = "${word}";
+    int found = -1;
+    for (int i = 0; i < word.length(); i++) {
+        if (word.charAt(i) == 'a') {
+            found = i;
+            break;
+        }
+    }
+    IO.println(found);
+}`,
+              checkpoints: [
+                { line: 5, visit: 1, variables: ["i", "found"] },
+                { line: 6, visit: 1, variables: ["i", "found"] },
+                { line: 10, visit: 1, variables: ["found"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-string-1-double-letters",
+      prompt: fill,
+      ...varying(
+        [3, 2, 2],
+        (int) => [int(0, 3), int(0, 3), int(0, 3)],
+        ([x, y, z]) => {
+          const start = ["b", "co", "ma", "fu"][x];
+          const double = ["ll", "tt", "nn", "ss"][y];
+          const word = start + double + ["o", "er", "a", "y"][z];
+          return {
+            explanation: {
+              id: `Setiap karakter dibandingkan dengan karakter di kirinya, jadi loop mulai dari \`i = 1\`. Pasangan ${double} ada di index ${start.length} dan ${start.length + 1}, sehingga \`count\` naik hanya saat \`i\` = ${start.length + 1}.`,
+              en: `Each character is compared with the one on its left, so the loop starts at \`i = 1\`. The pair ${double} is at indexes ${start.length} and ${start.length + 1}, so \`count\` rises only when \`i\` = ${start.length + 1}.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    String word = "${word}";
+    int count = 0;
+    for (int i = 1; i < word.length(); i++) {
+        if (word.charAt(i) == word.charAt(i - 1)) count++;
+    }
+    IO.println(count);
+}`,
+              checkpoints: [
+                { line: 5, visit: 1, variables: ["i", "count"] },
+                { line: 5, visit: 2, variables: ["i", "count"] },
+                { line: 5, visit: 3, variables: ["i", "count"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-string-1-lowercase-range",
+      prompt: {
+        id: "`ch` adalah satu `char`. Kondisi mana yang `true` tepat untuk semua huruf kecil a sampai z, dan tidak untuk karakter lain?",
+        en: "`ch` is a single `char`. Which condition is `true` for exactly the lowercase letters a to z, and for no other character?",
+      },
+      choices: [
+        {
+          prompt: { id: "Kondisi", en: "Condition" },
+          options: [
+            { id: "`ch > 'a' && ch < 'z'`", en: "`ch > 'a' && ch < 'z'`" },
+            { id: "`ch >= 'A' && ch <= 'Z'`", en: "`ch >= 'A' && ch <= 'Z'`" },
+            { id: "`ch >= 'a' && ch <= 'z'`", en: "`ch >= 'a' && ch <= 'z'`" },
+            { id: "`ch >= 'a' || ch <= 'z'`", en: "`ch >= 'a' || ch <= 'z'`" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`char` adalah angka, jadi bisa dibandingkan dengan `>=` dan `<=`. Huruf a dan z harus ikut. Dengan `||` setiap karakter lolos, dan `'A'` sampai `'Z'` adalah huruf besar.",
+        en: "A `char` is a number, so it can be compared with `>=` and `<=`. The letters a and z must count. With `||` every character passes, and `'A'` to `'Z'` are the uppercase letters.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "java-string-1-ends-case",
+      prompt: predict,
+      ...varying(
+        [2, 2],
+        (int) => [int(0, 5), int(0, 4)],
+        ([x, y]) => {
+          const name = ["Anna", "Otto", "Elle", "Abba", "Hannah", "Ada"][x];
+          const word = ["level", "noon", "radar", "civic", "kayak"][y];
+          const last = name[name.length - 1];
+          return {
+            explanation: {
+              id: `${name[0]} dan ${last} punya kode berbeda, jadi baris pertama output \`false\`. Setelah \`toLowerCase\` keduanya sama, jadi \`true\`. \`name\` sendiri tidak berubah. Pada ${word} huruf pertama dan terakhir sudah sama persis.`,
+              en: `${name[0]} and ${last} have different codes, so the first output line is \`false\`. After \`toLowerCase\` they match, so \`true\`. \`name\` itself does not change. In ${word} the first and last letters already match exactly.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    String name = "${name}";
+    String word = "${word}";
+    IO.println(name.charAt(0) == name.charAt(name.length() - 1));
+    String low = name.toLowerCase();
+    IO.println(low.charAt(0) == low.charAt(low.length() - 1));
+    IO.println(name);
+    IO.println(word.charAt(0) == word.charAt(word.length() - 1));
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-string-1-count-vowels",
+      prompt: {
+        id: "Tulis `countVowels(text)` yang menghitung huruf vokal a, e, i, o, u di `text`, baik huruf kecil maupun besar. Teks kosong menghasilkan 0.",
+        en: "Write `countVowels(text)`, which counts the vowels a, e, i, o, u in `text`, both lowercase and uppercase. An empty text gives 0.",
+      },
+      starter: `int countVowels(String text) {
+    return 0;
+}`,
+      solution: `int countVowels(String text) {
+    int count = 0;
+    for (char ch : text.toLowerCase().toCharArray()) {
+        if (ch == 'a' || ch == 'e' || ch == 'i' || ch == 'o' || ch == 'u') count++;
+    }
+    return count;
+}`,
+      explanation: {
+        id: "Ubah dulu ke huruf kecil supaya cukup memeriksa lima huruf. Setiap perbandingan harus ditulis lengkap: `ch == 'a' || ch == 'e'`.",
+        en: "Turn the text into lowercase first so that five letters are enough. Every comparison must be written in full: `ch == 'a' || ch == 'e'`.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: `countVowels("banana")`, expected: "3" },
+          { call: `countVowels("sky")`, expected: "0" },
+          { call: `countVowels("")`, expected: "0", hidden: true },
+          { call: `countVowels("AEIOU")`, expected: "5", hidden: true },
+          { call: `countVowels("Good Idea")`, expected: "5", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-string-1-letter-sum",
+      prompt: {
+        id: "`letterSum(text)` harus menjumlahkan posisi huruf kecil di alfabet, dengan a = 1 sampai z = 26. Karakter lain, termasuk huruf besar dan spasi, tidak dihitung. Teks kosong menghasilkan 0. Kode ini salah. Perbaiki.",
+        en: "`letterSum(text)` must add up the alphabet positions of the lowercase letters, with a = 1 up to z = 26. Other characters, including uppercase letters and spaces, do not count. An empty text gives 0. This code is wrong. Fix it.",
+      },
+      starter: `int letterSum(String text) {
+    int sum = 0;
+    for (char ch : text.toCharArray()) {
+        sum += ch - 'a';
+    }
+    return sum;
+}`,
+      solution: `int letterSum(String text) {
+    int sum = 0;
+    for (char ch : text.toCharArray()) {
+        if (ch >= 'a' && ch <= 'z') sum += ch - 'a' + 1;
+    }
+    return sum;
+}`,
+      explanation: {
+        id: "`ch - 'a'` memberi a = 0, jadi untuk a = 1 tambahkan 1. Tanpa pemeriksaan rentang, spasi dan huruf besar ikut mengubah jumlahnya, bahkan bisa membuatnya negatif.",
+        en: "`ch - 'a'` gives a = 0, so for a = 1 add 1. Without the range check, spaces and uppercase letters change the sum too and can even make it negative.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: `letterSum("abc")`, expected: "6" },
+          { call: `letterSum("z")`, expected: "26" },
+          { call: `letterSum("")`, expected: "0", hidden: true },
+          { call: `letterSum("a b!")`, expected: "3", hidden: true },
+          { call: `letterSum("AbC")`, expected: "2", hidden: true },
         ],
       },
     },

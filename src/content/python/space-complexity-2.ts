@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "space-complexity-2" };
 const predict = {
@@ -238,6 +239,274 @@ def count_loop(n):
           { call: "build_totals(0)", expected: "[0]", hidden: true },
           { call: "build_totals(1)", expected: "[0, 1]", hidden: true },
           { call: "build_totals(1000)[1000]", expected: "500500", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-space-complexity-2-frame-lists",
+      prompt: {
+        id: "Setiap print() menandai satu slot list yang dibuat. Hitung pemanggilan print() saat work(n) dipanggil sekali. Berapa jumlahnya untuk n = 7, apa rumusnya, dan bagaimana memorinya tumbuh?",
+        en: "Every print() marks one list slot that is created. Count the print() calls when work(n) is called once. How many are there for n = 7, what is the formula, and how does the memory grow?",
+      },
+      explanation: {
+        id: "Ada n frame yang membuat list, dan setiap list punya n slot. Setiap frame masih menunggu panggilan di bawahnya, jadi semua list hidup bersamaan: n x n = 49 untuk n = 7. Kedalaman linear tidak berarti memori linear.",
+        en: "There are n frames that make a list, and every list has n slots. Every frame is still waiting for the call below it, so all the lists are alive together: n x n = 49 for n = 7. Linear depth does not mean linear memory.",
+      },
+      task: {
+        type: "complexity",
+        code: `def dive(level, size):
+    if level == 0:
+        return
+    items = []
+    for i in range(size):
+        items.append(i)
+        print("slot")
+    dive(level - 1, size)
+
+def work(n):
+    dive(n, n)`,
+        call: "work(n)",
+        n: 7,
+        formula: "n^2",
+        growth: "quadratic",
+      },
+    },
+    {
+      ...base,
+      id: "python-space-complexity-2-ask-table",
+      prompt: {
+        id: "Program ini membuat tabel sekali, lalu menjawab n pertanyaan. Setiap print() menandai satu penjumlahan. Berapa jumlahnya untuk n = 6, apa rumusnya, dan bagaimana pekerjaannya tumbuh saat work(n) dipanggil sekali?",
+        en: "This program builds a table once and then answers n questions. Every print() marks one addition. How many are there for n = 6, what is the formula, and how does the work grow when work(n) is called once?",
+      },
+      explanation: {
+        id: "Membuat tabel butuh n penjumlahan. Setelah itu setiap pertanyaan cukup satu penjumlahan dari dua nilai tabel, jadi n lagi. Totalnya 2n = 12 untuk n = 6, linear. Harganya adalah list berisi n + 1 angka.",
+        en: "Building the table takes n additions. After that every question needs just one addition of two table values, so n more. The total is 2n = 12 for n = 6, linear. The price is a list of n + 1 numbers.",
+      },
+      task: {
+        type: "complexity",
+        code: `def work(n):
+    totals = [0]
+    for i in range(1, n + 1):
+        totals.append(totals[i - 1] + i)
+        print("build")
+    for q in range(1, n + 1):
+        answer = totals[n] + totals[q]
+        print("answer", answer)`,
+        call: "work(n)",
+        n: 6,
+        formula: "2n",
+        growth: "linear",
+      },
+    },
+    {
+      ...base,
+      id: "python-space-complexity-2-return-up",
+      prompt: predict,
+      ...varying(
+        [4, 3],
+        (int) => [int(3, 5), int(2, 9)],
+        ([n, m]) => ({
+          explanation: {
+            id: `Panggilan tidak bisa mencetak sebelum panggilan di bawahnya mengembalikan nilai. Jadi baris pertama berasal dari total(1), bukan total(${n}). Setiap frame menambahkan miliknya ke hasil dari bawah, sampai ${(m * n * (n + 1)) / 2}.`,
+            en: `A call cannot print before the call below it returns a value. So the first line comes from total(1), not total(${n}). Each frame adds its own part to the result from below, up to ${(m * n * (n + 1)) / 2}.`,
+          },
+          task: {
+            type: "output",
+            code: `def total(n):
+    if n == 0:
+        return 0
+    below = total(n - 1)
+    result = below + n * ${m}
+    print(n, result)
+    return result
+
+print(total(${n}))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-space-complexity-2-halving-depth",
+      prompt: predict,
+      ...varying(
+        [25],
+        (int) => [int(10, 60)],
+        ([a]) => {
+          const depth = Math.floor(Math.log2(a)) + 1;
+          return {
+            explanation: {
+              id: `Setiap panggilan membagi x menjadi setengah, jadi untuk ${a} ada ${depth} frame. Input dua kali lebih besar, ${2 * a}, hanya menambah satu frame: ${depth + 1}. Rekursi yang membagi dua memakai memori logaritmik.`,
+              en: `Every call halves x, so for ${a} there are ${depth} frames. An input twice as large, ${2 * a}, adds only one frame: ${depth + 1}. Recursion that halves uses logarithmic memory.`,
+            },
+            task: {
+              type: "output",
+              code: `def dive(x, frames):
+    if x <= 1:
+        print("frames", frames)
+        return
+    dive(x // 2, frames + 1)
+
+dive(${a}, 1)
+dive(${2 * a}, 1)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-space-complexity-2-product-table",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].",
+        en: "Fill in the variables right after the given line has run. Write a list like [1, 2].",
+      },
+      ...varying(
+        [4, 3],
+        (int) => [int(1, 9), int(2, 5)],
+        ([start, m]) => ({
+          explanation: {
+            id: `Setiap nilai baru dibuat dari nilai sebelumnya dikali ${m}, cukup satu perkalian: ${start}, ${start * m}, ${start * m * m}, ${start * m ** 3}. Tabelnya memakai memori, tetapi tidak ada nilai yang dihitung ulang dari awal.`,
+            en: `Every new value is the one before times ${m}, just one multiplication: ${start}, ${start * m}, ${start * m * m}, ${start * m ** 3}. The table uses memory, but no value is computed from the start again.`,
+          },
+          task: {
+            type: "trace",
+            code: `values = [${start}]
+for i in range(1, 5):
+    values.append(values[i - 1] * ${m})
+print(values[3])`,
+            checkpoints: [
+              { line: 3, visit: 1, variables: ["i", "values"] },
+              { line: 3, visit: 2, variables: ["i", "values"] },
+              { line: 3, visit: 3, variables: ["i", "values"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-space-complexity-2-many-dives",
+      prompt: { id: "Hitung frame dive saja.", en: "Count only the frames of dive." },
+      code: `def dive(n):
+    if n > 0:
+        dive(n - 1)
+
+def work(n):
+    for i in range(1, n + 1):
+        dive(i)`,
+      choices: [
+        { prompt: { id: "Frame dive yang dibuat seluruhnya oleh work(5)", en: "Frames of dive created in total by work(5)" }, options: numbers("20", "6", "15") },
+        { prompt: { id: "Pertumbuhan memori frame puncak work(n)", en: "Growth of the peak frame memory of work(n)" }, options: growth },
+      ],
+      explanation: {
+        id: "dive(i) membuat i + 1 frame, jadi totalnya 2 + 3 + 4 + 5 + 6 = 20. Tetapi semua frame satu dive hilang sebelum dive berikutnya dimulai. Puncaknya hanya n + 1 frame dive, jadi linear.",
+        en: "dive(i) creates i + 1 frames, so 2 + 3 + 4 + 5 + 6 = 20 in total. But all frames of one dive are gone before the next dive starts. The peak is only n + 1 frames of dive, so it is linear.",
+      },
+      task: { type: "choice", answers: [0, 1] },
+    },
+    {
+      ...base,
+      id: "python-space-complexity-2-table-worth",
+      prompt: {
+        id: "direct menghitung jumlah 1 sampai k setiap kali ditanya. make_table membuat tabel sekali, lalu jawaban tinggal dibaca. Semua k antara 1 dan 2000.",
+        en: "direct computes the sum of 1 to k every time it is asked. make_table builds a table once, and after that answers are only read. Every k is between 1 and 2000.",
+      },
+      code: `def direct(k):
+    total = 0
+    for i in range(1, k + 1):
+        total += i
+    return total
+
+def make_table():
+    totals = [0]
+    for i in range(1, 2001):
+        totals.append(totals[i - 1] + i)
+    return totals`,
+      choices: [
+        {
+          prompt: { id: "Hanya satu pertanyaan, k = 20. Cara mana yang lebih hemat pekerjaan?", en: "Only one question, k = 20. Which way does less work?" },
+          options: [
+            { id: "make_table", en: "make_table" },
+            { id: "direct", en: "direct" },
+            { id: "Sama saja", en: "They are equal" },
+          ],
+        },
+        {
+          prompt: { id: "300 pertanyaan dengan k = 1500. Cara mana yang lebih hemat pekerjaan?", en: "300 questions with k = 1500. Which way does less work?" },
+          options: [
+            { id: "make_table", en: "make_table" },
+            { id: "direct", en: "direct" },
+            { id: "Sama saja", en: "They are equal" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Untuk satu pertanyaan kecil, direct hanya menjumlahkan 20 kali, sedangkan tabel mengerjakan 2000 penjumlahan. Untuk 300 pertanyaan, direct mengerjakan 300 x 1500 = 450000 penjumlahan, tabel tetap 2000. Tabel layak jika hasilnya dipakai berkali-kali.",
+        en: "For one small question, direct adds only 20 times, while the table does 2000 additions. For 300 questions, direct does 300 x 1500 = 450000 additions, the table still 2000. A table pays off when its results are used many times.",
+      },
+      task: { type: "choice", answers: [1, 0] },
+    },
+    {
+      ...base,
+      id: "python-space-complexity-2-count-frames",
+      prompt: {
+        id: "dive(n, step) memanggil dive(n - step, step) selama n lebih besar dari 0. Tulis frames(n, step) yang mengembalikan banyaknya frame dive saat paling dalam, untuk n ≥ 0 dan step ≥ 1. Panggilan pertama ikut dihitung.",
+        en: "dive(n, step) calls dive(n - step, step) while n is greater than 0. Write frames(n, step), which returns the number of dive frames at the deepest point, for n ≥ 0 and step ≥ 1. The first call counts too.",
+      },
+      starter: `def frames(n, step):
+    pass`,
+      solution: `def frames(n, step):
+    count = 1
+    while n > 0:
+        n -= step
+        count += 1
+    return count`,
+      explanation: {
+        id: "Panggilan pertama sudah satu frame, lalu setiap pengurangan step menambah satu. Loop ini menghitung kedalaman tanpa membuat frame sebanyak itu. Untuk n = 9 dan step = 4 nilainya 9, 5, 1, -3, jadi 4 frame.",
+        en: "The first call is already one frame, and every subtraction of step adds one. This loop counts the depth without creating that many frames. For n = 9 and step = 4 the values are 9, 5, 1, -3, so 4 frames.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "frames(8, 4)", expected: "3" },
+          { call: "frames(9, 4)", expected: "4" },
+          { call: "frames(0, 2)", expected: "1", hidden: true },
+          { call: "frames(1, 6)", expected: "2", hidden: true },
+          { call: "frames(200, 20)", expected: "11", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-space-complexity-2-fix-factorials",
+      prompt: {
+        id: "factorials(n) harus mengembalikan list sepanjang n + 1. Elemen ke-0 adalah 1, dan elemen ke-i adalah 1 x 2 x ... x i. n antara 0 dan 12. Kode ini salah. Perbaiki.",
+        en: "factorials(n) must return a list of length n + 1. Element 0 is 1, and element i is 1 x 2 x ... x i. n is between 0 and 12. This code is wrong. Fix it.",
+      },
+      starter: `def factorials(n):
+    table = [0]
+    for i in range(1, n + 1):
+        table.append(table[i - 1] * i)
+    return table`,
+      solution: `def factorials(n):
+    table = [1]
+    for i in range(1, n + 1):
+        table.append(table[i - 1] * i)
+    return table`,
+      explanation: {
+        id: "Setiap elemen dibuat dari elemen sebelumnya, jadi nilai awal menentukan semuanya. Nol dikali apa pun tetap nol. Untuk perkalian, mulai dari 1.",
+        en: "Every element is built from the one before, so the first value decides them all. Zero times anything stays zero. For products, start at 1.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "factorials(3)", expected: "[1, 1, 2, 6]" },
+          { call: "factorials(6)", expected: "[1, 1, 2, 6, 24, 120, 720]" },
+          { call: "factorials(0)", expected: "[1]", hidden: true },
+          { call: "factorials(1)", expected: "[1, 1]", hidden: true },
+          { call: "factorials(10)[10]", expected: "3628800", hidden: true },
         ],
       },
     },

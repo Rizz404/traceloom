@@ -1,6 +1,19 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "space-complexity-1" };
+const predict = {
+  id: "Tulis semua output program.",
+  en: "Write everything the program prints.",
+};
+const jagged = {
+  id: "new int[n][] membuat n tempat untuk baris. Setiap baris baru dibuat kemudian dan boleh punya panjang sendiri.",
+  en: "new int[n][] makes n places for rows. Each row is created later and may have its own length.",
+};
+const slots = {
+  id: "Setiap IO.println() menandai satu angka yang dimasukkan ke array dan tetap disimpan. Hitung pemanggilan IO.println() saat work(n) dipanggil sekali.",
+  en: "Every IO.println() marks one number that is put into an array and kept. Count the IO.println() calls when work(n) is called once.",
+};
 const extra = {
   id: "Memori tambahan adalah memori yang dibuat method selain input. Output yang dibuat method ikut dihitung.",
   en: "Extra memory is the memory the method creates besides its input. Output that the method creates counts too.",
@@ -239,6 +252,315 @@ void main() {}`,
           { call: "peakSize(new int[]{})", expected: "0", hidden: true },
           { call: "peakSize(new int[]{6, -6, 6, -6})", expected: "6", hidden: true },
           { call: "peakSize(new int[]{2, 2, 2})", expected: "6", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-space-complexity-1-stairs",
+      prompt: {
+        id: `${jagged.id} ${slots.id} Berapa jumlahnya untuk n = 7, apa rumusnya, dan bagaimana memorinya tumbuh?`,
+        en: `${jagged.en} ${slots.en} How many are there for n = 7, what is the formula, and how does the memory grow?`,
+      },
+      explanation: {
+        id: "Baris ke-r menyimpan r angka, jadi totalnya 1 + 2 + ... + n = n(n+1)/2, yaitu 28 untuk n = 7. Semua baris disimpan di rows. Memorinya kuadratik walaupun bentuknya segitiga, bukan persegi.",
+        en: "Row r stores r numbers, so the total is 1 + 2 + ... + n = n(n+1)/2, which is 28 for n = 7. All rows are kept in rows. The memory is quadratic even though the shape is a triangle, not a square.",
+      },
+      task: {
+        type: "complexity",
+        code: `void work(int n) {
+    int[][] rows = new int[n][];
+    for (int r = 1; r <= n; r++) {
+        int[] row = new int[r];
+        for (int c = 0; c < r; c++) {
+            row[c] = c;
+            IO.println("slot");
+        }
+        rows[r - 1] = row;
+    }
+}`,
+        call: "work(n)",
+        n: 7,
+        formula: "n(n+1)/2",
+        growth: "quadratic",
+      },
+    },
+    {
+      ...base,
+      id: "java-space-complexity-1-narrow",
+      prompt: {
+        id: `${jagged.id} ${slots.id} Berapa jumlahnya untuk n = 5, apa rumusnya, dan bagaimana memorinya tumbuh?`,
+        en: `${jagged.en} ${slots.en} How many are there for n = 5, what is the formula, and how does the memory grow?`,
+      },
+      ...varying(
+        [4, 3],
+        (int) => [int(2, 6), int(1, 5)],
+        ([width, extraSlots]) => ({
+          explanation: {
+            id: `Setiap baris hanya menyimpan ${width} angka, berapa pun n, jadi ${width}n. Array header selalu berisi ${extraSlots}. Totalnya ${width * 5 + extraSlots} untuk n = 5. Array di dalam array tidak otomatis kuadratik.`,
+            en: `Every row stores only ${width} numbers, whatever n is, so ${width}n. The header array always holds ${extraSlots}. The total is ${width * 5 + extraSlots} for n = 5. An array inside an array is not automatically quadratic.`,
+          },
+          task: {
+            type: "complexity",
+            code: `void work(int n) {
+    int[] header = new int[${extraSlots}];
+    for (int h = 0; h < header.length; h++) {
+        header[h] = h;
+        IO.println("slot");
+    }
+    int[][] rows = new int[n][];
+    for (int r = 0; r < n; r++) {
+        rows[r] = new int[${width}];
+        for (int c = 0; c < ${width}; c++) {
+            rows[r][c] = c;
+            IO.println("slot");
+        }
+    }
+}`,
+            call: "work(n)",
+            n: 5,
+            formula: `${width}n+${extraSlots}`,
+            growth: "linear",
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-space-complexity-1-temporary",
+      prompt: predict,
+      ...varying(
+        [7, 5],
+        (int) => [int(5, 12), int(3, 7)],
+        ([turns, size]) => ({
+          explanation: {
+            id: `Setiap putaran membuat array temp baru berisi ${size} angka, lalu array itu tidak disimpan lagi. Total slot yang dibuat ${turns} x ${size} = ${turns * size}, tetapi yang dibutuhkan bersamaan hanya ${size}. Memori puncak tidak bertambah saat putarannya makin banyak.`,
+            en: `Every turn makes a new temp array of ${size} numbers, and that array is not kept afterwards. ${turns} x ${size} = ${turns * size} slots are created in total, but only ${size} are needed at the same time. The peak memory does not grow with more turns.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int created = 0;
+    int peak = 0;
+    for (int t = 0; t < ${turns}; t++) {
+        int[] temp = new int[${size}];
+        created += temp.length;
+        peak = Math.max(peak, temp.length);
+    }
+    IO.println(created);
+    IO.println(peak);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-space-complexity-1-recent",
+      prompt: {
+        id: "recent.remove(0) menghapus nilai di posisi pertama list. get(0) membaca nilai pertama. Tulis semua output program.",
+        en: "recent.remove(0) removes the value at the first position of the list. get(0) reads the first value. Write everything the program prints.",
+      },
+      ...varying(
+        [6, 4],
+        (int) => [int(5, 12), int(2, 6)],
+        ([n, m]) => ({
+          explanation: {
+            id: `Setiap kali ukurannya menjadi 4, nilai terlama dibuang. Di akhir tersisa tiga nilai terbaru: ${(n - 2) * m}, ${(n - 1) * m}, ${n * m}. Berapa pun n, list tidak pernah lebih dari 4, jadi memorinya konstan.`,
+            en: `Every time the size becomes 4, the oldest value is dropped. At the end the three newest values are left: ${(n - 2) * m}, ${(n - 1) * m}, ${n * m}. Whatever n is, the list never holds more than 4, so the memory is constant.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    var recent = new ArrayList<Integer>();
+    for (int i = 1; i <= ${n}; i++) {
+        recent.add(i * ${m});
+        if (recent.size() > 3) {
+            recent.remove(0);
+        }
+    }
+    IO.println(recent.size());
+    IO.println(recent.get(0) + " " + recent.get(2));
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-space-complexity-1-two-per-turn",
+      prompt: {
+        id: "add menambahkan satu nilai di akhir list. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].",
+        en: "add adds one value to the end of a list. Fill in the variables right after the given line has run. Write a list like [1, 2].",
+      },
+      ...varying(
+        [5, 3],
+        (int) => [int(1, 9), int(2, 6)],
+        ([a, m]) => ({
+          explanation: {
+            id: `Setiap putaran menambah dua slot: ${a} lalu ${a * m} di putaran pertama. Setelah 3 putaran ada 6 slot. Secara umum 2n slot, tetap linear walaupun ada dua add.`,
+            en: `Every turn adds two slots: ${a} and then ${a * m} in the first turn. After 3 turns there are 6 slots. In general that is 2n slots, still linear although there are two adds.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    var data = new ArrayList<Integer>();
+    for (int i = ${a}; i < ${a + 3}; i++) {
+        data.add(i);
+        data.add(i * ${m});
+    }
+    IO.println(data.size());
+}`,
+            checkpoints: [
+              { line: 5, visit: 1, variables: ["data"] },
+              { line: 5, visit: 2, variables: ["data"] },
+              { line: 5, visit: 3, variables: ["data"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-space-complexity-1-last-row",
+      prompt: { id: `n adalah angka input. ${extra.id}`, en: `n is the input number. ${extra.en}` },
+      code: `int[] lastRow(int n) {
+    int[] row = new int[0];
+    for (int r = 0; r < n; r++) {
+        row = new int[n];
+        for (int c = 0; c < n; c++) {
+            row[c] = r + c;
+        }
+    }
+    return row;
+}
+
+void main() {}`,
+      choices: [
+        {
+          prompt: { id: "Banyaknya slot array yang dibuat seluruhnya saat n = 5", en: "Array slots created in total when n = 5" },
+          options: [
+            { id: "25", en: "25" },
+            { id: "5", en: "5" },
+            { id: "10", en: "10" },
+          ],
+        },
+        { prompt: { id: "Pertumbuhan memori puncak", en: "Growth of the peak memory" }, options: [growth[0], growth[2], growth[1]] },
+      ],
+      explanation: {
+        id: "Ada 5 array dengan 5 slot, jadi 25 slot dibuat. Tetapi row hanya menunjuk array terbaru, dan array lama boleh dibersihkan. Memori puncaknya linear, sementara waktunya kuadratik.",
+        en: "There are 5 arrays of 5 slots, so 25 slots are created. But row only points to the newest array, and the old ones may be cleaned up. The peak memory is linear, while the time is quadratic.",
+      },
+      task: { type: "choice", answers: [0, 2] },
+    },
+    {
+      ...base,
+      id: "java-space-complexity-1-copy-or-loop",
+      prompt: {
+        id: `n adalah panjang xs. Arrays.copyOf(xs, panjang) membuat array baru berisi salinan xs. ${extra.id}`,
+        en: `n is the length of xs. Arrays.copyOf(xs, length) makes a new array with a copy of xs. ${extra.en}`,
+      },
+      code: `int first(int[] xs) {
+    int[] copy = Arrays.copyOf(xs, xs.length + 1);
+    return copy[0];
+}
+
+int pairs(int[] xs) {
+    int count = 0;
+    for (int i = 0; i < xs.length; i++) {
+        for (int j = 0; j < xs.length; j++) {
+            count++;
+        }
+    }
+    return count;
+}
+
+void main() {}`,
+      choices: [
+        { prompt: { id: "Memori tambahan first(xs)", en: "Extra memory of first(xs)" }, options: growth },
+        { prompt: { id: "Memori tambahan pairs(xs)", en: "Extra memory of pairs(xs)" }, options: growth },
+      ],
+      explanation: {
+        id: "first tidak punya loop, tetapi Arrays.copyOf membuat array berisi n + 1 slot, jadi memorinya linear. pairs berputar n² kali, tetapi hanya menyimpan count, i, dan j, jadi memorinya konstan. Banyaknya loop tidak menentukan memori.",
+        en: "first has no loop, but Arrays.copyOf makes an array of n + 1 slots, so its memory is linear. pairs takes n² turns but only keeps count, i and j, so its memory is constant. The number of loops does not decide the memory.",
+      },
+      task: { type: "choice", answers: [1, 0] },
+    },
+    {
+      ...base,
+      id: "java-space-complexity-1-row-totals",
+      prompt: {
+        id: "Sebuah grid punya rows baris dan cols kolom, keduanya antara 0 dan 100. Nilai sel di baris r kolom c (mulai dari 0) adalah 2 * r + c. Tulis rowTotals(rows, cols) yang mengembalikan array berisi jumlah setiap baris. Jangan simpan grid-nya. Jika rows 0, kembalikan array kosong. Jika cols 0, setiap jumlah adalah 0.",
+        en: "A grid has rows rows and cols columns, both between 0 and 100. The value of the cell in row r, column c (starting at 0) is 2 * r + c. Write rowTotals(rows, cols), which returns an array with the total of every row. Do not store the grid. If rows is 0, return an empty array. If cols is 0, every total is 0.",
+      },
+      starter: `int[] rowTotals(int rows, int cols) {
+    return new int[0];
+}`,
+      solution: `int[] rowTotals(int rows, int cols) {
+    int[] totals = new int[rows];
+    for (int r = 0; r < rows; r++) {
+        for (int c = 0; c < cols; c++) {
+            totals[r] += 2 * r + c;
+        }
+    }
+    return totals;
+}`,
+      explanation: {
+        id: "Setiap sel langsung ditambahkan ke jumlah barisnya, lalu dilupakan. Yang disimpan hanya satu angka per baris, jadi memorinya sebanding dengan rows, bukan rows x cols.",
+        en: "Every cell is added straight into the total of its row and then forgotten. Only one number per row is kept, so the memory is in proportion to rows, not rows x cols.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "rowTotals(2, 3)", expected: "new int[]{3, 9}" },
+          { call: "rowTotals(3, 1)", expected: "new int[]{0, 2, 4}" },
+          { call: "rowTotals(0, 4)", expected: "new int[]{}", hidden: true },
+          { call: "rowTotals(3, 0)", expected: "new int[]{0, 0, 0}", hidden: true },
+          { call: "rowTotals(1, 5)", expected: "new int[]{10}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-space-complexity-1-fix-grid",
+      prompt: {
+        id: "makeGrid(rows, cols) harus mengembalikan rows baris berisi cols angka, dengan sel di baris r kolom c bernilai r + c. rows dan cols antara 0 dan 100. new int[rows][] membuat tempat untuk baris-baris yang belum diisi. Kode ini salah. Perbaiki.",
+        en: "makeGrid(rows, cols) must return rows rows of cols numbers, where the cell in row r, column c is r + c. rows and cols are between 0 and 100. new int[rows][] makes places for rows that are not filled in yet. This code is wrong. Fix it.",
+      },
+      starter: `int[][] makeGrid(int rows, int cols) {
+    int[][] grid = new int[rows][];
+    int[] row = new int[cols];
+    for (int r = 0; r < rows; r++) {
+        for (int c = 0; c < cols; c++) {
+            row[c] = r + c;
+        }
+        grid[r] = row;
+    }
+    return grid;
+}`,
+      solution: `int[][] makeGrid(int rows, int cols) {
+    int[][] grid = new int[rows][];
+    for (int r = 0; r < rows; r++) {
+        int[] row = new int[cols];
+        for (int c = 0; c < cols; c++) {
+            row[c] = r + c;
+        }
+        grid[r] = row;
+    }
+    return grid;
+}`,
+      explanation: {
+        id: "Hanya ada satu array row, dan semua posisi di grid menunjuk array yang sama, sehingga semua baris menampilkan isi terakhir. row harus dibuat di dalam loop luar. Grid yang benar memakai rows x cols slot.",
+        en: "There is only one row array, and every position of grid points to that same array, so all rows show its last content. row must be created inside the outer loop. A correct grid uses rows x cols slots.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "makeGrid(2, 3)", expected: "new int[][]{{0, 1, 2}, {1, 2, 3}}" },
+          { call: "makeGrid(3, 1)", expected: "new int[][]{{0}, {1}, {2}}" },
+          { call: "makeGrid(0, 3)", expected: "new int[][]{}", hidden: true },
+          { call: "makeGrid(3, 0)", expected: "new int[][]{{}, {}, {}}", hidden: true },
+          { call: "makeGrid(1, 2)", expected: "new int[][]{{0, 1}}", hidden: true },
         ],
       },
     },

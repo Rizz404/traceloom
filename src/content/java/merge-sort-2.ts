@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "merge-sort-2" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
@@ -274,6 +275,354 @@ void main() {
         en: "There are about log n levels and each level handles n elements, whatever the input order is. The arrays held along one recursion path have sizes of about n, n/2, n/4 and so on, so the total stays O(n).",
       },
       task: { type: "choice", answers: [1, 1, 0] },
+    },
+    {
+      ...base,
+      id: "java-merge-sort-2-merge-order",
+      prompt: {
+        id: "Program ini mencetak hasil setiap merge. Tulis semua output program, satu baris per IO.println().",
+        en: "This program prints the result of every merge. Write everything the program prints, one line per IO.println().",
+      },
+      ...varying(
+        [9, 1, 10, 6, 3],
+        (int) => [int(8, 9), int(1, 2), int(10, 12), int(5, 7), int(3, 4)],
+        ([p, q, r, s, t]) => ({
+          explanation: {
+            id: `mid = 2, jadi kiri [${p}, ${q}] selesai dulu. Kanan [${r}, ${s}, ${t}] dibagi menjadi [${r}] dan [${s}, ${t}], sehingga ${s} dan ${t} digabung sebelum ${r} ikut. Merge seluruh array terjadi paling akhir.`,
+            en: `mid = 2, so the left side [${p}, ${q}] is finished first. The right side [${r}, ${s}, ${t}] splits into [${r}] and [${s}, ${t}], so ${s} and ${t} are merged before ${r} joins them. The merge of the whole array comes last.`,
+          },
+          task: {
+            type: "output",
+            code: `${merge}
+
+int[] mergeSort(int[] items) {
+    if (items.length <= 1) return items;
+    int mid = items.length / 2;
+    int[] left = mergeSort(Arrays.copyOfRange(items, 0, mid));
+    int[] right = mergeSort(Arrays.copyOfRange(items, mid, items.length));
+    int[] result = merge(left, right);
+    IO.println(Arrays.toString(result));
+    return result;
+}
+
+void main() {
+    mergeSort(new int[]{${p}, ${q}, ${r}, ${s}, ${t}});
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-merge-sort-2-ignored-return",
+      prompt: {
+        id: "Perhatikan apa yang dilakukan dengan nilai kembalian mergeSort. Tulis semua output program, satu baris per IO.println().",
+        en: "Look at what happens to the return value of mergeSort. Write everything the program prints, one line per IO.println().",
+      },
+      ...varying(
+        [7, 1, 6, 12],
+        (int) => [int(7, 9), int(1, 3), int(4, 6), int(10, 12)],
+        ([p, q, r, s]) => ({
+          explanation: {
+            id: `mergeSort mengembalikan array baru dan tidak mengubah items. Pemanggilan pertama membuang hasilnya, jadi baris output pertama masih [${p}, ${q}, ${r}, ${s}]. Hasil urut harus disimpan, seperti pada sorted.`,
+            en: `mergeSort returns a new array and does not change items. The first call throws its result away, so the first output line is still [${p}, ${q}, ${r}, ${s}]. The sorted result has to be stored, as with sorted.`,
+          },
+          task: {
+            type: "output",
+            code: `${merge}
+
+int[] mergeSort(int[] items) {
+    if (items.length <= 1) return items;
+    int mid = items.length / 2;
+    int[] left = mergeSort(Arrays.copyOfRange(items, 0, mid));
+    int[] right = mergeSort(Arrays.copyOfRange(items, mid, items.length));
+    return merge(left, right);
+}
+
+void main() {
+    int[] items = {${p}, ${q}, ${r}, ${s}};
+    mergeSort(items);
+    IO.println(Arrays.toString(items));
+    int[] sorted = mergeSort(items);
+    IO.println(Arrays.toString(sorted));
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-merge-sort-2-sizes",
+      prompt: {
+        id: "sizes mencatat panjang hasil setiap merge, dan count menghitung banyaknya merge yang sudah selesai. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2, 3].",
+        en: "sizes records the length of the result of every merge, and count counts the finished merges. Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
+      },
+      ...varying(
+        [13, 7, 42, 38, 21],
+        (int) => [int(11, 19), int(1, 9), int(41, 49), int(31, 39), int(21, 29)],
+        ([p, q, r, s, t]) => ({
+          explanation: {
+            id: "Panjang hasil merge adalah 2, 2, 3, lalu 5, dan tempat yang belum diisi masih 0. Jumlahnya 12, jauh lebih dari 5, karena setiap elemen ikut digabung lagi di tiap level. Itu sebabnya total kerjanya n log n, bukan n.",
+            en: "The merge results have lengths 2, 2, 3 and then 5, and slots not filled yet still hold 0. The total is 12, far more than 5, because every element is merged again on each level. That is why the total work is n log n, not n.",
+          },
+          task: {
+            type: "trace",
+            code: `${merge}
+
+int[] sizes = new int[4];
+int count = 0;
+
+int[] mergeSort(int[] items) {
+    if (items.length <= 1) return items;
+    int mid = items.length / 2;
+    int[] left = mergeSort(Arrays.copyOfRange(items, 0, mid));
+    int[] right = mergeSort(Arrays.copyOfRange(items, mid, items.length));
+    int[] result = merge(left, right);
+    sizes[count] = result.length;
+    count++;
+    return result;
+}
+
+void main() {
+    mergeSort(new int[]{${p}, ${q}, ${r}, ${s}, ${t}});
+}`,
+            checkpoints: [
+              { line: 35, visit: 2, variables: ["result", "sizes", "count"] },
+              { line: 35, visit: 3, variables: ["result", "sizes", "count"] },
+              { line: 35, visit: 4, variables: ["result", "sizes", "count"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-merge-sort-2-call-stack",
+      prompt: {
+        id: "waiting menyimpan panjang array dari setiap pemanggilan yang belum selesai, dan depth adalah banyaknya. Saat selesai, tempatnya diisi 0 lagi. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2, 3].",
+        en: "waiting holds the array length of every call that is not finished yet, and depth is how many there are. On exit the slot is set back to 0. Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
+      },
+      explanation: {
+        id: "Pemanggil menunggu di stack sampai yang dipanggil selesai. Pada kunjungan ke-5, seluruh sisi kiri sudah selesai, jadi hanya 5 dan 3 yang ada. Isi terdalam muncul di sisi kanan, dengan 4 pemanggilan sekaligus.",
+        en: "A caller waits on the stack until the called one finishes. At visit 5 the whole left side is done, so only 5 and 3 are there. The deepest point is on the right side, with 4 calls at once.",
+      },
+      task: {
+        type: "trace",
+        code: `${merge}
+
+int[] waiting = new int[4];
+int depth = 0;
+
+int[] mergeSort(int[] items) {
+    waiting[depth] = items.length;
+    depth++;
+    int[] result = items;
+    if (items.length > 1) {
+        int mid = items.length / 2;
+        int[] left = mergeSort(Arrays.copyOfRange(items, 0, mid));
+        int[] right = mergeSort(Arrays.copyOfRange(items, mid, items.length));
+        result = merge(left, right);
+    }
+    depth--;
+    waiting[depth] = 0;
+    return result;
+}
+
+void main() {
+    mergeSort(new int[]{5, 9, 1, 8, 3});
+}`,
+        checkpoints: [
+          { line: 31, visit: 3, variables: ["waiting", "depth"] },
+          { line: 31, visit: 5, variables: ["waiting", "depth"] },
+          { line: 31, visit: 8, variables: ["waiting", "depth"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-merge-sort-2-base-zero",
+      prompt: {
+        id: "Base case di kode ini hanya memeriksa array kosong. Apa yang terjadi saat mergeSort(new int[]{3, 1}) dipanggil? Anggap merge sudah benar.",
+        en: "The base case in this code only checks for an empty array. What happens when mergeSort(new int[]{3, 1}) is called? Assume merge is correct.",
+      },
+      code: `${merge}
+
+int[] mergeSort(int[] items) {
+    if (items.length == 0) return items;
+    int mid = items.length / 2;
+    int[] left = mergeSort(Arrays.copyOfRange(items, 0, mid));
+    int[] right = mergeSort(Arrays.copyOfRange(items, mid, items.length));
+    return merge(left, right);
+}
+
+void main() {
+    mergeSort(new int[]{3, 1});
+}`,
+      choices: [
+        {
+          prompt: { id: "Yang terjadi", en: "What happens" },
+          options: [
+            {
+              id: "Pemanggilan tidak berhenti sampai StackOverflowError",
+              en: "The calls never stop until StackOverflowError",
+            },
+            { id: "Mengembalikan {1, 3}", en: "It returns {1, 3}" },
+            { id: "Mengembalikan {3, 1} tanpa perubahan", en: "It returns {3, 1} unchanged" },
+            { id: "Mengembalikan array kosong", en: "It returns an empty array" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Untuk satu elemen, mid = 0. Bagian kiri kosong, tetapi bagian kanan adalah array satu elemen yang sama lagi. Masalahnya tidak mengecil, sehingga rekursi tidak pernah selesai. Base case harus mencakup panjang 1.",
+        en: "For one element, mid = 0. The left part is empty, but the right part is the same one-element array again. The problem does not shrink, so the recursion never ends. The base case must include length 1.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "java-merge-sort-2-call-count",
+      prompt: {
+        id: "work(n) membagi seperti merge sort dan mencetak sekali di awal setiap pemanggilan. Hitung hanya pemanggilan IO.println(). Berapa jumlahnya untuk n = 9, apa rumus tepatnya untuk n ≥ 1, dan bagaimana pertumbuhannya?",
+        en: "work(n) splits like merge sort and prints once at the start of every call. Count only the IO.println() calls. How many are there for n = 9, what is the exact formula for n ≥ 1, and how does it grow?",
+      },
+      explanation: {
+        id: "Ada n pemanggilan base case, satu per elemen, ditambah n - 1 pemanggilan yang membagi. Totalnya 2n - 1. Kesalahan umum adalah lupa menghitung base case.",
+        en: "There are n base case calls, one per element, plus n - 1 calls that split. The total is 2n - 1. A common mistake is to forget the base cases.",
+      },
+      task: {
+        type: "complexity",
+        code: `void work(int n) {
+    IO.println("sort " + n);
+    if (n <= 1) return;
+    int mid = n / 2;
+    work(mid);
+    work(n - mid);
+}`,
+        call: "work(n)",
+        n: 9,
+        formula: "2n-1",
+        growth: "linear",
+      },
+    },
+    {
+      ...base,
+      id: "java-merge-sort-2-descending",
+      prompt: {
+        id: "Tulis sortDescending(items) yang mengembalikan array terurut menurun dengan merge sort, tanpa mengubah items. Kamu juga perlu menulis langkah merge-nya sendiri. Array boleh kosong, berisi duplikat, atau angka negatif.",
+        en: "Write sortDescending(items), which returns an array in descending order using merge sort, without changing items. You also write the merge step yourself. The array may be empty or contain duplicates or negative numbers.",
+      },
+      starter: `int[] sortDescending(int[] items) {
+    return items;
+}`,
+      solution: `int[] sortDescending(int[] items) {
+    if (items.length <= 1) return items;
+    int mid = items.length / 2;
+    int[] a = sortDescending(Arrays.copyOfRange(items, 0, mid));
+    int[] b = sortDescending(Arrays.copyOfRange(items, mid, items.length));
+    int[] out = new int[items.length];
+    int i = 0;
+    int j = 0;
+    while (i < a.length && j < b.length) {
+        if (a[i] >= b[j]) {
+            out[i + j] = a[i];
+            i++;
+        } else {
+            out[i + j] = b[j];
+            j++;
+        }
+    }
+    while (i < a.length) {
+        out[i + j] = a[i];
+        i++;
+    }
+    while (j < b.length) {
+        out[i + j] = b[j];
+        j++;
+    }
+    return out;
+}`,
+      explanation: {
+        id: "Pembagiannya sama. Hanya perbandingan di merge yang dibalik: elemen terdepan yang lebih besar diambil dulu. Kedua setengah juga harus sudah menurun, dan rekursi menjaminnya.",
+        en: "The splitting is the same. Only the comparison in the merge is turned around: the larger front element is taken first. Both halves must be descending too, and the recursion makes sure of that.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "sortDescending(new int[]{4, 7, 6, 1})", expected: "new int[]{7, 6, 4, 1}" },
+          { call: "sortDescending(new int[]{2, 9, 5})", expected: "new int[]{9, 5, 2}" },
+          { call: "sortDescending(new int[]{})", expected: "new int[]{}", hidden: true },
+          { call: "sortDescending(new int[]{8})", expected: "new int[]{8}", hidden: true },
+          { call: "sortDescending(new int[]{-3, 6, -3, 10, 6})", expected: "new int[]{10, 6, 6, -3, -3}", hidden: true },
+          {
+            call: `Optional.of(new int[]{1, 4}).map(a -> Arrays.toString(sortDescending(a)) + " " + Arrays.toString(a)).get()`,
+            expected: `"[4, 1] [1, 4]"`,
+            hidden: true,
+          },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-merge-sort-2-fix-lost-element",
+      prompt: {
+        id: "mergeSort(items) harus mengembalikan array terurut naik berisi semua elemen. Array boleh kosong atau berisi duplikat. merge sudah benar, tetapi elemen hilang. Perbaiki mergeSort.",
+        en: "mergeSort(items) must return an ascending array with all elements. The array may be empty or contain duplicates. merge is correct, but elements get lost. Fix mergeSort.",
+      },
+      starter: `${merge}
+
+int[] mergeSort(int[] items) {
+    if (items.length <= 1) return items;
+    int mid = items.length / 2;
+    int[] left = mergeSort(Arrays.copyOfRange(items, 0, mid));
+    int[] right = mergeSort(Arrays.copyOfRange(items, mid + 1, items.length));
+    return merge(left, right);
+}`,
+      solution: `${merge}
+
+int[] mergeSort(int[] items) {
+    if (items.length <= 1) return items;
+    int mid = items.length / 2;
+    int[] left = mergeSort(Arrays.copyOfRange(items, 0, mid));
+    int[] right = mergeSort(Arrays.copyOfRange(items, mid, items.length));
+    return merge(left, right);
+}`,
+      explanation: {
+        id: "copyOfRange(items, 0, mid) berhenti sebelum index mid, jadi bagian kanan harus mulai dari mid. Dengan mid + 1, elemen di mid tidak masuk ke bagian mana pun. Itu terjadi di setiap level rekursi.",
+        en: "copyOfRange(items, 0, mid) stops before index mid, so the right part has to start at mid. With mid + 1, the element at mid is in neither part. This happens on every level of the recursion.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "mergeSort(new int[]{9, 6, 8, 7})", expected: "new int[]{6, 7, 8, 9}" },
+          { call: "mergeSort(new int[]{5, 3})", expected: "new int[]{3, 5}" },
+          { call: "mergeSort(new int[]{})", expected: "new int[]{}", hidden: true },
+          { call: "mergeSort(new int[]{4})", expected: "new int[]{4}", hidden: true },
+          { call: "mergeSort(new int[]{6, 6, 2, 6, 2})", expected: "new int[]{2, 2, 6, 6, 6}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-merge-sort-2-levels",
+      prompt: {
+        id: "Merge sort mengurutkan 64 elemen. Sebuah level berisi semua merge yang menghasilkan bagian berukuran sama.",
+        en: "Merge sort sorts 64 elements. One level holds all merges that produce parts of the same size.",
+      },
+      choices: [
+        { prompt: { id: "Banyak level merge", en: "Number of merge levels" }, options: options("63", "32", "6") },
+        {
+          prompt: {
+            id: "Elemen yang ditulis semua merge pada satu level",
+            en: "Elements written by all merges on one level",
+          },
+          options: options("2", "64", "32"),
+        },
+      ],
+      explanation: {
+        id: "Ukuran bagian naik 2, 4, 8, 16, 32, 64, jadi ada 6 level. Di tiap level setiap elemen ditulis tepat sekali, yaitu 64. Totalnya 6 × 64 = 384, sesuai n log n. Angka 63 adalah banyaknya merge, bukan level.",
+        en: "The part sizes grow 2, 4, 8, 16, 32, 64, so there are 6 levels. On each level every element is written exactly once, which is 64. The total is 6 × 64 = 384, matching n log n. 63 is the number of merges, not of levels.",
+      },
+      task: { type: "choice", answers: [2, 1] },
     },
   ],
 };

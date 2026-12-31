@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "binary-search-2" };
 
@@ -284,6 +285,355 @@ print(after(xs, 9))`,
             expected: "3000000",
             hidden: true,
           },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-binary-search-2-exists",
+      prompt: {
+        id: "check() mencetak posisi sisip dan apakah target benar-benar ada. Tulis semua output program, satu baris per print().",
+        en: "check() prints the insert position and whether the target is really there. Write everything the program prints, one line per print().",
+      },
+      ...varying(
+        [3, 4, 3, 3],
+        (int) => [int(2, 9), int(2, 5), int(2, 5), int(1, 3)],
+        ([a, up, more, past]) => {
+          const b = a + up;
+          const c = b + more;
+          return {
+            explanation: {
+              id: `${b} ada, mulai di indeks 1. ${b + 1} tidak ada, dan posisi sisipnya 3, tempat ${c} berada. ${c + past} lebih besar dari semua nilai, jadi posisinya 4. Karena lo < len(xs) diperiksa dulu, xs[4] tidak pernah dibaca, sehingga tidak ada IndexError.`,
+              en: `${b} is there, starting at index 1. ${b + 1} is missing, and its insert position is 3, where ${c} sits. ${c + past} is larger than every value, so its position is 4. Because lo < len(xs) is checked first, xs[4] is never read, so there is no IndexError.`,
+            },
+            task: {
+              type: "output",
+              code: `xs = [${a}, ${b}, ${b}, ${c}]
+
+def check(target):
+    lo = 0
+    hi = len(xs)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if xs[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid
+    print(lo, lo < len(xs) and xs[lo] == target)
+
+check(${b})
+check(${b + 1})
+check(${c + past})`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-binary-search-2-grow",
+      prompt: {
+        id: "Setiap nilai disisipkan di posisi sisipnya. xs.insert(lo, v) menyisipkan v di indeks lo. Tulis semua output program, satu baris per print().",
+        en: "Every value is inserted at its insert position. xs.insert(lo, v) inserts v at index lo. Write everything the program prints, one line per print().",
+      },
+      ...varying(
+        [5, 2, 9, 7],
+        (int) => [int(4, 9), int(1, 3), int(1, 9), int(1, 9)],
+        (picked) => {
+          const values = picked.map((p, i) => p * 4 + i);
+          const places = values.map((v, i) => values.slice(0, i).filter((w) => w < v).length);
+          return {
+            explanation: {
+              id: `Posisi sisip sama dengan banyaknya nilai yang sudah ada dan lebih kecil. Untuk ${values.join(", ")} posisinya ${places.join(", ")}. List selalu tetap urut, jadi binary search boleh dipakai lagi pada nilai berikutnya.`,
+              en: `The insert position equals how many values already there are smaller. For ${values.join(", ")} the positions are ${places.join(", ")}. The list always stays sorted, so binary search works again for the next value.`,
+            },
+            task: {
+              type: "output",
+              code: `xs = []
+for v in [${values.join(", ")}]:
+    lo = 0
+    hi = len(xs)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if xs[mid] < v:
+            lo = mid + 1
+        else:
+            hi = mid
+    xs.insert(lo, v)
+    print(lo)
+print(xs)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-binary-search-2-below",
+      prompt: {
+        id: "below() mencari nilai terbesar yang lebih kecil dari target. Tulis semua output program, satu baris per print().",
+        en: "below() looks for the largest value smaller than target. Write everything the program prints, one line per print().",
+      },
+      ...varying(
+        [4, 5, 3, 4, 2],
+        (int) => [int(3, 9), int(2, 6), int(2, 6), int(2, 6), int(2, 6)],
+        ([start, a, b, c, d]) => {
+          const xs = [a, b, c, d].reduce((list, gap) => [...list, list[list.length - 1] + gap], [start]);
+          return {
+            explanation: {
+              id: `lo berhenti di indeks pertama yang >= target, jadi jawabannya satu di kirinya. Untuk ${xs[2]} hasilnya ${xs[1]}, bukan ${xs[2]}. Untuk ${xs[3] + 1} hasilnya ${xs[3]}. Untuk ${xs[0]} tidak ada yang lebih kecil, jadi None. Tanpa cek lo == 0, xs[-1] akan memberi elemen terakhir.`,
+              en: `lo stops at the first index >= target, so the answer is one to its left. For ${xs[2]} the result is ${xs[1]}, not ${xs[2]}. For ${xs[3] + 1} it is ${xs[3]}. For ${xs[0]} nothing is smaller, so None. Without the lo == 0 check, xs[-1] would give the last element.`,
+            },
+            task: {
+              type: "output",
+              code: `xs = [${xs.join(", ")}]
+
+def below(target):
+    lo = 0
+    hi = len(xs)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if xs[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid
+    if lo == 0:
+        return None
+    return xs[lo - 1]
+
+print(below(${xs[2]}))
+print(below(${xs[3] + 1}))
+print(below(${xs[0]}))`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-binary-search-2-falling",
+      prompt: {
+        id: "xs urut TURUN. Program mencari indeks pertama yang nilainya <= target. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "xs is sorted in DESCENDING order. The program looks for the first index whose value is <= target. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [4, 2, 5, 3, 4, 2, 3, 2, 0],
+        (int) => [int(1, 9), int(2, 5), int(2, 5), int(2, 5), int(2, 5), int(2, 5), int(2, 5), int(0, 3), int(0, 1)],
+        ([low, a, b, c, d, e, f, pick, extra]) => {
+          const xs = [a, b, c, d, e, f].reduce((list, gap) => [list[0] + gap, ...list], [low]);
+          const at = [1, 2, 4, 5][pick];
+          const target = xs[at] + extra;
+          return {
+            explanation: {
+              id: `Di urutan turun, nilai yang terlalu besar ada di kiri, jadi xs[mid] > target membuat lo = mid + 1. Kalau tidak, mid mungkin jawabannya, jadi hi = mid. Untuk target ${target} keduanya bertemu di indeks ${at}, yang berisi ${xs[at]}.`,
+              en: `In descending order the values that are too large are on the left, so xs[mid] > target gives lo = mid + 1. Otherwise mid may be the answer, so hi = mid. For target ${target} the two meet at index ${at}, which holds ${xs[at]}.`,
+            },
+            task: {
+              type: "trace",
+              code: `xs = [${xs.join(", ")}]
+target = ${target}
+lo = 0
+hi = len(xs)
+while lo < hi:
+    mid = (lo + hi) // 2
+    if xs[mid] > target:
+        lo = mid + 1
+    else:
+        hi = mid
+print(lo)`,
+              checkpoints: [
+                { line: 6, visit: 2, variables: ["mid", "lo", "hi"] },
+                { line: 6, visit: 3, variables: ["mid", "lo", "hi"] },
+                { line: 11, visit: 1, variables: ["lo"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-binary-search-2-first-bad",
+      prompt: {
+        id: "Versi 1 sampai n. Mulai dari first_bad, semua versi rusak. Program mencari versi rusak pertama tanpa list. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Versions 1 to n. From first_bad on, every version is broken. The program finds the first broken version without a list. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [30, 9],
+        (int) => {
+          const n = int(21, 30);
+          return [n, int(2, n)];
+        },
+        ([n, firstBad]) => ({
+          explanation: {
+            id: `Kondisinya mid >= first_bad: False untuk versi bagus, True mulai dari versi ${firstBad}. Kalau True, mid masih mungkin jawabannya, jadi hi = mid. Kalau False, lo = mid + 1. Keduanya bertemu di ${firstBad}.`,
+            en: `The condition is mid >= first_bad: False for good versions, True from version ${firstBad} on. When it is True, mid may still be the answer, so hi = mid. When False, lo = mid + 1. The two meet at ${firstBad}.`,
+          },
+          task: {
+            type: "trace",
+            code: `n = ${n}
+first_bad = ${firstBad}
+lo = 1
+hi = n
+while lo < hi:
+    mid = (lo + hi) // 2
+    if mid >= first_bad:
+        hi = mid
+    else:
+        lo = mid + 1
+print(lo)`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["mid", "lo", "hi"] },
+              { line: 6, visit: 2, variables: ["mid", "lo", "hi"] },
+              { line: 11, visit: 1, variables: ["lo"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-binary-search-2-last-index",
+      prompt: {
+        id: "xs = [1, 4, 4, 4, 8]. lower_bound(xs, t) memberi indeks pertama yang >= t, dan after(xs, t) indeks pertama yang > t.",
+        en: "xs = [1, 4, 4, 4, 8]. lower_bound(xs, t) gives the first index >= t, and after(xs, t) the first index > t.",
+      },
+      choices: [
+        {
+          prompt: { id: "Indeks terakhir nilai 4", en: "Last index of the value 4" },
+          options: [
+            { id: "after(xs, 4) - 1", en: "after(xs, 4) - 1" },
+            { id: "lower_bound(xs, 4) + 1", en: "lower_bound(xs, 4) + 1" },
+            { id: "after(xs, 4)", en: "after(xs, 4)" },
+            { id: "lower_bound(xs, 4) - 1", en: "lower_bound(xs, 4) - 1" },
+          ],
+        },
+        {
+          prompt: { id: "Nilai after(xs, 3) - 1, padahal 3 tidak ada", en: "The value of after(xs, 3) - 1, although 3 is missing" },
+          options: [
+            { id: "-1", en: "-1" },
+            { id: "0", en: "0" },
+            { id: "1", en: "1" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "after(xs, 4) = 4, satu setelah 4 yang terakhir, jadi dikurangi 1. Untuk 3, after(xs, 3) = 1, sehingga hasilnya 0, indeks milik nilai 1. Karena itu kamu tetap harus memeriksa apakah nilai di indeks itu sama dengan target.",
+        en: "after(xs, 4) = 4, one past the last 4, so subtract 1. For 3, after(xs, 3) = 1, so the result is 0, the index of the value 1. That is why you still have to check that the value at that index equals the target.",
+      },
+      task: { type: "choice", answers: [0, 1] },
+    },
+    {
+      ...base,
+      id: "python-binary-search-2-skips",
+      prompt: {
+        id: "Function ini seharusnya mengembalikan indeks pertama yang >= target. Ia menulis hi = mid - 1. Apa hasil first([2, 5, 8, 11, 15], 8)?",
+        en: "This function should return the first index >= target. It writes hi = mid - 1. What is the result of first([2, 5, 8, 11, 15], 8)?",
+      },
+      code: `def first(xs, target):
+    lo = 0
+    hi = len(xs)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if xs[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return lo`,
+      choices: [
+        {
+          prompt: { id: "Hasil", en: "Result" },
+          options: [
+            { id: "1", en: "1" },
+            { id: "2", en: "2" },
+            { id: "3", en: "3" },
+            { id: "Loop tidak pernah selesai", en: "The loop never ends" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "mid = 2 sudah bernilai 8, tetapi hi = mid - 1 = 1 membuang jawabannya dari rentang. Setelah itu lo menjadi 1 dan loop selesai. Di pola ini mid yang mungkin benar harus dipertahankan dengan hi = mid.",
+        en: "mid = 2 already holds 8, but hi = mid - 1 = 1 throws the answer out of the range. Then lo becomes 1 and the loop ends. In this pattern a mid that may be right has to be kept with hi = mid.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "python-binary-search-2-in-range",
+      prompt: {
+        id: "xs urut naik dan boleh punya nilai ganda. Tulis count_in_range(xs, min_value, max_value) yang mengembalikan banyaknya elemen dari min_value sampai max_value, keduanya termasuk. Jika min_value > max_value, hasilnya 0. Waktunya harus O(log n): test besar memanggilnya berkali-kali.",
+        en: "xs is sorted in ascending order and may have repeated values. Write count_in_range(xs, min_value, max_value), which returns how many elements lie from min_value to max_value, both included. If min_value > max_value, the result is 0. It must run in O(log n) time: a large test calls it many times.",
+      },
+      starter: `def count_in_range(xs, min_value, max_value):
+    pass`,
+      solution: `def count_in_range(xs, min_value, max_value):
+    if min_value > max_value:
+        return 0
+
+    def boundary(target, skip_equal):
+        lo = 0
+        hi = len(xs)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if xs[mid] < target or (skip_equal and xs[mid] == target):
+                lo = mid + 1
+            else:
+                hi = mid
+        return lo
+
+    return boundary(max_value, True) - boundary(min_value, False)`,
+      explanation: {
+        id: "Batas kiri adalah indeks pertama >= min_value, dan batas kanan indeks pertama > max_value. Selisihnya adalah jumlah elemen di antaranya. Kedua nilai batas tidak perlu ada di xs.",
+        en: "The left boundary is the first index >= min_value, and the right one is the first index > max_value. Their difference is the number of elements between them. Neither limit value has to be in xs.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "count_in_range([2, 4, 4, 7, 9], 4, 7)", expected: "3" },
+          { call: "count_in_range([2, 4, 4, 7, 9], 5, 6)", expected: "0" },
+          { call: "count_in_range([], 1, 9)", expected: "0", hidden: true },
+          { call: "count_in_range([2, 5, 8], 8, 2)", expected: "0", hidden: true },
+          { call: "count_in_range([2, 5, 8], -4, 50)", expected: "3", hidden: true },
+          {
+            call: "(lambda xs: sum(count_in_range(xs, q, 9999 - q) for q in range(600)))(list(range(10000)))",
+            expected: "5640600",
+            hidden: true,
+          },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-binary-search-2-stairs",
+      prompt: {
+        id: "Tangga dengan k anak tangga memakai 1 + 2 + ... + k = k * (k + 1) // 2 balok. Tulis smallest_steps(n) yang mengembalikan k terkecil dengan balok minimal n, untuk 0 ≤ n ≤ 10000. Cari batasnya dengan binary search pada k.",
+        en: "Stairs with k steps use 1 + 2 + ... + k = k * (k + 1) // 2 blocks. Write smallest_steps(n), which returns the smallest k that uses at least n blocks, for 0 ≤ n ≤ 10000. Find the boundary with binary search over k.",
+      },
+      starter: `def smallest_steps(n):
+    pass`,
+      solution: `def smallest_steps(n):
+    lo = 0
+    hi = n
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if mid * (mid + 1) // 2 < n:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo`,
+      explanation: {
+        id: "Kondisi balok >= n bernilai False untuk k kecil, lalu True terus. Jadi ada satu batas yang bisa dicari tanpa list. k = n selalu cukup, sehingga hi = n aman.",
+        en: "The condition blocks >= n is False for small k and then stays True. So there is one boundary that can be found without a list. k = n is always enough, so hi = n is safe.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "smallest_steps(10)", expected: "4" },
+          { call: "smallest_steps(11)", expected: "5" },
+          { call: "smallest_steps(0)", expected: "0", hidden: true },
+          { call: "smallest_steps(1)", expected: "1", hidden: true },
+          { call: "smallest_steps(2)", expected: "2", hidden: true },
+          { call: "smallest_steps(10000)", expected: "141", hidden: true },
         ],
       },
     },

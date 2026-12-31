@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "big-o-2" };
 const sizes = {
@@ -272,6 +273,376 @@ func main() {}`,
         en: "The first part does 50n steps, which is O(n). The second part calls `slices.Contains` on b m times, which is O(m²). They run in sequence so they add up, and neither can be dropped because n and m are independent.",
       },
       task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "go-big-o-2-two-sizes-output",
+      prompt: { id: "Tulis semua output program.", en: "Write everything the program prints." },
+      ...varying(
+        [700, 5],
+        (int) => [int(200, 900), int(2, 5)],
+        ([n, m]) => ({
+          explanation: {
+            id: `Tiap baris berisi n + m, n x m, lalu n x n. Di baris pertama, n x m = ${n * m} jauh lebih kecil daripada n² = ${n * n}. Di baris kedua ukurannya ditukar: n + m dan n x m tetap sama, tetapi n² tinggal ${m * m}. Jadi O(n × m) tidak boleh diganti O(n²).`,
+            en: `Each line holds n + m, n x m and then n x n. On the first output line, n x m = ${n * m} is far smaller than n² = ${n * n}. On the second the sizes are swapped: n + m and n x m stay the same, but n² is only ${m * m}. So O(n × m) must not be replaced by O(n²).`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func report(n int, m int) {
+	fmt.Println(n+m, n*m, n*n)
+}
+
+func main() {
+	report(${n}, ${m})
+	report(${m}, ${n})
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-big-o-2-count-checks",
+      prompt: { id: "Tulis semua output program.", en: "Write everything the program prints." },
+      ...varying(
+        [5, 0, 2],
+        (int) => [int(1, 5), int(0, 3), int(0, 3)],
+        ([start, i, j]) => {
+          const b = [start, start + 3, start + 6, start + 9];
+          return {
+            explanation: {
+              id: `contains berhenti begitu nilainya ketemu. ${b[i]} ketemu pada perbandingan ke-${i + 1}. 0 tidak ada, jadi keempat elemen diperiksa dan checks menjadi ${i + 5}. ${b[j]} menambah ${j + 1} lagi, menjadi ${i + j + 6}. \`slices.Contains\` bekerja seperti ini. Untuk n target dan m elemen di b, worst case-nya O(n × m), yaitu saat tidak ada target yang ada di b.`,
+              en: `contains stops as soon as the value is found. ${b[i]} is found at comparison number ${i + 1}. 0 is missing, so all four elements are checked and checks becomes ${i + 5}. ${b[j]} adds ${j + 1} more, giving ${i + j + 6}. \`slices.Contains\` works like this. With n targets and m elements in b, the worst case is O(n × m), when none of the targets is in b.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+var checks int
+
+func contains(items []int, target int) bool {
+	for _, item := range items {
+		checks++
+		if item == target {
+			return true
+		}
+	}
+	return false
+}
+
+func main() {
+	b := []int{${b.join(", ")}}
+	for _, x := range []int{${b[i]}, 0, ${b[j]}} {
+		found := contains(b, x)
+		fmt.Println(found, checks)
+	}
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-big-o-2-growing-contains",
+      prompt: {
+        id: "seen = append(seen, x) menambahkan x di akhir slice seen. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2].",
+        en: "seen = append(seen, x) adds x at the end of the slice seen. Fill in the variables right after the given line has run. Write a slice like [1 2].",
+      },
+      ...varying(
+        [2, 4, 9],
+        (int) => [int(1, 3), int(4, 6), int(7, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `work menjumlahkan panjang seen sebelum tiap pencarian, yaitu batas atas perbandingan slices.Contains. Jadi work menjadi 0, lalu 1, 3, dan 5. ${a} yang kedua tidak ditambahkan lagi. Biaya slices.Contains mengikuti panjang slice yang dicari. Kalau semua nilai berbeda, seen terus memanjang dan total kerjanya O(n²).`,
+            en: `work adds up the length of seen before each search, which is the most comparisons slices.Contains can make. So work becomes 0, then 1, 3 and 5. The second ${a} is not added again. The cost of slices.Contains follows the length of the slice being searched. If all values differ, seen keeps growing and the total work is O(n²).`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import (
+	"fmt"
+	"slices"
+)
+
+func main() {
+	items := []int{${a}, ${b}, ${a}, ${c}}
+	seen := []int{}
+	work := 0
+	for _, x := range items {
+		work += len(seen)
+		if !slices.Contains(seen, x) {
+			seen = append(seen, x)
+		}
+	}
+	fmt.Println(work)
+}`,
+            checkpoints: [
+              { line: 15, visit: 2, variables: ["seen", "work"] },
+              { line: 13, visit: 3, variables: ["x", "work"] },
+              { line: 15, visit: 3, variables: ["seen", "work"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-big-o-2-hidden-call",
+      prompt: {
+        id: "Hitung hanya pemanggilan fmt.Println() saat work(n) dipanggil sekali. Berapa jumlahnya untuk n = 7, apa rumus tepatnya, dan bagaimana pertumbuhannya?",
+        en: "Count only the fmt.Println() calls when work(n) is called once. How many are there for n = 7, what is the exact formula, and how does it grow?",
+      },
+      ...varying(
+        [5],
+        (int) => [int(1, 30)],
+        ([tail]) => ({
+          explanation: {
+            id: `work hanya terlihat punya satu loop atas n, tetapi setiap panggilan pairs(n) mencetak n x n baris. Loop di work mengalikannya menjadi n³, lalu loop terakhir menambah ${tail}. Totalnya n³ + ${tail}, yaitu ${343 + tail} untuk n = 7: O(n³).`,
+            en: `work seems to have only one loop over n, but each call to pairs(n) prints n x n lines. The loop in work multiplies that into n³, and the last loop adds ${tail}. The total is n³ + ${tail}, which is ${343 + tail} for n = 7: O(n³).`,
+          },
+          task: {
+            type: "complexity",
+            code: `func pairs(n int) {
+	for i := 0; i < n; i++ {
+		for j := 0; j < n; j++ {
+			fmt.Println(i, j)
+		}
+	}
+}
+
+func work(n int) {
+	for r := 0; r < n; r++ {
+		pairs(n)
+	}
+	for k := 0; k < ${tail}; k++ {
+		fmt.Println("end", k)
+	}
+}`,
+            call: "work(n)",
+            n: 7,
+            formula: `n^3+${tail}`,
+            growth: "cubic",
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-big-o-2-slower-term",
+      prompt: {
+        id: "Hitung hanya pemanggilan fmt.Println() saat work(n) dipanggil sekali. Berapa jumlahnya untuk n = 16, apa rumus tepatnya, dan bagaimana pertumbuhannya?",
+        en: "Count only the fmt.Println() calls when work(n) is called once. How many are there for n = 16, what is the exact formula, and how does it grow?",
+      },
+      ...varying(
+        [4],
+        (int) => [int(2, 30)],
+        ([tail]) => ({
+          explanation: {
+            id: `Bagian pertama memberi n x floor(log n), bagian kedua n², dan loop terakhir ${tail}. Untuk n = 16 hasilnya 64 + 256 + ${tail} = ${320 + tail}. Suku n² tumbuh paling cepat, jadi n log n dan ${tail} dibuang: O(n²).`,
+            en: `The first part gives n x floor(log n), the second n², and the last loop ${tail}. For n = 16 that is 64 + 256 + ${tail} = ${320 + tail}. The n² term grows fastest, so n log n and ${tail} are dropped: O(n²).`,
+          },
+          task: {
+            type: "complexity",
+            code: `func work(n int) {
+	for i := 0; i < n; i++ {
+		for size := n; size > 1; size /= 2 {
+			fmt.Println(size)
+		}
+	}
+	for i := 0; i < n; i++ {
+		for j := 0; j < n; j++ {
+			fmt.Println(i, j)
+		}
+	}
+	for k := 0; k < ${tail}; k++ {
+		fmt.Println("end", k)
+	}
+}`,
+            call: "work(n)",
+            n: 16,
+            formula: `n*floor(log n)+n^2+${tail}`,
+            growth: "quadratic",
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-big-o-2-two-inner-loops",
+      prompt: {
+        id: "Hitung hanya pemanggilan fmt.Println() saat work(n) dipanggil sekali. Berapa jumlahnya untuk n = 8, apa rumus tepatnya, dan bagaimana pertumbuhannya?",
+        en: "Count only the fmt.Println() calls when work(n) is called once. How many are there for n = 8, what is the exact formula, and how does it grow?",
+      },
+      ...varying(
+        [6],
+        (int) => [int(1, 30)],
+        ([tail]) => ({
+          explanation: {
+            id: `Di dalam loop luar ada dua loop yang berurutan, jadi dijumlahkan dulu: n + n = 2n. Baru dikalikan n putaran luar: 2n². Ditambah ${tail}, hasilnya ${128 + tail} untuk n = 8. Itu O(n²), bukan O(n³), karena kedua loop dalam tidak saling bersarang.`,
+            en: `Inside the outer loop there are two loops in sequence, so add them first: n + n = 2n. Then multiply by the n outer turns: 2n². Adding ${tail} gives ${128 + tail} for n = 8. That is O(n²), not O(n³), because the two inner loops are not nested in each other.`,
+          },
+          task: {
+            type: "complexity",
+            code: `func work(n int) {
+	for i := 0; i < n; i++ {
+		for j := 0; j < n; j++ {
+			fmt.Println("left", i, j)
+		}
+		for k := 0; k < n; k++ {
+			fmt.Println("right", i, k)
+		}
+	}
+	for t := 0; t < ${tail}; t++ {
+		fmt.Println("end", t)
+	}
+}`,
+            call: "work(n)",
+            n: 8,
+            formula: `2n^2+${tail}`,
+            growth: "quadratic",
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-big-o-2-fixed-size",
+      prompt: {
+        id: "a adalah slice berisi n elemen. `slices.Contains` bisa memeriksa seluruh slice. Pilih Big O waktu yang paling ketat untuk worst case tiap function.",
+        en: "a is a slice of n elements. `slices.Contains` may check the whole slice. Pick the tightest worst case time Big O for each function.",
+      },
+      code: `package main
+
+import (
+	"fmt"
+	"slices"
+)
+
+func small(a []int) {
+	for _, x := range a {
+		if slices.Contains([]int{1, 2, 3}, x) {
+			fmt.Println(x)
+		}
+	}
+}
+
+func digits(a []int) {
+	for k := 0; k < 10; k++ {
+		if slices.Contains(a, k) {
+			fmt.Println(k)
+		}
+	}
+}
+
+func opposites(a []int) {
+	for _, x := range a {
+		if slices.Contains(a, -x) {
+			fmt.Println(x)
+		}
+	}
+}
+
+func main() {}`,
+      choices: ["small", "digits", "opposites"].map((name) => ({
+        prompt: { id: name, en: name },
+        options: options("O(1)", "O(n)", "O(n²)"),
+      })),
+      explanation: {
+        id: "Biaya `slices.Contains` mengikuti slice yang dicari. Di small slice itu selalu 3 elemen, jadi totalnya O(n). Di digits, pencarian ada di a tetapi hanya 10 kali: 10n, yaitu O(n). Di opposites, pencarian atas a berjalan n kali: O(n²).",
+        en: "The cost of `slices.Contains` follows the slice being searched. In small that slice always has 3 elements, so the total is O(n). In digits, the search is in a but runs only 10 times: 10n, which is O(n). In opposites, a search of a runs n times: O(n²).",
+      },
+      task: { type: "choice", answers: [1, 1, 2] },
+    },
+    {
+      ...base,
+      id: "go-big-o-2-move-out",
+      prompt: {
+        id: "a berisi n elemen dan b berisi m elemen. n dan m tidak saling bergantung. Pilih Big O waktu yang paling ketat untuk tiap function. Anggap satu fmt.Println() berbiaya O(1).",
+        en: "a has n elements and b has m elements. n and m do not depend on each other. Pick the tightest time Big O for each function. Treat one fmt.Println() as O(1).",
+      },
+      code: `package main
+
+import (
+	"fmt"
+	"slices"
+)
+
+func inside(a []int, b []int) {
+	for _, x := range a {
+		copied := slices.Clone(b)
+		fmt.Println(x, len(copied))
+	}
+}
+
+func before(a []int, b []int) {
+	copied := slices.Clone(b)
+	for _, x := range a {
+		fmt.Println(x, len(copied))
+	}
+}
+
+func ordered(a []int) {
+	slices.Sort(a)
+	for _, x := range a {
+		fmt.Println(x)
+	}
+}
+
+func main() {}`,
+      choices: [
+        { prompt: { id: "inside", en: "inside" }, options: options("O(n)", "O(n + m)", "O(n × m)", "O(m)") },
+        { prompt: { id: "before", en: "before" }, options: options("O(n)", "O(n + m)", "O(n × m)", "O(m)") },
+        { prompt: { id: "ordered", en: "ordered" }, options: options("O(n)", "O(n log n)", "O(n²)", "O(n² log n)") },
+      ],
+      explanation: {
+        id: "Di inside, b disalin ulang pada setiap putaran: O(n × m). Di before, b disalin sekali lalu a dilewati: O(n + m). Di ordered, slices.Sort berjalan sekali sebelum loop, jadi O(n log n) ditambah O(n), yaitu O(n log n).",
+        en: "In inside, b is copied again in every turn: O(n × m). In before, b is copied once and then a is walked: O(n + m). In ordered, slices.Sort runs once before the loop, so O(n log n) plus O(n), which is O(n log n).",
+      },
+      task: { type: "choice", answers: [2, 1, 1] },
+    },
+    {
+      ...base,
+      id: "go-big-o-2-pair-sum",
+      prompt: {
+        id: "Tulis pairSum(a, b) yang mengembalikan jumlah x * y untuk setiap x di a dan setiap y di b. Jika salah satu slice kosong, kembalikan 0. Usahakan waktunya O(n + m), bukan O(n × m). Petunjuk: (1 + 2) * (3 + 4) sama dengan jumlah keempat hasil kalinya.",
+        en: "Write pairSum(a, b), which returns the sum of x * y for every x in a and every y in b. If either slice is empty, return 0. Aim for O(n + m) time, not O(n × m). Hint: (1 + 2) * (3 + 4) equals the sum of all four products.",
+      },
+      starter: `func pairSum(a []int, b []int) int {
+	return 0
+}`,
+      solution: `func pairSum(a []int, b []int) int {
+	sumA := 0
+	for _, x := range a {
+		sumA += x
+	}
+	sumB := 0
+	for _, y := range b {
+		sumB += y
+	}
+	return sumA * sumB
+}`,
+      explanation: {
+        id: "Setiap x dikalikan dengan semua y, jadi hasilnya sama dengan jumlah a dikali jumlah b. Dua loop berurutan cukup: O(n + m). Loop bersarang juga benar hasilnya, tetapi O(n × m).",
+        en: "Every x is multiplied with every y, so the result equals the sum of a times the sum of b. Two loops in sequence are enough: O(n + m). Nested loops also give the right result, but cost O(n × m).",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "pairSum([]int{2, 2}, []int{5, 6})", expected: "44" },
+          { call: "pairSum([]int{7}, []int{1, 1, 1})", expected: "21" },
+          { call: "pairSum([]int{}, []int{1, 2})", expected: "0", hidden: true },
+          { call: "pairSum([]int{-3, 3}, []int{7, 8})", expected: "0", hidden: true },
+          { call: "pairSum([]int{4, 2}, []int{-5})", expected: "-30", hidden: true },
+        ],
+      },
     },
   ],
 };

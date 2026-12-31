@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "merge-sort-2" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
@@ -252,6 +253,312 @@ merge_sort([7, 2, 6, 5])`,
         en: "There are about log n levels and each level handles n elements, whatever the input order is. The lists held along one recursion path have sizes of about n, n/2, n/4 and so on, so the total stays O(n).",
       },
       task: { type: "choice", answers: [1, 1, 0] },
+    },
+    {
+      ...base,
+      id: "python-merge-sort-2-merge-order",
+      prompt: {
+        id: "Program ini mencetak hasil setiap merge. Tulis semua output program, satu baris per print().",
+        en: "This program prints the result of every merge. Write everything the program prints, one line per print().",
+      },
+      ...varying(
+        [8, 1, 12, 7, 3],
+        (int) => [int(8, 9), int(1, 2), int(10, 12), int(5, 7), int(3, 4)],
+        ([p, q, r, s, t]) => ({
+          explanation: {
+            id: `mid = 2, jadi kiri [${p}, ${q}] selesai dulu. Kanan [${r}, ${s}, ${t}] dibagi menjadi [${r}] dan [${s}, ${t}], sehingga ${s} dan ${t} digabung sebelum ${r} ikut. Merge seluruh list terjadi paling akhir.`,
+            en: `mid = 2, so the left side [${p}, ${q}] is finished first. The right side [${r}, ${s}, ${t}] splits into [${r}] and [${s}, ${t}], so ${s} and ${t} are merged before ${r} joins them. The merge of the whole list comes last.`,
+          },
+          task: {
+            type: "output",
+            code: `${merge}
+
+def merge_sort(items):
+    if len(items) <= 1:
+        return items
+    mid = len(items) // 2
+    result = merge(merge_sort(items[:mid]), merge_sort(items[mid:]))
+    print(result)
+    return result
+
+merge_sort([${p}, ${q}, ${r}, ${s}, ${t}])`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-merge-sort-2-ignored-return",
+      prompt: {
+        id: "Perhatikan apa yang dilakukan dengan nilai kembalian merge_sort. Tulis semua output program, satu baris per print().",
+        en: "Look at what happens to the return value of merge_sort. Write everything the program prints, one line per print().",
+      },
+      ...varying(
+        [9, 3, 4, 10],
+        (int) => [int(7, 9), int(1, 3), int(4, 6), int(10, 12)],
+        ([p, q, r, s]) => ({
+          explanation: {
+            id: `merge_sort mengembalikan list baru dan tidak mengubah items. Pemanggilan pertama membuang hasilnya, jadi baris output pertama masih [${p}, ${q}, ${r}, ${s}]. Hasil urut harus disimpan, seperti pada ordered.`,
+            en: `merge_sort returns a new list and does not change items. The first call throws its result away, so the first output line is still [${p}, ${q}, ${r}, ${s}]. The sorted result has to be stored, as with ordered.`,
+          },
+          task: {
+            type: "output",
+            code: `${merge}
+
+def merge_sort(items):
+    if len(items) <= 1:
+        return items
+    mid = len(items) // 2
+    return merge(merge_sort(items[:mid]), merge_sort(items[mid:]))
+
+items = [${p}, ${q}, ${r}, ${s}]
+merge_sort(items)
+print(items)
+ordered = merge_sort(items)
+print(ordered)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-merge-sort-2-sizes",
+      prompt: {
+        id: "sizes mencatat panjang hasil setiap merge. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2, 3].",
+        en: "sizes records the length of the result of every merge. Fill in the variables right after the given line has run. Write a list like [1, 2, 3].",
+      },
+      ...varying(
+        [18, 4, 47, 33, 25],
+        (int) => [int(11, 19), int(1, 9), int(41, 49), int(31, 39), int(21, 29)],
+        ([p, q, r, s, t]) => ({
+          explanation: {
+            id: "Panjang hasil merge adalah 2, 2, 3, lalu 5. Jumlahnya 12, jauh lebih dari 5, karena setiap elemen ikut digabung lagi di tiap level. Itu sebabnya total kerjanya n log n, bukan n.",
+            en: "The merge results have lengths 2, 2, 3 and then 5. The total is 12, far more than 5, because every element is merged again on each level. That is why the total work is n log n, not n.",
+          },
+          task: {
+            type: "trace",
+            code: `${merge}
+
+sizes = []
+
+def merge_sort(items):
+    if len(items) <= 1:
+        return items
+    mid = len(items) // 2
+    result = merge(merge_sort(items[:mid]), merge_sort(items[mid:]))
+    sizes.append(len(result))
+    return result
+
+merge_sort([${p}, ${q}, ${r}, ${s}, ${t}])`,
+            checkpoints: [
+              { line: 23, visit: 2, variables: ["result", "sizes"] },
+              { line: 23, visit: 3, variables: ["result", "sizes"] },
+              { line: 23, visit: 4, variables: ["result", "sizes"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-merge-sort-2-call-stack",
+      prompt: {
+        id: "waiting menyimpan panjang list dari setiap pemanggilan yang belum selesai: diisi saat masuk, dibuang saat selesai. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2, 3].",
+        en: "waiting holds the list length of every call that is not finished yet: added on entry, removed on exit. Fill in the variables right after the given line has run. Write a list like [1, 2, 3].",
+      },
+      explanation: {
+        id: "Pemanggil menunggu di stack sampai yang dipanggil selesai. Pada kunjungan ke-5, seluruh sisi kiri sudah selesai dan dibuang, jadi hanya 5 dan 3 yang ada. Isi terdalam muncul di sisi kanan, dengan 4 pemanggilan sekaligus.",
+        en: "A caller waits on the stack until the called one finishes. At visit 5 the whole left side is done and removed, so only 5 and 3 are there. The deepest point is on the right side, with 4 calls at once.",
+      },
+      task: {
+        type: "trace",
+        code: `${merge}
+
+waiting = []
+
+def merge_sort(items):
+    waiting.append(len(items))
+    result = items
+    if len(items) > 1:
+        mid = len(items) // 2
+        result = merge(merge_sort(items[:mid]), merge_sort(items[mid:]))
+    waiting.pop()
+    return result
+
+merge_sort([8, 3, 7, 1, 5])`,
+        checkpoints: [
+          { line: 19, visit: 3, variables: ["waiting"] },
+          { line: 19, visit: 5, variables: ["waiting"] },
+          { line: 19, visit: 8, variables: ["waiting"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-merge-sort-2-base-zero",
+      prompt: {
+        id: "Base case di kode ini hanya memeriksa list kosong. Apa yang terjadi saat merge_sort([3, 1]) dipanggil? Anggap merge sudah benar.",
+        en: "The base case in this code only checks for an empty list. What happens when merge_sort([3, 1]) is called? Assume merge is correct.",
+      },
+      code: `def merge_sort(items):
+    if len(items) == 0:
+        return items
+    mid = len(items) // 2
+    left = merge_sort(items[:mid])
+    right = merge_sort(items[mid:])
+    return merge(left, right)`,
+      choices: [
+        {
+          prompt: { id: "Yang terjadi", en: "What happens" },
+          options: [
+            { id: "Mengembalikan [1, 3]", en: "It returns [1, 3]" },
+            { id: "Mengembalikan [3, 1] tanpa perubahan", en: "It returns [3, 1] unchanged" },
+            { id: "Mengembalikan list kosong", en: "It returns an empty list" },
+            {
+              id: "Pemanggilan tidak berhenti sampai RecursionError",
+              en: "The calls never stop until RecursionError",
+            },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Untuk satu elemen, mid = 0. Bagian kiri kosong, tetapi bagian kanan adalah list satu elemen yang sama lagi. Masalahnya tidak mengecil, sehingga rekursi tidak pernah selesai. Base case harus mencakup panjang 1.",
+        en: "For one element, mid = 0. The left part is empty, but the right part is the same one-element list again. The problem does not shrink, so the recursion never ends. The base case must include length 1.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "python-merge-sort-2-call-count",
+      prompt: {
+        id: "work(n) membagi seperti merge sort dan mencetak sekali di awal setiap pemanggilan. Hitung hanya pemanggilan print(). Berapa jumlahnya untuk n = 9, apa rumus tepatnya untuk n ≥ 1, dan bagaimana pertumbuhannya?",
+        en: "work(n) splits like merge sort and prints once at the start of every call. Count only the print() calls. How many are there for n = 9, what is the exact formula for n ≥ 1, and how does it grow?",
+      },
+      explanation: {
+        id: "Ada n pemanggilan base case, satu per elemen, ditambah n - 1 pemanggilan yang membagi. Totalnya 2n - 1. Kesalahan umum adalah lupa menghitung base case.",
+        en: "There are n base case calls, one per element, plus n - 1 calls that split. The total is 2n - 1. A common mistake is to forget the base cases.",
+      },
+      task: {
+        type: "complexity",
+        code: `def work(n):
+    print("sort", n)
+    if n <= 1:
+        return
+    mid = n // 2
+    work(mid)
+    work(n - mid)`,
+        call: "work(n)",
+        n: 9,
+        formula: "2n-1",
+        growth: "linear",
+      },
+    },
+    {
+      ...base,
+      id: "python-merge-sort-2-descending",
+      prompt: {
+        id: "Tulis sort_descending(items) yang mengembalikan list baru terurut menurun dengan merge sort, tanpa mengubah items. Kamu juga perlu menulis langkah merge-nya sendiri. List boleh kosong, berisi duplikat, atau angka negatif.",
+        en: "Write sort_descending(items), which returns a new list in descending order using merge sort, without changing items. You also write the merge step yourself. The list may be empty or contain duplicates or negative numbers.",
+      },
+      starter: `def sort_descending(items):
+    return items`,
+      solution: `def sort_descending(items):
+    if len(items) <= 1:
+        return items
+    mid = len(items) // 2
+    a = sort_descending(items[:mid])
+    b = sort_descending(items[mid:])
+    out = []
+    i = 0
+    j = 0
+    while i < len(a) and j < len(b):
+        if a[i] >= b[j]:
+            out.append(a[i])
+            i += 1
+        else:
+            out.append(b[j])
+            j += 1
+    out.extend(a[i:])
+    out.extend(b[j:])
+    return out`,
+      explanation: {
+        id: "Pembagiannya sama. Hanya perbandingan di merge yang dibalik: elemen terdepan yang lebih besar diambil dulu. Kedua setengah juga harus sudah menurun, dan rekursi menjaminnya.",
+        en: "The splitting is the same. Only the comparison in the merge is turned around: the larger front element is taken first. Both halves must be descending too, and the recursion makes sure of that.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "sort_descending([3, 9, 6, 2])", expected: "[9, 6, 3, 2]" },
+          { call: "sort_descending([4, 8, 5])", expected: "[8, 5, 4]" },
+          { call: "sort_descending([])", expected: "[]", hidden: true },
+          { call: "sort_descending([7])", expected: "[7]", hidden: true },
+          { call: "sort_descending([-2, 5, -2, 11, 5])", expected: "[11, 5, 5, -2, -2]", hidden: true },
+          { call: "(lambda a: [sort_descending(a), a])([1, 3])", expected: "[[3, 1], [1, 3]]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-merge-sort-2-fix-lost-element",
+      prompt: {
+        id: "merge_sort(items) harus mengembalikan list baru terurut naik berisi semua elemen. List boleh kosong atau berisi duplikat. merge sudah benar, tetapi elemen hilang. Perbaiki merge_sort.",
+        en: "merge_sort(items) must return a new ascending list with all elements. The list may be empty or contain duplicates. merge is correct, but elements get lost. Fix merge_sort.",
+      },
+      starter: `${merge}
+
+def merge_sort(items):
+    if len(items) <= 1:
+        return items
+    mid = len(items) // 2
+    left = merge_sort(items[:mid])
+    right = merge_sort(items[mid + 1:])
+    return merge(left, right)`,
+      solution: `${merge}
+
+def merge_sort(items):
+    if len(items) <= 1:
+        return items
+    mid = len(items) // 2
+    left = merge_sort(items[:mid])
+    right = merge_sort(items[mid:])
+    return merge(left, right)`,
+      explanation: {
+        id: "items[:mid] berhenti sebelum index mid, jadi bagian kanan harus mulai dari mid. Dengan mid + 1, elemen di mid tidak masuk ke bagian mana pun. Itu terjadi di setiap level rekursi.",
+        en: "items[:mid] stops before index mid, so the right part has to start at mid. With mid + 1, the element at mid is in neither part. This happens on every level of the recursion.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "merge_sort([8, 5, 7, 6])", expected: "[5, 6, 7, 8]" },
+          { call: "merge_sort([4, 2])", expected: "[2, 4]" },
+          { call: "merge_sort([])", expected: "[]", hidden: true },
+          { call: "merge_sort([9])", expected: "[9]", hidden: true },
+          { call: "merge_sort([3, 3, 1, 3, 1])", expected: "[1, 1, 3, 3, 3]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-merge-sort-2-levels",
+      prompt: {
+        id: "Merge sort mengurutkan 32 elemen. Sebuah level berisi semua merge yang menghasilkan bagian berukuran sama.",
+        en: "Merge sort sorts 32 elements. One level holds all merges that produce parts of the same size.",
+      },
+      choices: [
+        { prompt: { id: "Banyak level merge", en: "Number of merge levels" }, options: options("16", "5", "31") },
+        {
+          prompt: {
+            id: "Elemen yang ditulis semua merge pada satu level",
+            en: "Elements written by all merges on one level",
+          },
+          options: options("32", "16", "2"),
+        },
+      ],
+      explanation: {
+        id: "Ukuran bagian naik 2, 4, 8, 16, 32, jadi ada 5 level. Di tiap level setiap elemen ditulis tepat sekali, yaitu 32. Totalnya 5 × 32 = 160, sesuai n log n. Angka 31 adalah banyaknya merge, bukan level.",
+        en: "The part sizes grow 2, 4, 8, 16, 32, so there are 5 levels. On each level every element is written exactly once, which is 32. The total is 5 × 32 = 160, matching n log n. 31 is the number of merges, not of levels.",
+      },
+      task: { type: "choice", answers: [1, 0] },
     },
   ],
 };

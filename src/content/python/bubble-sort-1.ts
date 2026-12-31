@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "bubble-sort-1" };
 const predict = {
@@ -244,6 +245,309 @@ while swaps > 0:
           { call: "(lambda a: [bubble_pass(a), a])([8])", expected: "[0, [8]]", hidden: true },
           { call: "(lambda a: [bubble_pass(a), a])([3, 3, 1])", expected: "[1, [3, 1, 3]]", hidden: true },
           { call: "(lambda a: [bubble_pass(a), a])([-2, -6, -4])", expected: "[2, [-6, -4, -2]]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-bubble-sort-1-pairs",
+      prompt: {
+        id: "Program mencetak setiap pasangan tepat sebelum membandingkannya. Tulis semua output program, satu baris per print().",
+        en: "The program prints every pair right before comparing it. Write everything it prints, one line per print().",
+      },
+      ...varying(
+        [3, 2, 4, 1],
+        (int) => [int(1, 9), int(1, 5), int(1, 5), int(1, 5)],
+        ([w, gap1, gap2, gap3]) => {
+          const x = w + gap1;
+          const y = x + gap2;
+          const z = y + gap3;
+          return {
+            explanation: {
+              id: `Pasangan diambil dari isi list saat itu, bukan isi awal. Setelah ${z} ditukar, ia ikut dibandingkan lagi di langkah berikutnya. Pass pertama punya 3 pasangan, lalu 2, lalu 1, karena end mengecil.`,
+              en: `Each pair comes from the list as it is at that moment, not as it started. After ${z} is swapped it is compared again in the next step. The first pass has 3 pairs, then 2, then 1, because end shrinks.`,
+            },
+            task: {
+              type: "output",
+              code: `a = [${x}, ${z}, ${w}, ${y}]
+for end in range(len(a) - 1, 0, -1):
+    for i in range(end):
+        print(a[i], a[i + 1])
+        if a[i] > a[i + 1]:
+            a[i], a[i + 1] = a[i + 1], a[i]`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-bubble-sort-1-equal-swaps",
+      prompt: {
+        id: "Perhatikan bahwa pass ini memakai >=. Tulis semua output program, satu baris per print().",
+        en: "Note that this pass uses >=. Write everything the program prints, one line per print().",
+      },
+      ...varying(
+        [3, 4, 2],
+        (int) => [int(1, 9), int(1, 5), int(1, 5)],
+        ([small, gap1, gap2]) => {
+          const middle = small + gap1;
+          const large = middle + gap2;
+          return {
+            explanation: {
+              id: `Dengan >=, dua angka ${middle} yang sama juga ditukar. Isinya tidak berubah, tetapi swaps bertambah. Lalu ${middle} ditukar dengan ${small}, jadi totalnya 2. Dengan > hanya ada 1 swap.`,
+              en: `With >=, the two equal ${middle} values are swapped too. The contents do not change, but swaps goes up. Then ${middle} swaps with ${small}, so the total is 2. With > there is only 1 swap.`,
+            },
+            task: {
+              type: "output",
+              code: `a = [${middle}, ${middle}, ${small}, ${large}]
+swaps = 0
+for i in range(len(a) - 1):
+    if a[i] >= a[i + 1]:
+        a[i], a[i + 1] = a[i + 1], a[i]
+        swaps += 1
+print(swaps)
+print(a)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-bubble-sort-1-descending",
+      prompt: {
+        id: "Perhatikan tanda < pada perbandingan. Tulis semua output program, satu baris per print().",
+        en: "Note the < in the comparison. Write everything the program prints, one line per print().",
+      },
+      ...varying(
+        [3, 1, 4, 2],
+        (int) => [int(1, 9), int(1, 5), int(1, 5), int(1, 5)],
+        ([w, gap1, gap2, gap3]) => {
+          const x = w + gap1;
+          const y = x + gap2;
+          const z = y + gap3;
+          return {
+            explanation: {
+              id: `Dengan <, pasangan ditukar kalau yang kiri lebih kecil, jadi urutannya menurun. Yang terbawa ke ujung kanan sekarang nilai terkecil: ${w} di pass pertama, lalu ${x} di pass kedua.`,
+              en: `With <, a pair is swapped when the left one is smaller, so the order is descending. The value carried to the right end is now the smallest: ${w} in the first pass, then ${x} in the second.`,
+            },
+            task: {
+              type: "output",
+              code: `a = [${x}, ${w}, ${z}, ${y}]
+for p in range(2):
+    for i in range(len(a) - 1):
+        if a[i] < a[i + 1]:
+            a[i], a[i + 1] = a[i + 1], a[i]
+    print(a)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-bubble-sort-1-names",
+      prompt: {
+        id: "Nama ikut ditukar bersama nilainya. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [\"x\", \"y\"].",
+        en: "Each name is swapped together with its score. Fill in the variables right after the given line has run. Write a list like [\"x\", \"y\"].",
+      },
+      ...varying(
+        [5, 3],
+        (int) => [int(1, 9), int(1, 5)],
+        ([small, gap]) => {
+          const big = small + gap;
+          return {
+            explanation: {
+              id: `Dina dan Eko sama-sama ${big}. Perbandingan > tidak menukar nilai yang sama, jadi Dina tetap di depan Eko. Hanya Fira (${small}) yang melewati mereka satu per satu. Hasil akhirnya Fira, Dina, Eko.`,
+              en: `Dina and Eko both have ${big}. The > comparison does not swap equal values, so Dina stays before Eko. Only Fira (${small}) passes them one by one. The final order is Fira, Dina, Eko.`,
+            },
+            task: {
+              type: "trace",
+              code: `scores = [${big}, ${big}, ${small}]
+names = ["Dina", "Eko", "Fira"]
+for end in range(len(scores) - 1, 0, -1):
+    for i in range(end):
+        if scores[i] > scores[i + 1]:
+            scores[i], scores[i + 1] = scores[i + 1], scores[i]
+            names[i], names[i + 1] = names[i + 1], names[i]`,
+              checkpoints: [
+                { line: 7, visit: 1, variables: ["scores", "names"] },
+                { line: 7, visit: 2, variables: ["scores", "names"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-bubble-sort-1-mid-swap",
+      prompt: {
+        id: "Program ini menukar dengan variabel temp. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2, 3].",
+        en: "This program swaps with a temp variable. Fill in the variables right after the given line has run. Write a list like [1, 2, 3].",
+      },
+      ...varying(
+        [3, 2, 5],
+        (int) => [int(1, 9), int(1, 5), int(1, 5)],
+        ([small, gap1, gap2]) => {
+          const middle = small + gap1;
+          const large = middle + gap2;
+          return {
+            explanation: {
+              id: `Setelah a[i] = a[i + 1], nilai yang sama muncul dua kali dan ${large} hanya ada di temp. Baris berikutnya mengembalikannya ke list. Tanpa temp atau tuple swap, ${large} akan hilang.`,
+              en: `After a[i] = a[i + 1], the same value appears twice and ${large} lives only in temp. The next line puts it back into the list. Without temp or a tuple swap, ${large} would be lost.`,
+            },
+            task: {
+              type: "trace",
+              code: `a = [${large}, ${small}, ${middle}]
+for i in range(len(a) - 1):
+    if a[i] > a[i + 1]:
+        temp = a[i]
+        a[i] = a[i + 1]
+        a[i + 1] = temp`,
+              checkpoints: [
+                { line: 5, visit: 1, variables: ["a", "temp"] },
+                { line: 5, visit: 2, variables: ["a", "temp"] },
+                { line: 6, visit: 2, variables: ["a"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-bubble-sort-1-most-passes",
+      prompt: {
+        id: "Bubble sort menaik berjalan dari kiri ke kanan. List mana yang butuh paling banyak pass yang berisi swap?",
+        en: "An ascending bubble sort runs from left to right. Which list needs the most passes that contain a swap?",
+      },
+      choices: [
+        {
+          prompt: { id: "List", en: "List" },
+          options: [
+            { id: "[5, 2, 3, 4]", en: "[5, 2, 3, 4]" },
+            { id: "[3, 4, 5, 2]", en: "[3, 4, 5, 2]" },
+            { id: "[3, 2, 5, 4]", en: "[3, 2, 5, 4]" },
+            { id: "[2, 4, 3, 5]", en: "[2, 4, 3, 5]" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Nilai besar bisa berjalan jauh ke kanan dalam satu pass, jadi [5, 2, 3, 4] selesai dalam satu pass. Nilai kecil hanya maju satu langkah ke kiri per pass, sehingga 2 di ujung kanan [3, 4, 5, 2] butuh 3 pass.",
+        en: "A large value can travel far to the right in one pass, so [5, 2, 3, 4] is done in one pass. A small value moves only one step left per pass, so the 2 at the right end of [3, 4, 5, 2] needs 3 passes.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "python-bubble-sort-1-total-swaps",
+      prompt: {
+        id: "Berapa total swap yang dilakukan bubble sort menaik sampai list terurut?",
+        en: "How many swaps does an ascending bubble sort make in total until the list is sorted?",
+      },
+      choices: [
+        {
+          prompt: { id: "Untuk [6, 8, 5, 7]", en: "For [6, 8, 5, 7]" },
+          options: [
+            { id: "3", en: "3" },
+            { id: "2", en: "2" },
+            { id: "6", en: "6" },
+          ],
+        },
+        {
+          prompt: { id: "Untuk [6, 5, 4, 3, 2, 1]", en: "For [6, 5, 4, 3, 2, 1]" },
+          options: [
+            { id: "5", en: "5" },
+            { id: "6", en: "6" },
+            { id: "15", en: "15" },
+            { id: "30", en: "30" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Setiap swap membetulkan tepat satu pasangan yang urutannya salah. [6, 8, 5, 7] punya 3 pasangan seperti itu: (6, 5), (8, 5), (8, 7). Pada list terbalik berisi 6 nilai, semua 15 pasangan salah urut.",
+        en: "Every swap fixes exactly one pair that is in the wrong order. [6, 8, 5, 7] has 3 such pairs: (6, 5), (8, 5), (8, 7). In a reversed list of 6 values, all 15 pairs are in the wrong order.",
+      },
+      task: { type: "choice", answers: [0, 2] },
+    },
+    {
+      ...base,
+      id: "python-bubble-sort-1-count-passes",
+      prompt: {
+        id: "Tulis sort_counting_passes(values) yang mengurutkan list itu menaik dengan bubble sort, langsung di tempat. Ulangi pass sampai satu pass tidak menukar apa pun, lalu kembalikan banyaknya pass, termasuk pass terakhir itu. List kosong atau satu elemen menghasilkan 1.",
+        en: "Write sort_counting_passes(values), which sorts the list in ascending order with bubble sort, in place. Repeat passes until one pass swaps nothing, then return the number of passes, including that last one. An empty list or a single element gives 1.",
+      },
+      starter: `def sort_counting_passes(values):
+    pass`,
+      solution: `def sort_counting_passes(values):
+    passes = 0
+    swapped = True
+    while swapped:
+        swapped = False
+        passes += 1
+        for i in range(len(values) - 1):
+            if values[i] > values[i + 1]:
+                values[i], values[i + 1] = values[i + 1], values[i]
+                swapped = True
+    return passes`,
+      explanation: {
+        id: "Atur swapped ke False dan tambah penghitung di awal setiap pass. Dengan begitu pass terakhir yang hanya memeriksa ikut terhitung.",
+        en: "Set swapped to False and add to the counter at the start of every pass. That way the last pass, which only checks, is counted too.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "(lambda a: [sort_counting_passes(a), a])([5, 3, 4])", expected: "[2, [3, 4, 5]]" },
+          { call: "(lambda a: [sort_counting_passes(a), a])([3, 4, 5])", expected: "[1, [3, 4, 5]]" },
+          { call: "(lambda a: [sort_counting_passes(a), a])([])", expected: "[1, []]", hidden: true },
+          { call: "(lambda a: [sort_counting_passes(a), a])([9, 6, 2])", expected: "[3, [2, 6, 9]]", hidden: true },
+          { call: "(lambda a: [sort_counting_passes(a), a])([4, 5, 6, 1])", expected: "[4, [1, 4, 5, 6]]", hidden: true },
+          { call: "(lambda a: [sort_counting_passes(a), a])([7, 7])", expected: "[1, [7, 7]]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-bubble-sort-1-fix-flag",
+      prompt: {
+        id: "bubble_sort(values) seharusnya mengembalikan list yang terurut menaik, tetapi untuk sebagian input hasilnya belum urut. Cari dan perbaiki bug-nya.",
+        en: "bubble_sort(values) should return the list sorted in ascending order, but for some inputs the result is not sorted. Find and fix the bug.",
+      },
+      starter: `def bubble_sort(values):
+    swapped = True
+    while swapped:
+        swapped = False
+        for i in range(len(values) - 1):
+            if values[i] > values[i + 1]:
+                values[i], values[i + 1] = values[i + 1], values[i]
+                swapped = True
+            else:
+                swapped = False
+    return values`,
+      solution: `def bubble_sort(values):
+    swapped = True
+    while swapped:
+        swapped = False
+        for i in range(len(values) - 1):
+            if values[i] > values[i + 1]:
+                values[i], values[i + 1] = values[i + 1], values[i]
+                swapped = True
+    return values`,
+      explanation: {
+        id: "Cabang else menghapus catatan swap yang terjadi lebih awal di pass yang sama. swapped hanya boleh diatur ke False sekali, di awal pass.",
+        en: "The else branch erases the record of an earlier swap in the same pass. swapped may be set to False only once, at the start of the pass.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "bubble_sort([6, 4, 2, 8])", expected: "[2, 4, 6, 8]" },
+          { call: "bubble_sort([9, 3, 5])", expected: "[3, 5, 9]" },
+          { call: "bubble_sort([])", expected: "[]", hidden: true },
+          { call: "bubble_sort([7, 5, 3, 1, 9])", expected: "[1, 3, 5, 7, 9]", hidden: true },
+          { call: "bubble_sort([4, 4, 2, 6])", expected: "[2, 4, 4, 6]", hidden: true },
+          { call: "bubble_sort([1])", expected: "[1]", hidden: true },
         ],
       },
     },

@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "insertion-sort-1" };
 const predict = {
@@ -287,6 +288,337 @@ func main() {
           { call: "func() string { a := []int{6}; n := insertLast(a); return fmt.Sprint(n, a) }()", expected: `"0 [6]"`, hidden: true },
           { call: "func() string { a := []int{2, 4, 4, 4}; n := insertLast(a); return fmt.Sprint(n, a) }()", expected: `"0 [2 4 4 4]"`, hidden: true },
           { call: "func() string { a := []int{3, 5, -2}; n := insertLast(a); return fmt.Sprint(n, a) }()", expected: `"2 [-2 3 5]"`, hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-insertion-sort-1-landing",
+      prompt: predict,
+      ...varying(
+        [42, 88, 7, 24],
+        (int) => [int(40, 60), int(70, 90), int(1, 9), int(20, 30)],
+        ([p, q, r, s]) => ({
+          explanation: {
+            id: `Yang dicetak adalah key dan index tempatnya mendarat, yaitu j + 1. ${q} tidak perlu pindah. ${r} lebih kecil dari semuanya, jadi j sampai -1 dan ia mendarat di index 0. ${s} melewati ${q} dan ${p}, tetapi berhenti di belakang ${r}.`,
+            en: `Each line shows the key and the index where it lands, which is j + 1. ${q} does not need to move. ${r} is smaller than everything, so j reaches -1 and it lands at index 0. ${s} passes ${q} and ${p}, but stops behind ${r}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{${p}, ${q}, ${r}, ${s}}
+	for i := 1; i < len(a); i++ {
+		key := a[i]
+		j := i - 1
+		for j >= 0 && a[j] > key {
+			a[j+1] = a[j]
+			j--
+		}
+		a[j+1] = key
+		fmt.Println(key, j+1)
+	}
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-insertion-sort-1-descending",
+      prompt: predict,
+      ...varying(
+        [2, 7, 5],
+        (int) => [int(1, 3), int(7, 9), int(4, 6)],
+        ([low, high, mid]) => ({
+          explanation: {
+            id: `Kondisinya a[j] < key, jadi yang digeser adalah elemen yang lebih kecil. Hasilnya terurut menurun. Putaran pertama membawa ${high} ke depan, putaran kedua menyelipkan ${mid} di antara ${high} dan ${low}.`,
+            en: `The condition is a[j] < key, so the smaller elements are shifted. The result is in descending order. The first round brings ${high} to the front, and the second slips ${mid} between ${high} and ${low}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{${low}, ${high}, ${mid}}
+	for i := 1; i < len(a); i++ {
+		key := a[i]
+		j := i - 1
+		for j >= 0 && a[j] < key {
+			a[j+1] = a[j]
+			j--
+		}
+		a[j+1] = key
+		fmt.Println(a)
+	}
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-insertion-sort-1-lost-key",
+      prompt: predict,
+      ...varying(
+        [4, 9, 3],
+        (int) => [int(4, 6), int(7, 9), int(1, 3)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Program ini tidak menyimpan key, ia terus membaca a[i]. Pergeseran pertama menimpa a[2] dengan ${y}, jadi ${z} hilang. Setelah itu ${x} dibandingkan dengan ${y}, bukan dengan ${z}, dan ${y} ditulis lagi di index 1.`,
+            en: `This program does not save the key, it keeps reading a[i]. The first shift overwrites a[2] with ${y}, so ${z} is lost. After that ${x} is compared with ${y}, not with ${z}, and ${y} is written at index 1 again.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{${x}, ${y}, ${z}}
+	for i := 1; i < len(a); i++ {
+		j := i - 1
+		for j >= 0 && a[j] > a[i] {
+			a[j+1] = a[j]
+			j--
+		}
+		a[j+1] = a[i]
+		fmt.Println(a)
+	}
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-insertion-sort-1-comparisons",
+      prompt: {
+        id: "comparisons menghitung berapa kali sebuah elemen dibandingkan dengan key. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2 3].",
+        en: "comparisons counts how many times an element is compared with key. Fill in the variables right after the given line has run. Write a slice like [1 2 3].",
+      },
+      explanation: {
+        id: "Perbandingan yang menghentikan loop juga dihitung. Jadi setiap putaran minimal satu perbandingan, walau tidak ada yang digeser. Hanya key 6 yang butuh dua. Pada input yang hampir terurut, jumlahnya dekat dengan n.",
+        en: "The comparison that stops the loop counts too. So every round makes at least one comparison, even when nothing shifts. Only the key 6 needs two. On almost sorted input the total stays close to n.",
+      },
+      task: {
+        type: "trace",
+        code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{3, 4, 7, 6, 9}
+	comparisons := 0
+	for i := 1; i < len(a); i++ {
+		key := a[i]
+		j := i - 1
+		for j >= 0 {
+			comparisons++
+			if a[j] <= key {
+				break
+			}
+			a[j+1] = a[j]
+			j--
+		}
+		a[j+1] = key
+	}
+	fmt.Println(comparisons)
+}`,
+        checkpoints: [
+          { line: 19, visit: 1, variables: ["j", "comparisons"] },
+          { line: 19, visit: 3, variables: ["a", "j", "comparisons"] },
+          { line: 19, visit: 4, variables: ["j", "comparisons"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-insertion-sort-1-swap-version",
+      prompt: {
+        id: "Versi ini tidak memakai key. Elemen baru ditukar dengan tetangga kirinya sampai pas. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2 3].",
+        en: "This version has no key. The new element is swapped with its left neighbour until it fits. Fill in the variables right after the given line has run. Write a slice like [1 2 3].",
+      },
+      ...varying(
+        [5, 7, 3],
+        (int) => [int(4, 6), int(7, 9), int(1, 3)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Pada i = 1 tidak ada penukaran karena ${x} < ${y}. Pada i = 2, angka ${z} berjalan ke kiri, satu penukaran per langkah. Tidak seperti pergeseran dengan key, tidak pernah ada nilai kembar di slice.`,
+            en: `At i = 1 nothing is swapped because ${x} < ${y}. At i = 2, ${z} walks to the left, one swap per step. Unlike shifting with a key, the slice never holds a doubled value.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+func main() {
+	a := []int{${x}, ${y}, ${z}}
+	for i := 1; i < len(a); i++ {
+		j := i
+		for j > 0 && a[j-1] > a[j] {
+			a[j-1], a[j] = a[j], a[j-1]
+			j--
+		}
+	}
+}`,
+            checkpoints: [
+              { line: 9, visit: 1, variables: ["j", "a"] },
+              { line: 9, visit: 2, variables: ["j", "a"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-insertion-sort-1-stable-ties",
+      prompt: {
+        id: "Data masuk berurutan: Maya 5, Nino 3, Oki 5, Putri 3. Insertion sort mengurutkannya menaik berdasarkan nilai, dan nama ikut pindah bersama nilainya. Jawab untuk dua kondisi for di bagian dalam.",
+        en: "The records arrive in this order: Maya 5, Nino 3, Oki 5, Putri 3. Insertion sort orders them ascending by score, and each name moves with its score. Answer for both inner loop conditions.",
+      },
+      choices: [
+        {
+          prompt: { id: "Digeser jika nilainya > key", en: "Shift when the score is > key" },
+          options: [
+            { id: "Nino, Putri, Maya, Oki", en: "Nino, Putri, Maya, Oki" },
+            { id: "Putri, Nino, Oki, Maya", en: "Putri, Nino, Oki, Maya" },
+            { id: "Nino, Putri, Oki, Maya", en: "Nino, Putri, Oki, Maya" },
+          ],
+        },
+        {
+          prompt: { id: "Digeser jika nilainya >= key", en: "Shift when the score is >= key" },
+          options: [
+            { id: "Nino, Putri, Maya, Oki", en: "Nino, Putri, Maya, Oki" },
+            { id: "Putri, Nino, Oki, Maya", en: "Putri, Nino, Oki, Maya" },
+            { id: "Putri, Nino, Maya, Oki", en: "Putri, Nino, Maya, Oki" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Dengan >, nilai yang sama tidak saling melewati, jadi urutan asli terjaga (stable). Dengan >=, setiap data baru melompati semua yang nilainya sama, sehingga urutan di antara nilai sama terbalik.",
+        en: "With >, equal scores do not pass each other, so the original order is kept (stable). With >=, every new record jumps over all equal ones, so the order among equal scores is reversed.",
+      },
+      task: { type: "choice", answers: [0, 1] },
+    },
+    {
+      ...base,
+      id: "go-insertion-sort-1-shift-count",
+      prompt: {
+        id: "Insertion sort menaik dijalankan pada tiap slice. Bandingkan banyaknya pergeseran.",
+        en: "An ascending insertion sort runs on each slice. Compare the number of shifts.",
+      },
+      choices: [
+        {
+          prompt: { id: "Pergeseran paling banyak", en: "Most shifts" },
+          options: [
+            { id: "[15 16 11 12 13 14]", en: "[15 16 11 12 13 14]" },
+            { id: "[16 11 12 13 14 15]", en: "[16 11 12 13 14 15]" },
+            { id: "[13 12 11 14 15 16]", en: "[13 12 11 14 15 16]" },
+          ],
+        },
+        {
+          prompt: { id: "Pergeseran paling sedikit", en: "Fewest shifts" },
+          options: [
+            { id: "[13 12 11 14 15 16]", en: "[13 12 11 14 15 16]" },
+            { id: "[11 12 13 14 16 15]", en: "[11 12 13 14 16 15]" },
+            { id: "[12 11 14 13 16 15]", en: "[12 11 14 13 16 15]" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Satu pergeseran terjadi untuk tiap pasangan yang urutannya terbalik. [15 16 11 12 13 14] punya 8 pasangan, lebih banyak dari 5 pada slice yang diawali 16. Slice dengan satu pasangan terbalik hanya butuh 1 pergeseran.",
+        en: "There is one shift for every pair that is in the wrong order. [15 16 11 12 13 14] has 8 such pairs, more than the 5 of the slice that starts with 16. A slice with one wrong pair needs only 1 shift.",
+      },
+      task: { type: "choice", answers: [0, 1] },
+    },
+    {
+      ...base,
+      id: "go-insertion-sort-1-sort-and-count",
+      prompt: {
+        id: "Tulis insertionSort(values) yang mengurutkan slice itu menaik di tempat dengan insertion sort, lalu mengembalikan total pergeseran elemen. Elemen yang sama dengan key tidak digeser. Untuk slice kosong, kembalikan 0.",
+        en: "Write insertionSort(values), which sorts the slice itself in ascending order with insertion sort and returns the total number of element shifts. Elements equal to key are not shifted. For an empty slice, return 0.",
+      },
+      starter: `func insertionSort(values []int) int {
+	return 0
+}`,
+      solution: `func insertionSort(values []int) int {
+	shifts := 0
+	for i := 1; i < len(values); i++ {
+		key := values[i]
+		j := i - 1
+		for j >= 0 && values[j] > key {
+			values[j+1] = values[j]
+			j--
+			shifts++
+		}
+		values[j+1] = key
+	}
+	return shifts
+}`,
+      explanation: {
+        id: "Buat shifts di luar loop luar supaya tidak kembali ke 0 setiap putaran. Naikkan hanya di dalam loop dalam, karena di sanalah sebuah elemen digeser.",
+        en: "Create shifts outside the outer loop so it does not go back to 0 every round. Raise it only inside the inner loop, because that is where an element is shifted.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "func() string { a := []int{9, 4, 7}; n := insertionSort(a); return fmt.Sprint(n, a) }()", expected: `"2 [4 7 9]"` },
+          { call: "func() string { a := []int{2, 5, 8}; n := insertionSort(a); return fmt.Sprint(n, a) }()", expected: `"0 [2 5 8]"` },
+          { call: "func() string { a := []int{}; n := insertionSort(a); return fmt.Sprint(n, a) }()", expected: `"0 []"`, hidden: true },
+          { call: "func() string { a := []int{7, 5, 3, 1}; n := insertionSort(a); return fmt.Sprint(n, a) }()", expected: `"6 [1 3 5 7]"`, hidden: true },
+          { call: "func() string { a := []int{6, 2, 6, 2}; n := insertionSort(a); return fmt.Sprint(n, a) }()", expected: `"3 [2 2 6 6]"`, hidden: true },
+          { call: "func() string { a := []int{0, -2}; n := insertionSort(a); return fmt.Sprint(n, a) }()", expected: `"1 [-2 0]"`, hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-insertion-sort-1-fix-first",
+      prompt: {
+        id: "insertionSort(values) harus mengurutkan slice itu menaik di tempat lalu mengembalikannya. Slice boleh kosong, berisi duplikat, atau angka negatif. Kode ini kadang salah. Perbaiki.",
+        en: "insertionSort(values) must sort the slice itself in ascending order and return it. The slice may be empty or contain duplicates or negative numbers. This code is sometimes wrong. Fix it.",
+      },
+      starter: `func insertionSort(values []int) []int {
+	for i := 1; i < len(values); i++ {
+		key := values[i]
+		j := i - 1
+		for j > 0 && values[j] > key {
+			values[j+1] = values[j]
+			j--
+		}
+		values[j+1] = key
+	}
+	return values
+}`,
+      solution: `func insertionSort(values []int) []int {
+	for i := 1; i < len(values); i++ {
+		key := values[i]
+		j := i - 1
+		for j >= 0 && values[j] > key {
+			values[j+1] = values[j]
+			j--
+		}
+		values[j+1] = key
+	}
+	return values
+}`,
+      explanation: {
+        id: "Dengan j > 0, elemen di index 0 tidak pernah dibandingkan. Key yang lebih kecil darinya berhenti di index 1. Kondisi yang benar adalah j >= 0.",
+        en: "With j > 0, the element at index 0 is never compared. A key smaller than it stops at index 1. The right condition is j >= 0.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "insertionSort([]int{4, 2, 3})", expected: "[]int{2, 3, 4}" },
+          { call: "insertionSort([]int{1, 7, 5})", expected: "[]int{1, 5, 7}" },
+          { call: "len(insertionSort([]int{}))", expected: "0", hidden: true },
+          { call: "insertionSort([]int{6, 1})", expected: "[]int{1, 6}", hidden: true },
+          { call: "insertionSort([]int{0, -6, 0, -2})", expected: "[]int{-6, -2, 0, 0}", hidden: true },
         ],
       },
     },

@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "linked-list-1" };
 const predict = {
@@ -240,6 +241,290 @@ print(count)`,
         en: "`pointer = None` only changes what the variable `pointer` refers to. `head.next` is not touched, so the list still has four nodes. To cut the list you would have to write `head.next = None`.",
       },
       task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "python-linked-list-1-link-later",
+      prompt: predict,
+      ...varying(
+        [6, 2, 9],
+        (int) => [int(1, 3), int(4, 6), int(7, 9)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Urutan list ditentukan oleh \`next\`, bukan oleh urutan pembuatan node. \`a.next\` menunjuk \`c\`, lalu \`c.next\` menunjuk \`b\`, jadi outputnya ${x}, ${z}, ${y}. \`b.next\` tetap \`None\` sehingga loop berhenti di \`b\`.`,
+            en: `The order of a list is set by \`next\`, not by the order the nodes were created. \`a.next\` points to \`c\` and \`c.next\` points to \`b\`, so the output is ${x}, ${z}, ${y}. \`b.next\` stays \`None\`, so the loop stops at \`b\`.`,
+          },
+          task: {
+            type: "output",
+            code: `${node}
+a = Node(${x})
+b = Node(${y})
+c = Node(${z})
+a.next = c
+c.next = b
+current = a
+while current is not None:
+    print(current.value)
+    current = current.next`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-linked-list-1-before-last",
+      prompt: predict,
+      ...varying(
+        [4, 12, 25],
+        (int) => [int(1, 9), int(10, 19), int(20, 29)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Kondisinya memeriksa \`current.next\`, jadi loop berhenti saat \`current\` berada di node terakhir, sebelum nilainya dicetak di dalam loop. Loop hanya mencetak ${x} dan ${y}. Baris setelah loop mencetak last ${z}.`,
+            en: `The condition checks \`current.next\`, so the loop stops while \`current\` is on the last node, before that value is printed inside the loop. The loop prints only ${x} and ${y}. The line after the loop prints last ${z}.`,
+          },
+          task: {
+            type: "output",
+            code: `${node}
+current = Node(${x}, Node(${y}, Node(${z})))
+while current.next is not None:
+    print(current.value)
+    current = current.next
+print("last", current.value)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-linked-list-1-trace-max",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [5, 8, 1],
+        (int) => [int(3, 5), int(6, 9), int(1, 2)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `\`best\` dibandingkan dengan setiap node. Ia menjadi ${x}, lalu ${y}. Node terakhir bernilai ${z}, lebih kecil, jadi \`best\` tetap ${y}. \`best\` menyimpan nilai terbesar, bukan nilai terakhir.`,
+            en: `\`best\` is compared with every node. It becomes ${x} and then ${y}. The last node holds ${z}, which is smaller, so \`best\` stays ${y}. \`best\` keeps the largest value, not the last one.`,
+          },
+          task: {
+            type: "trace",
+            code: `${node}
+third = Node(${z})
+second = Node(${y}, third)
+current = Node(${x}, second)
+best = 0
+while current is not None:
+    if current.value > best:
+        best = current.value
+    current = current.next
+print(best)`,
+            checkpoints: [
+              { line: 13, visit: 1, variables: ["best"] },
+              { line: 13, visit: 2, variables: ["best"] },
+              { line: 13, visit: 3, variables: ["best"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-linked-list-1-same-value",
+      prompt: {
+        id: "Class `Node` ini tidak mengatur cara membandingkan, jadi `==` bernilai `True` hanya jika kedua sisi adalah node yang sama. Apa yang dicetak program ini?",
+        en: "This `Node` class does not define how to compare, so `==` is `True` only when both sides are the same node. What does this program print?",
+      },
+      code: `${node}
+a = Node(5)
+b = Node(5)
+c = a
+print(a == b, a == c)`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "True True", en: "True True" },
+            { id: "True False", en: "True False" },
+            { id: "False True", en: "False True" },
+            { id: "False False", en: "False False" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`a` dan `b` adalah dua node berbeda yang kebetulan isinya sama, jadi `a == b` bernilai `False`. `c = a` tidak membuat node baru, sehingga `a == c` bernilai `True`.",
+        en: "`a` and `b` are two different nodes that happen to hold the same content, so `a == b` is `False`. `c = a` creates no new node, so `a == c` is `True`.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-linked-list-1-cut-through-alias",
+      prompt: { id: "Apa yang dicetak program ini?", en: "What does this program print?" },
+      code: `${node}
+third = Node(3)
+head = Node(1, Node(2, third))
+middle = head.next
+middle.next = None
+count = 0
+current = head
+while current is not None:
+    count += 1
+    current = current.next
+print(count, third.value)`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "2 3", en: "2 3" },
+            { id: "3 3", en: "3 3" },
+            { id: "1 3", en: "1 3" },
+            { id: "2 2", en: "2 2" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`middle` menunjuk node kedua yang asli. Menulis `middle.next = None` mengubah node itu, jadi dari `head` hanya ada dua node. Node ketiga tidak hilang karena variabel `third` masih menunjuknya.",
+        en: "`middle` refers to the real second node. Writing `middle.next = None` changes that node, so only two nodes are reachable from `head`. The third node is not gone, because the variable `third` still refers to it.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "python-linked-list-1-build-front",
+      prompt: predict,
+      ...varying(
+        [3, 6, 7],
+        (int) => [int(1, 3), int(4, 6), int(7, 9)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Setiap putaran membuat node baru yang menunjuk \`head\` lama, lalu \`head\` pindah ke node baru. Angka yang masuk terakhir, ${z}, berada paling depan, jadi outputnya ${z}, ${y}, ${x}.`,
+            en: `Every turn creates a new node that points to the old \`head\`, and \`head\` moves to the new node. The number added last, ${z}, ends up in front, so the output is ${z}, ${y}, ${x}.`,
+          },
+          task: {
+            type: "output",
+            code: `${node}
+head = None
+for value in [${x}, ${y}, ${z}]:
+    head = Node(value, head)
+current = head
+while current is not None:
+    print(current.value)
+    current = current.next`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-linked-list-1-trace-digits",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [2, 4, 9],
+        (int) => [int(1, 3), int(4, 6), int(7, 9)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Tiap node menggeser \`number\` satu digit ke kiri dengan mengali 10, lalu menambah \`value\`. Jadi \`number\` menjadi ${x}, lalu ${10 * x + y}, lalu ${100 * x + 10 * y + z}. Digit mengikuti urutan \`next\` dari depan.`,
+            en: `Each node shifts \`number\` one digit to the left by multiplying by 10 and then adds its \`value\`. So \`number\` becomes ${x}, then ${10 * x + y}, then ${100 * x + 10 * y + z}. The digits follow the \`next\` order from the front.`,
+          },
+          task: {
+            type: "trace",
+            code: `${node}
+third = Node(${z})
+second = Node(${y}, third)
+current = Node(${x}, second)
+number = 0
+while current is not None:
+    number = number * 10 + current.value
+    current = current.next
+print(number)`,
+            checkpoints: [
+              { line: 11, visit: 1, variables: ["number"] },
+              { line: 11, visit: 2, variables: ["number"] },
+              { line: 11, visit: 3, variables: ["number"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-linked-list-1-count-above",
+      prompt: {
+        id: "Lengkapi `count_above(head, limit)` agar mengembalikan banyaknya node yang `value`-nya lebih besar dari `limit`. `value` yang sama dengan `limit` tidak dihitung. List kosong (`head` bernilai `None`) menghasilkan 0. `from_list` hanya untuk tes.",
+        en: "Complete `count_above(head, limit)` so it returns how many nodes have a `value` greater than `limit`. A `value` equal to `limit` does not count. An empty list (`head` is `None`) gives 0. `from_list` is only for the tests.",
+      },
+      starter: `${helpers}
+def count_above(head, limit):
+    return 0`,
+      solution: `${helpers}
+def count_above(head, limit):
+    count = 0
+    current = head
+    while current is not None:
+        if current.value > limit:
+            count += 1
+        current = current.next
+    return count`,
+      explanation: {
+        id: "Telusuri semua node, dan naikkan `count` hanya jika `value` lebih besar dari `limit`. Kondisi `current is not None` membuat node terakhir ikut diperiksa dan aman untuk list kosong.",
+        en: "Walk every node and raise `count` only when the `value` is greater than `limit`. The condition `current is not None` also checks the last node and is safe for an empty list.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "count_above(from_list([4, 9, 2, 7]), 3)", expected: "3" },
+          { call: "count_above(from_list([5, 5]), 5)", expected: "0" },
+          { call: "count_above(None, 1)", expected: "0", hidden: true },
+          { call: "count_above(from_list([-1, -5]), -3)", expected: "1", hidden: true },
+          { call: "count_above(from_list([1, 8]), 0)", expected: "2", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-linked-list-1-contains-bug",
+      prompt: {
+        id: "`contains(head, target)` seharusnya mengembalikan `True` jika ada node yang `value`-nya sama dengan `target`, selain itu `False` (juga untuk list kosong). Kode ini salah. Temukan dan perbaiki. `from_list` hanya untuk tes.",
+        en: "`contains(head, target)` should return `True` when some node has a `value` equal to `target`, otherwise `False` (also for an empty list). This code is wrong. Find the bug and fix it. `from_list` is only for the tests.",
+      },
+      starter: `${helpers}
+def contains(head, target):
+    current = head
+    while current is not None:
+        if current.value == target:
+            return True
+        else:
+            return False
+        current = current.next
+    return False`,
+      solution: `${helpers}
+def contains(head, target):
+    current = head
+    while current is not None:
+        if current.value == target:
+            return True
+        current = current.next
+    return False`,
+      explanation: {
+        id: "Cabang `else` mengembalikan `False` di node pertama, jadi node lain tidak pernah diperiksa. `False` baru boleh dikembalikan setelah loop selesai.",
+        en: "The `else` branch returns `False` at the first node, so no other node is ever checked. `False` may only be returned after the loop has finished.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "contains(from_list([3, 8]), 8)", expected: "True" },
+          { call: "contains(from_list([3, 8]), 5)", expected: "False" },
+          { call: "contains(None, 1)", expected: "False", hidden: true },
+          { call: "contains(from_list([1, 2, 6]), 6)", expected: "True", hidden: true },
+          { call: "contains(from_list([4]), 4)", expected: "True", hidden: true },
+        ],
+      },
     },
   ],
 };

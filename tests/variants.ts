@@ -3,7 +3,7 @@ import type { Question } from "@/content/types";
 import { variantOf } from "@/content/vary";
 
 /** Phases whose levels have all 15 questions. The others still have their first 6. */
-const COMPLETE_PHASES = [1];
+const COMPLETE_PHASES = [1, 2, 3, 4];
 const complete = new Set(
   phases.filter((p) => COMPLETE_PHASES.includes(p.number)).flatMap((p) => p.topics.flatMap((t) => t.levels.map((l) => l.id))),
 );

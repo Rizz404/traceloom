@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "string-2" };
 const predict = {
@@ -319,6 +320,346 @@ func main() {
           { call: `isPalindrome("nurses run")`, expected: "true", hidden: true },
           { call: `isPalindrome("")`, expected: "true", hidden: true },
           { call: `isPalindrome("ab ca")`, expected: "false", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-string-2-both-sides",
+      prompt: fill,
+      ...varying(
+        [2, 2, 0, 1],
+        (int) => [int(0, 2), int(0, 2), int(0, 2), int(0, 2)],
+        ([w, x, y, z]) => {
+          const [a, b, c, d] = ["abc"[w], "def"[x], "mno"[y], "rst"[z]];
+          return {
+            explanation: {
+              id: `Saat \`i\` genap karakter ditempel di belakang, saat \`i\` ganjil di depan. Jadi \`result\` berubah menjadi ${a}, lalu ${b}${a}, lalu ${b}${a}${c}, lalu ${d}${b}${a}${c}.`,
+              en: `When \`i\` is even the character goes to the back, when \`i\` is odd to the front. So \`result\` becomes ${a}, then ${b}${a}, then ${b}${a}${c}, then ${d}${b}${a}${c}.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	word := "${a}${b}${c}${d}"
+	result := ""
+	for i := 0; i < len(word); i++ {
+		if i%2 == 0 {
+			result = result + string(word[i])
+		} else {
+			result = string(word[i]) + result
+		}
+	}
+	fmt.Println(result)
+}`,
+              checkpoints: [
+                { line: 10, visit: 1, variables: ["result"] },
+                { line: 12, visit: 1, variables: ["result"] },
+                { line: 10, visit: 2, variables: ["result"] },
+                { line: 12, visit: 2, variables: ["result"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-string-2-trailing-comma",
+      prompt: predict,
+      ...varying(
+        [0, 2, 2],
+        (int) => [int(0, 2), int(0, 2), int(0, 2)],
+        ([x, y, z]) => {
+          const [a, b, c] = [["red", "tan", "sky"][x], ["tea", "jam", "oil"][y], ["cup", "pan", "box"][z]];
+          return {
+            explanation: {
+              id: `Setiap putaran menambah kata dan satu koma, jadi ada koma sisa di ujung. \`line[:len(line)-1]\` membuang satu byte terakhir itu. \`strings.Join\` hanya menaruh pemisah di antara bagian, sehingga tidak ada " + " di awal atau akhir.`,
+              en: `Each round adds a word and a comma, so one comma is left at the end. \`line[:len(line)-1]\` drops that last byte. \`strings.Join\` puts the separator only between parts, so there is no " + " at the start or end.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func main() {
+	words := []string{"${a}", "${b}", "${c}"}
+	line := ""
+	for _, word := range words {
+		line += word + ","
+	}
+	fmt.Println(line)
+	fmt.Println(line[:len(line)-1])
+	fmt.Println(strings.Join(words, " + "))
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-string-2-empty-parts",
+      prompt: predict,
+      ...varying(
+        [3, 3],
+        (int) => [int(0, 5), int(0, 5)],
+        ([x, y]) => {
+          const a = ["ab", "cd", "ef", "gh", "ij", "kl"][x];
+          const b = ["mn", "op", "qr", "st", "uv", "wx"][y];
+          return {
+            explanation: {
+              id: `\`strings.Split\` memotong di setiap koma. Koma di awal, koma di akhir, dan dua koma berurutan menghasilkan string kosong. Jadi ada 5 bagian, bukan 2: kosong, ${a}, kosong, ${b}, kosong.`,
+              en: `\`strings.Split\` cuts at every comma. A comma at the start, a comma at the end and two commas in a row give empty strings. So there are 5 parts, not 2: empty, ${a}, empty, ${b}, empty.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func main() {
+	text := ",${a},,${b},"
+	parts := strings.Split(text, ",")
+	fmt.Println(len(parts))
+	fmt.Println(strings.Join(parts, "|"))
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-string-2-largest-text",
+      prompt: fill,
+      ...varying(
+        [6, 18, 2],
+        (int) => [int(6, 9), int(10, 59), int(2, 5)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `\`values\` berisi string, jadi \`>\` membandingkan byte, bukan nilai angka. \`"${a}"\` lebih besar dari \`"${b}"\` karena ${a} lebih besar dari ${String(b)[0]}. \`"${c}"\` tidak mengalahkan \`"${a}"\`. Sebagai angka, ${b} tetap lebih besar, sehingga baris terakhir mencetak \`true\`.`,
+            en: `\`values\` holds strings, so \`>\` compares bytes, not numbers. \`"${a}"\` is greater than \`"${b}"\` because ${a} is greater than ${String(b)[0]}. \`"${c}"\` does not beat \`"${a}"\`. As numbers, ${b} is still larger, so the last line prints \`true\`.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import (
+	"fmt"
+	"strconv"
+)
+
+func main() {
+	values := []string{"${b}", "${a}", "${c}"}
+	best := values[0]
+	for i := 1; i < len(values); i++ {
+		if values[i] > best {
+			best = values[i]
+		}
+	}
+	fmt.Println(best)
+	first, _ := strconv.Atoi(values[0])
+	top, _ := strconv.Atoi(best)
+	fmt.Println(first > top)
+}`,
+            checkpoints: [
+              { line: 12, visit: 1, variables: ["i", "best"] },
+              { line: 13, visit: 1, variables: ["i", "best"] },
+              { line: 12, visit: 2, variables: ["i", "best"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-string-2-prefix-order",
+      prompt: { id: "Apa hasil tiap perbandingan?", en: "What is the result of each comparison?" },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	fmt.Println("sun" < "sunday")
+	fmt.Println("b" < "apple")
+}`,
+      choices: [
+        {
+          prompt: { id: "Baris 6", en: "Line 6" },
+          options: [
+            { id: "false", en: "false" },
+            { id: "true", en: "true" },
+          ],
+        },
+        {
+          prompt: { id: "Baris 7", en: "Line 7" },
+          options: [
+            { id: "false", en: "false" },
+            { id: "true", en: "true" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`\"sun\"` habis lebih dulu dan semua byte-nya sama dengan awal `\"sunday\"`, jadi ia lebih kecil. Pada baris 7 byte pertama sudah berbeda: b lebih besar dari a. Panjang tidak ikut menentukan di sini.",
+        en: "`\"sun\"` runs out first and all its bytes match the start of `\"sunday\"`, so it is smaller. On line 7 the first bytes already differ: b is greater than a. Length does not matter here.",
+      },
+      task: { type: "choice", answers: [1, 0] },
+    },
+    {
+      ...base,
+      id: "go-string-2-join-letters",
+      prompt: {
+        id: "`strings.Split(word, \"\")` memotong per karakter. `word` berisi `\"abc\"`.",
+        en: "`strings.Split(word, \"\")` cuts between every character. `word` holds `\"abc\"`.",
+      },
+      choices: [
+        {
+          prompt: { id: "Ekspresi yang menghasilkan `\"a-b-c\"`", en: "The expression that gives `\"a-b-c\"`" },
+          options: [
+            { id: "`strings.Join(strings.Split(word, \"-\"), \"\")`", en: "`strings.Join(strings.Split(word, \"-\"), \"\")`" },
+            { id: "`strings.Join(strings.Split(word, \" \"), \"-\")`", en: "`strings.Join(strings.Split(word, \" \"), \"-\")`" },
+            { id: "`strings.Join(strings.Split(word, \"\"), \"-\")`", en: "`strings.Join(strings.Split(word, \"\"), \"-\")`" },
+          ],
+        },
+        {
+          prompt: { id: "Hasil `strings.Join([]string{\"x\"}, \"-\")`", en: "The result of `strings.Join([]string{\"x\"}, \"-\")`" },
+          options: [
+            { id: "`\"-x\"`", en: "`\"-x\"`" },
+            { id: "`\"x\"`", en: "`\"x\"`" },
+            { id: "`\"x-\"`", en: "`\"x-\"`" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`Split` dengan `\"\"` memberi setiap huruf, lalu `Join` menaruh `-` di antaranya. Dengan pemisah `\" \"` tidak ada spasi yang ditemukan, jadi hanya ada satu bagian. Dengan satu bagian tidak ada \"di antara\", sehingga tidak ada pemisah.",
+        en: "`Split` with `\"\"` gives each letter, then `Join` puts `-` between them. With the separator `\" \"` no space is found, so there is only one part. With one part there is no \"between\", so no separator appears.",
+      },
+      task: { type: "choice", answers: [2, 1] },
+    },
+    {
+      ...base,
+      id: "go-string-2-capitalize",
+      prompt: predict,
+      ...varying(
+        [3, 3],
+        (int) => [int(0, 5), int(0, 4)],
+        ([x, y]) => {
+          const first = ["ana", "budi", "citra", "dewi", "eka", "fajar"][x];
+          const last = ["putri", "wijaya", "lestari", "halim", "santoso"][y];
+          return {
+            explanation: {
+              id: `Di setiap kata, \`parts[i][:1]\` dijadikan huruf besar lalu disambung dengan \`parts[i][1:]\`. Hasilnya disimpan kembali ke slice, jadi baris terakhir output memakai huruf besar: ${first[0].toUpperCase()}${last[0].toUpperCase()}. \`name\` tidak berubah.`,
+              en: `In each word, \`parts[i][:1]\` is made uppercase and joined with \`parts[i][1:]\`. The result is stored back in the slice, so the last output line uses the capitals: ${first[0].toUpperCase()}${last[0].toUpperCase()}. \`name\` does not change.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func main() {
+	name := "${first} ${last}"
+	parts := strings.Fields(name)
+	for i := range parts {
+		parts[i] = strings.ToUpper(parts[i][:1]) + parts[i][1:]
+	}
+	fmt.Println(strings.Join(parts, " "))
+	fmt.Println(name)
+	fmt.Println(parts[0][:1] + parts[1][:1])
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-string-2-compress",
+      prompt: {
+        id: "Tulis `compress(text)` yang mengganti setiap deretan karakter sama dengan karakternya diikuti jumlahnya. Contoh: `\"aaab\"` menjadi `\"a3b1\"`. Teks kosong menghasilkan string kosong. `text` hanya berisi huruf Latin tanpa aksen. `strconv.Itoa(n)` mengubah angka menjadi teks, dan package `strconv` bisa langsung dipakai.",
+        en: "Write `compress(text)`, which replaces every run of equal characters with the character followed by the run length. Example: `\"aaab\"` becomes `\"a3b1\"`. An empty text gives an empty string. `text` holds only Latin letters without accents. `strconv.Itoa(n)` turns a number into text, and you can use the `strconv` package.",
+      },
+      starter: `func compress(text string) string {
+	return text
+}`,
+      solution: `func compress(text string) string {
+	result := ""
+	count := 0
+	for i := 0; i < len(text); i++ {
+		count++
+		if i == len(text)-1 || text[i] != text[i+1] {
+			result += string(text[i]) + strconv.Itoa(count)
+			count = 0
+		}
+	}
+	return result
+}`,
+      explanation: {
+        id: "Hitung panjang deretan, dan saat byte berikutnya berbeda atau teks habis, tempel huruf serta `strconv.Itoa(count)` lalu mulai dari 0 lagi. Kesalahan umum adalah lupa menulis deretan terakhir.",
+        en: "Count the length of the run, and when the next byte differs or the text ends, append the letter and `strconv.Itoa(count)`, then start from 0 again. The common mistake is to forget the last run.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: `compress("aaab")`, expected: `"a3b1"` },
+          { call: `compress("abc")`, expected: `"a1b1c1"` },
+          { call: `compress("")`, expected: `""`, hidden: true },
+          { call: `compress("aabaa")`, expected: `"a2b1a2"`, hidden: true },
+          { call: `compress("zzzzzzzzzzzz")`, expected: `"z12"`, hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-string-2-each-word",
+      prompt: {
+        id: "`reverseEachWord(text)` harus membalik huruf di setiap kata, tetapi urutan katanya tetap. Kata dipisahkan satu spasi. Contoh: `\"ab cd\"` menjadi `\"ba dc\"`. Teks kosong menghasilkan string kosong. Package `strings` bisa langsung dipakai. Kode ini salah. Perbaiki.",
+        en: "`reverseEachWord(text)` must reverse the letters of every word but keep the order of the words. Words are separated by one space. Example: `\"ab cd\"` becomes `\"ba dc\"`. An empty text gives an empty string. You can use the `strings` package. This code is wrong. Fix it.",
+      },
+      starter: `func reverseEachWord(text string) string {
+	back := ""
+	for _, ch := range text {
+		back = string(ch) + back
+	}
+	return back
+}`,
+      solution: `func reverseEachWord(text string) string {
+	words := strings.Split(text, " ")
+	for i, word := range words {
+		back := ""
+		for _, ch := range word {
+			back = string(ch) + back
+		}
+		words[i] = back
+	}
+	return strings.Join(words, " ")
+}`,
+      explanation: {
+        id: "Membalik seluruh string juga membalik urutan kata. Potong dulu per spasi, balik tiap kata sendiri, lalu gabungkan lagi dengan spasi.",
+        en: "Reversing the whole string also reverses the order of the words. Cut at the spaces first, reverse each word on its own, then join them with spaces again.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: `reverseEachWord("ab cd")`, expected: `"ba dc"` },
+          { call: `reverseEachWord("hello")`, expected: `"olleh"` },
+          { call: `reverseEachWord("")`, expected: `""`, hidden: true },
+          { call: `reverseEachWord("go is fun")`, expected: `"og si nuf"`, hidden: true },
+          { call: `reverseEachWord("A b")`, expected: `"A b"`, hidden: true },
         ],
       },
     },

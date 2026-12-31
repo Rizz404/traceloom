@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "merge-sort-1" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
@@ -314,6 +315,413 @@ func main() {
           { call: "len(union([]int{}, []int{}))", expected: "0", hidden: true },
           { call: "union([]int{5, 5, 5}, []int{})", expected: "[]int{5}", hidden: true },
           { call: "union([]int{-4, 1, 1}, []int{-4, -2, 8, 8})", expected: "[]int{-4, -2, 1, 8}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-merge-sort-1-few-comparisons",
+      prompt: {
+        id: "Tulis semua output program, satu baris per fmt.Println().",
+        en: "Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [7, 11, 15, 2, 6],
+        (int) => [int(7, 9), int(10, 12), int(13, 15), int(1, 3), int(4, 6)],
+        ([p, q, r, s, t]) => ({
+          explanation: {
+            id: `Kedua elemen b (${s} dan ${t}) lebih kecil dari ${p}, jadi hanya ada 2 perbandingan. Sesudah itu b habis, dan sisa a disalin tanpa dibandingkan. Batas n + m - 1 = 4 adalah jumlah paling banyak, bukan jumlah yang selalu terjadi.`,
+            en: `Both elements of b (${s} and ${t}) are smaller than ${p}, so there are only 2 comparisons. After that b is used up, and the rest of a is copied without comparing. The bound n + m - 1 = 4 is the largest possible count, not what always happens.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{${p}, ${q}, ${r}}
+	b := []int{${s}, ${t}}
+	result := []int{}
+	i, j := 0, 0
+	comparisons := 0
+	for i < len(a) && j < len(b) {
+		comparisons++
+		if a[i] <= b[j] {
+			result = append(result, a[i])
+			i++
+		} else {
+			result = append(result, b[j])
+			j++
+		}
+	}
+	result = append(result, a[i:]...)
+	result = append(result, b[j:]...)
+	fmt.Println(comparisons)
+	fmt.Println(result)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-merge-sort-1-unsorted-input",
+      prompt: {
+        id: "Perhatikan isi kedua input. Tulis semua output program, satu baris per fmt.Println().",
+        en: "Look at the two inputs. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [7, 1, 4, 8],
+        (int) => [int(6, 7), int(1, 2), int(3, 5), int(8, 9)],
+        ([x, y, z, w]) => ({
+          explanation: {
+            id: `a tidak terurut. Merge hanya melihat elemen terdepan, jadi ${y} yang tersembunyi di belakang ${x} baru diambil sesudah ${x}. Hasilnya tidak terurut. Merge butuh kedua input yang sudah terurut.`,
+            en: `a is not sorted. Merge only looks at the front elements, so ${y}, hidden behind ${x}, is taken only after ${x}. The result is not sorted. Merge needs two inputs that are already sorted.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{${x}, ${y}}
+	b := []int{${z}, ${w}}
+	result := []int{}
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		if a[i] <= b[j] {
+			result = append(result, a[i])
+			i++
+		} else {
+			result = append(result, b[j])
+			j++
+		}
+	}
+	result = append(result, a[i:]...)
+	result = append(result, b[j:]...)
+	fmt.Println(result)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-merge-sort-1-descending",
+      prompt: {
+        id: "Di sini kedua input terurut menurun. Tulis semua output program, satu baris per fmt.Println().",
+        en: "Here both inputs are sorted in descending order. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [18, 9, 14, 10, 5],
+        (int) => [int(17, 19), int(7, 9), int(13, 15), int(10, 12), int(1, 5)],
+        ([h, l, m, n, bottom]) => ({
+          explanation: {
+            id: `Dengan >=, elemen terdepan yang lebih besar diambil lebih dulu, sehingga hasilnya menurun: ${h} dari a, ${m} dan ${n} dari b, lalu ${l} dari a. Sisa b, yaitu ${bottom}, disalin paling akhir.`,
+            en: `With >=, the larger front element is taken first, so the result is descending: ${h} from a, ${m} and ${n} from b, then ${l} from a. The rest of b, which is ${bottom}, is copied last.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{${h}, ${l}}
+	b := []int{${m}, ${n}, ${bottom}}
+	result := []int{}
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		if a[i] >= b[j] {
+			result = append(result, a[i])
+			i++
+		} else {
+			result = append(result, b[j])
+			j++
+		}
+	}
+	result = append(result, a[i:]...)
+	result = append(result, b[j:]...)
+	fmt.Println(result)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-merge-sort-1-one-loop",
+      prompt: {
+        id: "Versi ini memakai satu loop: elemen diambil dari a jika b sudah habis, atau jika a masih ada dan a[i] <= b[j]. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2 3].",
+        en: "This version uses one loop: an element is taken from a if b is used up, or if a still has one and a[i] <= b[j]. Fill in the variables right after the given line has run. Write a slice like [1 2 3].",
+      },
+      ...varying(
+        [2, 8, 4, 7],
+        (int) => [int(1, 3), int(8, 9), int(4, 5), int(6, 7)],
+        ([p, q, r, s]) => ({
+          explanation: {
+            id: `Urutan yang diambil: ${p} dari a, ${r} dan ${s} dari b, lalu ${q} dari a. Pada putaran keempat j sama dengan len(b), jadi bagian kiri || sudah benar dan b[j] tidak dibaca. Satu loop ini menggantikan loop utama dan penyalinan sisa.`,
+            en: `The values are taken in this order: ${p} from a, ${r} and ${s} from b, then ${q} from a. In the fourth turn j equals len(b), so the left side of || is already true and b[j] is not read. This single loop replaces the main loop and the leftover copying.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{${p}, ${q}}
+	b := []int{${r}, ${s}}
+	result := []int{}
+	i, j := 0, 0
+	for k := range 4 {
+		if j == len(b) || (i < len(a) && a[i] <= b[j]) {
+			result = append(result, a[i])
+			i++
+		} else {
+			result = append(result, b[j])
+			j++
+		}
+		fmt.Println(k)
+	}
+}`,
+            checkpoints: [
+              { line: 18, visit: 2, variables: ["result", "i", "j"] },
+              { line: 18, visit: 3, variables: ["result", "i", "j"] },
+              { line: 18, visit: 4, variables: ["result", "i", "j"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-merge-sort-1-from-back",
+      prompt: {
+        id: "nums punya dua tempat kosong (berisi 0) di belakang untuk menampung b. Merge berjalan dari belakang: nilai terbesar ditulis lebih dulu di index k. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2 3].",
+        en: "nums has two free slots (holding 0) at the end to take b. The merge runs from the back: the largest value is written first at index k. Fill in the variables right after the given line has run. Write a slice like [1 2 3].",
+      },
+      ...varying(
+        [2, 5, 12, 3, 8],
+        (int) => [int(1, 2), int(5, 6), int(9, 12), int(3, 4), int(7, 8)],
+        ([p, q, r, s, t]) => ({
+          explanation: {
+            id: `${r} ditulis di index 4, lalu ${t} dari b di index 3, lalu ${q} di index 2, dan ${s} di index 1. ${p} sudah di tempatnya. Karena menulis dari belakang, elemen nums yang belum dibaca tidak tertimpa.`,
+            en: `${r} is written at index 4, then ${t} from b at index 3, then ${q} at index 2, and ${s} at index 1. ${p} is already in place. Writing from the back never overwrites an element of nums that was not read yet.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+func main() {
+	nums := []int{${p}, ${q}, ${r}, 0, 0}
+	b := []int{${s}, ${t}}
+	i, j, k := 2, 1, 4
+	for j >= 0 {
+		if i >= 0 && nums[i] > b[j] {
+			nums[k] = nums[i]
+			i--
+		} else {
+			nums[k] = b[j]
+			j--
+		}
+		k--
+	}
+}`,
+            checkpoints: [
+              { line: 15, visit: 1, variables: ["nums", "i", "j"] },
+              { line: 15, visit: 2, variables: ["nums", "i", "j"] },
+              { line: 15, visit: 4, variables: ["nums", "i", "j"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-merge-sort-1-push-cost",
+      prompt: {
+        id: "b berisi dua kali lebih banyak elemen daripada a. Hitung hanya pemanggilan fmt.Println() saat work(n) dipanggil sekali. Berapa jumlahnya untuk n = 7, apa rumus tepatnya untuk n ≥ 1, dan bagaimana pertumbuhannya?",
+        en: "b holds twice as many elements as a. Count only the fmt.Println() calls when work(n) is called once. How many are there for n = 7, what is the exact formula for n ≥ 1, and how does it grow?",
+      },
+      explanation: {
+        id: "Loop utama dan kedua loop sisa bersama-sama mencetak satu kali untuk setiap elemen. Itu n dari a dan 2n dari b, jadi 3n. Perbandingannya hanya n, tetapi elemen sisa tetap harus diproses.",
+        en: "The main loop and the two leftover loops together print once for every element. That is n from a and 2n from b, so 3n. There are only n comparisons, but the leftover elements still have to be handled.",
+      },
+      task: {
+        type: "complexity",
+        code: `func work(n int) {
+	a := make([]int, n)
+	b := make([]int, 2*n)
+	for k := range n {
+		a[k] = k
+	}
+	for k := range 2 * n {
+		b[k] = n + k
+	}
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		if a[i] <= b[j] {
+			fmt.Println(a[i])
+			i++
+		} else {
+			fmt.Println(b[j])
+			j++
+		}
+	}
+	for _, x := range a[i:] {
+		fmt.Println(x)
+	}
+	for _, x := range b[j:] {
+		fmt.Println(x)
+	}
+}`,
+        call: "work(n)",
+        n: 7,
+        formula: "3n",
+        growth: "linear",
+      },
+    },
+    {
+      ...base,
+      id: "go-merge-sort-1-or-condition",
+      prompt: {
+        id: "Kondisi loop utama salah ditulis dengan ||, bukan &&. Apa yang terjadi saat kode ini dijalankan?",
+        en: "The main loop condition was wrongly written with || instead of &&. What happens when this code runs?",
+      },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{5}
+	b := []int{1, 2}
+	result := []int{}
+	i, j := 0, 0
+	for i < len(a) || j < len(b) {
+		if a[i] <= b[j] {
+			result = append(result, a[i])
+			i++
+		} else {
+			result = append(result, b[j])
+			j++
+		}
+	}
+	fmt.Println(result)
+}`,
+      choices: [
+        {
+          prompt: { id: "Yang terjadi", en: "What happens" },
+          options: [
+            { id: "Program mencetak [1 2 5]", en: "The program prints [1 2 5]" },
+            { id: "Loop tidak berhenti dan terus menambahkan 0", en: "The loop never stops and keeps adding 0" },
+            { id: "Panic saat membaca b[2]", en: "A panic when b[2] is read" },
+            { id: "Program mencetak [1 2]", en: "The program prints [1 2]" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Sesudah 1 dan 2 diambil, i masih 0 sehingga || tetap benar. Perbandingan lalu membaca b[2], yang berada di luar slice, jadi program panic. Go tidak memberi 0 untuk index di luar jangkauan. Loop utama harus memakai &&.",
+        en: "After 1 and 2 are taken, i is still 0, so || is still true. The comparison then reads b[2], which is outside the slice, so the program panics. Go does not give 0 for an index out of range. The main loop must use &&.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "go-merge-sort-1-common",
+      prompt: {
+        id: "a dan b terurut naik dan boleh kosong atau berisi duplikat. Tulis common(a, b) yang mengembalikan slice baru terurut naik berisi nilai yang ada di a dan juga di b, masing-masing tepat satu kali. Jika tidak ada, kembalikan slice kosong. Pakai dua index seperti pada merge.",
+        en: "a and b are sorted in ascending order and may be empty or contain duplicates. Write common(a, b), which returns a new ascending slice of the values found in both a and b, each exactly once. If there are none, return an empty slice. Use two indexes as in a merge.",
+      },
+      starter: `func common(a, b []int) []int {
+	result := []int{}
+	return result
+}`,
+      solution: `func common(a, b []int) []int {
+	result := []int{}
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		if a[i] < b[j] {
+			i++
+		} else if a[i] > b[j] {
+			j++
+		} else {
+			if len(result) == 0 || result[len(result)-1] != a[i] {
+				result = append(result, a[i])
+			}
+			i++
+			j++
+		}
+	}
+	return result
+}`,
+      explanation: {
+        id: "Index pada nilai yang lebih kecil dinaikkan, karena nilai itu tidak mungkin muncul lagi di sisi lain. Kalau sama, simpan nilainya jika belum tersimpan, lalu naikkan keduanya. Sisa di akhir tidak punya pasangan, jadi tidak perlu disalin.",
+        en: "Raise the index at the smaller value, because that value cannot appear on the other side any more. If they are equal, store the value if it is not stored yet, then raise both. What is left at the end has no partner, so nothing is copied.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "common([]int{2, 6, 7, 9}, []int{6, 8, 9})", expected: "[]int{6, 9}" },
+          { call: "common([]int{3, 5}, []int{1, 5, 9})", expected: "[]int{5}" },
+          { call: "len(common([]int{}, []int{1}))", expected: "0", hidden: true },
+          { call: "common([]int{8, 8, 8}, []int{8, 8})", expected: "[]int{8}", hidden: true },
+          { call: "len(common([]int{2, 4}, []int{3, 5}))", expected: "0", hidden: true },
+          { call: "common([]int{-8, -4, 0}, []int{-8, 0, 0})", expected: "[]int{-8, 0}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-merge-sort-1-fix-index",
+      prompt: {
+        id: "merge(a, b) harus mengembalikan slice baru terurut naik berisi semua elemen dari dua slice int yang terurut naik. Salah satu atau keduanya boleh kosong. Kode ini kadang salah atau panic. Cari dan perbaiki bug-nya.",
+        en: "merge(a, b) must return a new ascending slice with all elements of two ascending int slices. Either or both may be empty. This code is sometimes wrong or panics. Find and fix the bug.",
+      },
+      starter: `func merge(a, b []int) []int {
+	result := []int{}
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		if a[i] <= b[i] {
+			result = append(result, a[i])
+			i++
+		} else {
+			result = append(result, b[j])
+			j++
+		}
+	}
+	result = append(result, a[i:]...)
+	return append(result, b[j:]...)
+}`,
+      solution: `func merge(a, b []int) []int {
+	result := []int{}
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		if a[i] <= b[j] {
+			result = append(result, a[i])
+			i++
+		} else {
+			result = append(result, b[j])
+			j++
+		}
+	}
+	result = append(result, a[i:]...)
+	return append(result, b[j:]...)
+}`,
+      explanation: {
+        id: "Perbandingannya membaca b[i], padahal elemen terdepan b adalah b[j]. Tiap slice punya index sendiri. Bug ini tidak terlihat selama i dan j kebetulan sama, dan bisa membuat program panic kalau b lebih pendek.",
+        en: "The comparison reads b[i], but the front element of b is b[j]. Each slice has its own index. The bug stays hidden while i and j happen to be equal, and it can make the program panic when b is shorter.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "merge([]int{4, 8}, []int{5, 9})", expected: "[]int{4, 5, 8, 9}" },
+          { call: "merge([]int{4, 5, 6}, []int{3, 9})", expected: "[]int{3, 4, 5, 6, 9}" },
+          { call: "merge([]int{}, []int{7})", expected: "[]int{7}", hidden: true },
+          { call: "merge([]int{7}, []int{})", expected: "[]int{7}", hidden: true },
+          { call: "merge([]int{1, 7, 8}, []int{-4, 3, 5})", expected: "[]int{-4, 1, 3, 5, 7, 8}", hidden: true },
         ],
       },
     },

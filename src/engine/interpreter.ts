@@ -13,19 +13,11 @@ import {
   stringMethods,
   unavailable,
 } from "./builtins";
-import { EngineError, isHostOverflow, limit, type RunError, unsupported } from "./errors";
+import { EngineError, isHostOverflow, type RunError, unsupported } from "./errors";
 import { inspect } from "./inspect";
+import { Machine, type RunOptions } from "./machine";
 import { children, isTypeOnly, parseProgram } from "./parse";
-import type {
-  BindingKind,
-  Change,
-  HeapObject,
-  ScopeKind,
-  Snap,
-  Step,
-  StepKind,
-  Trace,
-} from "./trace";
+import type { BindingKind, HeapObject, Snap } from "./trace";
 import {
   Arr,
   type Callable,
@@ -46,33 +38,6 @@ import {
   SetObj,
   type Value,
 } from "./values";
-
-export const defaultLimits = {
-  /** Characters of source code. */
-  code: 20_000,
-  /** Evaluated nodes plus the elements built-in methods touch. */
-  operations: 1_000_000,
-  /** Nested calls. */
-  depth: 400,
-  /** Recorded steps. Beyond it the program runs on without recording. */
-  steps: 10_000,
-  /** Recorded changes, for the same purpose. */
-  changes: 500_000,
-  outputLines: 1_000,
-  /** Characters in one string, or in the whole output. */
-  text: 100_000,
-  /** Elements in one array, map or set. */
-  items: 10_000,
-  milliseconds: 2_000,
-};
-
-export type Limits = typeof defaultLimits;
-
-export interface RunOptions {
-  limits?: Partial<Limits>;
-  /** False runs the program for its output only, which is faster. */
-  trace?: boolean;
-}
 
 interface Binding {
   id: number;
@@ -165,116 +130,40 @@ const declaresLexical = (s: t.Statement) =>
     s.type === "FunctionDeclaration" ||
     s.type === "ClassDeclaration");
 
-export class Interpreter {
-  private readonly limits: Limits;
-  private readonly started = Date.now();
-  private operations = 0;
+export class Interpreter extends Machine<Value, Scope> {
+  protected readonly language = "typescript";
+  protected scope = new Scope(1, null, { self: undefined, home: null });
+  protected declare at: t.Node | null;
   private seed = 0x2f6e2b1;
-
-  private scope = new Scope(1, null, { self: undefined, home: null });
-  private scopeSerial = 1;
-  private bindingSerial = 0;
-  private objectSerial = 0;
-  private frameSerial = 0;
-  private frame = 0;
-  private depth = 0;
-  /** Where errors raised by built-ins are reported. */
-  private at: t.Node | null = null;
   private varNames = new WeakMap<t.Node, string[]>();
-
-  private recording: boolean;
-  private truncated = false;
-  private changeCount = 0;
-  private pending: Change[] = [];
-  private unrecorded: Obj[] = [];
-  private didMutate = false;
-  private readonly steps: Step[] = [];
-  private readonly output: string[] = [];
-  private outputSize = 0;
-  private readonly counts: Record<StepKind, number> = {
-    declare: 0,
-    assign: 0,
-    mutate: 0,
-    condition: 0,
-    iterate: 0,
-    call: 0,
-    return: 0,
-    output: 0,
-    break: 0,
-    continue: 0,
-    throw: 0,
-    catch: 0,
-    end: 0,
-  };
 
   constructor(
     private readonly code: string,
     options: RunOptions = {},
   ) {
-    this.limits = { ...defaultLimits, ...options.limits };
-    this.recording = options.trace ?? true;
+    super(options);
   }
 
-  run(): Trace {
-    const error = this.execute();
-    const { steps, truncated, output, counts } = this;
-    return { steps, truncated, output, counts, ...(error && { error }) };
+  protected program(): void {
+    const program = parseProgram(this.code, this.limits.code);
+    this.change({ op: "enter", scope: 1, parent: null, kind: "global", name: "", frame: 0 });
+    this.hoistVars(program);
+    this.hoist(program.body);
+    this.statements(program.body);
+    this.step("end", program.body.at(-1) ?? program);
   }
 
-  private execute(): RunError | undefined {
-    try {
-      const program = parseProgram(this.code, this.limits.code);
-      this.change({ op: "enter", scope: 1, parent: null, kind: "global", name: "", frame: 0 });
-      this.hoistVars(program);
-      this.hoist(program.body);
-      this.statements(program.body);
-      this.step("end", program.body.at(-1) ?? program);
-    } catch (e) {
-      if (e instanceof EngineError) return e.toRunError();
-      if (isHostOverflow(e)) return this.depthError().toRunError();
-      if (!(e instanceof Throw)) throw e;
-      const { value, node } = e;
-      return {
-        kind: "runtime",
-        code: value instanceof ErrObj ? errorName(value) : "Uncaught",
-        detail: value instanceof ErrObj ? value.message : undefined,
-        message: value instanceof ErrObj ? errorText(value) : `Uncaught ${inspect(value)}`,
-        line: node?.loc?.start.line,
-        column: node?.loc?.start.column,
-      };
-    }
-  }
-
-  // -------------------------------------------------------------- limits
-
-  tick(cost = 1): void {
-    const before = this.operations;
-    this.operations += cost;
-    if (this.operations > this.limits.operations)
-      limit("operations", "The program runs for too long. Check when its loop stops.", this.at);
-    if (before >> 12 !== this.operations >> 12 && Date.now() - this.started > this.limits.milliseconds)
-      limit("time", "The program takes too much time. Check when its loop stops.", this.at);
-  }
-
-  checkSize(size: number): void {
-    if (size > this.limits.items)
-      limit("items", `A collection is limited to ${this.limits.items} elements`, this.at);
-  }
-
-  checkText(length: number): void {
-    if (length > this.limits.text)
-      limit("text", `Text is limited to ${this.limits.text} characters`, this.at);
-  }
-
-  private depthError(): EngineError {
-    return new EngineError(
-      "limit",
-      "depth",
-      "Too many nested calls. Check the base case of the recursion.",
-      undefined,
-      this.at?.loc?.start.line,
-      this.at?.loc?.start.column,
-    );
+  protected uncaught(e: unknown): RunError {
+    if (!(e instanceof Throw)) throw e;
+    const { value, node } = e;
+    return {
+      kind: "runtime",
+      code: value instanceof ErrObj ? errorName(value) : "Uncaught",
+      detail: value instanceof ErrObj ? value.message : undefined,
+      message: value instanceof ErrObj ? errorText(value) : `Uncaught ${inspect(value)}`,
+      line: node?.loc?.start.line,
+      column: node?.loc?.start.column,
+    };
   }
 
   /** Repeatable on purpose: the same program must always grade the same way. */
@@ -287,67 +176,17 @@ export class Interpreter {
 
   // ----------------------------------------------------------- recording
 
-  private change(c: Change): void {
-    if (!this.recording) return;
-    this.pending.push(c);
-    this.changeCount++;
-  }
-
-  private step(kind: StepKind, node: t.Node, value?: Value, name?: string): void {
-    this.counts[kind]++;
-    this.didMutate = false;
-    if (!this.recording) return;
-    if (this.steps.length >= this.limits.steps || this.changeCount > this.limits.changes) {
-      this.recording = false;
-      this.truncated = true;
-      this.pending = [];
-      return;
-    }
-    const snap = this.snap(value);
-    this.steps.push({
-      kind,
-      line: node.loc?.start.line ?? 1,
-      start: node.start ?? 0,
-      end: node.end ?? 0,
-      frame: this.frame,
-      scope: this.scope.id,
-      ...(name !== undefined && { name }),
-      ...(snap !== undefined && { value: snap }),
-      changes: this.pending,
-    });
-    this.pending = [];
-  }
-
-  /** Also records every object that becomes visible through the value. */
-  private snap(value: Value): Snap {
-    if (!this.recording) return undefined;
-    const snap = this.reference(value);
-    for (let o = this.unrecorded.pop(); o; o = this.unrecorded.pop())
-      this.change({ op: "heap", object: this.describe(o) });
-    return snap;
-  }
-
-  private reference(value: Value): Snap {
+  protected reference(value: Value): Snap {
     if (!(value instanceof Obj)) return value;
-    if (value.builtin) return { native: value.builtin };
-    if (!value.id) {
-      value.id = ++this.objectSerial;
-      this.unrecorded.push(value);
-    }
-    return { ref: value.id };
+    return value.builtin ? { native: value.builtin } : this.refer(value);
   }
 
-  private describe(o: Obj): HeapObject {
+  protected describe(o: Obj): HeapObject {
     const { id } = o;
     const props = () =>
       Object.entries(o.props).map(([k, v]): [Snap, Snap] => [k, this.reference(v)]);
-    const list = (values: Iterable<Value>) => {
-      const out = Array.from(values, (v) => this.reference(v));
-      this.changeCount += out.length;
-      return out;
-    };
-    if (o instanceof Arr) return { id, kind: "array", items: list(o.items) };
-    if (o instanceof SetObj) return { id, kind: "set", items: list(o.values) };
+    if (o instanceof Arr) return { id, kind: "array", items: this.references(o.items) };
+    if (o instanceof SetObj) return { id, kind: "set", items: this.references(o.values) };
     if (o instanceof MapObj) {
       this.changeCount += o.entries.size;
       return {
@@ -364,36 +203,8 @@ export class Interpreter {
     return { id, kind: "object", ...(o.cls && { name: o.cls.name }), entries: props() };
   }
 
-  mutated(o: Obj): void {
-    this.didMutate = true;
-    if (!o.id || !this.recording) return;
-    const object = this.describe(o);
-    this.snap(undefined);
-    this.change({ op: "heap", object });
-  }
-
-  itemWritten(o: Arr | SetObj, index: number, value = (o as Arr).items?.[index]): void {
-    this.didMutate = true;
-    if (o.id) this.change({ op: "item", id: o.id, index, value: this.snap(value) });
-  }
-
   lengthChanged(o: Arr): void {
-    this.didMutate = true;
-    if (o.id) this.change({ op: "length", id: o.id, length: o.items.length });
-  }
-
-  entryWritten(o: Obj, key: Value, value: Value): void {
-    this.didMutate = true;
-    if (o.id) this.change({ op: "entry", id: o.id, key: this.snap(key), value: this.snap(value) });
-  }
-
-  print(text: string): void {
-    this.outputSize += text.length;
-    if (this.output.length >= this.limits.outputLines || this.outputSize > this.limits.text)
-      limit("output", "The program prints too much. Check when its loop stops.", this.at);
-    this.output.push(text);
-    this.change({ op: "output", text });
-    this.step("output", this.at!, text);
+    this.lengthWritten(o, o.items.length);
   }
 
   // -------------------------------------------------------------- errors
@@ -413,34 +224,6 @@ export class Interpreter {
 
   private newScope(parent: Scope, context: Context | null = null): Scope {
     return new Scope(++this.scopeSerial, parent, context);
-  }
-
-  private inScope<T>(scope: Scope, kind: ScopeKind, name: string, body: () => T): T {
-    const outer = this.scope;
-    this.enter(scope, kind, name);
-    try {
-      return body();
-    } finally {
-      // The body may have replaced the scope with a fresh loop copy.
-      this.exit(this.scope);
-      this.scope = outer;
-    }
-  }
-
-  private enter(scope: Scope, kind: ScopeKind, name: string): void {
-    this.scope = scope;
-    this.change({
-      op: "enter",
-      scope: scope.id,
-      parent: scope.parent?.id ?? null,
-      kind,
-      name,
-      frame: this.frame,
-    });
-  }
-
-  private exit(scope: Scope): void {
-    this.change({ op: "exit", scope: scope.id, keep: scope.captured });
   }
 
   private reserve(name: string, kind: BindingKind): void {
@@ -1258,55 +1041,39 @@ export class Interpreter {
   }
 
   private invoke(fn: Fn, args: Value[], context: Context, label = fn.name): Value {
-    if (this.depth >= this.limits.depth) throw this.depthError();
     const { node } = fn;
     const callNode = this.at ?? node;
     const arrow = node.type === "ArrowFunctionExpression";
     const scope = this.newScope(fn.scope, arrow ? null : context);
-    const outerFrame = this.frame;
-    const frame = ++this.frameSerial;
-    this.depth++;
-    this.frame = frame;
-    this.change({
-      op: "call",
-      frame: { id: frame, name: label, line: callNode.loc?.start.line ?? 1, scope: scope.id },
+    return this.inCall(scope, label, callNode, () => {
+      if (!arrow && context.self !== undefined)
+        this.change({
+          op: "bind",
+          scope: scope.id,
+          id: ++this.bindingSerial,
+          name: "this",
+          kind: "this",
+          value: this.snap(context.self),
+        });
+      this.bindParameters(node, args);
+      const { body } = node;
+      this.hoistVars(body);
+      if (body.type === "BlockStatement") this.hoist(body.body);
+      this.step("call", callNode, undefined, label);
+      if (!context.callSuper) this.assignParameterProperties(node, context.self);
+      if (body.type !== "BlockStatement") {
+        const value = this.evaluate(body);
+        this.step("return", body, value);
+        return value;
+      }
+      const done = this.statements(body.body);
+      if (context.callSuper && node.type === "ClassMethod" && node.kind === "constructor")
+        this.fail(
+          "ReferenceError",
+          "Must call super constructor in derived class before accessing 'this' or returning from derived constructor",
+        );
+      return done?.type === "return" ? done.value : undefined;
     });
-    try {
-      return this.inScope(scope, "function", label, () => {
-        if (!arrow && context.self !== undefined)
-          this.change({
-            op: "bind",
-            scope: scope.id,
-            id: ++this.bindingSerial,
-            name: "this",
-            kind: "this",
-            value: this.snap(context.self),
-          });
-        this.bindParameters(node, args);
-        const { body } = node;
-        this.hoistVars(body);
-        if (body.type === "BlockStatement") this.hoist(body.body);
-        this.step("call", callNode, undefined, label);
-        if (!context.callSuper) this.assignParameterProperties(node, context.self);
-        if (body.type !== "BlockStatement") {
-          const value = this.evaluate(body);
-          this.step("return", body, value);
-          return value;
-        }
-        const done = this.statements(body.body);
-        if (context.callSuper && node.type === "ClassMethod" && node.kind === "constructor")
-          this.fail(
-            "ReferenceError",
-            "Must call super constructor in derived class before accessing 'this' or returning from derived constructor",
-          );
-        return done?.type === "return" ? done.value : undefined;
-      });
-    } finally {
-      this.change({ op: "return", frame });
-      this.frame = outerFrame;
-      this.depth--;
-      this.at = callNode;
-    }
   }
 
   private bindParameters(node: FunctionNode, args: Value[]): void {
@@ -1529,7 +1296,7 @@ export class Interpreter {
       const index = Number(key);
       this.checkSize(index + 1);
       o.items[index] = value;
-      this.itemWritten(o, index);
+      this.itemWritten(o, index, value);
     }
     this.didMutate = false;
   }

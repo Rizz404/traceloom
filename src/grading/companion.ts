@@ -1,4 +1,4 @@
-import { run, stateAt } from "@/engine";
+import { type Language, run, stateAt } from "@/engine";
 import { linePath } from "@/engine/path";
 import { writeValue } from "@/engine/visits";
 import type { Question } from "@/content/types";
@@ -9,8 +9,8 @@ const MAX_VARIABLES = 3;
 const MAX_LENGTH = 40;
 
 /** Moments worth tracing in a program: evenly spread lines that changed a variable. */
-export function traceCheckpoints(code: string): Checkpoint[] {
-  const trace = run(code);
+export function traceCheckpoints(code: string, language?: Language): Checkpoint[] {
+  const trace = run(code, { language });
   if (trace.error || trace.truncated) return [];
 
   const collect = (kinds: string[]): Checkpoint[] => {
@@ -49,7 +49,7 @@ export function traceCheckpoints(code: string): Checkpoint[] {
 /** Adds an unscored trace table to an output question. It must be filled in when `required`. */
 export function withTrace(question: Question, required: boolean): Question {
   if (question.task.type !== "output") return question;
-  const checkpoints = traceCheckpoints(question.task.code);
+  const checkpoints = traceCheckpoints(question.task.code, question.task.language);
   if (!checkpoints.length) return question;
   return { ...question, task: { ...question.task, checkpoints, ...(required && { traceRequired: true }) } };
 }

@@ -1,13 +1,22 @@
-import { Interpreter, type RunOptions } from "./interpreter";
+import type { Language } from "./language";
+import type { RunOptions } from "./machine";
+import { runPython } from "./python";
 import type { Trace } from "./trace";
+import { runTypeScript } from "./typescript";
 
 export type { ErrorKind, RunError } from "./errors";
-export { defaultLimits, type Limits, type RunOptions } from "./interpreter";
+export { type Language, languages } from "./language";
+export { defaultLimits, type Limits, type RunOptions } from "./machine";
 export * from "./trace";
 
+const engines: Record<Language, (code: string, options?: RunOptions) => Trace> = {
+  typescript: runTypeScript,
+  python: runPython,
+};
+
 /**
- * Runs a TypeScript program inside the interpreter. Types are ignored, not
+ * Runs a program inside the interpreter of its language. Types are ignored, not
  * checked. Never throws for a faulty program: see `trace.error`.
  */
 export const run = (code: string, options?: RunOptions): Trace =>
-  new Interpreter(code, options).run();
+  engines[options?.language ?? "typescript"](code, options);

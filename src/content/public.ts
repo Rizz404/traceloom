@@ -1,12 +1,13 @@
 import type { Checkpoint, Task, TestCase } from "@/grading";
 import type { Question } from "./types";
 
-export type PublicTask =
+export type PublicTask = Pick<Task, "language"> & (
   | { type: "choice" }
   | { type: "output"; code: string; checkpoints?: Checkpoint[]; traceRequired?: boolean }
   | { type: "trace"; code: string; checkpoints: Checkpoint[] }
   | { type: "complexity"; code: string; n: number }
-  | { type: "code"; tests: Pick<TestCase, "call" | "expected">[]; hiddenTests: number };
+  | { type: "code"; tests: Pick<TestCase, "call" | "expected">[]; hiddenTests: number }
+);
 
 export type PublicQuestion = Pick<Question, "prompt" | "code" | "choices" | "starter"> & {
   task: PublicTask;
@@ -21,19 +22,21 @@ export function toPublic({ prompt, code, choices, starter, task }: Question): Pu
 }
 
 function publicTask(task: Task): PublicTask {
+  const { language } = task;
   switch (task.type) {
     case "choice":
-      return { type: "choice" };
+      return { type: "choice", language };
     case "output":
-      return { type: "output", code: task.code, checkpoints: task.checkpoints, traceRequired: task.traceRequired };
+      return { type: "output", language, code: task.code, checkpoints: task.checkpoints, traceRequired: task.traceRequired };
     case "trace":
-      return { type: "trace", code: task.code, checkpoints: task.checkpoints };
+      return { type: "trace", language, code: task.code, checkpoints: task.checkpoints };
     case "complexity":
-      return { type: "complexity", code: task.code, n: task.n };
+      return { type: "complexity", language, code: task.code, n: task.n };
     case "code": {
       const visible = task.tests.filter((t) => !t.hidden);
       return {
         type: "code",
+        language,
         tests: visible.map(({ call, expected }) => ({ call, expected })),
         hiddenTests: task.tests.length - visible.length,
       };

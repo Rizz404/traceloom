@@ -55,7 +55,7 @@ function outputLabels(parts: Part[]): MistakeLabel[] {
 /** The learner gave the value of another variable with the same name. */
 function usesOtherBinding(task: Extract<Task, { type: "trace" }>, parts: Part[]): boolean {
   const names = task.checkpoints.flatMap((c) => c.variables);
-  const trace = run(task.code);
+  const trace = run(task.code, { language: task.language });
   return parts.some((part, i) => {
     if (part.correct || part.step === undefined || !part.given.trim()) return false;
     const state = stateAt(trace, part.step);

@@ -25,7 +25,7 @@ beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
   await db
     .insert(schema.user)
-    .values(["a", "b", "c", "d", "e", "f"].map((id) => ({ id, name: id, email: `${id}@example.com` })));
+    .values(["a", "b", "c", "d", "e", "f", "g"].map((id) => ({ id, name: id, email: `${id}@example.com` })));
 });
 
 it("restores a complete copy into an empty account", async () => {
@@ -38,6 +38,16 @@ it("restores a complete copy into an empty account", async () => {
   expect(summarize(read)).toEqual({ levels: 1, rounds: 1, questions: 3, open: 1, backlog: 1 });
   expect(await importBackup(db, "b", read)).toBe(true);
   expect(await exportBackup(db, "b")).toEqual(backup);
+});
+
+it("keeps the language of a question", async () => {
+  await startRound(db, "g", {
+    mode: "random",
+    level: null,
+    questions: questions.map((q) => ({ ...q, task: { type: "output", language: "python", code: "print(1)" } })),
+  });
+  const read = parseBackup(JSON.stringify(await exportBackup(db, "g")));
+  expect(read.rounds[0].questions[0].question.task).toEqual({ type: "output", language: "python", code: "print(1)" });
 });
 
 it("keeps old scores in order, without questions", async () => {
@@ -64,7 +74,7 @@ it("resets one account's progress, so a backup can be imported again", async () 
   expect(await exportBackup(db, "e")).toMatchObject({ levels: [], rounds: [], backlog: [] });
   expect(await db.select().from(schema.leetcodeDone)).toMatchObject([{ userId: "f" }]);
   expect(await exportBackup(db, "f")).toEqual(before);
-  expect(await db.$count(schema.user)).toBe(6);
+  expect(await db.$count(schema.user)).toBe(7);
   expect(await importBackup(db, "e", before)).toBe(true);
   expect(await exportBackup(db, "e")).toEqual(before);
 });

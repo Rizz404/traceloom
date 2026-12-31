@@ -118,7 +118,7 @@ export function Result({ number, question, answer, grade, title, showLevel = tru
         {(code || written) && (
           <div>
             {task.type === "output" || task.type === "trace" ? (
-              <CodeStepper code={task.code} visits={visitsOf(task.code)} />
+              <CodeStepper code={task.code} visits={visitsOf(task.code, task.language)} />
             ) : (
               code && <CodeBlock code={code} />
             )}

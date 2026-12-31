@@ -15,6 +15,7 @@ import {
   roundModeEnum,
   roundQuestion,
 } from "@/db/schema";
+import { languages } from "@/engine/language";
 import type { Answer, Grade } from "@/grading";
 import { growths, parseAnswer } from "@/grading/answer";
 import { mistakeLabels } from "@/grading/labels";
@@ -30,21 +31,26 @@ const checkpoints = z
   .min(1)
   .max(50);
 
+const language = z.enum(languages).optional();
+
 const task = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("choice"), answers: z.array(z.int().min(0)).min(1).max(20) }),
+  z.object({ type: z.literal("choice"), language, answers: z.array(z.int().min(0)).min(1).max(20) }),
   z.object({
     type: z.literal("output"),
+    language,
     code: text,
     checkpoints: checkpoints.optional(),
     traceRequired: z.boolean().optional(),
   }),
   z.object({
     type: z.literal("trace"),
+    language,
     code: text,
     checkpoints,
   }),
   z.object({
     type: z.literal("complexity"),
+    language,
     code: text,
     call: text,
     n: z.int().min(0).max(100),
@@ -53,6 +59,7 @@ const task = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("code"),
+    language,
     tests: z.array(z.object({ call: text, expected: text, hidden: z.boolean().optional() })).min(1).max(50),
   }),
 ]);

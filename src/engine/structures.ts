@@ -1,5 +1,5 @@
 import type { HeapObject, Snap, State } from "./trace";
-import { writeValue } from "./visits";
+import { writeValue } from "./view";
 
 const MAX_ITEMS = 40;
 const MAX_VERTICES = 12;
@@ -47,9 +47,14 @@ export function structuresOf(variables: { name: string; value: Snap }[], state: 
     if (!known.includes(name)) names.set(value.ref, [...known, name]);
   }
 
+  const python = state.language === "python";
+  /** A Python program may also build its nodes from dicts. */
+  const isObject = (o: HeapObject | undefined): o is HeapObject =>
+    o?.kind === "object" || (python && o?.kind === "map");
+
   /** The nodes an object points at, or null when it is not a node of a list or tree. */
   function linksOf(object: HeapObject | undefined): Link[] | null {
-    if (object?.kind !== "object") return null;
+    if (!isObject(object)) return null;
     const links: Link[] = [];
     let isNode = false;
     for (const [key, value] of object.entries ?? []) {
@@ -60,7 +65,7 @@ export function structuresOf(variables: { name: string; value: Snap }[], state: 
       const target = heap.get(value.ref);
       const side = key === "left" || key === "right" ? key : undefined;
       if (target?.items) for (const item of target.items) isRef(item) && links.push({ to: item.ref });
-      else if (target?.kind === "map" || (key !== "left" && key !== "right" && !target?.entries?.some(([k]) => k === key)))
+      else if (!isObject(target) || (!side && !target.entries?.some(([k]) => k === key)))
         // The children of a trie node, by letter.
         for (const [k, v] of target?.entries ?? []) isRef(v) && links.push({ to: v.ref, label: String(k) });
       else links.push({ to: value.ref, side });
@@ -70,8 +75,8 @@ export function structuresOf(variables: { name: string; value: Snap }[], state: 
 
   function labelOf(object: HeapObject): string {
     const entries = new Map(object.entries ?? []);
-    for (const key of ["value", "v", "val", "name"]) if (entries.has(key)) return short(entries.get(key), state);
-    return entries.get("end") === true ? "✓" : "";
+    for (const key of ["value", "v", "val", "name", ...(python ? ["data", "key"] : [])]) if (entries.has(key)) return short(entries.get(key), state);
+    return ["end", ...(python ? ["is_end", "is_word"] : [])].some((key) => entries.get(key) === true) ? "✓" : "";
   }
 
   const drawn: Structure[] = [];
@@ -125,7 +130,7 @@ export function structuresOf(variables: { name: string; value: Snap }[], state: 
         cut = true;
         break;
       }
-      const own = (linksOf(heap.get(ref)) ?? []).filter((l) => heap.get(l.to)?.kind === "object");
+      const own = (linksOf(heap.get(ref)) ?? []).filter((l) => isObject(heap.get(l.to)));
       links.set(ref, own);
       for (const { to } of own) {
         neighbors.set(ref, [...(neighbors.get(ref) ?? []), to]);

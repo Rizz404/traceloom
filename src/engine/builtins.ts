@@ -80,7 +80,7 @@ export const arrayMethods = methods({
       rt.fail("TypeError", `Cannot add property ${arr.items.length}, object is not extensible`);
     for (const v of args) {
       rt.checkSize(arr.items.push(v));
-      rt.itemWritten(arr, arr.items.length - 1);
+      rt.itemWritten(arr, arr.items.length - 1, v);
     }
     return arr.items.length;
   },

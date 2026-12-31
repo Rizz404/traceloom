@@ -1,9 +1,10 @@
-import { type RunError, run, type State, stateAt, type Trace } from "@/engine";
+import { type Language, type RunError, run, type State, stateAt, type Trace } from "@/engine";
 import type { BindingState } from "@/engine/trace";
 import { linePath } from "@/engine/path";
 import { writeValue } from "@/engine/visits";
 import { parseFormula, sameNumber } from "./formula";
 import { labelMistakes, type MistakeLabel } from "./labels";
+import { gradingOf } from "./languages";
 
 export type Growth = "constant" | "logarithmic" | "linear" | "linearithmic" | "quadratic" | "cubic" | "exponential";
 
@@ -22,15 +23,19 @@ export interface TestCase {
   hidden?: boolean;
 }
 
-/** What grading needs to know about a question. Wording and theory live elsewhere. */
-export type Task =
+/**
+ * What grading needs to know about a question. Wording and theory live elsewhere.
+ * `language` is the language of all code in the question, TypeScript when absent.
+ */
+export type Task = { language?: Language } & (
   | { type: "choice"; answers: number[] }
   /** `checkpoints` make an unscored trace table next to the question. */
   | { type: "output"; code: string; checkpoints?: Checkpoint[]; traceRequired?: boolean }
   | { type: "trace"; code: string; checkpoints: Checkpoint[] }
-  /** Counts the console.log calls of `code` followed by `call`, where `call` contains `n`. */
+  /** Counts the console.log or print calls of `code` followed by `call`, where `call` contains `n`. */
   | { type: "complexity"; code: string; call: string; n: number; formula: string; growth: Growth }
-  | { type: "code"; tests: TestCase[] };
+  | { type: "code"; tests: TestCase[] }
+);
 
 export type Answer =
   | { type: "choice"; picked: (number | null)[] }
@@ -70,9 +75,10 @@ export function grade(task: Task, answer: Answer): Grade {
   const labels = labelMistakes(task, answer, result.parts);
   let trace: Part[] | undefined;
   if (task.type === "output" && task.checkpoints && answer.type === "output" && answer.trace?.flat().some((v) => v.trim())) {
-    const { code, checkpoints } = task;
-    trace = gradeTrace(code, checkpoints, answer.trace).parts;
-    labels.push(...labelMistakes({ type: "trace", code, checkpoints }, { type: "trace", values: answer.trace }, trace));
+    const { language, code, checkpoints } = task;
+    const table = { type: "trace" as const, language, code, checkpoints };
+    trace = gradeTrace(table, answer.trace).parts;
+    labels.push(...labelMistakes(table, { type: "trace", values: answer.trace }, trace));
   }
   return { ...result, ...(labels.length && { labels: [...new Set(labels)] }), ...(trace && { trace }) };
 }
@@ -86,19 +92,24 @@ function check(task: Task, answer: Answer): Grade {
         expected: String(expected),
       })),
     );
-  if (task.type === "output" && answer.type === "output") return gradeOutput(task.code, answer.text);
+  if (task.type === "output" && answer.type === "output") return gradeOutput(runKey(task.code, task.language), answer.text);
   if (task.type === "trace" && answer.type === "trace")
-    return gradeTrace(task.code, task.checkpoints, answer.values);
+    return gradeTrace(task, answer.values);
   if (task.type === "complexity" && answer.type === "complexity") return gradeComplexity(task, answer);
   if (task.type === "code" && answer.type === "code")
-    return finish(task.tests.map((test) => runTest(answer.code, test)));
+    return finish(task.tests.map((test) => runTest(answer.code, test, task.language)));
   throw new Error(`A ${answer.type} answer does not fit a ${task.type} question`);
 }
 
 /** Runs code that belongs to a question. A failure there is a content bug, not a wrong answer. */
-function runKey(code: string): Trace {
-  const trace = run(code);
-  if (trace.error) throw new Error(`Question code failed: ${trace.error.message}`);
+function sound<T extends { error?: RunError }>(result: T): T {
+  if (result.error) throw new Error(`Question code failed: ${result.error.message}`);
+  return result;
+}
+
+function runKey(code: string, language?: Language): Trace {
+  const trace = sound(run(code, { language }));
+  if (trace.unstable) throw new Error("Question code prints something the language leaves open, such as the order of a set of strings");
   return trace;
 }
 
@@ -108,13 +119,23 @@ function outputLines(text: string): string[] {
   return lines;
 }
 
-function gradeOutput(code: string, text: string): Grade {
-  const trace = runKey(code);
+/** For every printed line the step that finished it. */
+function printedAt(trace: Trace): number[] {
+  const steps: number[] = [];
+  trace.steps.forEach(({ changes }, step) => {
+    for (const c of changes) {
+      if (c.op !== "output") continue;
+      if (c.join) steps.pop();
+      steps.push(...c.text.split("\n").map(() => step));
+    }
+  });
+  return steps;
+}
+
+function gradeOutput(trace: Trace, text: string): Grade {
   const given = outputLines(text);
   const expected = outputLines(trace.output.join("\n"));
-  const printed = trace.steps.flatMap((s, step) =>
-    s.kind === "output" ? String(s.value).split("\n").map(() => step) : [],
-  );
+  const printed = printedAt(trace);
   return finish(
     Array.from({ length: Math.max(given.length, expected.length) }, (_, i) => ({
       correct: given[i] === expected[i],
@@ -125,11 +146,9 @@ function gradeOutput(code: string, text: string): Grade {
   );
 }
 
-/** Quotes and spacing are not what a trace table tests. */
-const loose = (text: string) => text.replace(/["'`\s]/g, "");
-
-function gradeTrace(code: string, checkpoints: Checkpoint[], values: string[][]): Grade {
-  const trace = runKey(code);
+function gradeTrace({ code, language, checkpoints }: Extract<Task, { type: "trace" }>, values: string[][]): Grade {
+  const trace = runKey(code, language);
+  const { loose } = gradingOf[trace.language];
   const path = linePath(trace);
   return finish(
     checkpoints.flatMap(({ line, visit, variables }, row) => {
@@ -165,7 +184,8 @@ function gradeComplexity(
   task: Extract<Task, { type: "complexity" }>,
   answer: Extract<Answer, { type: "complexity" }>,
 ): Grade {
-  const count = (n: number) => runKey(`${task.code}\n{ const n = ${n}; ${task.call}; }`).output.length;
+  const { call } = gradingOf[task.language ?? "typescript"];
+  const count = (n: number) => sound(call(task.code, task.call, n)).counts.output;
   const key = parseFormula(task.formula);
   if (!key) throw new Error(`Bad formula key: ${task.formula}`);
   const counted = [...new Set([...SAMPLES, task.n])].map((n) => ({ n, expected: count(n) }));
@@ -196,20 +216,14 @@ function gradeComplexity(
   ]);
 }
 
-/**
- * Two views of a value: JSON shows full depth, console.log keeps apart what JSON
- * merges, such as undefined and null or a Map and an object.
- */
-const show = (source: string) => `{ const $value = (${source}); console.log($value); console.log(JSON.stringify([$value])); }`;
-
-function runTest(code: string, { call, expected, hidden }: TestCase): Part {
-  const key = runKey(show(expected)).output;
-  const { output, error } = run(`${code}\n${show(call)}`, { trace: false });
-  const result = error ? [] : output.slice(-2);
+function runTest(code: string, { call, expected, hidden }: TestCase, language: Language = "typescript"): Part {
+  const { evaluate } = gradingOf[language];
+  const key = sound(evaluate("", expected)).value!;
+  const { value, error } = evaluate(code, call);
   return {
-    correct: !error && result.join("\n") === key.join("\n"),
-    given: result[0] ?? "",
-    expected: key[0],
+    correct: value?.key === key.key,
+    given: value?.text ?? "",
+    expected: key.text,
     ...(hidden && { hidden }),
     ...(error && { error }),
   };

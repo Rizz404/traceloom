@@ -108,7 +108,7 @@
     "returns": "menghasilkan",
     "code": "Kodemu",
     "typesIgnored": "Anotasi tipe diabaikan, tidak diperiksa.",
-    "typesChecked": "Tipe diperiksa sebelum kode dijalankan, seperti di Java.",
+    "typesChecked": "Tipe diperiksa sebelum kode dijalankan.",
     "saving": {
       "saving": "Menyimpan...",
       "saved": "Tersimpan",
@@ -359,7 +359,8 @@
     "limits": {
       "typescript": "Tipe diabaikan, tidak diperiksa. Import, async, regex, dan generator belum didukung.",
       "python": "Anotasi tipe diabaikan. Hanya beberapa modul yang bisa di-import, misalnya collections, heapq, dan math. Yield, async, dan input belum didukung.",
-      "java": "Program dimulai dari void main(). Koleksi umum dari java.util bisa langsung dipakai. Thread, file, jaringan, dan Scanner belum didukung."
+      "java": "Program dimulai dari void main(). Koleksi umum dari java.util bisa langsung dipakai. Thread, file, jaringan, dan Scanner belum didukung.",
+      "go": "Tipe, variabel, dan import yang tidak dipakai ikut diperiksa. Paket umum seperti fmt, strings, dan sort bisa dipakai. Goroutine, channel, file, dan jaringan belum didukung."
     },
     "run": "Jalankan",
     "running": "Menjalankan...",

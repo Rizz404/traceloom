@@ -44,7 +44,7 @@ export function trueDivide(a: bigint, b: bigint): number {
 }
 
 /** A finite float as an exact fraction. */
-function fraction(x: number): [bigint, bigint] {
+export function fraction(x: number): [bigint, bigint] {
   let den = 1n;
   while (!Number.isInteger(x)) {
     x *= 2;

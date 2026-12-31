@@ -49,6 +49,16 @@ export function structuresOf(variables: { name: string; value: Snap }[], state: 
 
   const python = state.language === "python";
   const java = state.language === "java";
+  const go = state.language === "go";
+  /** Fields of Go may begin with a capital. */
+  const plain = (key: Snap) => (go && typeof key === "string" ? key.toLowerCase() : key);
+  /** Go stores the letters of a trie as numbers. */
+  const letter = (map: HeapObject, key: Snap) => {
+    if (go && map.name === "rune") return String.fromCodePoint(Number(key));
+    return java ? writeValue(key, state).replace(/^['"]|['"]$/g, "") : String(key);
+  };
+  /** A slice or map of Go that was never made. */
+  const isEmpty = (v: Snap) => go && typeof v === "object" && v !== null && "text" in v && /^(map)?\[\]$/.test(v.text);
   /** A Python program may also build its nodes from dicts. */
   const isObject = (o: HeapObject | undefined): o is HeapObject =>
     o?.kind === "object" || (python && o?.kind === "map");
@@ -58,29 +68,31 @@ export function structuresOf(variables: { name: string; value: Snap }[], state: 
     if (!isObject(object)) return null;
     const links: Link[] = [];
     let isNode = false;
-    for (const [key, value] of object.entries ?? []) {
+    for (const [name, value] of object.entries ?? []) {
+      const key = plain(name);
       if (typeof key !== "string" || !["next", "left", "right", "children", "kids"].includes(key)) continue;
-      if (value !== null && value !== undefined && !isRef(value)) return null;
+      if (value !== null && value !== undefined && !isRef(value) && !isEmpty(value)) return null;
       isNode = true;
       if (!isRef(value)) continue;
       const target = heap.get(value.ref);
       const side = key === "left" || key === "right" ? key : undefined;
-      if (java && target?.items?.length === 26)
-        // A trie node with a place for every letter.
-        target.items.forEach((item, i) => isRef(item) && links.push({ to: item.ref, label: String.fromCharCode(97 + i) }));
-      else if (target?.items) for (const item of target.items) isRef(item) && links.push({ to: item.ref });
-      else if (!isObject(target) || (!side && !target.entries?.some(([k]) => k === key)))
+      if (target?.items)
+        for (const [i, item] of target.items.entries())
+          // An array of 26 children has a place for each letter.
+          isRef(item) && links.push({ to: item.ref, ...((java || go) && target.items.length === 26 && { label: String.fromCharCode(97 + i) }) });
+      else if (!isObject(target) || (!side && !target.entries?.some(([k]) => plain(k) === key)))
         // The children of a trie node, by letter.
-        for (const [k, v] of target?.entries ?? []) isRef(v) && links.push({ to: v.ref, label: java ? writeValue(k, state).replace(/^['"]|['"]$/g, "") : String(k) });
+        for (const [k, v] of target?.entries ?? []) isRef(v) && links.push({ to: v.ref, label: letter(target!, k) });
       else links.push({ to: value.ref, side });
     }
     return isNode ? links : null;
   }
 
   function labelOf(object: HeapObject): string {
-    const entries = new Map(object.entries ?? []);
-    for (const key of ["value", "v", "val", "name", ...(python || java ? ["data", "key"] : [])]) if (entries.has(key)) return short(entries.get(key), state);
-    return ["end", ...(python ? ["is_end", "is_word"] : java ? ["isEnd", "isWord"] : [])].some((key) => entries.get(key) === true) ? "✓" : "";
+    const entries = new Map((object.entries ?? []).map(([k, v]) => [plain(k), v]));
+    for (const key of ["value", "v", "val", "name", ...(python || java || go ? ["data", "key"] : [])]) if (entries.has(key)) return short(entries.get(key), state);
+    const ends = python ? ["is_end", "is_word"] : java ? ["isEnd", "isWord"] : go ? ["isend", "isword", "word"] : [];
+    return ["end", ...ends].some((key) => entries.get(key) === true) ? "✓" : "";
   }
 
   const drawn: Structure[] = [];
@@ -98,7 +110,7 @@ export function structuresOf(variables: { name: string; value: Snap }[], state: 
   }
 
   function arrayViews(name: string, own: string[], items: Snap[]): Structure[] {
-    const rows = items.map((v) => (isRef(v) ? heap.get(v.ref)?.items : undefined));
+    const rows = items.map((v) => (isRef(v) ? heap.get(v.ref)?.items : isEmpty(v) ? [] : undefined));
     const called = (pattern: RegExp) => own.some((n) => pattern.test(n));
     if (rows.every((r) => r !== undefined)) {
       const graph = called(/^(graph|adj\w*|next)$/i) ? graphView(name, rows, heap, state) : null;

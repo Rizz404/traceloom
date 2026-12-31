@@ -11,7 +11,7 @@ const MAX_LENGTH = 40;
 /** Moments worth tracing in a program: evenly spread lines that changed a variable. */
 export function traceCheckpoints(code: string, language?: Language): Checkpoint[] {
   const trace = run(code, { language });
-  if (trace.error || trace.truncated) return [];
+  if (trace.error || trace.truncated || trace.varies) return [];
 
   const collect = (kinds: string[]): Checkpoint[] => {
     const visits = new Map<number, number>();
@@ -31,7 +31,7 @@ export function traceCheckpoints(code: string, language?: Language): Checkpoint[
           const value = lookup(state, trace.steps[step].scope, name);
           if (value === undefined) return false;
           const text = writeValue(value.value, state);
-          return text.length <= MAX_LENGTH && !/^(function|class)\b/.test(text);
+          return text.length <= MAX_LENGTH && !/^(function|class|func)\b/.test(text);
         })
         .slice(0, MAX_VARIABLES);
       if (variables.length) found.push({ line, visit, variables });

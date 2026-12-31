@@ -32,6 +32,17 @@ const plainDeques = (text: string) =>
 const sortPairs = (text: string) =>
   text.replace(/\{([^{}]*=[^{}]*)\}/g, (_, items: string) => `{${items.split(/,(?![^[]*\])/).sort().join()}}`);
 
+/** Spaces keep the items of Go apart, so one stays between them. Commas do as well. */
+const goText = (text: string) =>
+  text
+    .replace(/""|``/g, "\0")
+    .replace(/["'`]/g, "")
+    .replace(/[\s,]+/g, " ")
+    .replace(/ ?([[\]{}:]) ?/g, "$1")
+    .replace(/&(?=[[{])/g, "")
+    .replaceAll("<nil>", "nil")
+    .trim();
+
 export const gradingOf: Record<Language, LanguageGrading> = {
   typescript: {
     call: (code, call, n) => run(`${code}\n{ const n = ${n}; ${call}; }`),
@@ -59,5 +70,14 @@ export const gradingOf: Record<Language, LanguageGrading> = {
     },
     // An array may also be answered the way it is written in code, as {1, 2}.
     loose: (text) => sortPairs(unquoted(text)).replaceAll("{", "[").replaceAll("}", "]"),
+  },
+  go: {
+    call: (code, call, n) => run(code, { language: "go", trace: false, result: `func(n int) { ${call} }(${n})` }),
+    evaluate(code, expression) {
+      const { result, error, unstable } = run(code, { language: "go", trace: false, result: expression });
+      if (unstable) return { error: { kind: "runtime", code: "unstable", message: "The result depends on something that Go leaves open, such as the order of a map" } };
+      return { value: result, error };
+    },
+    loose: goText,
   },
 };

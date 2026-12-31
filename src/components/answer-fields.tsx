@@ -172,7 +172,7 @@ export function AnswerFields({ question, answer, name, onChange, disabled }: Pro
               readOnly={disabled}
               onChange={(code) => onChange({ ...answer, code })}
             />
-            <p className="quiet">{t(task.language === "java" ? "typesChecked" : "typesIgnored")}</p>
+            <p className="quiet">{t(task.language === "java" || task.language === "go" ? "typesChecked" : "typesIgnored")}</p>
           </>
         )}
       </div>

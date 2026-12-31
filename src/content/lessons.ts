@@ -1,4 +1,5 @@
 import type { Language } from "@/engine/language";
+import { go } from "./go";
 import { java } from "./java";
 import { python } from "./python";
 import { array1 } from "./lessons/array-1";
@@ -180,6 +181,7 @@ const byLanguage: Record<Language, Lesson[]> = {
   typescript: lessons,
   python: python.map((l) => l.lesson),
   java: java.map((l) => l.lesson),
+  go: go.map((l) => l.lesson),
 };
 
 export const lessonOf = (level: string, language: Language = "typescript"): Lesson | undefined =>

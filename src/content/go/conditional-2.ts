@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "conditional-2" };
 const predict = {
@@ -333,6 +334,311 @@ func main() {
           { call: "[]bool{canRent(30, false, true), canRent(19, true, true)}", expected: "[]bool{false, false}", hidden: true },
           { call: "[]bool{canRent(17, true, false), canRent(20, false, false)}", expected: "[]bool{false, false}", hidden: true },
           { call: "canRent(21, false, false)", expected: "true", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-conditional-2-silent-inner",
+      prompt: predict,
+      ...varying(
+        77,
+        (int) => int(61, 99),
+        (noise) => ({
+          explanation: {
+            id: `${noise} > 60 benar, jadi program masuk ke blok luar dan else di baris 12 tidak akan dipakai. Kondisi dalam isNight salah dan tidak punya else, jadi tidak ada yang dicetak di sana. Kesalahan yang umum adalah mengira else luar ikut berjalan saat kondisi dalam salah.`,
+            en: `${noise} > 60 is true, so the program enters the outer block and the else on line 12 will not be used. The inner condition isNight is false and has no else, so nothing is printed there. A common mistake is to think the outer else runs when the inner condition is false.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	noise := ${noise}
+	isNight := false
+	if noise > 60 {
+		if isNight {
+			fmt.Println("Warning")
+		}
+	} else {
+		fmt.Println("Quiet")
+	}
+	fmt.Println("Checked", noise)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-conditional-2-stored-answer",
+      prompt: predict,
+      ...varying(
+        37,
+        (int) => int(10, 45),
+        (level) => ({
+          explanation: {
+            id: `isLow dihitung sekali di baris 7, saat level masih ${level}, jadi nilainya true. Menaikkan level menjadi ${level + 100} tidak menghitung ulang isLow. Karena itu Raised dicetak, dan kondisi kedua salah sehingga else mencetak Kept true.`,
+            en: `isLow is computed once on line 7, while level is still ${level}, so it is true. Raising level to ${level + 100} does not compute isLow again. So Raised is printed, and the second condition is false, so else prints Kept true.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	level := ${level}
+	isLow := level < 50
+	level = level + 100
+	if isLow && level > 100 {
+		fmt.Println("Raised", level)
+	}
+	if !isLow || level < 100 {
+		fmt.Println("Skip")
+	} else {
+		fmt.Println("Kept", isLow)
+	}
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-conditional-2-printed-conditions",
+      prompt: predict,
+      ...varying(
+        31,
+        (int) => int(10, 40),
+        (half) => {
+          const v = 2 * half + 1;
+          return {
+            explanation: {
+              id: `Kondisi adalah nilai bool yang bisa dicetak. v bernilai ${v}, ganjil dan lebih dari 20. Baris 7 false karena di luar rentang 1 sampai 20. Baris 8 true lewat v > 20. Baris 9 false karena ${v} ganjil. Baris 10 true karena ! membalik hasil genap yang false.`,
+              en: `A condition is a bool value that can be printed. v is ${v}, odd and above 20. Line 7 is false because v is outside 1 to 20. Line 8 is true through v > 20. Line 9 is false because ${v} is odd. Line 10 is true because ! turns the false even check around.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	v := ${v}
+	fmt.Println(v >= 1 && v <= 20)
+	fmt.Println(v%2 == 0 || v > 20)
+	fmt.Println(v%2 == 0 && v > 20)
+	fmt.Println(!(v%2 == 0) && v > 0)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-conditional-2-stays-inside",
+      prompt: fill,
+      ...varying(
+        63,
+        (int) => int(60, 90),
+        (energy) => ({
+          explanation: {
+            id: `Kondisi luar hanya diperiksa saat masuk. energy turun menjadi ${energy - 40}, tetapi program tetap di dalam blok dan tidak pindah ke else. Kondisi dalam memakai nilai baru sehingga gift menjadi 5, lalu marked menjadi true. result adalah ${energy - 40} + 5 = ${energy - 35}.`,
+            en: `The outer condition is checked only on the way in. energy drops to ${energy - 40}, but the program stays inside the block and does not move to the else. The inner condition uses the new value, so gift becomes 5, and then marked becomes true. result is ${energy - 40} + 5 = ${energy - 35}.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	energy := ${energy}
+	gift := 0
+	marked := false
+	if energy > 50 {
+		energy = energy - 40
+		if energy > 50 {
+			gift = 1
+		} else {
+			gift = 5
+		}
+		marked = true
+	} else {
+		energy = 0
+	}
+	result := energy + gift
+	fmt.Println(result, marked)
+}`,
+            checkpoints: [
+              { line: 10, visit: 1, variables: ["energy", "marked"] },
+              { line: 16, visit: 1, variables: ["gift", "marked"] },
+              { line: 20, visit: 1, variables: ["result"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-conditional-2-guard",
+      prompt: fill,
+      ...varying(
+        [47, 2],
+        (int) => [int(31, 99), int(2, 4)],
+        ([amount, teams]) => ({
+          explanation: {
+            id: `Saat count 0, count != 0 salah, jadi pembagian di kanan && tidak dihitung dan first menjadi false. Tanpa penjaga itu, program berhenti dengan panic. Setelah count menjadi ${teams}, ${amount} / ${teams} = ${Math.floor(amount / teams)} lebih dari 5, jadi second true. Pada third, count == 0 salah sehingga sisi kanan dihitung, dan hasilnya tidak lebih dari 100.`,
+            en: `While count is 0, count != 0 is false, so the division on the right of && is not evaluated and first is false. Without that guard the program would panic. Once count is ${teams}, ${amount} / ${teams} = ${Math.floor(amount / teams)} is more than 5, so second is true. In third, count == 0 is false, so the right side is evaluated, and the result is not above 100.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	total := ${amount}
+	count := 0
+	first := count != 0 && total/count > 5
+	count = ${teams}
+	second := count != 0 && total/count > 5
+	third := count == 0 || total/count > 100
+	fmt.Println(first, second, third)
+}`,
+            checkpoints: [
+              { line: 8, visit: 1, variables: ["first"] },
+              { line: 10, visit: 1, variables: ["second"] },
+              { line: 11, visit: 1, variables: ["third"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-conditional-2-exactly-one",
+      prompt: {
+        id: "hasKey dan hasPin adalah bool. Kondisi mana yang benar hanya saat tepat satu dari keduanya true?",
+        en: "hasKey and hasPin are bools. Which condition is true only when exactly one of them is true?",
+      },
+      choices: [
+        {
+          prompt: { id: "Kondisi", en: "Condition" },
+          options: [
+            { id: "hasKey || hasPin", en: "hasKey || hasPin" },
+            { id: "(hasKey || hasPin) && !(hasKey && hasPin)", en: "(hasKey || hasPin) && !(hasKey && hasPin)" },
+            { id: "!(hasKey && hasPin)", en: "!(hasKey && hasPin)" },
+            { id: "hasKey && !hasPin", en: "hasKey && !hasPin" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "hasKey || hasPin juga benar saat keduanya true. !(hasKey && hasPin) juga benar saat keduanya false. Gabungan keduanya dengan && membuang dua kasus itu. hasKey && !hasPin hanya menangkap satu dari dua kemungkinan.",
+        en: "hasKey || hasPin is also true when both are true. !(hasKey && hasPin) is also true when both are false. Joining them with && removes those two cases. hasKey && !hasPin covers only one of the two possibilities.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "go-conditional-2-flatten",
+      prompt: {
+        id: "km adalah int dan isVip adalah bool. Satu kondisi mana yang mencetak Free tepat pada kasus yang sama?",
+        en: "km is an int and isVip is a bool. Which single condition prints Free in exactly the same cases?",
+      },
+      code: `package main
+
+import "fmt"
+
+func check(km int, isVip bool) {
+	if km > 30 {
+		if isVip {
+			fmt.Println("Free")
+		}
+	} else {
+		if isVip && km > 10 {
+			fmt.Println("Free")
+		}
+	}
+}
+
+func main() {
+	check(20, true)
+}`,
+      choices: [
+        {
+          prompt: { id: "Kondisi", en: "Condition" },
+          options: [
+            { id: "isVip && km > 30", en: "isVip && km > 30" },
+            { id: "isVip || km > 30", en: "isVip || km > 30" },
+            { id: "km > 10", en: "km > 10" },
+            { id: "isVip && km > 10", en: "isVip && km > 10" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Kedua jalur mewajibkan isVip. Jalur pertama mencakup km di atas 30, jalur kedua km di atas 10 sampai 30. Digabung, syaratnya km > 10. Kesalahan yang umum adalah hanya membaca cabang pertama.",
+        en: "Both paths require isVip. The first path covers km above 30, the second covers km above 10 up to 30. Together the rule is km > 10. A common mistake is to read only the first branch.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "go-conditional-2-fix-hours",
+      prompt: {
+        id: "Perbaiki isOpen(hour). Hasilnya true hanya untuk jam 9 sampai 17, termasuk 9 dan 17. hour adalah int.",
+        en: "Fix isOpen(hour). It returns true only for hours 9 to 17, including 9 and 17. hour is an int.",
+      },
+      starter: `func isOpen(hour int) bool {
+	return hour >= 9 || hour <= 17
+}`,
+      solution: `func isOpen(hour int) bool {
+	return hour >= 9 && hour <= 17
+}`,
+      explanation: {
+        id: "Setiap angka minimal 9 atau maksimal 17, jadi || selalu menghasilkan true. Untuk \"di dalam rentang\" pakai &&.",
+        en: "Every number is at least 9 or at most 17, so || always gives true. For \"inside a range\" use &&.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "isOpen(12)", expected: "true" },
+          { call: "isOpen(20)", expected: "false" },
+          { call: "isOpen(3)", expected: "false", hidden: true },
+          { call: "[]bool{isOpen(9), isOpen(17)}", expected: "[]bool{true, true}", hidden: true },
+          { call: "[]bool{isOpen(8), isOpen(18)}", expected: "[]bool{false, false}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-conditional-2-leap-year",
+      prompt: {
+        id: "Lengkapi isLeapYear(year). Tahun kabisat habis dibagi 4. Tetapi tahun yang habis dibagi 100 bukan kabisat, kecuali habis dibagi 400. year adalah bilangan bulat positif.",
+        en: "Complete isLeapYear(year). A leap year is divisible by 4. But a year divisible by 100 is not a leap year, unless it is divisible by 400. year is a positive whole number.",
+      },
+      starter: `func isLeapYear(year int) bool {
+	return year%4 == 0
+}`,
+      solution: `func isLeapYear(year int) bool {
+	return year%4 == 0 && year%100 != 0 || year%400 == 0
+}`,
+      explanation: {
+        id: "Ada dua jalan menuju true: habis dibagi 4 tetapi tidak habis dibagi 100, atau habis dibagi 400. && dihitung sebelum ||, jadi urutannya sudah benar. Kesalahan yang umum adalah berhenti di aturan 4, sehingga 2200 dianggap kabisat.",
+        en: "There are two ways to true: divisible by 4 but not by 100, or divisible by 400. && is evaluated before ||, so the order is already right. A common mistake is to stop at the rule of 4, which treats 2200 as a leap year.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "isLeapYear(2036)", expected: "true" },
+          { call: "isLeapYear(2035)", expected: "false" },
+          { call: "isLeapYear(2200)", expected: "false", hidden: true },
+          { call: "isLeapYear(800)", expected: "true", hidden: true },
+          { call: "[]bool{isLeapYear(16), isLeapYear(500), isLeapYear(5)}", expected: "[]bool{true, false, false}", hidden: true },
         ],
       },
     },

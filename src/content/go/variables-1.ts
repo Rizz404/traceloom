@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "variables-1" };
 const predict = {
@@ -263,6 +264,305 @@ func main() {
           { call: "rotate(5, 3, 8)", expected: "385" },
           { call: "rotate(5, 0, 8)", expected: "85", hidden: true },
           { call: "rotate(9, 1, 1)", expected: "119", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-variables-1-doubling",
+      prompt: predict,
+      ...varying(
+        [6],
+        (int) => [int(2, 40)],
+        ([a]) => ({
+          explanation: {
+            id: `n = n + n membaca n yang sekarang di kedua sisi +. Pertama ${a} + ${a} = ${a * 2}, lalu ${a * 2} + ${a * 2} = ${a * 4}, bukan ${a * 3}. Assignment terakhir mengurangi nilai awal satu kali: ${a * 4} - ${a} = ${a * 3}.`,
+            en: `n = n + n reads the current n on both sides of +. First ${a} + ${a} = ${a * 2}, then ${a * 2} + ${a * 2} = ${a * 4}, not ${a * 3}. The last assignment takes the first value off once: ${a * 4} - ${a} = ${a * 3}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	n := ${a}
+	n = n + n
+	fmt.Println(n)
+	n = n + n
+	fmt.Println(n)
+	n = n - ${a}
+	fmt.Println(n)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-variables-1-quotes",
+      prompt: predict,
+      ...varying(
+        [21, 6],
+        (int) => [int(8, 40), int(2, 9)],
+        ([a, b]) => ({
+          explanation: {
+            id: `Teks di dalam tanda kutip dicetak apa adanya, jadi baris pertama adalah age + ${b}. Tanpa kutip, age dibaca sebagai variabel: ${a} + ${b} = ${a + b}. Tidak ada tanda =, sehingga age tetap ${a}.`,
+            en: `Text inside quotes is printed as it is, so the first line is age + ${b}. Without quotes, age is read as a variable: ${a} + ${b} = ${a + b}. There is no = sign, so age stays ${a}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	age := ${a}
+	fmt.Println("age + ${b}")
+	fmt.Println(age + ${b})
+	fmt.Println(age)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-variables-1-together-or-one-by-one",
+      prompt: predict,
+      ...varying(
+        [4, 3],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, gap]) => {
+          const b = a + gap;
+          return {
+            explanation: {
+              id: `a, b = b, a+b menghitung seluruh ruas kanan dulu, jadi a+b memakai a lama: ${a} + ${b} = ${a + b}. Kalau ditulis dua baris, c sudah berisi ${b} saat d dihitung, sehingga d = ${b} + ${b} = ${b * 2}.`,
+              en: `a, b = b, a+b works out the whole right side first, so a+b uses the old a: ${a} + ${b} = ${a + b}. Written as two lines, c already holds ${b} when d is computed, so d = ${b} + ${b} = ${b * 2}.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	a, b := ${a}, ${b}
+	a, b = b, a+b
+	fmt.Println(a, b)
+	c, d := ${a}, ${b}
+	c = d
+	d = c + d
+	fmt.Println(c, d)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-variables-1-running-total",
+      prompt: fill,
+      ...varying(
+        [7, 2, 14],
+        (int) => [int(1, 9), int(1, 9), int(10, 20)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `var total int mulai dari 0. total = total + item menambahkan isi item pada saat itu: ${a}, lalu ${a} + ${b} = ${a + b}. Assignment terakhir hanya mengganti item menjadi ${c}. total tidak ikut berubah karena tidak ada baris yang mengisinya lagi.`,
+            en: `var total int starts at 0. total = total + item adds what item holds at that moment: ${a}, then ${a} + ${b} = ${a + b}. The last assignment only changes item to ${c}. total does not change, because no line assigns it again.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	var total int
+	item := ${a}
+	total = total + item
+	item = ${b}
+	total = total + item
+	item = ${c}
+	fmt.Println(total, item)
+}`,
+            checkpoints: [
+              { line: 8, visit: 1, variables: ["total", "item"] },
+              { line: 10, visit: 1, variables: ["total", "item"] },
+              { line: 11, visit: 1, variables: ["total", "item"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-variables-1-arithmetic-swap",
+      prompt: fill,
+      ...varying(
+        [5, 4],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, gap]) => {
+          const b = a + gap;
+          return {
+            explanation: {
+              id: `a lebih dulu menyimpan jumlahnya, ${a + b}. b = a - b menghasilkan ${a + b} - ${b} = ${a}, yaitu a lama. Lalu a = a - b memakai b yang baru: ${a + b} - ${a} = ${b}. Kedua nilai tertukar tanpa variabel ketiga, karena setiap baris memakai nilai terbaru.`,
+              en: `a first holds the sum, ${a + b}. b = a - b gives ${a + b} - ${b} = ${a}, which is the old a. Then a = a - b uses the new b: ${a + b} - ${a} = ${b}. The two values are swapped without a third variable, because each line uses the newest values.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	a := ${a}
+	b := ${b}
+	a = a + b
+	b = a - b
+	a = a - b
+	fmt.Println(a, b)
+}`,
+              checkpoints: [
+                { line: 8, visit: 1, variables: ["a", "b"] },
+                { line: 9, visit: 1, variables: ["a", "b"] },
+                { line: 10, visit: 1, variables: ["a", "b"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-variables-1-capital-letter",
+      prompt: {
+        id: "Program ini mencetak 3, lalu 4. Apa yang terjadi kalau baris 9 diganti menjadi `fmt.Println(Lives)`?",
+        en: "This program prints 3, then 4. What happens if you change line 9 to `fmt.Println(Lives)`?",
+      },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	lives := 3
+	fmt.Println(lives)
+	lives = lives + 1
+	fmt.Println(lives)
+}`,
+      choices: [
+        {
+          prompt: { id: "Perilaku program", en: "Program behavior" },
+          options: [
+            { id: "Tidak bisa di-compile, jadi tidak mencetak apa pun", en: "Does not compile, so nothing is printed" },
+            { id: "Mencetak 3, lalu 4", en: "Prints 3, then 4" },
+            { id: "Mencetak 3, lalu 0", en: "Prints 3, then 0" },
+            { id: "Mencetak 3, lalu berhenti dengan error", en: "Prints 3, then stops with an error" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Huruf besar dan kecil dibedakan, jadi Lives bukan lives. Tidak ada variabel bernama Lives, dan Go tidak membuatnya dengan zero value. Compiler menolak kodenya, sehingga fmt.Println yang pertama pun tidak pernah berjalan.",
+        en: "Uppercase and lowercase are different, so Lives is not lives. No variable is called Lives, and Go does not create one with a zero value. The compiler rejects the code, so even the first fmt.Println never runs.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "go-variables-1-line-order",
+      prompt: {
+        id: "Dua baris mana yang bisa ditukar posisinya tanpa mengubah output?",
+        en: "Which two lines can trade places without changing the output?",
+      },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	a := 5
+	b := 8
+	a = a + 4
+	c := a * 2
+	b = b + 4
+	fmt.Println(a, b, c)
+}`,
+      choices: [
+        {
+          prompt: { id: "Baris yang ditukar", en: "Lines to swap" },
+          options: [
+            { id: "Baris 8 dan 9", en: "Lines 8 and 9" },
+            { id: "Baris 6 dan 8", en: "Lines 6 and 8" },
+            { id: "Baris 10 dan 11", en: "Lines 10 and 11" },
+            { id: "Baris 9 dan 10", en: "Lines 9 and 10" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Baris 9 hanya memakai a dan membuat c, sedangkan baris 10 hanya memakai b. Keduanya tidak saling bergantung. Menukar 8 dan 9 membuat c memakai a lama. Menukar 6 dan 8 memakai a sebelum dibuat. Menukar 10 dan 11 mencetak b sebelum ditambah.",
+        en: "Line 9 only uses a and creates c, while line 10 only uses b. They do not depend on each other. Swapping 8 and 9 makes c use the old a. Swapping 6 and 8 uses a before it is created. Swapping 10 and 11 prints b before it is increased.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "go-variables-1-score-steps",
+      prompt: {
+        id: "Tulis scoreAfter(score, bonus, penalty). Mulai dari score: tambahkan bonus, lalu kalikan hasilnya dengan 5, lalu kurangi penalty. Kembalikan nilai akhirnya dengan return. Hasilnya boleh negatif.",
+        en: "Write scoreAfter(score, bonus, penalty). Start from score: add bonus, then multiply the result by 5, then subtract penalty. Give back the final value with return. The result may be negative.",
+      },
+      starter: `func scoreAfter(score, bonus, penalty int) int {
+	return score
+}`,
+      solution: `func scoreAfter(score, bonus, penalty int) int {
+	score = score + bonus
+	score = score * 5
+	score = score - penalty
+	return score
+}`,
+      explanation: {
+        id: "Setiap langkah memakai hasil langkah sebelumnya, jadi simpan kembali ke score. Urutannya penting: bonus ikut dikalikan 5, sedangkan penalty tidak.",
+        en: "Each step uses the result of the step before, so store it back into score. The order matters: the bonus is multiplied by 5 too, while the penalty is not.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "scoreAfter(5, 1, 2)", expected: "28" },
+          { call: "scoreAfter(0, 3, 1)", expected: "14" },
+          { call: "scoreAfter(10, 0, 0)", expected: "50", hidden: true },
+          { call: "scoreAfter(2, 2, 30)", expected: "-10", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-variables-1-stale-total",
+      prompt: {
+        id: "discount dipotong dari harga setiap barang, lalu total yang dibayar adalah harga baru dikali count. pay masih mengembalikan total tanpa diskon. Perbaiki. count bisa 0, dan discount tidak pernah lebih besar dari price.",
+        en: "discount is taken off the price of each item, and the total to pay is the new price times count. pay still returns the total without the discount. Fix it. count can be 0, and discount is never larger than price.",
+      },
+      starter: `func pay(price, count, discount int) int {
+	total := price * count
+	price = price - discount
+	return total
+}`,
+      solution: `func pay(price, count, discount int) int {
+	price = price - discount
+	total := price * count
+	return total
+}`,
+      explanation: {
+        id: "total dihitung sekali, pada saat barisnya dijalankan, dengan price lama. Mengubah price sesudahnya tidak menghitung ulang total. Ubah price dulu, baru hitung total.",
+        en: "total is computed once, when its line runs, with the old price. Changing price afterwards does not recompute total. Change price first, then compute total.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "pay(20, 3, 5)", expected: "45" },
+          { call: "pay(8, 2, 0)", expected: "16" },
+          { call: "pay(7, 0, 3)", expected: "0", hidden: true },
+          { call: "pay(4, 5, 4)", expected: "0", hidden: true },
+          { call: "pay(9, 1, 1)", expected: "8", hidden: true },
         ],
       },
     },

@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "variables-1" };
 const predict = {
@@ -223,6 +224,279 @@ export const variables1: LevelContent = {
           { call: "rotate(5, 0, 8)", expected: "850" },
           { call: "rotate(0, 7, 2)", expected: "207", hidden: true },
           { call: "rotate(9, 9, 4)", expected: "499", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-variables-1-doubling",
+      prompt: predict,
+      ...varying(
+        [5],
+        (int) => [int(2, 40)],
+        ([a]) => ({
+          explanation: {
+            id: `n = n + n membaca n yang sekarang di kedua sisi +. Pertama ${a} + ${a} = ${a * 2}, lalu ${a * 2} + ${a * 2} = ${a * 4}, bukan ${a * 3}. Assignment terakhir mengurangi nilai awal satu kali: ${a * 4} - ${a} = ${a * 3}.`,
+            en: `n = n + n reads the current n on both sides of +. First ${a} + ${a} = ${a * 2}, then ${a * 2} + ${a * 2} = ${a * 4}, not ${a * 3}. The last assignment takes the first value off once: ${a * 4} - ${a} = ${a * 3}.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+  int n = ${a};
+  n = n + n;
+  IO.println(n);
+  n = n + n;
+  IO.println(n);
+  n = n - ${a};
+  IO.println(n);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-variables-1-quotes",
+      prompt: predict,
+      ...varying(
+        [19, 4],
+        (int) => [int(8, 40), int(2, 9)],
+        ([a, b]) => ({
+          explanation: {
+            id: `Teks di dalam tanda kutip dicetak apa adanya, jadi baris pertama adalah age + ${b}. Tanpa kutip, age dibaca sebagai variabel: ${a} + ${b} = ${a + b}. Tidak ada tanda =, sehingga age tetap ${a}.`,
+            en: `Text inside quotes is printed as it is, so the first line is age + ${b}. Without quotes, age is read as a variable: ${a} + ${b} = ${a + b}. There is no = sign, so age stays ${a}.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+  int age = ${a};
+  IO.println("age + ${b}");
+  IO.println(age + ${b});
+  IO.println(age);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-variables-1-saved-or-not",
+      prompt: predict,
+      ...varying(
+        [2, 6],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, gap]) => {
+          const b = a + gap;
+          return {
+            explanation: {
+              id: `temp menyimpan a lama, jadi b = temp + b memakai ${a} + ${b} = ${a + b}. Tanpa temp, c sudah berisi ${b} saat d dihitung, sehingga d = ${b} + ${b} = ${b * 2}. Karena itu dua bagian program memberi hasil yang berbeda.`,
+              en: `temp keeps the old a, so b = temp + b uses ${a} + ${b} = ${a + b}. Without temp, c already holds ${b} when d is computed, so d = ${b} + ${b} = ${b * 2}. That is why the two halves give different results.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+  int a = ${a};
+  int b = ${b};
+  int temp = a;
+  a = b;
+  b = temp + b;
+  IO.println(a + " " + b);
+  int c = ${a};
+  int d = ${b};
+  c = d;
+  d = c + d;
+  IO.println(c + " " + d);
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-variables-1-running-total",
+      prompt: fill,
+      ...varying(
+        [5, 8, 11],
+        (int) => [int(1, 9), int(1, 9), int(10, 20)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `total = total + item menambahkan isi item pada saat itu: ${a}, lalu ${a} + ${b} = ${a + b}. Assignment terakhir hanya mengganti item menjadi ${c}. total tidak ikut berubah karena tidak ada baris yang mengisinya lagi.`,
+            en: `total = total + item adds what item holds at that moment: ${a}, then ${a} + ${b} = ${a + b}. The last assignment only changes item to ${c}. total does not change, because no line assigns it again.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+  int total = 0;
+  int item = ${a};
+  total = total + item;
+  item = ${b};
+  total = total + item;
+  item = ${c};
+}`,
+            checkpoints: [
+              { line: 4, visit: 1, variables: ["total", "item"] },
+              { line: 6, visit: 1, variables: ["total", "item"] },
+              { line: 7, visit: 1, variables: ["total", "item"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-variables-1-arithmetic-swap",
+      prompt: fill,
+      ...varying(
+        [6, 3],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, gap]) => {
+          const b = a + gap;
+          return {
+            explanation: {
+              id: `a lebih dulu menyimpan jumlahnya, ${a + b}. b = a - b menghasilkan ${a + b} - ${b} = ${a}, yaitu a lama. Lalu a = a - b memakai b yang baru: ${a + b} - ${a} = ${b}. Kedua nilai tertukar tanpa variabel ketiga, karena setiap baris memakai nilai terbaru.`,
+              en: `a first holds the sum, ${a + b}. b = a - b gives ${a + b} - ${b} = ${a}, which is the old a. Then a = a - b uses the new b: ${a + b} - ${a} = ${b}. The two values are swapped without a third variable, because each line uses the newest values.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+  int a = ${a};
+  int b = ${b};
+  a = a + b;
+  b = a - b;
+  a = a - b;
+}`,
+              checkpoints: [
+                { line: 4, visit: 1, variables: ["a", "b"] },
+                { line: 5, visit: 1, variables: ["a", "b"] },
+                { line: 6, visit: 1, variables: ["a", "b"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-variables-1-capital-letter",
+      prompt: {
+        id: "Program ini mencetak 6, lalu 7. Apa yang terjadi kalau baris 5 diganti menjadi `IO.println(Score);`?",
+        en: "This program prints 6, then 7. What happens if you change line 5 to `IO.println(Score);`?",
+      },
+      code: `void main() {
+  int score = 6;
+  IO.println(score);
+  score = score + 1;
+  IO.println(score);
+}`,
+      choices: [
+        {
+          prompt: { id: "Perilaku program", en: "Program behavior" },
+          options: [
+            { id: "Mencetak 6, lalu 7", en: "Prints 6, then 7" },
+            { id: "Mencetak 6, lalu berhenti dengan error", en: "Prints 6, then stops with an error" },
+            { id: "Tidak bisa di-compile, jadi tidak mencetak apa pun", en: "Does not compile, so nothing is printed" },
+            { id: "Mencetak 6, lalu 0", en: "Prints 6, then 0" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Huruf besar dan kecil dibedakan, jadi Score bukan score. Tidak ada variabel bernama Score. Compiler memeriksa seluruh kode sebelum program berjalan, sehingga IO.println yang pertama pun tidak pernah berjalan.",
+        en: "Uppercase and lowercase are different, so Score is not score. No variable is called Score. The compiler checks all the code before the program runs, so even the first IO.println never runs.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "java-variables-1-line-order",
+      prompt: {
+        id: "Dua baris mana yang bisa ditukar posisinya tanpa mengubah output?",
+        en: "Which two lines can trade places without changing the output?",
+      },
+      code: `void main() {
+  int a = 4;
+  int b = 9;
+  a = a + 3;
+  int c = a * 2;
+  b = b + 3;
+  IO.println(a + " " + b + " " + c);
+}`,
+      choices: [
+        {
+          prompt: { id: "Baris yang ditukar", en: "Lines to swap" },
+          options: [
+            { id: "Baris 4 dan 5", en: "Lines 4 and 5" },
+            { id: "Baris 5 dan 6", en: "Lines 5 and 6" },
+            { id: "Baris 2 dan 4", en: "Lines 2 and 4" },
+            { id: "Baris 6 dan 7", en: "Lines 6 and 7" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Baris 5 hanya memakai a dan membuat c, sedangkan baris 6 hanya memakai b. Keduanya tidak saling bergantung. Menukar 4 dan 5 membuat c memakai a lama. Menukar 2 dan 4 memakai a sebelum dibuat. Menukar 6 dan 7 mencetak b sebelum ditambah.",
+        en: "Line 5 only uses a and creates c, while line 6 only uses b. They do not depend on each other. Swapping 4 and 5 makes c use the old a. Swapping 2 and 4 uses a before it is created. Swapping 6 and 7 prints b before it is increased.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "java-variables-1-score-steps",
+      prompt: {
+        id: "Tulis scoreAfter(score, bonus, penalty). Mulai dari score: tambahkan bonus, lalu kalikan hasilnya dengan 4, lalu kurangi penalty. Kembalikan nilai akhirnya dengan return. Hasilnya boleh negatif.",
+        en: "Write scoreAfter(score, bonus, penalty). Start from score: add bonus, then multiply the result by 4, then subtract penalty. Give back the final value with return. The result may be negative.",
+      },
+      starter: `int scoreAfter(int score, int bonus, int penalty) {
+  return score;
+}`,
+      solution: `int scoreAfter(int score, int bonus, int penalty) {
+  score = score + bonus;
+  score = score * 4;
+  score = score - penalty;
+  return score;
+}`,
+      explanation: {
+        id: "Setiap langkah memakai hasil langkah sebelumnya, jadi simpan kembali ke score. Urutannya penting: bonus ikut dikalikan 4, sedangkan penalty tidak.",
+        en: "Each step uses the result of the step before, so store it back into score. The order matters: the bonus is multiplied by 4 too, while the penalty is not.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "scoreAfter(5, 1, 2)", expected: "22" },
+          { call: "scoreAfter(0, 3, 1)", expected: "11" },
+          { call: "scoreAfter(10, 0, 0)", expected: "40", hidden: true },
+          { call: "scoreAfter(2, 2, 20)", expected: "-4", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-variables-1-stale-total",
+      prompt: {
+        id: "discount dipotong dari harga setiap barang, lalu total yang dibayar adalah harga baru dikali count. pay masih mengembalikan total tanpa diskon. Perbaiki. count bisa 0, dan discount tidak pernah lebih besar dari price.",
+        en: "discount is taken off the price of each item, and the total to pay is the new price times count. pay still returns the total without the discount. Fix it. count can be 0, and discount is never larger than price.",
+      },
+      starter: `int pay(int price, int count, int discount) {
+  int total = price * count;
+  price = price - discount;
+  return total;
+}`,
+      solution: `int pay(int price, int count, int discount) {
+  price = price - discount;
+  int total = price * count;
+  return total;
+}`,
+      explanation: {
+        id: "total dihitung sekali, pada saat barisnya dijalankan, dengan price lama. Mengubah price sesudahnya tidak menghitung ulang total. Ubah price dulu, baru hitung total.",
+        en: "total is computed once, when its line runs, with the old price. Changing price afterwards does not recompute total. Change price first, then compute total.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "pay(15, 3, 5)", expected: "30" },
+          { call: "pay(6, 2, 0)", expected: "12" },
+          { call: "pay(7, 0, 3)", expected: "0", hidden: true },
+          { call: "pay(4, 5, 4)", expected: "0", hidden: true },
+          { call: "pay(9, 1, 1)", expected: "8", hidden: true },
         ],
       },
     },

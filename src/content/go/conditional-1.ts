@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "conditional-1" };
 const predict = {
@@ -323,6 +324,354 @@ func main() {
           { call: "[]int{ticketPrice(0), ticketPrice(4), ticketPrice(5)}", expected: "[]int{0, 0, 8}", hidden: true },
           { call: "[]int{ticketPrice(17), ticketPrice(18)}", expected: "[]int{8, 15}", hidden: true },
           { call: "[]int{ticketPrice(59), ticketPrice(60)}", expected: "[]int{15, 10}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-conditional-1-silent-chain",
+      prompt: predict,
+      ...varying(
+        9,
+        (int) => int(1, 40),
+        (cars) => ({
+          explanation: {
+            id: `${cars} > 70 dan ${cars} > 45 sama-sama salah, dan rantai pertama tidak punya else, jadi tidak ada yang dicetak dari situ. Pada if / else, ${cars} == 0 salah sehingga else mencetak In use. Kesalahan yang umum adalah mengira setiap rantai pasti mencetak sesuatu.`,
+            en: `${cars} > 70 and ${cars} > 45 are both false, and the first chain has no else, so it prints nothing. In the if / else, ${cars} == 0 is false, so else prints In use. A common mistake is to think every chain must print something.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	cars := ${cars}
+	if cars > 70 {
+		fmt.Println("Jammed")
+	} else if cars > 45 {
+		fmt.Println("Crowded")
+	}
+	fmt.Println("Cars", cars)
+	if cars == 0 {
+		fmt.Println("Unused")
+	} else {
+		fmt.Println("In use")
+	}
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-conditional-1-condition-only-reads",
+      prompt: predict,
+      ...varying(
+        26,
+        (int) => int(11, 50),
+        (n) => ({
+          explanation: {
+            id: `Menghitung di dalam kondisi tidak mengubah variabel. days - 10 dan days * 5 hanya dipakai untuk memeriksa, jadi days tetap ${n}. Baris output kedua berisi ${n * 5} karena perkalian itu ditulis di dalam fmt.Println.`,
+            en: `Calculating inside a condition does not change the variable. days - 10 and days * 5 are only used for the check, so days stays ${n}. The second output line shows ${n * 5} because that multiplication is written inside fmt.Println.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	days := ${n}
+	if days - 10 > 0 {
+		fmt.Println("Over ten", days)
+	}
+	if days * 5 < 50 {
+		fmt.Println("Soon")
+	} else {
+		fmt.Println("Later", days * 5)
+	}
+	fmt.Println(days)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-conditional-1-overwritten-label",
+      prompt: predict,
+      ...varying(
+        91,
+        (int) => int(70, 99),
+        (load) => ({
+          explanation: {
+            id: `Ketiga if berdiri sendiri. ${load} >= 70 benar, jadi label menjadi "heavy". Lalu ${load} >= 35 juga benar, sehingga label ditimpa menjadi "medium". Kondisi terakhir salah. Kalau ditulis sebagai rantai else if, hasilnya "heavy".`,
+            en: `The three ifs stand alone. ${load} >= 70 is true, so label becomes "heavy". Then ${load} >= 35 is true too, so label is overwritten with "medium". The last condition is false. Written as an else if chain, the result would be "heavy".`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	load := ${load}
+	label := "none"
+	if load >= 70 {
+		label = "heavy"
+	}
+	if load >= 35 {
+		label = "medium"
+	}
+	if load < 15 {
+		label = "light"
+	}
+	fmt.Println(label)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-conditional-1-bigger-smaller",
+      prompt: fill,
+      ...varying(
+        [5, 12],
+        (int) => [int(1, 20), int(1, 20)],
+        ([a, gap]) => ({
+          explanation: {
+            id: `${a} > ${a + gap} salah, jadi hanya blok else yang berjalan: top menjadi ${a + gap} dan bottom menjadi ${a}. Blok pertama tidak dijalankan sama sekali. Setelah itu, span = ${a + gap} - ${a} = ${gap}.`,
+            en: `${a} > ${a + gap} is false, so only the else block runs: top becomes ${a + gap} and bottom becomes ${a}. The first block does not run at all. After it, span = ${a + gap} - ${a} = ${gap}.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	p := ${a}
+	q := ${a + gap}
+	top := 0
+	bottom := 0
+	if p > q {
+		top = p
+		bottom = q
+	} else {
+		top = q
+		bottom = p
+	}
+	span := top - bottom
+	fmt.Println(span)
+}`,
+            checkpoints: [
+              { line: 15, visit: 1, variables: ["top", "bottom"] },
+              { line: 17, visit: 1, variables: ["span"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-conditional-1-if-runs-once",
+      prompt: fill,
+      ...varying(
+        [11, 6],
+        (int) => [int(10, 20), int(1, 9)],
+        ([truck, rest]) => ({
+          explanation: {
+            id: `if bukan loop: setiap if berjalan paling banyak sekali. cargo awal ${2 * truck + rest} turun menjadi ${truck + rest}, lalu ${rest}. if ketiga memeriksa ${rest} > ${truck}, yang salah, jadi trips tetap 2.`,
+            en: `An if is not a loop: each if runs at most once. cargo starts at ${2 * truck + rest}, drops to ${truck + rest} and then to ${rest}. The third if checks ${rest} > ${truck}, which is false, so trips stays 2.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	cargo := ${2 * truck + rest}
+	trips := 0
+	if cargo > ${truck} {
+		cargo -= ${truck}
+		trips++
+	}
+	if cargo > ${truck} {
+		cargo -= ${truck}
+		trips++
+	}
+	if cargo > ${truck} {
+		cargo -= ${truck}
+		trips++
+	}
+	left := cargo
+	fmt.Println(left, trips)
+}`,
+            checkpoints: [
+              { line: 10, visit: 1, variables: ["cargo", "trips"] },
+              { line: 14, visit: 1, variables: ["cargo", "trips"] },
+              { line: 20, visit: 1, variables: ["left", "trips"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-conditional-1-dead-branch",
+      prompt: {
+        id: "x adalah int apa saja. Pesan mana yang tidak akan pernah dicetak?",
+        en: "x can be any int. Which message can never be printed?",
+      },
+      code: `package main
+
+import "fmt"
+
+func show(x int) {
+	if x <= 100 {
+		fmt.Println("Within")
+	} else if x > 200 {
+		fmt.Println("Far over")
+	} else if x > 100 {
+		fmt.Println("Over")
+	} else {
+		fmt.Println("Unknown")
+	}
+}
+
+func main() {
+	show(5)
+}`,
+      choices: [
+        {
+          prompt: { id: "Tidak pernah dicetak", en: "Never printed" },
+          options: [
+            { id: "Within", en: "Within" },
+            { id: "Far over", en: "Far over" },
+            { id: "Over", en: "Over" },
+            { id: "Unknown", en: "Unknown" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Kondisi pertama mengambil semua angka sampai 100, dan kondisi ketiga mengambil semua angka di atas 100 yang tersisa. Tidak ada angka yang gagal di keduanya, jadi Unknown tidak pernah dicetak. Over masih tercapai untuk 101 sampai 200.",
+        en: "The first condition takes every number up to 100, and the third takes every remaining number above 100. No number fails both, so Unknown is never printed. Over is still reached for 101 to 200.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "go-conditional-1-half",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	n := 7
+	if half := n / 2; half > 3 {
+		fmt.Println("above", half)
+	} else if half*2 == n {
+		fmt.Println("exact", half)
+	} else {
+		fmt.Println("rest", half)
+	}
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "above 3", en: "above 3" },
+            { id: "exact 3", en: "exact 3" },
+            { id: "rest 3", en: "rest 3" },
+            { id: "above 3.5", en: "above 3.5" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "n / 2 antara dua int membuang pecahannya, jadi half bernilai 3, bukan 3.5. 3 > 3 salah, dan half*2 adalah 6, bukan 7. Jadi else berjalan, dan half masih bisa dipakai di sana.",
+        en: "n / 2 between two ints drops the fraction, so half is 3, not 3.5. 3 > 3 is false, and half*2 is 6, not 7. So else runs, and half can still be used there.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "go-conditional-1-shipment-order",
+      prompt: {
+        id: "Perbaiki sizeLabel(grams). Hasilnya \"large\" untuk 5000 ke atas, \"medium\" untuk 1000 sampai 4999, \"small\" untuk 1 sampai 999, dan \"invalid\" untuk 0 atau kurang. grams adalah bilangan bulat.",
+        en: "Fix sizeLabel(grams). It returns \"large\" for 5000 and above, \"medium\" for 1000 to 4999, \"small\" for 1 to 999, and \"invalid\" for 0 or less. grams is a whole number.",
+      },
+      starter: `func sizeLabel(grams int) string {
+	if grams > 0 {
+		return "small"
+	} else if grams >= 1000 {
+		return "medium"
+	} else if grams >= 5000 {
+		return "large"
+	}
+	return "invalid"
+}`,
+      solution: `func sizeLabel(grams int) string {
+	if grams >= 5000 {
+		return "large"
+	} else if grams >= 1000 {
+		return "medium"
+	} else if grams > 0 {
+		return "small"
+	}
+	return "invalid"
+}`,
+      explanation: {
+        id: "Kondisi grams > 0 menangkap semua berat yang valid, jadi cabang di bawahnya tidak pernah berjalan. Taruh syarat yang paling ketat lebih dulu: 5000, lalu 1000, lalu di atas 0.",
+        en: "The condition grams > 0 catches every valid weight, so the branches below it never run. Put the strictest rule first: 5000, then 1000, then above 0.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "sizeLabel(8000)", expected: "\"large\"" },
+          { call: "sizeLabel(2000)", expected: "\"medium\"" },
+          { call: "[]string{sizeLabel(5000), sizeLabel(4999)}", expected: "[]string{\"large\", \"medium\"}", hidden: true },
+          { call: "[]string{sizeLabel(1000), sizeLabel(999)}", expected: "[]string{\"medium\", \"small\"}", hidden: true },
+          { call: "[]string{sizeLabel(1), sizeLabel(0), sizeLabel(-5)}", expected: "[]string{\"small\", \"invalid\", \"invalid\"}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-conditional-1-rent-fee",
+      prompt: {
+        id: "Lengkapi rentFee(days, hasGps). Biaya dasar 50. Kalau days lebih dari 7, tambah 30. Kalau hasGps true, tambah 10. Kedua tambahan bisa berlaku sekaligus. days adalah bilangan bulat 0 atau lebih.",
+        en: "Complete rentFee(days, hasGps). The base fee is 50. Add 30 when days is more than 7. Add 10 when hasGps is true. Both extras can apply at once. days is a whole number, 0 or more.",
+      },
+      starter: `func rentFee(days int, hasGps bool) int {
+	fee := 50
+	return fee
+}`,
+      solution: `func rentFee(days int, hasGps bool) int {
+	fee := 50
+	if days > 7 {
+		fee += 30
+	}
+	if hasGps {
+		fee += 10
+	}
+	return fee
+}`,
+      explanation: {
+        id: "Kedua tambahan tidak saling bergantung, jadi pakai dua if terpisah. Dengan else if, sewa panjang dengan GPS hanya mendapat satu tambahan. Tepat 7 hari belum lebih dari 7.",
+        en: "The two extras do not depend on each other, so use two separate ifs. With else if, a long rental with GPS would get only one extra. Exactly 7 days is not more than 7.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "rentFee(10, false)", expected: "80" },
+          { call: "rentFee(2, true)", expected: "60" },
+          { call: "rentFee(10, true)", expected: "90", hidden: true },
+          { call: "[]int{rentFee(7, false), rentFee(8, false)}", expected: "[]int{50, 80}", hidden: true },
+          { call: "rentFee(0, false)", expected: "50", hidden: true },
         ],
       },
     },

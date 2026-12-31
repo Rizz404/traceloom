@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "function-1" };
 const predict = {
@@ -222,6 +223,251 @@ print(find(2))`,
           { call: "clamp(8, 1, 8)", expected: "8", hidden: true },
           { call: "clamp(-9, -5, 5)", expected: "-5", hidden: true },
           { call: "clamp(7, high=6)", expected: "6", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-function-1-names-cross",
+      prompt: predict,
+      ...varying(
+        [18, 5],
+        (int) => [int(10, 20), int(1, 8)],
+        ([big, small]) => ({
+          explanation: {
+            id: `Argument masuk ke parameter sesuai posisi, bukan sesuai nama. Pada gap(low, high), parameter high menerima ${small} dan parameter low menerima ${big}, jadi hasilnya ${small - big}. Pemanggilan kedua kebalikannya: ${big - small}.`,
+            en: `Arguments go into parameters by position, not by name. In gap(low, high), the parameter high receives ${small} and the parameter low receives ${big}, so the result is ${small - big}. The second call is the other way round: ${big - small}.`,
+          },
+          task: {
+            type: "output",
+            code: `def gap(high, low):
+    return high - low
+high = ${big}
+low = ${small}
+print(gap(low, high))
+print(gap(high, low))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-function-1-default-mix",
+      prompt: predict,
+      ...varying(
+        [4, 7],
+        (int) => [int(1, 9), int(4, 9)],
+        ([a, b]) => ({
+          explanation: {
+            id: `box(${a}) memakai kedua default, jadi hasilnya ${a * 100 + 23}. box(${a}, ${b}) mengisi height karena posisinya kedua, sehingga hasilnya ${a * 100 + b * 10 + 3}. box(${a}, depth=${b}) melompati height dengan menyebut nama, jadi height tetap 2 dan hasilnya ${a * 100 + 20 + b}.`,
+            en: `box(${a}) uses both defaults, so the result is ${a * 100 + 23}. box(${a}, ${b}) fills height because it is in the second position, giving ${a * 100 + b * 10 + 3}. box(${a}, depth=${b}) skips height by naming the parameter, so height stays 2 and the result is ${a * 100 + 20 + b}.`,
+          },
+          task: {
+            type: "output",
+            code: `def box(width, height=2, depth=3):
+    return width * 100 + height * 10 + depth
+print(box(${a}))
+print(box(${a}, ${b}))
+print(box(${a}, depth=${b}))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-function-1-check-order",
+      prompt: predict,
+      ...varying(
+        [96, 4],
+        (int) => [int(90, 99), int(1, 9)],
+        ([high, low]) => ({
+          explanation: {
+            id: `Pemeriksaan berjalan dari atas, dan return pertama yang tercapai mengakhiri function. ${high} >= 20 sudah benar, jadi hasilnya warm, dan cabang hot tidak pernah tercapai. ${low} tidak lolos pemeriksaan mana pun, sehingga hasilnya cold.`,
+            en: `The checks run from the top, and the first return reached ends the function. ${high} >= 20 is already true, so the result is warm, and the hot branch is never reached. ${low} passes no check, so the result is cold.`,
+          },
+          task: {
+            type: "output",
+            code: `def feel(temp):
+    if temp >= 20:
+        return "warm"
+    if temp >= 80:
+        return "hot"
+    return "cold"
+print(feel(${high}))
+print(feel(${low}))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-function-1-loop-calls",
+      prompt: fill,
+      ...varying(
+        [5, 3],
+        (int) => [int(2, 9), int(1, 5)],
+        ([price, fee]) => ({
+          explanation: {
+            id: `Setiap putaran memanggil cost dari awal dengan n yang baru. Hasilnya ${price + fee}, ${2 * price + fee}, lalu ${3 * price + fee}, sehingga total menjadi ${price + fee}, ${3 * price + 2 * fee}, lalu ${6 * price + 3 * fee}. fee ikut ditambahkan di setiap pemanggilan, bukan sekali saja.`,
+            en: `Every round calls cost anew with a new n. The results are ${price + fee}, ${2 * price + fee} and ${3 * price + fee}, so total becomes ${price + fee}, ${3 * price + 2 * fee} and then ${6 * price + 3 * fee}. The fee is added on every call, not just once.`,
+          },
+          task: {
+            type: "trace",
+            code: `def cost(n):
+    return n * ${price} + ${fee}
+total = 0
+for i in range(1, 4):
+    part = cost(i)
+    total += part
+print(total)`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["i", "part", "total"] },
+              { line: 6, visit: 2, variables: ["i", "part", "total"] },
+              { line: 6, visit: 3, variables: ["i", "part", "total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-function-1-argument-expressions",
+      prompt: fill,
+      ...varying(
+        [5, 2],
+        (int) => [int(2, 8), int(2, 5)],
+        ([side, k]) => ({
+          explanation: {
+            id: `Argument dihitung dulu, baru function berjalan. Pemanggilan pertama mengirim ${side + 2} dan ${side * k}, sehingga hasilnya ${(side + 2) * side * k}. Pemanggilan kedua mengirim ${(side + 2) * side * k} - ${side} = ${(side + 2) * side * k - side} dan 3. side sendiri tetap ${side}.`,
+            en: `The arguments are computed first, and only then the function runs. The first call passes ${side + 2} and ${side * k}, so the result is ${(side + 2) * side * k}. The second call passes ${(side + 2) * side * k} - ${side} = ${(side + 2) * side * k - side} and 3. side itself stays ${side}.`,
+          },
+          task: {
+            type: "trace",
+            code: `def area(width, height):
+    result = width * height
+    return result
+side = ${side}
+first = area(side + 2, side * ${k})
+second = area(first - side, 3)
+print(first, second)`,
+            checkpoints: [
+              { line: 2, visit: 1, variables: ["width", "height", "result"] },
+              { line: 2, visit: 2, variables: ["width", "height", "result"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-function-1-no-path",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `def parity(n):
+    if n > 0 and n % 2 == 0:
+        return "even"
+    elif n > 0:
+        return "odd"
+print(parity(-4))`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "even", en: "even" },
+            { id: "None", en: "None" },
+            { id: "odd", en: "odd" },
+            { id: "Tidak ada output sama sekali", en: "No output at all" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Untuk -4, kedua kondisi salah karena -4 tidak lebih besar dari 0. Function sampai di akhir tanpa return, sehingga pemanggilan menghasilkan None. print tetap berjalan dan mencetaknya.",
+        en: "For -4, both conditions are false because -4 is not larger than 0. The function reaches its end without a return, so the call gives None. print still runs and shows it.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "python-function-1-call-count",
+      prompt: { id: "Berapa baris yang dicetak program ini?", en: "How many lines does this program print?" },
+      code: `def ping():
+    print("ping")
+def pong():
+    print("pong")
+for i in range(6):
+    if i % 3 == 0:
+        ping()
+print("end")`,
+      choices: [
+        {
+          prompt: { id: "Banyak baris", en: "Number of lines" },
+          options: [
+            { id: "2", en: "2" },
+            { id: "5", en: "5" },
+            { id: "3", en: "3" },
+            { id: "7", en: "7" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "ping dipanggil saat i bernilai 0 dan 3, jadi ada dua baris ping, lalu satu baris end. pong hanya ditulis dan tidak pernah dipanggil, sehingga isinya tidak berjalan.",
+        en: "ping is called when i is 0 and 3, so there are two ping lines, and then one end line. pong is only written and never called, so its body does not run.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-function-1-can-ride",
+      prompt: {
+        id: "Tulis function can_ride(height, age, with_adult). Kembalikan True jika height minimal 120 dan, selain itu, age minimal 12 atau with_adult bernilai True. Selain itu kembalikan False.",
+        en: "Write the function can_ride(height, age, with_adult). Return True if height is at least 120 and, in addition, age is at least 12 or with_adult is True. Otherwise return False.",
+      },
+      starter: `def can_ride(height, age, with_adult):
+    pass`,
+      solution: `def can_ride(height, age, with_adult):
+    return height >= 120 and (age >= 12 or with_adult)`,
+      explanation: {
+        id: "Sebuah kondisi sudah bernilai True atau False, jadi bisa langsung di-return. Tanda kurung penting: tanpa itu, with_adult True akan meloloskan anak yang terlalu pendek.",
+        en: "A condition already is True or False, so you can return it directly. The parentheses matter: without them, a True with_adult would let a child who is too short pass.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "can_ride(130, 14, False)", expected: "True" },
+          { call: "can_ride(130, 8, False)", expected: "False" },
+          { call: "can_ride(110, 8, True)", expected: "False", hidden: true },
+          { call: "can_ride(120, 12, False)", expected: "True", hidden: true },
+          { call: "can_ride(125, 9, True)", expected: "True", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-function-1-repeat",
+      prompt: {
+        id: "Lengkapi repeat(word, times, sep) yang mengembalikan word sebanyak times kali, dipisahkan oleh sep. Nilai default times adalah 2 dan sep adalah \"-\". times adalah bilangan bulat ≥ 0. Untuk times = 0 hasilnya string kosong. Contoh: repeat(\"go\") menghasilkan \"go-go\".",
+        en: "Complete repeat(word, times, sep), which returns word written times times, separated by sep. The default of times is 2 and the default of sep is \"-\". times is a whole number ≥ 0. For times = 0 the result is an empty string. Example: repeat(\"go\") gives \"go-go\".",
+      },
+      starter: `def repeat(word, times=2, sep="-"):
+    pass`,
+      solution: `def repeat(word, times=2, sep="-"):
+    result = ""
+    for i in range(times):
+        if i > 0:
+            result += sep
+        result += word
+    return result`,
+      explanation: {
+        id: "Pemisah hanya ditambahkan sebelum kata kedua dan seterusnya, sehingga tidak ada sep di awal atau di akhir. Jika times 0, loop tidak berjalan dan result tetap kosong.",
+        en: "The separator is only added before the second word and later ones, so there is no sep at the start or the end. If times is 0, the loop does not run and result stays empty.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: 'repeat("go")', expected: '"go-go"' },
+          { call: 'repeat("ha", 3)', expected: '"ha-ha-ha"' },
+          { call: 'repeat("x", 0)', expected: '""', hidden: true },
+          { call: 'repeat("a", 1)', expected: '"a"', hidden: true },
+          { call: 'repeat("no", sep=" ")', expected: '"no no"', hidden: true },
         ],
       },
     },

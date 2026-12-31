@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "operators-3" };
 const predict = {
@@ -269,6 +270,281 @@ func main() {
           { call: "updateBits(5, 2, 0)", expected: "4", hidden: true },
           { call: "updateBits(1, 4, 6)", expected: "17", hidden: true },
           { call: "updateBits(0, 40, 0)", expected: "1099511627776", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-operators-3-shift-order",
+      prompt: predict,
+      ...varying(
+        [9, 3],
+        (int) => [int(1, 9), int(2, 5)],
+        ([x, n]) => ({
+          explanation: {
+            id: `Di Go, << dikerjakan sebelum + dan -. Jadi x<<n + 1 adalah (x << n) + 1 = ${(x << n) + 1}. Dengan tanda kurung, ${x} << ${n + 1} = ${x << (n + 1)}. 1<<n - 1 = ${1 << n} - 1 = ${(1 << n) - 1}, yaitu angka yang ${n} bit paling kanannya menyala.`,
+            en: `In Go, << runs before + and -. So x<<n + 1 is (x << n) + 1 = ${(x << n) + 1}. With parentheses, ${x} << ${n + 1} = ${x << (n + 1)}. 1<<n - 1 = ${1 << n} - 1 = ${(1 << n) - 1}, a number whose ${n} far right bits are on.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	x := ${x}
+	n := ${n}
+	fmt.Println(x<<n + 1)
+	fmt.Println(x << (n + 1))
+	fmt.Println(1<<n - 1)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-operators-3-pack",
+      prompt: predict,
+      ...varying(
+        [7, 10],
+        (int) => [int(1, 15), int(1, 15)],
+        ([high, low]) => ({
+          explanation: {
+            id: `high << 4 memindahkan ${high} ke atas empat bit paling kanan, lalu | mengisi empat bit kosong itu dengan ${low}. Hasilnya ${high} * 16 + ${low} = ${high * 16 + low}. >> 4 mengambil kembali ${high}, dan & 0b1111 hanya menyisakan empat bit paling kanan, yaitu ${low}.`,
+            en: `high << 4 moves ${high} above the four far right bits, and | fills those four empty bits with ${low}. The result is ${high} * 16 + ${low} = ${high * 16 + low}. >> 4 gets ${high} back, and & 0b1111 keeps only the four far right bits, which is ${low}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	high := ${high}
+	low := ${low}
+	packed := high<<4 | low
+	fmt.Println(packed)
+	fmt.Println(packed >> 4)
+	fmt.Println(packed & 0b1111)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-operators-3-flip-unsigned",
+      prompt: predict,
+      ...varying(
+        [10],
+        (int) => [int(1, 200)],
+        ([x]) => ({
+          explanation: {
+            id: `^ membalik semua bit sesuai tipenya. uint8 hanya punya 8 bit dan tidak bisa negatif, jadi ^b adalah 255 - ${x} = ${255 - x}. Pada int, ^n adalah -n - 1 = ${-x - 1}. b dan ^b tidak punya bit yang sama, jadi b | ^b menyalakan kedelapan bit: 255.`,
+            en: `^ flips every bit of the type. A uint8 has only 8 bits and cannot be negative, so ^b is 255 - ${x} = ${255 - x}. For an int, ^n is -n - 1 = ${-x - 1}. b and ^b share no bit, so b | ^b turns on all eight bits: 255.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	var b uint8 = ${x}
+	n := ${x}
+	fmt.Println(^b)
+	fmt.Println(^n)
+	fmt.Println(b | ^b)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-operators-3-read-bits",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis angka dalam desimal.",
+        en: "Fill in the variables right after the given line has run. Write numbers in decimal.",
+      },
+      ...varying(
+        [26],
+        (int) => [int(8, 63)],
+        ([n]) => ({
+          explanation: {
+            id: `${n} dalam biner adalah ${n.toString(2)}. & 1 membaca bit paling kanan, dan >>= 1 membuang bit itu. Jadi first, second, dan third berisi bit 0, 1, dan 2: ${n & 1}, ${(n >> 1) & 1}, dan ${(n >> 2) & 1}. Digit biner terbaca dari kanan ke kiri.`,
+            en: `${n} in binary is ${n.toString(2)}. & 1 reads the far right bit, and >>= 1 drops that bit. So first, second and third hold bits 0, 1 and 2: ${n & 1}, ${(n >> 1) & 1} and ${(n >> 2) & 1}. Binary digits are read from right to left.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	n := ${n}
+	first := n & 1
+	n >>= 1
+	second := n & 1
+	n >>= 1
+	third := n & 1
+	fmt.Println(first, second, third)
+}`,
+            checkpoints: [
+              { line: 8, visit: 1, variables: ["first", "n"] },
+              { line: 10, visit: 1, variables: ["second", "n"] },
+              { line: 11, visit: 1, variables: ["third"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-operators-3-xor-cancel",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis angka dalam desimal.",
+        en: "Fill in the variables right after the given line has run. Write numbers in decimal.",
+      },
+      ...varying(
+        [11, 6],
+        (int) => {
+          const a = int(3, 20);
+          return [a, a + int(1, 12)];
+        },
+        ([a, b]) => ({
+          explanation: {
+            id: `Setelah dua baris, seen = ${a} ^ ${b} = ${a ^ b}. XOR dengan ${a} sekali lagi menghapus ${a}, karena angka yang di-XOR dengan dirinya sendiri menjadi 0. Yang tersisa ${b}. Urutannya tidak penting, jadi trik ini bisa menemukan angka yang tidak punya pasangan.`,
+            en: `After two lines, seen = ${a} ^ ${b} = ${a ^ b}. XOR with ${a} once more removes ${a}, because a number XORed with itself gives 0. ${b} is left. The order does not matter, so this trick can find the number that has no pair.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	seen := 0
+	seen ^= ${a}
+	seen ^= ${b}
+	seen ^= ${a}
+	fmt.Println(seen)
+}`,
+            checkpoints: [
+              { line: 7, visit: 1, variables: ["seen"] },
+              { line: 8, visit: 1, variables: ["seen"] },
+              { line: 9, visit: 1, variables: ["seen"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-operators-3-one-bit",
+      prompt: {
+        id: "n adalah int dari 1 sampai 1000. Kondisi mana yang bernilai true tepat saat hanya satu bit pada n yang menyala (1, 2, 4, 8, dan seterusnya)?",
+        en: "n is an int from 1 to 1000. Which condition is true exactly when only one bit of n is on (1, 2, 4, 8 and so on)?",
+      },
+      choices: [
+        {
+          prompt: { id: "Kondisi", en: "Condition" },
+          options: [
+            { id: "n&1 == 0", en: "n&1 == 0" },
+            { id: "n&(n+1) == 0", en: "n&(n+1) == 0" },
+            { id: "n%2 == 0", en: "n%2 == 0" },
+            { id: "n&(n-1) == 0", en: "n&(n-1) == 0" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "n - 1 membalik bit menyala paling kanan dan semua bit di kanannya, jadi n&(n-1) mematikan bit itu. Hasilnya 0 hanya jika tidak ada bit lain. Memeriksa genap salah, karena 6 genap tetapi punya dua bit, dan 1 ganjil tetapi punya satu bit.",
+        en: "n - 1 flips the lowest bit that is on and every bit to its right, so n&(n-1) turns that bit off. The result is 0 only if there is no other bit. Checking for even is wrong, because 6 is even but has two bits, and 1 is odd but has one bit.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "go-operators-3-or-and-order",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	fmt.Println(4|2&1, (4|2)&1)
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "0 0", en: "0 0" },
+            { id: "4 4", en: "4 4" },
+            { id: "4 0", en: "4 0" },
+            { id: "0 4", en: "0 4" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "& setingkat dengan *, sedangkan | setingkat dengan +. Jadi 4|2&1 berarti 4 | (2 & 1): 2 & 1 adalah 0, hasilnya 4. Dengan tanda kurung, 4|2 adalah 6 (110), dan 6 & 1 adalah 0. Kesalahan umum adalah membaca dari kiri ke kanan saja.",
+        en: "& is on the same level as *, while | is on the same level as +. So 4|2&1 means 4 | (2 & 1): 2 & 1 is 0, which gives 4. With parentheses, 4|2 is 6 (110), and 6 & 1 is 0. A common mistake is to read strictly from left to right.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "go-operators-3-count-ones",
+      prompt: {
+        id: "Tulis countOnes(n) yang mengembalikan banyaknya bit yang menyala pada n. n adalah bilangan bulat dari 0 sampai 15, jadi paling banyak ada 4 bit. Contoh: 13 adalah 1101, hasilnya 3. Tidak perlu loop.",
+        en: "Write countOnes(n), which returns how many bits of n are on. n is a whole number from 0 to 15, so there are at most 4 bits. For example, 13 is 1101, so the result is 3. No loop is needed.",
+      },
+      starter: `func countOnes(n int) int {
+	return n & 1
+}`,
+      solution: `func countOnes(n int) int {
+	return n&1 + n>>1&1 + n>>2&1 + n>>3&1
+}`,
+      explanation: {
+        id: "n >> i memindahkan bit i ke posisi paling kanan, lalu & 1 membacanya sebagai 0 atau 1. Jumlahkan keempatnya. Di Go, >> dan & dikerjakan sebelum +.",
+        en: "n >> i moves bit i to the far right, and & 1 reads it as 0 or 1. Add the four of them. In Go, >> and & run before +.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "countOnes(13)", expected: "3" },
+          { call: "countOnes(8)", expected: "1" },
+          { call: "countOnes(0)", expected: "0", hidden: true },
+          { call: "countOnes(15)", expected: "4", hidden: true },
+          { call: "countOnes(6)", expected: "2", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-operators-3-has-all",
+      prompt: {
+        id: "hasAll(flags, required) harus mengembalikan true hanya jika semua bit yang menyala di required juga menyala di flags. Jika required 0, hasilnya true. Kedua angka dari 0 sampai 1000. Kode ini salah. Perbaiki.",
+        en: "hasAll(flags, required) must return true only when every bit that is on in required is also on in flags. When required is 0, the result is true. Both numbers are from 0 to 1000. This code is wrong. Fix it.",
+      },
+      starter: `func hasAll(flags, required int) bool {
+	return flags&required != 0
+}`,
+      solution: `func hasAll(flags, required int) bool {
+	return flags&required == required
+}`,
+      explanation: {
+        id: "flags & required menyisakan bit yang ada di keduanya. != 0 sudah true walaupun hanya satu bit yang cocok. Semua bit ada hanya jika hasilnya sama persis dengan required.",
+        en: "flags & required keeps the bits that are in both. != 0 is already true when only one bit matches. Every bit is there only when the result is exactly required.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "hasAll(7, 5)", expected: "true" },
+          { call: "hasAll(4, 5)", expected: "false" },
+          { call: "hasAll(5, 5)", expected: "true", hidden: true },
+          { call: "hasAll(0, 0)", expected: "true", hidden: true },
+          { call: "hasAll(10, 5)", expected: "false", hidden: true },
         ],
       },
     },

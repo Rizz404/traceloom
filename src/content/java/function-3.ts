@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "function-3" };
 const predict = {
@@ -298,6 +299,333 @@ int sumThreeSquares(int n) {
           { call: "sumThreeSquares(0)", expected: "0", hidden: true },
           { call: "sumThreeSquares(2)", expected: "0", hidden: true },
           { call: "sumThreeSquares(9)", expected: "126", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-function-3-order-matters",
+      prompt: predict,
+      ...varying(
+        [6, 2, 4],
+        (int) => [int(2, 9), int(1, 9), int(2, 5)],
+        ([x, k, m]) => ({
+          explanation: {
+            id: `Yang paling dalam berjalan dulu. add(times(${x})) menghitung ${x} * ${m} = ${x * m}, lalu menambah ${k} menjadi ${x * m + k}. times(add(${x})) menambah dulu menjadi ${x + k}, lalu dikali ${m} menjadi ${(x + k) * m}. Urutan penggabungan mengubah hasil.`,
+            en: `The innermost call runs first. add(times(${x})) works out ${x} * ${m} = ${x * m}, then adds ${k} to get ${x * m + k}. times(add(${x})) adds first to get ${x + k}, then multiplies by ${m} to get ${(x + k) * m}. The order of joining changes the result.`,
+          },
+          task: {
+            type: "output",
+            code: `int add(int n) {
+    return n + ${k};
+}
+int times(int n) {
+    return n * ${m};
+}
+void main() {
+    IO.println(add(times(${x})));
+    IO.println(times(add(${x})));
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-function-3-loop-interleave",
+      prompt: predict,
+      ...varying(
+        [4, 3],
+        (int) => [int(1, 6), int(2, 9)],
+        ([start, size]) => ({
+          explanation: {
+            id: `Di setiap putaran, make selesai dulu baru serve berjalan. Jadi barisnya bergantian: make ${start}, serve ${start * size}, make ${start + 1}, serve ${(start + 1) * size}. Kesalahan umum adalah mencetak semua make dulu, baru semua serve.`,
+            en: `In every round, make finishes before serve runs. So the lines take turns: make ${start}, serve ${start * size}, make ${start + 1}, serve ${(start + 1) * size}. The common mistake is to print every make first and every serve after that.`,
+          },
+          task: {
+            type: "output",
+            code: `int make(int n) {
+    IO.println("make " + n);
+    return n * ${size};
+}
+void serve(int plate) {
+    IO.println("serve " + plate);
+}
+void main() {
+    for (int i = ${start}; i <= ${start + 1}; i++) {
+        serve(make(i));
+    }
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-function-3-lambda-runs-late",
+      prompt: predict,
+      ...varying(
+        [5, 3],
+        (int) => [int(2, 20), int(2, 5)],
+        ([x, m]) => ({
+          explanation: {
+            id: `Membuat lambda dan menggabungkannya dengan andThen belum menjalankan apa pun, jadi ready muncul lebih dulu. applyAsInt lalu menjalankan grow dua kali: pertama dengan ${x}, kemudian dengan hasilnya, ${x * m}. Nilai akhirnya ${x * m * m}.`,
+            en: `Creating a lambda and joining it with andThen runs nothing yet, so ready appears first. applyAsInt then runs grow twice: first with ${x}, then with its result, ${x * m}. The final value is ${x * m * m}.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    IntUnaryOperator grow = n -> {
+        IO.println("grow " + n);
+        return n * ${m};
+    };
+    IntUnaryOperator twice = grow.andThen(grow);
+    IO.println("ready");
+    IO.println(twice.applyAsInt(${x}));
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-function-3-three-levels",
+      prompt: fill,
+      ...varying(
+        [5, 4],
+        (int) => [int(1, 6), int(1, 9)],
+        ([x, k]) => ({
+          explanation: {
+            id: `outer mengirim ${x + 3} ke middle, dan middle mengirim ${(x + 3) * 2} ke inner. Baris 2 berjalan lebih dulu dengan hasil ${(x + 3) * 2 + k}. middle lalu menghitung ${((x + 3) * 2 + k) * 4}, dan outer menghitung ${((x + 3) * 2 + k) * 4 - x}. Setiap frame punya n dan out sendiri.`,
+            en: `outer passes ${x + 3} to middle, and middle passes ${(x + 3) * 2} to inner. Line 2 runs first and gives ${(x + 3) * 2 + k}. middle then computes ${((x + 3) * 2 + k) * 4}, and outer computes ${((x + 3) * 2 + k) * 4 - x}. Every frame has its own n and out.`,
+          },
+          task: {
+            type: "trace",
+            code: `int inner(int n) {
+    int out = n + ${k};
+    return out;
+}
+int middle(int n) {
+    int got = inner(n * 2);
+    int out = got * 4;
+    return out;
+}
+int outer(int n) {
+    int got = middle(n + 3);
+    int out = got - n;
+    return out;
+}
+void main() {
+    IO.println(outer(${x}));
+}`,
+            checkpoints: [
+              { line: 2, visit: 1, variables: ["n", "out"] },
+              { line: 7, visit: 1, variables: ["n", "got", "out"] },
+              { line: 12, visit: 1, variables: ["n", "got", "out"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-function-3-feed-back",
+      prompt: fill,
+      ...varying(
+        [3, 2],
+        (int) => [int(1, 5), int(1, 5)],
+        ([s, k]) => {
+          const one = s * 2 + k;
+          const two = one * 2 + k;
+          const three = two * 2 + k;
+          return {
+            explanation: {
+              id: `Hasil dua method di satu putaran menjadi input putaran berikutnya. x berubah dari ${s} menjadi ${one}, lalu ${two}, lalu ${three}. Setiap putaran memakai x terbaru, bukan x awal.`,
+              en: `The result of the two methods in one round becomes the input of the next round. x goes from ${s} to ${one}, then ${two}, then ${three}. Every round uses the latest x, not the first one.`,
+            },
+            task: {
+              type: "trace",
+              code: `int twice(int n) {
+    return n * 2;
+}
+int shift(int n) {
+    return n + ${k};
+}
+void main() {
+    int x = ${s};
+    for (int i = 1; i <= 3; i++) {
+        int d = twice(x);
+        x = shift(d);
+        int seen = x;
+    }
+    IO.println(x);
+}`,
+              checkpoints: [
+                { line: 12, visit: 1, variables: ["i", "d", "x"] },
+                { line: 12, visit: 2, variables: ["i", "d", "x"] },
+                { line: 12, visit: 3, variables: ["i", "d", "x"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-function-3-finished-frame",
+      prompt: {
+        id: "Saat baris 2 dijalankan, method mana dari program ini yang ada di call stack? Urutkan dari paling bawah ke paling atas.",
+        en: "When line 2 runs, which methods of this program are on the call stack? Order them from bottom to top.",
+      },
+      code: `void log() {
+    IO.println("saved");
+}
+void load() {}
+void save() {
+    log();
+}
+void main() {
+    load();
+    save();
+}`,
+      choices: [
+        {
+          prompt: { id: "Isi stack, bawah ke atas", en: "Stack contents, bottom to top" },
+          options: [
+            { id: "main, load, save, log", en: "main, load, save, log" },
+            { id: "log, save, main", en: "log, save, main" },
+            { id: "main, save, log", en: "main, save, log" },
+            { id: "save, log", en: "save, log" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "load sudah selesai sebelum save dipanggil, jadi frame-nya sudah dibuang. main masih menunggu save, dan save menunggu log.",
+        en: "load has finished before save is called, so its frame is already removed. main is still waiting for save, and save is waiting for log.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "java-function-3-captured-variable",
+      prompt: {
+        id: "Program ini bisa di-compile. Baris mana yang membuatnya tidak bisa di-compile jika ditambahkan di akhir main?",
+        en: "This program compiles. Which line makes it stop compiling if you add it at the end of main?",
+      },
+      code: `void main() {
+    int bonus = 3;
+    IntUnaryOperator add = n -> n + bonus;
+    IO.println(add.applyAsInt(1));
+}`,
+      choices: [
+        {
+          prompt: { id: "Baris tambahan", en: "The added line" },
+          options: [
+            { id: "IO.println(bonus);", en: "IO.println(bonus);" },
+            { id: "bonus = 4;", en: "bonus = 4;" },
+            { id: "int extra = bonus + 1;", en: "int extra = bonus + 1;" },
+            { id: "IO.println(add.applyAsInt(bonus));", en: "IO.println(add.applyAsInt(bonus));" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Lambda boleh membaca variabel lokal luar hanya jika variabel itu tidak pernah diisi ulang. bonus = 4 mengisinya ulang, sehingga program ditolak, walaupun barisnya ada setelah lambda dipakai. Baris lain hanya membaca bonus.",
+        en: "A lambda may read an outer local variable only if that variable is never assigned again. bonus = 4 assigns it again, so the program is refused, although the line comes after the lambda is used. The other lines only read bonus.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "java-function-3-fix-order",
+      prompt: {
+        id: "Harga akhir dihitung begini: diskon dulu, baru ongkos kirim ditambahkan. discount dan addFee sudah benar, tetapi checkout salah. Perbaiki. price adalah bilangan bulat dari 0 sampai 10000.",
+        en: "The final price is computed like this: the discount first, and then the delivery fee is added. discount and addFee are correct, but checkout is wrong. Fix it. price is a whole number from 0 to 10000.",
+      },
+      starter: `int discount(int price) {
+    if (price >= 50) {
+        return price - 10;
+    }
+    return price;
+}
+int addFee(int price) {
+    return price + 8;
+}
+int checkout(int price) {
+    return discount(addFee(price));
+}`,
+      solution: `int discount(int price) {
+    if (price >= 50) {
+        return price - 10;
+    }
+    return price;
+}
+int addFee(int price) {
+    return price + 8;
+}
+int checkout(int price) {
+    return addFee(discount(price));
+}`,
+      explanation: {
+        id: "Method yang paling dalam berjalan dulu. discount(addFee(price)) menambah ongkos lebih dulu, sehingga harga 45 menjadi 53 dan ikut mendapat diskon. Yang benar adalah addFee(discount(price)).",
+        en: "The innermost method runs first. discount(addFee(price)) adds the fee first, so a price of 45 becomes 53 and wrongly gets the discount. The correct form is addFee(discount(price)).",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "checkout(45)", expected: "53" },
+          { call: "checkout(70)", expected: "68" },
+          { call: "checkout(42)", expected: "50", hidden: true },
+          { call: "checkout(50)", expected: "48", hidden: true },
+          { call: "checkout(0)", expected: "8", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-function-3-count-primes",
+      prompt: {
+        id: "Tulis dua method. isPrime(n) mengembalikan true jika n bilangan prima, yaitu lebih besar dari 1 dan hanya habis dibagi 1 dan n. countPrimes(n) mengembalikan banyaknya bilangan prima dari 1 sampai n, dengan memanggil isPrime. n adalah bilangan bulat dari 0 sampai 1000.",
+        en: "Write two methods. isPrime(n) returns true if n is a prime, which means larger than 1 and only divisible by 1 and n. countPrimes(n) returns how many primes there are from 1 to n, by calling isPrime. n is a whole number from 0 to 1000.",
+      },
+      starter: `boolean isPrime(int n) {
+    return false;
+}
+int countPrimes(int n) {
+    return 0;
+}`,
+      solution: `boolean isPrime(int n) {
+    if (n < 2) {
+        return false;
+    }
+    for (int d = 2; d < n; d++) {
+        if (n % d == 0) {
+            return false;
+        }
+    }
+    return true;
+}
+int countPrimes(int n) {
+    int count = 0;
+    for (int i = 1; i <= n; i++) {
+        if (isPrime(i)) {
+            count++;
+        }
+    }
+    return count;
+}`,
+      explanation: {
+        id: "isPrime keluar dengan false begitu menemukan pembagi, dan baru mengembalikan true setelah loop selesai. countPrimes tidak perlu tahu cara memeriksanya, cukup memakai hasil isPrime.",
+        en: "isPrime leaves with false as soon as it finds a divisor, and returns true only after the loop ends. countPrimes does not need to know how the check works, it just uses the result of isPrime.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "countPrimes(10)", expected: "4" },
+          { call: "isPrime(7)", expected: "true" },
+          { call: "isPrime(1)", expected: "false", hidden: true },
+          { call: "isPrime(9)", expected: "false", hidden: true },
+          { call: "countPrimes(0)", expected: "0", hidden: true },
+          { call: "countPrimes(2)", expected: "1", hidden: true },
         ],
       },
     },

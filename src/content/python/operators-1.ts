@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "operators-1" };
 const predict = {
@@ -190,6 +191,234 @@ total //= i`,
           { call: "shift_hour(12, 0)", expected: "12", hidden: true },
           { call: "shift_hour(1, -1)", expected: "12", hidden: true },
           { call: "shift_hour(5, -30)", expected: "11", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-operators-1-average",
+      prompt: predict,
+      ...varying(
+        [7, 12],
+        (int) => {
+          const a = int(2, 12);
+          return [a, a + 2 * int(1, 6) + 1];
+        },
+        ([a, b]) => ({
+          explanation: {
+            id: `Tanpa tanda kurung, hanya b yang dibagi 2: ${a} + ${(b / 2).toFixed(1)} = ${(a + b / 2).toFixed(1)}. Dengan tanda kurung, penjumlahan dikerjakan dulu: ${a + b} / 2 = ${((a + b) / 2).toFixed(1)}. // membulatkan hasil itu ke bawah menjadi ${Math.floor((a + b) / 2)}.`,
+            en: `Without parentheses only b is divided by 2: ${a} + ${(b / 2).toFixed(1)} = ${(a + b / 2).toFixed(1)}. With parentheses the addition runs first: ${a + b} / 2 = ${((a + b) / 2).toFixed(1)}. // rounds that result down to ${Math.floor((a + b) / 2)}.`,
+          },
+          task: {
+            type: "output",
+            code: `a = ${a}
+b = ${b}
+print(a + b / 2)
+print((a + b) / 2)
+print((a + b) // 2)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-operators-1-power",
+      prompt: predict,
+      ...varying(
+        [3, 7],
+        (int) => [int(3, 4), int(2, 13)],
+        ([a, k]) => ({
+          explanation: {
+            id: `** dikerjakan sebelum *, jadi baris pertama adalah ${k} * ${a * a} = ${k * a * a}, sedangkan tanda kurung membuat ${k * a} dipangkatkan menjadi ${(k * a) ** 2}. ** dikerjakan dari kanan, jadi 2 ** ${a} ** 2 adalah 2 ** ${a * a} = ${2 ** (a * a)}, bukan ${2 ** a} ** 2 = ${(2 ** a) ** 2}.`,
+            en: `** runs before *, so the first line is ${k} * ${a * a} = ${k * a * a}, while the parentheses make ${k * a} get squared to ${(k * a) ** 2}. ** runs from the right, so 2 ** ${a} ** 2 is 2 ** ${a * a} = ${2 ** (a * a)}, not ${2 ** a} ** 2 = ${(2 ** a) ** 2}.`,
+          },
+          task: {
+            type: "output",
+            code: `print(${k} * ${a} ** 2)
+print((${k} * ${a}) ** 2)
+print(2 ** ${a} ** 2)
+print((2 ** ${a}) ** 2)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-operators-1-plus-plus",
+      prompt: predict,
+      ...varying(
+        [6, 4],
+        (int) => [int(3, 20), int(2, 9)],
+        ([x, step]) => ({
+          explanation: {
+            id: `Python tidak punya ++ atau --. ++x hanyalah dua tanda plus di depan x, dan --x adalah minus dari minus x, jadi keduanya memberi ${x} tanpa mengubah x. -x memberi ${-x}, juga tanpa mengubah x. Hanya x += ${step} yang menyimpan nilai baru, ${x + step}.`,
+            en: `Python has no ++ or --. ++x is only two plus signs in front of x, and --x is the minus of minus x, so both give ${x} without changing x. -x gives ${-x}, also without changing x. Only x += ${step} stores a new value, ${x + step}.`,
+          },
+          task: {
+            type: "output",
+            code: `x = ${x}
+print(++x)
+print(--x)
+print(-x)
+x += ${step}
+print(x)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-operators-1-swap-trace",
+      prompt: fill,
+      ...varying(
+        [14, 41],
+        (int) => [int(2, 30), int(31, 60)],
+        ([a, b]) => ({
+          explanation: {
+            id: `Setelah baris 3, a menyimpan jumlahnya, ${a + b}. Baris 4 menghitung ${a + b} - ${b} = ${a}, jadi b mendapat nilai awal a. Baris 5 menghitung ${a + b} - ${a} = ${b}. Kedua nilai tertukar. Kesalahan umum adalah memakai nilai lama a di baris 4.`,
+            en: `After line 3, a holds the sum, ${a + b}. Line 4 computes ${a + b} - ${b} = ${a}, so b gets the first value of a. Line 5 computes ${a + b} - ${a} = ${b}. The two values are swapped. A common mistake is to use the old a on line 4.`,
+          },
+          task: {
+            type: "trace",
+            code: `a = ${a}
+b = ${b}
+a = a + b
+b = a - b
+a = a - b`,
+            checkpoints: [
+              { line: 3, visit: 1, variables: ["a", "b"] },
+              { line: 4, visit: 1, variables: ["a", "b"] },
+              { line: 5, visit: 1, variables: ["a", "b"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-operators-1-build-number",
+      prompt: fill,
+      ...varying(
+        [5, 8, 3],
+        (int) => [int(1, 9), int(1, 9), int(0, 9)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Mengalikan dengan 10 menggeser digit ke kiri dan memberi tempat untuk digit baru: ${x}, lalu ${x * 10 + y}, lalu ${x * 100 + y * 10 + z}. number %= 100 mengambil dua digit terakhir, yaitu ${y * 10 + z}.`,
+            en: `Multiplying by 10 moves the digits left and makes room for a new one: ${x}, then ${x * 10 + y}, then ${x * 100 + y * 10 + z}. number %= 100 keeps the last two digits, which is ${y * 10 + z}.`,
+          },
+          task: {
+            type: "trace",
+            code: `number = ${x}
+number = number * 10 + ${y}
+number = number * 10 + ${z}
+number %= 100`,
+            checkpoints: [
+              { line: 2, visit: 1, variables: ["number"] },
+              { line: 3, visit: 1, variables: ["number"] },
+              { line: 4, visit: 1, variables: ["number"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-operators-1-minus-power",
+      prompt: {
+        id: "Tanda minus di depan angka juga sebuah operator. Apa output program ini?",
+        en: "The minus sign in front of a number is an operator too. What does this program print?",
+      },
+      code: "print(-4 ** 2, (-4) ** 2)",
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "16 16", en: "16 16" },
+            { id: "-16 16", en: "-16 16" },
+            { id: "-8 16", en: "-8 16" },
+            { id: "-16 -16", en: "-16 -16" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "** dikerjakan sebelum tanda minus di depan angka. Jadi -4 ** 2 berarti -(4 ** 2), yaitu -16. Tanda kurung membuat -4 yang dipangkatkan, dan -4 * -4 adalah 16.",
+        en: "** runs before the minus sign in front of a number. So -4 ** 2 means -(4 ** 2), which is -16. The parentheses make -4 the number being squared, and -4 * -4 is 16.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "python-operators-1-divide-twice",
+      prompt: {
+        id: "a = 36, b = 6, dan c = 3. Expression mana yang hasilnya sama dengan a / b / c?",
+        en: "a = 36, b = 6 and c = 3. Which expression gives the same result as a / b / c?",
+      },
+      choices: [
+        {
+          prompt: { id: "Expression", en: "Expression" },
+          options: [
+            { id: "a / (b / c)", en: "a / (b / c)" },
+            { id: "a * c / b", en: "a * c / b" },
+            { id: "a / (b * c)", en: "a / (b * c)" },
+            { id: "a / b * c", en: "a / b * c" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "a / b / c dikerjakan dari kiri: 36 / 6 = 6.0, lalu 6.0 / 3 = 2.0. Membagi dua kali sama dengan membagi sekali dengan hasil kali b dan c, yaitu 36 / 18 = 2.0. Tiga pilihan lain menghasilkan 18.0.",
+        en: "a / b / c runs from the left: 36 / 6 = 6.0, then 6.0 / 3 = 2.0. Dividing twice is the same as dividing once by the product of b and c, which is 36 / 18 = 2.0. The other three options give 18.0.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-operators-1-digit-sum",
+      prompt: {
+        id: "Tulis digit_sum(n) yang mengembalikan jumlah digit dari n. n adalah bilangan bulat dari 0 sampai 999. Contoh: 472 menghasilkan 4 + 7 + 2 = 13. Tidak perlu loop.",
+        en: "Write digit_sum(n), which returns the sum of the digits of n. n is a whole number from 0 to 999. For example, 472 gives 4 + 7 + 2 = 13. No loop is needed.",
+      },
+      starter: `def digit_sum(n):
+    return n % 10`,
+      solution: `def digit_sum(n):
+    return n // 100 + n // 10 % 10 + n % 10`,
+      explanation: {
+        id: "n % 10 mengambil digit satuan, n // 10 % 10 mengambil digit puluhan, dan n // 100 memberi digit ratusan. Pakai //, karena / menghasilkan float dengan desimal.",
+        en: "n % 10 takes the last digit, n // 10 % 10 takes the tens digit, and n // 100 gives the hundreds digit. Use //, because / gives a float with decimals.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "digit_sum(472)", expected: "13" },
+          { call: "digit_sum(7)", expected: "7" },
+          { call: "digit_sum(0)", expected: "0", hidden: true },
+          { call: "digit_sum(100)", expected: "1", hidden: true },
+          { call: "digit_sum(999)", expected: "27", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-operators-1-boxes",
+      prompt: {
+        id: "boxes_needed(items, per_box) mengembalikan jumlah kotak yang dibutuhkan untuk semua barang. Satu kotak memuat per_box barang. items adalah bilangan bulat 0 atau lebih, dan per_box 1 atau lebih. Kode ini memberi satu kotak terlalu banyak pada sebagian kasus. Perbaiki.",
+        en: "boxes_needed(items, per_box) returns the number of boxes needed for all items. One box holds per_box items. items is a whole number, 0 or more, and per_box is 1 or more. This code gives one box too many in some cases. Fix it.",
+      },
+      starter: `def boxes_needed(items, per_box):
+    return items // per_box + 1`,
+      solution: `def boxes_needed(items, per_box):
+    return (items + per_box - 1) // per_box`,
+      explanation: {
+        id: "Menambah 1 selalu salah saat barang pas memenuhi kotak, misalnya 12 barang dengan 3 per kotak, atau saat barang 0. Tambahkan per_box - 1 sebelum membagi, supaya hanya ada tambahan kotak kalau masih ada sisa.",
+        en: "Always adding 1 is wrong when the items fill the boxes exactly, such as 12 items with 3 per box, or when there are 0 items. Add per_box - 1 before dividing, so an extra box appears only when something is left over.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "boxes_needed(10, 3)", expected: "4" },
+          { call: "boxes_needed(12, 3)", expected: "4" },
+          { call: "boxes_needed(0, 5)", expected: "0", hidden: true },
+          { call: "boxes_needed(1, 5)", expected: "1", hidden: true },
+          { call: "boxes_needed(20, 20)", expected: "1", hidden: true },
         ],
       },
     },

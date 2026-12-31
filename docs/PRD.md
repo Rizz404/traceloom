@@ -281,7 +281,7 @@ File progres pribadi diimpor lewat aplikasi dan tidak pernah masuk repository pu
 
 Fase 1 mempertahankan 17 level yang ada. Topik lain mendapat 1–3 level sesuai kesulitan.
 
-**Batas minimum konten [Disepakati]:** setiap level memiliki teori dua bahasa, satu contoh yang dapat dijalankan jika relevan, dan enam soal kurasi, yaitu dua putaran. Dengan rata-rata dua level untuk 44 topik di Fase 2–10, perkiraannya sekitar 105 level dan 630 soal. AI menambah variasi setelah itu.
+**Batas minimum konten [Disepakati]:** setiap level memiliki teori dua bahasa, satu contoh yang dapat dijalankan jika relevan, dan enam soal kurasi, yaitu dua putaran. Targetnya 15 soal per level dan bahasa, dikerjakan per fase; Fase 1 sudah lengkap. Dengan rata-rata dua level untuk 44 topik di Fase 2–10, perkiraannya sekitar 105 level dan 630 soal. AI menambah variasi setelah itu.
 
 **Tinjauan konten [Disepakati]:** seluruh kunci kode divalidasi dengan eksekusi. Pemilik meninjau sampel tiap fase: satu level lengkap dan enam soal dari level lain **[Usulan]**. Jika sampel memuat kesalahan konsep, seluruh fase itu diperiksa ulang.
 

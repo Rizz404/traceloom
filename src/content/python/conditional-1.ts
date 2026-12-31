@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "conditional-1" };
 const predict = {
@@ -246,6 +247,285 @@ if price < 80:
           { call: "[ticket_price(0), ticket_price(2), ticket_price(3)]", expected: "[0, 0, 4]", hidden: true },
           { call: "[ticket_price(11), ticket_price(12)]", expected: "[4, 9]", hidden: true },
           { call: "[ticket_price(59), ticket_price(60)]", expected: "[9, 6]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-conditional-1-silent-chain",
+      prompt: predict,
+      ...varying(
+        14,
+        (int) => int(1, 40),
+        (seats) => ({
+          explanation: {
+            id: `${seats} > 60 dan ${seats} > 45 sama-sama salah, dan rantai pertama tidak punya else, jadi tidak ada yang dicetak dari situ. Pada if / else, ${seats} == 0 salah sehingga else mencetak Open. Kesalahan yang umum adalah mengira setiap rantai pasti mencetak sesuatu.`,
+            en: `${seats} > 60 and ${seats} > 45 are both false, and the first chain has no else, so it prints nothing. In the if / else, ${seats} == 0 is false, so else prints Open. A common mistake is to think every chain must print something.`,
+          },
+          task: {
+            type: "output",
+            code: `seats = ${seats}
+if seats > 60:
+    print("Huge")
+elif seats > 45:
+    print("Large")
+print("Seats", seats)
+if seats == 0:
+    print("Full")
+else:
+    print("Open")`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-conditional-1-condition-only-reads",
+      prompt: predict,
+      ...varying(
+        23,
+        (int) => int(11, 50),
+        (n) => ({
+          explanation: {
+            id: `Menghitung di dalam kondisi tidak mengubah variabel. pages - 10 dan pages * 3 hanya dipakai untuk memeriksa, jadi pages tetap ${n}. Baris output kedua berisi ${n * 3} karena perkalian itu ditulis di dalam print.`,
+            en: `Calculating inside a condition does not change the variable. pages - 10 and pages * 3 are only used for the check, so pages stays ${n}. The second output line shows ${n * 3} because that multiplication is written inside print.`,
+          },
+          task: {
+            type: "output",
+            code: `pages = ${n}
+if pages - 10 > 0:
+    print("More than ten", pages)
+if pages * 3 < 30:
+    print("Thin")
+else:
+    print("Thick", pages * 3)
+print(pages)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-conditional-1-overwritten-label",
+      prompt: predict,
+      ...varying(
+        86,
+        (int) => int(70, 99),
+        (speed) => ({
+          explanation: {
+            id: `Ketiga if berdiri sendiri. ${speed} >= 70 benar, jadi label menjadi "fast". Lalu ${speed} >= 40 juga benar, sehingga label ditimpa menjadi "normal". Kondisi terakhir salah. Kalau ditulis sebagai rantai elif, hasilnya "fast".`,
+            en: `The three ifs stand alone. ${speed} >= 70 is true, so label becomes "fast". Then ${speed} >= 40 is true too, so label is overwritten with "normal". The last condition is false. Written as an elif chain, the result would be "fast".`,
+          },
+          task: {
+            type: "output",
+            code: `speed = ${speed}
+label = "none"
+if speed >= 70:
+    label = "fast"
+if speed >= 40:
+    label = "normal"
+if speed < 20:
+    label = "slow"
+print(label)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-conditional-1-bigger-smaller",
+      prompt: fill,
+      ...varying(
+        [6, 11],
+        (int) => [int(1, 20), int(1, 20)],
+        ([a, gap]) => ({
+          explanation: {
+            id: `${a} > ${a + gap} salah, jadi hanya blok else yang berjalan: high menjadi ${a + gap} dan low menjadi ${a}. Blok pertama tidak dijalankan sama sekali. Setelah itu, gap = ${a + gap} - ${a} = ${gap}.`,
+            en: `${a} > ${a + gap} is false, so only the else block runs: high becomes ${a + gap} and low becomes ${a}. The first block does not run at all. After it, gap = ${a + gap} - ${a} = ${gap}.`,
+          },
+          task: {
+            type: "trace",
+            code: `left = ${a}
+right = ${a + gap}
+high = 0
+low = 0
+if left > right:
+    high = left
+    low = right
+else:
+    high = right
+    low = left
+gap = high - low`,
+            checkpoints: [
+              { line: 10, visit: 1, variables: ["high", "low"] },
+              { line: 11, visit: 1, variables: ["gap"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-conditional-1-if-runs-once",
+      prompt: fill,
+      ...varying(
+        [12, 5],
+        (int) => [int(10, 20), int(1, 9)],
+        ([cup, rest]) => ({
+          explanation: {
+            id: `if bukan loop: setiap if berjalan paling banyak sekali. water awal ${2 * cup + rest} turun menjadi ${cup + rest}, lalu ${rest}. if ketiga memeriksa ${rest} > ${cup}, yang salah, jadi cups tetap 2.`,
+            en: `An if is not a loop: each if runs at most once. water starts at ${2 * cup + rest}, drops to ${cup + rest} and then to ${rest}. The third if checks ${rest} > ${cup}, which is false, so cups stays 2.`,
+          },
+          task: {
+            type: "trace",
+            code: `water = ${2 * cup + rest}
+cups = 0
+if water > ${cup}:
+    water = water - ${cup}
+    cups = cups + 1
+if water > ${cup}:
+    water = water - ${cup}
+    cups = cups + 1
+if water > ${cup}:
+    water = water - ${cup}
+    cups = cups + 1
+left = water`,
+            checkpoints: [
+              { line: 5, visit: 1, variables: ["water", "cups"] },
+              { line: 8, visit: 1, variables: ["water", "cups"] },
+              { line: 12, visit: 1, variables: ["left", "cups"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-conditional-1-dead-branch",
+      prompt: {
+        id: "x adalah bilangan bulat apa saja. Pesan mana yang tidak akan pernah dicetak?",
+        en: "x can be any whole number. Which message can never be printed?",
+      },
+      code: `if x < 50:
+    print("Cheap")
+elif x > 500:
+    print("Luxury")
+elif x < 20:
+    print("Bargain")
+else:
+    print("Normal")`,
+      choices: [
+        {
+          prompt: { id: "Tidak pernah dicetak", en: "Never printed" },
+          options: [
+            { id: "Cheap", en: "Cheap" },
+            { id: "Luxury", en: "Luxury" },
+            { id: "Bargain", en: "Bargain" },
+            { id: "Normal", en: "Normal" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Setiap angka di bawah 20 juga di bawah 50, jadi sudah diambil cabang pertama. Bargain tidak pernah tercapai. Luxury masih bisa dicetak, karena angka di atas 500 gagal di kondisi pertama.",
+        en: "Every number below 20 is also below 50, so the first branch already takes it. Bargain is never reached. Luxury can still be printed, because a number above 500 fails the first condition.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-conditional-1-false-values",
+      prompt: {
+        id: "Nilai data yang mana membuat program ini mencetak No?",
+        en: "Which value of data makes this program print No?",
+      },
+      code: `if data:
+    print("Yes")
+else:
+    print("No")`,
+      choices: [
+        {
+          prompt: { id: "Nilai data", en: "Value of data" },
+          options: [
+            { id: "0", en: "0" },
+            { id: "\"0\"", en: "\"0\"" },
+            { id: "\"False\"", en: "\"False\"" },
+            { id: "[0]", en: "[0]" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Angka 0 dianggap salah. \"0\" dan \"False\" adalah teks yang tidak kosong, dan [0] adalah list yang punya satu elemen, jadi ketiganya dianggap benar. Kesalahan yang umum adalah menilai isinya, bukan apakah ia kosong.",
+        en: "The number 0 counts as false. \"0\" and \"False\" are texts that are not empty, and [0] is a list with one element, so all three count as true. A common mistake is to judge the content instead of whether it is empty.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "python-conditional-1-speed-order",
+      prompt: {
+        id: "Perbaiki fine_level(speed). Hasilnya \"high\" untuk 100 ke atas, \"medium\" untuk 80 sampai 99, \"low\" untuk 61 sampai 79, dan \"none\" untuk 60 ke bawah. speed adalah bilangan bulat 0 atau lebih.",
+        en: "Fix fine_level(speed). It returns \"high\" for 100 and above, \"medium\" for 80 to 99, \"low\" for 61 to 79, and \"none\" for 60 and below. speed is a whole number, 0 or more.",
+      },
+      starter: `def fine_level(speed):
+    if speed > 60:
+        return "low"
+    elif speed >= 80:
+        return "medium"
+    elif speed >= 100:
+        return "high"
+    return "none"`,
+      solution: `def fine_level(speed):
+    if speed >= 100:
+        return "high"
+    elif speed >= 80:
+        return "medium"
+    elif speed > 60:
+        return "low"
+    return "none"`,
+      explanation: {
+        id: "Kondisi speed > 60 menangkap semua kecepatan tinggi, jadi cabang di bawahnya tidak pernah berjalan. Taruh syarat yang paling ketat lebih dulu: 100, lalu 80, lalu di atas 60.",
+        en: "The condition speed > 60 catches every high speed, so the branches below it never run. Put the strictest rule first: 100, then 80, then above 60.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "fine_level(120)", expected: "\"high\"" },
+          { call: "fine_level(90)", expected: "\"medium\"" },
+          { call: "[fine_level(100), fine_level(99)]", expected: "[\"high\", \"medium\"]", hidden: true },
+          { call: "[fine_level(80), fine_level(79)]", expected: "[\"medium\", \"low\"]", hidden: true },
+          { call: "[fine_level(61), fine_level(60), fine_level(0)]", expected: "[\"low\", \"none\", \"none\"]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-conditional-1-parking-fee",
+      prompt: {
+        id: "Lengkapi parking_fee(hours, lost_ticket). Biaya dasar 2. Kalau hours lebih dari 3, tambah 5. Kalau lost_ticket True, tambah 20. Kedua tambahan bisa berlaku sekaligus. hours adalah bilangan bulat 0 atau lebih.",
+        en: "Complete parking_fee(hours, lost_ticket). The base fee is 2. Add 5 when hours is more than 3. Add 20 when lost_ticket is True. Both extras can apply at once. hours is a whole number, 0 or more.",
+      },
+      starter: `def parking_fee(hours, lost_ticket):
+    fee = 2
+    return fee`,
+      solution: `def parking_fee(hours, lost_ticket):
+    fee = 2
+    if hours > 3:
+        fee = fee + 5
+    if lost_ticket:
+        fee = fee + 20
+    return fee`,
+      explanation: {
+        id: "Kedua tambahan tidak saling bergantung, jadi pakai dua if terpisah. Dengan elif, parkir lama dengan tiket hilang hanya mendapat satu tambahan. Tepat 3 jam belum lebih dari 3.",
+        en: "The two extras do not depend on each other, so use two separate ifs. With elif, a long stay with a lost ticket would get only one extra. Exactly 3 hours is not more than 3.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "parking_fee(5, False)", expected: "7" },
+          { call: "parking_fee(1, True)", expected: "22" },
+          { call: "parking_fee(5, True)", expected: "27", hidden: true },
+          { call: "[parking_fee(3, False), parking_fee(4, False)]", expected: "[2, 7]", hidden: true },
+          { call: "parking_fee(0, False)", expected: "2", hidden: true },
         ],
       },
     },

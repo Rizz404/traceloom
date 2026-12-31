@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "variables-1" };
 const predict = {
@@ -202,6 +203,256 @@ a = b + c`,
           { call: "rotate(4, 5, 6)", expected: "645" },
           { call: "rotate(0, 7, 2)", expected: "207", hidden: true },
           { call: "rotate(9, 1, 4)", expected: "491", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-variables-1-doubling",
+      prompt: predict,
+      ...varying(
+        [4],
+        (int) => [int(2, 40)],
+        ([a]) => ({
+          explanation: {
+            id: `n = n + n membaca n yang sekarang di kedua sisi +. Pertama ${a} + ${a} = ${a * 2}, lalu ${a * 2} + ${a * 2} = ${a * 4}, bukan ${a * 3}. Assignment terakhir mengurangi nilai awal satu kali: ${a * 4} - ${a} = ${a * 3}.`,
+            en: `n = n + n reads the current n on both sides of +. First ${a} + ${a} = ${a * 2}, then ${a * 2} + ${a * 2} = ${a * 4}, not ${a * 3}. The last assignment takes the first value off once: ${a * 4} - ${a} = ${a * 3}.`,
+          },
+          task: {
+            type: "output",
+            code: `n = ${a}
+n = n + n
+print(n)
+n = n + n
+print(n)
+n = n - ${a}
+print(n)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-variables-1-quotes",
+      prompt: predict,
+      ...varying(
+        [17, 5],
+        (int) => [int(8, 40), int(2, 9)],
+        ([a, b]) => ({
+          explanation: {
+            id: `Teks di dalam tanda kutip dicetak apa adanya, jadi baris pertama adalah age + ${b}. Tanpa kutip, age dibaca sebagai variabel: ${a} + ${b} = ${a + b}. Tidak ada tanda =, sehingga age tetap ${a}.`,
+            en: `Text inside quotes is printed as it is, so the first line is age + ${b}. Without quotes, age is read as a variable: ${a} + ${b} = ${a + b}. There is no = sign, so age stays ${a}.`,
+          },
+          task: {
+            type: "output",
+            code: `age = ${a}
+print("age + ${b}")
+print(age + ${b})
+print(age)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-variables-1-together-or-one-by-one",
+      prompt: predict,
+      ...varying(
+        [3, 4],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, gap]) => {
+          const b = a + gap;
+          return {
+            explanation: {
+              id: `a, b = b, a + b menghitung seluruh ruas kanan dulu, jadi a + b memakai a lama: ${a} + ${b} = ${a + b}. Kalau ditulis dua baris, c sudah berisi ${b} saat d dihitung, sehingga d = ${b} + ${b} = ${b * 2}.`,
+              en: `a, b = b, a + b works out the whole right side first, so a + b uses the old a: ${a} + ${b} = ${a + b}. Written as two lines, c already holds ${b} when d is computed, so d = ${b} + ${b} = ${b * 2}.`,
+            },
+            task: {
+              type: "output",
+              code: `a = ${a}
+b = ${b}
+a, b = b, a + b
+print(a, b)
+c = ${a}
+d = ${b}
+c = d
+d = c + d
+print(c, d)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-variables-1-running-total",
+      prompt: fill,
+      ...varying(
+        [6, 3, 15],
+        (int) => [int(1, 9), int(1, 9), int(10, 20)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `total = total + item menambahkan nilai item pada saat itu: ${a}, lalu ${a} + ${b} = ${a + b}. Baris terakhir hanya mengganti item menjadi ${c}. total tidak ikut berubah karena tidak ada baris yang mengisinya lagi.`,
+            en: `total = total + item adds the value of item at that moment: ${a}, then ${a} + ${b} = ${a + b}. The last line only changes item to ${c}. total does not change, because no line assigns it again.`,
+          },
+          task: {
+            type: "trace",
+            code: `total = 0
+item = ${a}
+total = total + item
+item = ${b}
+total = total + item
+item = ${c}`,
+            checkpoints: [
+              { line: 3, visit: 1, variables: ["total", "item"] },
+              { line: 5, visit: 1, variables: ["total", "item"] },
+              { line: 6, visit: 1, variables: ["total", "item"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-variables-1-arithmetic-swap",
+      prompt: fill,
+      ...varying(
+        [4, 5],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, gap]) => {
+          const b = a + gap;
+          return {
+            explanation: {
+              id: `a lebih dulu menyimpan jumlahnya, ${a + b}. b = a - b menghasilkan ${a + b} - ${b} = ${a}, yaitu a lama. Lalu a = a - b memakai b yang baru: ${a + b} - ${a} = ${b}. Kedua nilai tertukar tanpa variabel ketiga, karena setiap baris memakai nilai terbaru.`,
+              en: `a first holds the sum, ${a + b}. b = a - b gives ${a + b} - ${b} = ${a}, which is the old a. Then a = a - b uses the new b: ${a + b} - ${a} = ${b}. The two values are swapped without a third variable, because each line uses the newest values.`,
+            },
+            task: {
+              type: "trace",
+              code: `a = ${a}
+b = ${b}
+a = a + b
+b = a - b
+a = a - b`,
+              checkpoints: [
+                { line: 3, visit: 1, variables: ["a", "b"] },
+                { line: 4, visit: 1, variables: ["a", "b"] },
+                { line: 5, visit: 1, variables: ["a", "b"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-variables-1-capital-letter",
+      prompt: { id: "Apa yang terjadi saat program ini dijalankan?", en: "What happens when this program runs?" },
+      code: `total = 8
+print(total)
+total = total + 1
+print(Total)`,
+      choices: [
+        {
+          prompt: { id: "Perilaku program", en: "Program behavior" },
+          options: [
+            { id: "Mencetak 8, lalu 9", en: "Prints 8, then 9" },
+            { id: "Error sebelum mencetak apa pun", en: "Fails before printing anything" },
+            { id: "Mencetak 8, lalu 8", en: "Prints 8, then 8" },
+            { id: "Mencetak 8, lalu berhenti dengan error", en: "Prints 8, then stops with an error" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Huruf besar dan kecil dibedakan, jadi Total bukan total. Nama Total tidak pernah diisi. Baris 2 sudah mencetak 8, lalu baris 4 berhenti dengan NameError. Python tidak menebak nama yang mirip.",
+        en: "Uppercase and lowercase are different, so Total is not total. The name Total was never assigned. Line 2 has already printed 8, then line 4 stops with a NameError. Python does not guess a similar name.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "python-variables-1-line-order",
+      prompt: {
+        id: "Dua baris mana yang bisa ditukar posisinya tanpa mengubah output?",
+        en: "Which two lines can trade places without changing the output?",
+      },
+      code: `a = 3
+b = 7
+a = a + 2
+c = a * 3
+b = b + 2
+print(a, b, c)`,
+      choices: [
+        {
+          prompt: { id: "Baris yang ditukar", en: "Lines to swap" },
+          options: [
+            { id: "Baris 4 dan 5", en: "Lines 4 and 5" },
+            { id: "Baris 3 dan 4", en: "Lines 3 and 4" },
+            { id: "Baris 1 dan 3", en: "Lines 1 and 3" },
+            { id: "Baris 5 dan 6", en: "Lines 5 and 6" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Baris 4 hanya memakai a dan membuat c, sedangkan baris 5 hanya memakai b. Keduanya tidak saling bergantung. Menukar 3 dan 4 membuat c memakai a lama. Menukar 1 dan 3 memakai a sebelum diisi. Menukar 5 dan 6 mencetak b sebelum ditambah.",
+        en: "Line 4 only uses a and creates c, while line 5 only uses b. They do not depend on each other. Swapping 3 and 4 makes c use the old a. Swapping 1 and 3 uses a before it is assigned. Swapping 5 and 6 prints b before it is increased.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "python-variables-1-score-steps",
+      prompt: {
+        id: "Tulis score_after(score, bonus, penalty). Mulai dari score: tambahkan bonus, lalu kalikan hasilnya dengan 3, lalu kurangi penalty. Kembalikan nilai akhirnya. Hasilnya boleh negatif.",
+        en: "Write score_after(score, bonus, penalty). Start from score: add bonus, then multiply the result by 3, then subtract penalty. Return the final value. The result may be negative.",
+      },
+      starter: `def score_after(score, bonus, penalty):
+    return score`,
+      solution: `def score_after(score, bonus, penalty):
+    score = score + bonus
+    score = score * 3
+    score = score - penalty
+    return score`,
+      explanation: {
+        id: "Setiap langkah memakai hasil langkah sebelumnya, jadi simpan kembali ke score. Urutannya penting: bonus ikut dikalikan 3, sedangkan penalty tidak.",
+        en: "Each step uses the result of the step before, so store it back into score. The order matters: the bonus is tripled too, while the penalty is not.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "score_after(5, 1, 2)", expected: "16" },
+          { call: "score_after(0, 3, 1)", expected: "8" },
+          { call: "score_after(10, 0, 0)", expected: "30", hidden: true },
+          { call: "score_after(2, 2, 20)", expected: "-8", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-variables-1-stale-total",
+      prompt: {
+        id: "discount dipotong dari harga setiap barang, lalu total yang dibayar adalah harga baru dikali count. pay masih mengembalikan total tanpa diskon. Perbaiki. count bisa 0, dan discount tidak pernah lebih besar dari price.",
+        en: "discount is taken off the price of each item, and the total to pay is the new price times count. pay still returns the total without the discount. Fix it. count can be 0, and discount is never larger than price.",
+      },
+      starter: `def pay(price, count, discount):
+    total = price * count
+    price = price - discount
+    return total`,
+      solution: `def pay(price, count, discount):
+    price = price - discount
+    total = price * count
+    return total`,
+      explanation: {
+        id: "total dihitung sekali, pada saat barisnya dijalankan, dengan price lama. Mengubah price sesudahnya tidak menghitung ulang total. Ubah price dulu, baru hitung total.",
+        en: "total is computed once, when its line runs, with the old price. Changing price afterwards does not recompute total. Change price first, then compute total.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "pay(12, 3, 2)", expected: "30" },
+          { call: "pay(5, 4, 0)", expected: "20" },
+          { call: "pay(7, 0, 3)", expected: "0", hidden: true },
+          { call: "pay(4, 5, 4)", expected: "0", hidden: true },
+          { call: "pay(9, 1, 1)", expected: "8", hidden: true },
         ],
       },
     },

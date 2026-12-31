@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "variables-3" };
 const predict = {
@@ -246,6 +247,286 @@ x = x + 1`,
           { line: 6, visit: 1, variables: ["y"] },
           { line: 8, visit: 1, variables: ["x", "y"] },
           { line: 12, visit: 1, variables: ["x", "y"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-variables-3-fresh-local",
+      prompt: predict,
+      ...varying(
+        [4],
+        (int) => [int(2, 30)],
+        ([a]) => ({
+          explanation: {
+            id: `count adalah local, jadi setiap panggilan mulai lagi dari ${a} dan menjadi ${a + 1}. total adalah global, jadi nilainya bertahan: ${a + 1} setelah panggilan pertama, lalu ${2 * a + 2}. Kesalahan umum adalah mengira count melanjutkan dari panggilan sebelumnya.`,
+            en: `count is local, so each call starts again from ${a} and it becomes ${a + 1}. total is global, so its value survives: ${a + 1} after the first call, then ${2 * a + 2}. The common mistake is to think that count continues from the call before.`,
+          },
+          task: {
+            type: "output",
+            code: `total = 0
+
+def add():
+    global total
+    count = ${a}
+    count = count + 1
+    total = total + count
+    print(count, total)
+
+add()
+add()`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-variables-3-read-at-call",
+      prompt: predict,
+      ...varying(
+        [2, 3, 4],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([a, up, more]) => {
+          const b = a + up;
+          const c = b + more;
+          return {
+            explanation: {
+              id: `Isi function baru berjalan saat dipanggil, dan rate dibaca pada saat itu. Panggilan pertama melihat ${b}, jadi mencetak ${b * 2}. Panggilan kedua melihat ${c}, jadi ${c * 2}. Nilai ${a} yang ada saat def ditulis tidak pernah dipakai.`,
+              en: `The body of a function runs only when it is called, and rate is read at that moment. The first call sees ${b}, so it prints ${b * 2}. The second call sees ${c}, so ${c * 2}. The value ${a} that existed where def was written is never used.`,
+            },
+            task: {
+              type: "output",
+              code: `rate = ${a}
+
+def show():
+    print(rate * 2)
+
+rate = ${b}
+show()
+rate = ${c}
+show()`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-variables-3-caller-locals",
+      prompt: predict,
+      ...varying(
+        [3, 14],
+        (int) => [int(1, 9), int(10, 19)],
+        ([a, b]) => ({
+          explanation: {
+            id: `n di outer adalah local milik outer saja. inner tidak punya n sendiri, jadi ia mencari di luar semua function, bukan di function yang memanggilnya, dan mencetak ${a}. Setelah itu outer mencetak n miliknya, ${b}.`,
+            en: `The n in outer is local to outer only. inner has no n of its own, so it looks outside every function, not in the function that called it, and prints ${a}. After that outer prints its own n, ${b}.`,
+          },
+          task: {
+            type: "output",
+            code: `n = ${a}
+
+def inner():
+    print(n)
+
+def outer():
+    n = ${b}
+    inner()
+    print(n)
+
+outer()`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-variables-3-function-swap",
+      prompt: fill,
+      ...varying(
+        [4, 5],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, gap]) => {
+          const b = a + gap;
+          return {
+            explanation: {
+              id: `temp adalah local, sedangkan a dan b adalah global karena baris global a, b. Pertukarannya tetap berlaku setelah swap selesai: a = ${b} dan b = ${a}. Lalu a menjadi ${b + 1}.`,
+              en: `temp is local, while a and b are global because of global a, b. The swap stays after swap ends: a = ${b} and b = ${a}. Then a becomes ${b + 1}.`,
+            },
+            task: {
+              type: "trace",
+              code: `a = ${a}
+b = ${b}
+
+def swap():
+    global a, b
+    temp = a
+    a = b
+    b = temp
+
+swap()
+a = a + 1`,
+              checkpoints: [
+                { line: 8, visit: 1, variables: ["temp", "a", "b"] },
+                { line: 11, visit: 1, variables: ["a", "b"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-variables-3-two-calls",
+      prompt: fill,
+      ...varying(
+        [3],
+        (int) => [int(2, 30)],
+        ([r]) => ({
+          explanation: {
+            id: `Panggilan pertama: amount = 0 + ${r} = ${r}, lalu total menjadi ${2 * r}. Panggilan kedua membuat amount baru dari total yang sekarang: ${2 * r} + ${r} = ${3 * r}, lalu total menjadi ${6 * r}. total bertahan antar panggilan, amount tidak.`,
+            en: `First call: amount = 0 + ${r} = ${r}, then total becomes ${2 * r}. The second call creates a new amount from the current total: ${2 * r} + ${r} = ${3 * r}, then total becomes ${6 * r}. total survives between calls, amount does not.`,
+          },
+          task: {
+            type: "trace",
+            code: `RATE = ${r}
+total = 0
+
+def add():
+    global total
+    amount = total + RATE
+    total = amount * 2
+
+add()
+add()`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["amount", "total"] },
+              { line: 6, visit: 2, variables: ["amount", "total"] },
+              { line: 7, visit: 2, variables: ["total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-variables-3-which-body",
+      prompt: {
+        id: "Di luar function ada LIMIT = 5. Isi function yang mana yang mengubah LIMIT global saat function itu dipanggil?",
+        en: "Outside the function there is LIMIT = 5. Which function body changes the global LIMIT when the function is called?",
+      },
+      choices: [
+        {
+          prompt: { id: "Isi function", en: "Function body" },
+          options: [
+            { id: "LIMIT = 9", en: "LIMIT = 9" },
+            { id: "global LIMIT, lalu LIMIT = 9", en: "global LIMIT, then LIMIT = 9" },
+            { id: "copy = LIMIT, lalu copy = 9", en: "copy = LIMIT, then copy = 9" },
+            { id: "LIMIT = LIMIT + 4", en: "LIMIT = LIMIT + 4" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Hanya global LIMIT yang membuat assignment mengenai nama global, walaupun huruf besar berarti sebaiknya tidak diubah. LIMIT = 9 saja membuat variabel local. copy adalah variabel lain. LIMIT = LIMIT + 4 tanpa global menimbulkan UnboundLocalError.",
+        en: "Only global LIMIT makes the assignment reach the global name, even though uppercase means it should not be changed. LIMIT = 9 alone creates a local variable. copy is another variable. LIMIT = LIMIT + 4 without global raises an UnboundLocalError.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "python-variables-3-skipped-if",
+      prompt: happens,
+      code: `score = 3
+if score > 5:
+    bonus = 10
+print(score)
+print(bonus)`,
+      choices: [
+        {
+          prompt: behavior,
+          options: [
+            { id: "Mencetak 3, lalu 10", en: "Prints 3, then 10" },
+            { id: "Mencetak 3, lalu None", en: "Prints 3, then None" },
+            { id: "Error sebelum mencetak apa pun", en: "Fails before printing anything" },
+            { id: "Mencetak 3, lalu berhenti dengan error", en: "Prints 3, then stops with an error" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "if tidak membuat scope baru, tetapi 3 > 5 salah sehingga bonus = 10 tidak pernah dijalankan. Nama bonus tidak pernah diisi, jadi baris 5 menimbulkan NameError. Python tidak memberinya None.",
+        en: "An if creates no new scope, but 3 > 5 is false, so bonus = 10 never runs. The name bonus is never assigned, so line 5 raises a NameError. Python does not give it None.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "python-variables-3-spend",
+      prompt: {
+        id: "spend(cost) harus mengurangi variabel global balance. balance_after memanggil spend dua kali, lalu mengembalikan balance. Sekarang balance tidak pernah berubah. Perbaiki spend. balance boleh menjadi negatif, dan cost bisa 0.",
+        en: "spend(cost) must lower the global variable balance. balance_after calls spend twice and then returns balance. Right now balance never changes. Fix spend. balance may become negative, and cost can be 0.",
+      },
+      starter: `balance = 100
+
+def spend(cost):
+    balance = 100 - cost
+
+def balance_after(first, second):
+    spend(first)
+    spend(second)
+    return balance`,
+      solution: `balance = 100
+
+def spend(cost):
+    global balance
+    balance = balance - cost
+
+def balance_after(first, second):
+    spend(first)
+    spend(second)
+    return balance`,
+      explanation: {
+        id: "Tanpa global, assignment di dalam spend membuat variabel local yang hilang saat function selesai. Tulis global balance, dan baca balance di ruas kanan supaya pengurangan kedua memakai hasil yang pertama.",
+        en: "Without global, the assignment inside spend creates a local variable that is gone when the function ends. Write global balance, and read balance on the right side so that the second spend uses the result of the first.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "balance_after(10, 20)", expected: "70" },
+          { call: "balance_after(5, 5)", expected: "90" },
+          { call: "balance_after(0, 0)", expected: "100", hidden: true },
+          { call: "balance_after(60, 50)", expected: "-10", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-variables-3-preview",
+      prompt: {
+        id: "preview(extra) harus mengembalikan total + extra tanpa mengubah variabel global total. extra bisa 0 atau negatif. Kode ini ikut mengubah total. Perbaiki. Test seperti (preview(5), total) memeriksa hasil dan total sekaligus.",
+        en: "preview(extra) must return total + extra without changing the global variable total. extra can be 0 or negative. This code changes total as well. Fix it. A test such as (preview(5), total) checks the result and total at once.",
+      },
+      starter: `total = 10
+
+def preview(extra):
+    global total
+    total = total + extra
+    return total`,
+      solution: `total = 10
+
+def preview(extra):
+    return total + extra`,
+      explanation: {
+        id: "global total membuat assignment mengubah variabel global, dan perubahan itu tetap ada setelah function selesai. Untuk hanya menghitung, cukup baca total. Membaca tidak butuh global.",
+        en: "global total makes the assignment change the global variable, and that change stays after the function ends. To only calculate, just read total. Reading needs no global.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "(preview(5), total)", expected: "(15, 10)" },
+          { call: "preview(3) + preview(4)", expected: "27" },
+          { call: "preview(0)", expected: "10", hidden: true },
+          { call: "(preview(-10), total)", expected: "(0, 10)", hidden: true },
+          { call: "(preview(90), total)", expected: "(100, 10)", hidden: true },
         ],
       },
     },

@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "looping-2" };
 const predict = {
@@ -262,6 +263,314 @@ export const looping2: LevelContent = {
           { call: "countDigits(0)", expected: "1", hidden: true },
           { call: "countDigits(1000)", expected: "4", hidden: true },
           { call: "countDigits(2147483647)", expected: "10", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-looping-2-change-then-print",
+      prompt: predict,
+      ...varying(
+        [3, 4, 18],
+        (int) => [int(0, 4), int(3, 6), int(12, 20)],
+        ([start, step, limit]) => {
+          const last = start + Math.ceil((limit - start) / step) * step;
+          return {
+            explanation: {
+              id: `n diubah dulu baru dicetak, jadi ${start} tidak pernah muncul dan angka pertama adalah ${start + step}. Angka ${last} sudah tidak kurang dari ${limit}, tetapi tetap dicetak karena kondisi baru diperiksa sesudahnya.`,
+              en: `n is changed first and printed after, so ${start} never appears and the first number is ${start + step}. ${last} is no longer below ${limit}, but it is still printed because the condition is only checked afterwards.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    int n = ${start};
+    while (n < ${limit}) {
+        n += ${step};
+        IO.println(n);
+    }
+    IO.println("End " + n);
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-looping-2-around-break",
+      prompt: predict,
+      ...varying(
+        [7, 3],
+        (int) => [int(0, 9), int(2, 4)],
+        ([start, turns]) => {
+          const stop = start + turns;
+          return {
+            explanation: {
+              id: `Saat n bernilai ${stop}, baris Before masih dijalankan karena ada di atas break. Baris After ada di bawahnya, jadi After ${stop} tidak pernah dicetak.`,
+              en: `When n is ${stop}, the Before line still runs because it is above the break. The After line is below it, so After ${stop} is never printed.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    int n = ${start};
+    while (true) {
+        n++;
+        IO.println("Before " + n);
+        if (n == ${stop}) {
+            break;
+        }
+        IO.println("After " + n);
+    }
+    IO.println("End " + n);
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-looping-2-halving",
+      prompt: predict,
+      ...varying(
+        [45],
+        (int) => [int(20, 120)],
+        ([start]) => {
+          const values: number[] = [];
+          for (let n = start; n > 1; ) values.push((n = Math.trunc(n / 2)));
+          return {
+            explanation: {
+              id: `n bertipe int, jadi n /= 2 membuang sisa pembagian: ${values.join(", ")}. Saat n menjadi 1, kondisi n > 1 salah. Jadi ada ${values.length} putaran.`,
+              en: `n is an int, so n /= 2 drops the remainder: ${values.join(", ")}. When n becomes 1, the condition n > 1 is false. So there are ${values.length} turns.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    int n = ${start};
+    int steps = 0;
+    while (n > 1) {
+        n /= 2;
+        steps++;
+        IO.println(n);
+    }
+    IO.println("Steps " + steps);
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-looping-2-skip-even",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [5, 8],
+        (int) => [int(0, 9), int(5, 8)],
+        ([start, limit]) => ({
+          explanation: {
+            id: `i dinaikkan sebelum continue, jadi loop tetap maju. Untuk i genap, total tidak berubah. Yang ditambahkan ke ${start} hanya angka ganjil sampai ${limit}.`,
+            en: `i is raised before the continue, so the loop still moves on. For an even i, total does not change. Only the odd numbers up to ${limit} are added to ${start}.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    int total = ${start};
+    int i = 0;
+    while (i < ${limit}) {
+        i++;
+        if (i % 2 == 0) {
+            continue;
+        }
+        total += i;
+    }
+    IO.println(total);
+}`,
+            checkpoints: [
+              { line: 9, visit: 2, variables: ["i", "total"] },
+              { line: 7, visit: 2, variables: ["i", "total"] },
+              { line: 9, visit: 3, variables: ["i", "total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-looping-2-moving-together",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [3, 21],
+        (int) => [int(0, 5), int(14, 24)],
+        ([low, high]) => {
+          const turns = Math.ceil((high - low) / 5);
+          return {
+            explanation: {
+              id: `Kondisi membandingkan dua variabel yang sama-sama berubah. Jaraknya berkurang 5 setiap putaran, dari ${high - low}, sehingga loop berhenti setelah ${turns} putaran dengan low ${low + 3 * turns} dan high ${high - 2 * turns}.`,
+              en: `The condition compares two variables that both change. The gap shrinks by 5 on every turn, starting at ${high - low}, so the loop stops after ${turns} turns with low at ${low + 3 * turns} and high at ${high - 2 * turns}.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    int low = ${low};
+    int high = ${high};
+    while (low < high) {
+        low += 3;
+        high -= 2;
+    }
+    IO.println(low + " " + high);
+}`,
+              checkpoints: [
+                { line: 6, visit: 1, variables: ["low", "high"] },
+                { line: 6, visit: 2, variables: ["low", "high"] },
+                { line: 8, visit: 1, variables: ["low", "high"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-looping-2-jumps-over",
+      prompt: { id: "Apa yang terjadi saat program ini dijalankan?", en: "What happens when this program runs?" },
+      code: `void main() {
+    int n = 2;
+    while (n != 9) {
+        n += 2;
+    }
+    IO.println("Done " + n);
+}`,
+      choices: [
+        {
+          prompt: { id: "Perilaku program", en: "Program behavior" },
+          options: [
+            { id: "Mencetak Done 8", en: "Prints Done 8" },
+            { id: "Mencetak Done 10", en: "Prints Done 10" },
+            { id: "Mencetak Done 9", en: "Prints Done 9" },
+            { id: "Tidak pernah selesai dan tidak mencetak apa pun", en: "Never ends and prints nothing" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "n hanya bernilai genap, bahkan setelah melewati batas int. Angka 9 tidak pernah tercapai, jadi n != 9 selalu benar. Kondisi n < 9 akan menghentikan loop ini.",
+        en: "n only takes even values, even after it passes the limit of int. 9 is never reached, so n != 9 is always true. The condition n < 9 would stop this loop.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "java-looping-2-continue-do-while",
+      prompt: {
+        id: "Di do ... while, continue melewati sisa isi lalu langsung memeriksa kondisi di bawah. Apa yang terjadi?",
+        en: "In do ... while, continue skips the rest of the body and goes straight to the condition at the bottom. What happens?",
+      },
+      code: `void main() {
+    int i = 0;
+    do {
+        i++;
+        if (i == 4) {
+            continue;
+        }
+        IO.println(i);
+    } while (i < 4);
+}`,
+      choices: [
+        {
+          prompt: { id: "Perilaku program", en: "Program behavior" },
+          options: [
+            { id: "Mencetak 1, 2, 3, dan 4, lalu selesai", en: "Prints 1, 2, 3 and 4, then ends" },
+            { id: "Mencetak 1, 2, dan 3, lalu selesai", en: "Prints 1, 2 and 3, then ends" },
+            { id: "Mencetak 1, 2, 3, 5, 6, dan seterusnya tanpa henti", en: "Prints 1, 2, 3, 5, 6 and so on forever" },
+            { id: "Mencetak 1, 2, dan 3, lalu tidak pernah selesai", en: "Prints 1, 2 and 3, then never ends" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Saat i bernilai 4, continue melewati IO.println dan menuju kondisi. 4 < 4 salah, jadi loop selesai. continue tidak melompat ke awal isi tanpa memeriksa kondisi.",
+        en: "When i is 4, continue skips IO.println and goes to the condition. 4 < 4 is false, so the loop ends. continue does not jump to the top of the body without checking the condition.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "java-looping-2-days-to-save",
+      prompt: {
+        id: "Kamu menabung 1 pada hari pertama, 2 pada hari kedua, 3 pada hari ketiga, dan seterusnya. Tulis daysToSave(goal) yang mengembalikan banyaknya hari sampai total tabungan minimal goal. goal adalah bilangan bulat dari 0 sampai 100000. Untuk goal 0, kembalikan 0.",
+        en: "You save 1 on the first day, 2 on the second day, 3 on the third day, and so on. Write daysToSave(goal), which returns how many days it takes until the total savings are at least goal. goal is a whole number from 0 to 100000. Return 0 for goal 0.",
+      },
+      starter: `int daysToSave(int goal) {
+    return 0;
+}`,
+      solution: `int daysToSave(int goal) {
+    int day = 0;
+    int total = 0;
+    while (total < goal) {
+        day++;
+        total += day;
+    }
+    return day;
+}`,
+      explanation: {
+        id: "Banyaknya putaran belum diketahui, jadi while cocok. Ulangi selama total < goal. Karena kondisi diperiksa dulu, goal 0 langsung menghasilkan 0.",
+        en: "The number of turns is not known in advance, so while fits. Repeat while total < goal. The condition is checked first, so a goal of 0 gives 0 at once.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "daysToSave(10)", expected: "4" },
+          { call: "daysToSave(11)", expected: "5" },
+          { call: "daysToSave(0)", expected: "0", hidden: true },
+          { call: "daysToSave(1)", expected: "1", hidden: true },
+          { call: "daysToSave(100)", expected: "14", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-looping-2-stop-at-zero",
+      prompt: {
+        id: "xs adalah array, yaitu daftar angka, dan for (int x : xs) membacanya satu per satu. sumBeforeZero harus menjumlahkan angka sampai bertemu 0 pertama. Angka setelah 0 itu tidak dihitung. Jika tidak ada 0, semua dijumlahkan. Array kosong menghasilkan 0. Perbaiki.",
+        en: "xs is an array, which is a list of numbers, and for (int x : xs) reads them one by one. sumBeforeZero must add the numbers up to the first 0. Numbers after that 0 do not count. Without a 0, all are added. An empty array gives 0. Fix it.",
+      },
+      starter: `int sumBeforeZero(int[] xs) {
+    int total = 0;
+    for (int x : xs) {
+        if (x == 0) {
+            continue;
+        }
+        total += x;
+    }
+    return total;
+}`,
+      solution: `int sumBeforeZero(int[] xs) {
+    int total = 0;
+    for (int x : xs) {
+        if (x == 0) {
+            break;
+        }
+        total += x;
+    }
+    return total;
+}`,
+      explanation: {
+        id: "continue hanya melewati angka 0 itu, lalu loop tetap membaca angka sesudahnya. break menghentikan loop, sehingga sisanya tidak pernah dibaca.",
+        en: "continue only skips that 0, and the loop still reads the numbers after it. break stops the loop, so the rest is never read.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "sumBeforeZero(new int[]{3, 4, 0, 5})", expected: "7" },
+          { call: "sumBeforeZero(new int[]{2, 5})", expected: "7" },
+          { call: "sumBeforeZero(new int[]{})", expected: "0", hidden: true },
+          { call: "sumBeforeZero(new int[]{0, 8})", expected: "0", hidden: true },
+          { call: "sumBeforeZero(new int[]{-2, 6, 0, 0, 1})", expected: "4", hidden: true },
         ],
       },
     },

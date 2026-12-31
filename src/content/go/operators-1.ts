@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "operators-1" };
 const predict = {
@@ -250,6 +251,273 @@ func main() {
           { call: "wrapDay(0, -7)", expected: "0", hidden: true },
           { call: "wrapDay(6, 1)", expected: "0", hidden: true },
           { call: "wrapDay(3, -25)", expected: "6", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-operators-1-average",
+      prompt: predict,
+      ...varying(
+        [9, 14],
+        (int) => {
+          const a = int(2, 12);
+          return [a, a + 2 * int(1, 6) + 1];
+        },
+        ([a, b]) => ({
+          explanation: {
+            id: `Tanpa tanda kurung, hanya b yang dibagi: ${b} / 2 adalah ${Math.floor(b / 2)}, sehingga hasilnya ${a + Math.floor(b / 2)}. (a + b) / 2 membagi ${a + b} sebagai int dan membuang desimal, hasilnya ${Math.floor((a + b) / 2)}. float64(a+b) / 2 membagi sebagai angka desimal, hasilnya ${(a + b) / 2}.`,
+            en: `Without parentheses only b is divided: ${b} / 2 is ${Math.floor(b / 2)}, so the result is ${a + Math.floor(b / 2)}. (a + b) / 2 divides ${a + b} as an int and drops the decimals, giving ${Math.floor((a + b) / 2)}. float64(a+b) / 2 divides as decimal numbers, giving ${(a + b) / 2}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	a := ${a}
+	b := ${b}
+	fmt.Println(a + b/2)
+	fmt.Println((a + b) / 2)
+	fmt.Println(float64(a+b) / 2)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-operators-1-float-compound",
+      prompt: predict,
+      ...varying(
+        [7],
+        (int) => [2 * int(2, 30) + 1],
+        ([start]) => ({
+          explanation: {
+            id: `x bertipe float64, jadi x /= 2 menyimpan ${start / 2}. count bertipe int, jadi hasilnya ${Math.floor(start / 2)}. Saat dikali 2 lagi, x kembali menjadi ${start}, tetapi count hanya ${start - 1} karena desimalnya sudah hilang.`,
+            en: `x is a float64, so x /= 2 stores ${start / 2}. count is an int, so it becomes ${Math.floor(start / 2)}. After multiplying by 2 again, x is back to ${start}, but count is only ${start - 1} because the decimals are already gone.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	x := ${start}.0
+	count := ${start}
+	x /= 2
+	count /= 2
+	fmt.Println(x, count)
+	x *= 2
+	count *= 2
+	fmt.Println(x, count)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-operators-1-constant-division",
+      prompt: predict,
+      ...varying(
+        [9],
+        (int) => [2 * int(1, 40) + 1],
+        ([n]) => ({
+          explanation: {
+            id: `${n} / 2 berisi dua bilangan bulat, jadi hasilnya ${Math.floor(n / 2)}. Nilai itu baru kemudian disimpan sebagai float64, sehingga desimalnya sudah hilang. Dengan 2.0, pembagiannya desimal dan memberi ${n / 2}. float64(whole / 2) juga terlambat mengubah tipe.`,
+            en: `${n} / 2 holds two whole numbers, so the result is ${Math.floor(n / 2)}. Only then is that value stored as a float64, when the decimals are already gone. With 2.0 the division is a decimal one and gives ${n / 2}. float64(whole / 2) also converts too late.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	var half float64 = ${n} / 2
+	var exact float64 = ${n} / 2.0
+	whole := ${n}
+	fmt.Println(half)
+	fmt.Println(exact)
+	fmt.Println(float64(whole / 2))
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-operators-1-swap-trace",
+      prompt: fill,
+      ...varying(
+        [15, 52],
+        (int) => [int(2, 30), int(31, 60)],
+        ([a, b]) => ({
+          explanation: {
+            id: `Setelah baris 8, a menyimpan jumlahnya, ${a + b}. Baris 9 menghitung ${a + b} - ${b} = ${a}, jadi b mendapat nilai awal a. Baris 10 menghitung ${a + b} - ${a} = ${b}. Kedua nilai tertukar. Kesalahan umum adalah memakai nilai lama a di baris 9.`,
+            en: `After line 8, a holds the sum, ${a + b}. Line 9 computes ${a + b} - ${b} = ${a}, so b gets the first value of a. Line 10 computes ${a + b} - ${a} = ${b}. The two values are swapped. A common mistake is to use the old a on line 9.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	a := ${a}
+	b := ${b}
+	a = a + b
+	b = a - b
+	a = a - b
+	fmt.Println(a, b)
+}`,
+            checkpoints: [
+              { line: 8, visit: 1, variables: ["a", "b"] },
+              { line: 9, visit: 1, variables: ["a", "b"] },
+              { line: 10, visit: 1, variables: ["a", "b"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-operators-1-build-number",
+      prompt: fill,
+      ...varying(
+        [3, 8, 5],
+        (int) => [int(1, 9), int(1, 9), int(0, 9)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Mengalikan dengan 10 menggeser digit ke kiri dan memberi tempat untuk digit baru: ${x}, lalu ${x * 10 + y}, lalu ${x * 100 + y * 10 + z}. number %= 100 mengambil dua digit terakhir, yaitu ${y * 10 + z}.`,
+            en: `Multiplying by 10 moves the digits left and makes room for a new one: ${x}, then ${x * 10 + y}, then ${x * 100 + y * 10 + z}. number %= 100 keeps the last two digits, which is ${y * 10 + z}.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	number := ${x}
+	number = number*10 + ${y}
+	number = number*10 + ${z}
+	number %= 100
+	fmt.Println(number)
+}`,
+            checkpoints: [
+              { line: 7, visit: 1, variables: ["number"] },
+              { line: 8, visit: 1, variables: ["number"] },
+              { line: 9, visit: 1, variables: ["number"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-operators-1-odd-check",
+      prompt: {
+        id: "n adalah int apa saja, boleh negatif. == berarti sama dengan, dan != berarti tidak sama dengan. Kondisi mana yang bernilai true tepat saat n ganjil?",
+        en: "n is any int and may be negative. == means equal to, and != means not equal to. Which condition is true exactly when n is odd?",
+      },
+      choices: [
+        {
+          prompt: { id: "Kondisi", en: "Condition" },
+          options: [
+            { id: "n%2 != 0", en: "n%2 != 0" },
+            { id: "n%2 == 1", en: "n%2 == 1" },
+            { id: "n%2 == -1", en: "n%2 == -1" },
+            { id: "n/2 != 0", en: "n/2 != 0" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Untuk bilangan ganjil negatif, % memberi -1, misalnya -7 % 2 adalah -1. Jadi n%2 == 1 gagal untuk angka negatif, dan n%2 == -1 gagal untuk angka positif. n/2 != 0 juga true untuk bilangan genap seperti 4.",
+        en: "For a negative odd number, % gives -1, for example -7 % 2 is -1. So n%2 == 1 fails for negative numbers, and n%2 == -1 fails for positive ones. n/2 != 0 is also true for even numbers such as 4.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "go-operators-1-percentage",
+      prompt: {
+        id: "done := 4 dan total := 5. Expression mana yang menghasilkan 80?",
+        en: "done := 4 and total := 5. Which expression gives 80?",
+      },
+      choices: [
+        {
+          prompt: { id: "Expression", en: "Expression" },
+          options: [
+            { id: "done / total * 100", en: "done / total * 100" },
+            { id: "100 * (done / total)", en: "100 * (done / total)" },
+            { id: "done * 100 / total", en: "done * 100 / total" },
+            { id: "done / (total * 100)", en: "done / (total * 100)" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "done * 100 / total mengalikan dulu: 400 / 5 = 80. Tiga pilihan lain menghasilkan 0, karena pembagian int yang nilainya kurang dari 1 menjadi 0, dan 0 dikali 100 tetap 0.",
+        en: "done * 100 / total multiplies first: 400 / 5 = 80. The other three options give 0, because an int division with a value below 1 becomes 0, and 0 times 100 is still 0.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "go-operators-1-digit-sum",
+      prompt: {
+        id: "Tulis digitSum(n) yang mengembalikan jumlah digit dari n. n adalah bilangan bulat dari 0 sampai 999. Contoh: 472 menghasilkan 4 + 7 + 2 = 13. Tidak perlu loop.",
+        en: "Write digitSum(n), which returns the sum of the digits of n. n is a whole number from 0 to 999. For example, 472 gives 4 + 7 + 2 = 13. No loop is needed.",
+      },
+      starter: `func digitSum(n int) int {
+	return n % 10
+}`,
+      solution: `func digitSum(n int) int {
+	return n/100 + n/10%10 + n%10
+}`,
+      explanation: {
+        id: "n % 10 mengambil digit satuan, n / 10 % 10 mengambil digit puluhan, dan n / 100 memberi digit ratusan. Pembagian int membuang desimal, dan di sini itu yang dibutuhkan.",
+        en: "n % 10 takes the last digit, n / 10 % 10 takes the tens digit, and n / 100 gives the hundreds digit. int division drops the decimals, which is what you need here.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "digitSum(472)", expected: "13" },
+          { call: "digitSum(7)", expected: "7" },
+          { call: "digitSum(0)", expected: "0", hidden: true },
+          { call: "digitSum(100)", expected: "1", hidden: true },
+          { call: "digitSum(999)", expected: "27", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-operators-1-boxes",
+      prompt: {
+        id: "boxesNeeded(items, perBox) mengembalikan jumlah kotak yang dibutuhkan untuk semua barang. Satu kotak memuat perBox barang. items adalah bilangan bulat dari 0 sampai 100000, dan perBox dari 1 sampai 1000. Kode ini memberi satu kotak terlalu banyak pada sebagian kasus. Perbaiki.",
+        en: "boxesNeeded(items, perBox) returns the number of boxes needed for all items. One box holds perBox items. items is a whole number from 0 to 100000, and perBox from 1 to 1000. This code gives one box too many in some cases. Fix it.",
+      },
+      starter: `func boxesNeeded(items, perBox int) int {
+	return items/perBox + 1
+}`,
+      solution: `func boxesNeeded(items, perBox int) int {
+	return (items + perBox - 1) / perBox
+}`,
+      explanation: {
+        id: "Menambah 1 selalu salah saat barang pas memenuhi kotak, misalnya 12 barang dengan 3 per kotak, atau saat barang 0. Tambahkan perBox - 1 sebelum membagi, supaya hanya ada tambahan kotak kalau masih ada sisa.",
+        en: "Always adding 1 is wrong when the items fill the boxes exactly, such as 12 items with 3 per box, or when there are 0 items. Add perBox - 1 before dividing, so an extra box appears only when something is left over.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "boxesNeeded(10, 3)", expected: "4" },
+          { call: "boxesNeeded(12, 3)", expected: "4" },
+          { call: "boxesNeeded(0, 5)", expected: "0", hidden: true },
+          { call: "boxesNeeded(1, 5)", expected: "1", hidden: true },
+          { call: "boxesNeeded(20, 20)", expected: "1", hidden: true },
         ],
       },
     },

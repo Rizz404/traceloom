@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "conditional-3" };
 const predict = {
@@ -290,6 +291,298 @@ export const conditional3: LevelContent = {
           { call: "List.of(shippingCost('B'), shippingCost('D'))", expected: "List.of(7, 30)", hidden: true },
           { call: "List.of(shippingCost('E'), shippingCost(' '))", expected: "List.of(-1, -1)", hidden: true },
           { call: "shippingCost('a')", expected: "-1", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-conditional-3-no-match",
+      prompt: predict,
+      ...varying(
+        9,
+        (int) => int(4, 40),
+        (status) => ({
+          explanation: {
+            id: `Tidak ada case yang bernilai ${status} dan tidak ada default, jadi switch ini tidak melakukan apa pun. Itu bukan error. label tetap "unset".`,
+            en: `No case has the value ${status} and there is no default, so this switch does nothing. That is not an error. label stays "unset".`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+  int status = ${status};
+  String label = "unset";
+  switch (status) {
+    case 1 -> label = "new";
+    case 2 -> label = "sent";
+    case 3 -> label = "done";
+  }
+  IO.println(label + " " + status);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-conditional-3-remainder",
+      prompt: predict,
+      ...varying(
+        9,
+        (int) => int(3, 40),
+        (q) => {
+          const id = 3 * q + 2;
+          return {
+            explanation: {
+              id: `switch membandingkan hasil ekspresi di dalam kurung, yaitu ${id} % 3 = 2, bukan ${id}. Jadi case 2 yang berjalan. id sendiri tidak berubah.`,
+              en: `switch compares the result of the expression in the parentheses, ${id} % 3 = 2, not ${id}. So case 2 runs. id itself does not change.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+  int id = ${id};
+  switch (id % 3) {
+    case 0 -> IO.println("red team " + id);
+    case 1 -> IO.println("green team " + id);
+    case 2 -> IO.println("blue team " + id);
+    default -> IO.println("no team " + id);
+  }
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-conditional-3-break-in-if",
+      prompt: predict,
+      ...varying(
+        21,
+        (int) => int(1, 30),
+        (points) => ({
+          explanation: {
+            id: `points menjadi ${points + 10}. break ada di dalam if, dan ${points + 10} > 50 salah, jadi break tidak pernah dijalankan. Program jatuh ke case 2, lalu break di sana menghentikan switch.`,
+            en: `points becomes ${points + 10}. The break is inside an if, and ${points + 10} > 50 is false, so that break never runs. The program falls into case 2, and the break there ends the switch.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+  int points = ${points};
+  int plan = 1;
+  switch (plan) {
+    case 1:
+      points = points + 10;
+      IO.println("basic " + points);
+      if (points > 50) {
+        break;
+      }
+    case 2:
+      IO.println("bonus " + points);
+      break;
+    case 3:
+      IO.println("gold");
+  }
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-conditional-3-yield",
+      prompt: fill,
+      ...varying(
+        15,
+        (int) => int(3, 40),
+        (size) => ({
+          explanation: {
+            id: `tier bernilai 2, jadi blok case 2 berjalan. ${size} / 2 antara dua int menghasilkan ${Math.floor(size / 2)}. yield menyerahkan ${Math.floor(size / 2) + 4} sebagai nilai switch, lalu disimpan ke bonus. total menjadi ${size + Math.floor(size / 2) + 4}.`,
+            en: `tier is 2, so the block of case 2 runs. ${size} / 2 between two ints gives ${Math.floor(size / 2)}. yield hands over ${Math.floor(size / 2) + 4} as the value of the switch, which is stored in bonus. total becomes ${size + Math.floor(size / 2) + 4}.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+  int tier = 2;
+  int size = ${size};
+  int bonus = switch (tier) {
+    case 1 -> 0;
+    case 2 -> {
+      int half = size / 2;
+      yield half + 4;
+    }
+    default -> 100;
+  };
+  int total = size + bonus;
+}`,
+            checkpoints: [
+              { line: 7, visit: 1, variables: ["half"] },
+              { line: 12, visit: 1, variables: ["bonus", "total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-conditional-3-into-default",
+      prompt: fill,
+      ...varying(
+        7,
+        (int) => int(1, 30),
+        (cost) => ({
+          explanation: {
+            id: `Program masuk di case 'b' dan cost menjadi ${cost + 8}. case itu tidak punya break, jadi jatuh ke default walaupun sudah ada case yang cocok, dan cost menjadi ${(cost + 8) * 2}. Setelah switch, cost menjadi ${(cost + 8) * 2 - 1}.`,
+            en: `The program enters case 'b' and cost becomes ${cost + 8}. That case has no break, so it falls into default even though a case matched, and cost becomes ${(cost + 8) * 2}. After the switch, cost becomes ${(cost + 8) * 2 - 1}.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+  int cost = ${cost};
+  char kind = 'b';
+  switch (kind) {
+    case 'a':
+      cost = cost + 100;
+      break;
+    case 'b':
+      cost = cost + 8;
+    default:
+      cost = cost * 2;
+  }
+  cost = cost - 1;
+}`,
+            checkpoints: [
+              { line: 9, visit: 1, variables: ["cost"] },
+              { line: 11, visit: 1, variables: ["cost"] },
+              { line: 13, visit: 1, variables: ["cost"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-conditional-3-default-first",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `void main() {
+  int floor = 3;
+  switch (floor) {
+    default:
+      IO.println("Lobby");
+    case 3:
+      IO.println("Office");
+  }
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "Lobby", en: "Lobby" },
+            { id: "Lobby, lalu Office", en: "Lobby, then Office" },
+            { id: "Office, lalu Lobby", en: "Office, then Lobby" },
+            { id: "Office", en: "Office" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Semua case diperiksa dulu, walaupun default ditulis paling atas. case 3 cocok, jadi program masuk di situ. Eksekusi hanya berjalan ke bawah, sehingga default di atasnya tidak ikut.",
+        en: "All cases are checked first, even when default is written at the top. case 3 matches, so the program enters there. Execution only moves downward, so the default above it does not run.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "java-conditional-3-compile-error",
+      prompt: {
+        id: "n adalah int. Potongan kode mana yang ditolak compiler?",
+        en: "n is an int. Which piece of code is rejected by the compiler?",
+      },
+      choices: [
+        {
+          prompt: { id: "Ditolak compiler", en: "Rejected by the compiler" },
+          options: [
+            { id: "switch (n) { case 1 -> IO.println(\"a\"); }", en: "switch (n) { case 1 -> IO.println(\"a\"); }" },
+            { id: "String s = switch (n) { case 1 -> \"a\"; };", en: "String s = switch (n) { case 1 -> \"a\"; };" },
+            { id: "switch (n) { case 1: case 2: IO.println(\"a\"); }", en: "switch (n) { case 1: case 2: IO.println(\"a\"); }" },
+            { id: "switch (n) { case 1, 2 -> IO.println(\"a\"); default -> IO.println(\"b\"); }", en: "switch (n) { case 1, 2 -> IO.println(\"a\"); default -> IO.println(\"b\"); }" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "switch yang menghasilkan nilai harus punya hasil untuk setiap kemungkinan. Untuk int, tanpa default hanya 1 yang punya hasil, jadi compiler menolaknya. switch yang hanya menjalankan perintah boleh tanpa default.",
+        en: "A switch that gives a value must have a result for every possible value. For an int, without default only 1 has a result, so the compiler rejects it. A switch that only runs statements may leave default out.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "java-conditional-3-days-in-month",
+      prompt: {
+        id: "Lengkapi daysInMonth(month) memakai switch. Bulan 2 menghasilkan 28. Bulan 4, 6, 9, dan 11 menghasilkan 30. Bulan lain dari 1 sampai 12 menghasilkan 31. Angka di luar 1 sampai 12 menghasilkan -1. month adalah int.",
+        en: "Complete daysInMonth(month) with a switch. Month 2 gives 28. Months 4, 6, 9 and 11 give 30. The other months from 1 to 12 give 31. A number outside 1 to 12 gives -1. month is an int.",
+      },
+      starter: `int daysInMonth(int month) {
+  return 31;
+}`,
+      solution: `int daysInMonth(int month) {
+  return switch (month) {
+    case 2 -> 28;
+    case 4, 6, 9, 11 -> 30;
+    case 1, 3, 5, 7, 8, 10, 12 -> 31;
+    default -> -1;
+  };
+}`,
+      explanation: {
+        id: "Gabungkan bulan yang hasilnya sama dengan koma. Bulan 31 hari perlu case sendiri, karena default dipakai untuk angka yang tidak sah.",
+        en: "Join months with the same result with commas. The 31 day months need their own case, because default is for invalid numbers.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "daysInMonth(2)", expected: "28" },
+          { call: "daysInMonth(9)", expected: "30" },
+          { call: "List.of(daysInMonth(1), daysInMonth(7), daysInMonth(8), daysInMonth(12))", expected: "List.of(31, 31, 31, 31)", hidden: true },
+          { call: "List.of(daysInMonth(4), daysInMonth(6), daysInMonth(11))", expected: "List.of(30, 30, 30)", hidden: true },
+          { call: "List.of(daysInMonth(0), daysInMonth(13), daysInMonth(-2))", expected: "List.of(-1, -1, -1)", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-conditional-3-apply-command",
+      prompt: {
+        id: "Lengkapi applyCommand(command, count) memakai switch. \"add\" menghasilkan count + 1. \"sub\" menghasilkan count - 1, tetapi tidak boleh di bawah 0. \"double\" menghasilkan count * 2. \"reset\" menghasilkan 0. Perintah lain menghasilkan count tanpa perubahan. count adalah int 0 atau lebih.",
+        en: "Complete applyCommand(command, count) with a switch. \"add\" gives count + 1. \"sub\" gives count - 1, but never below 0. \"double\" gives count * 2. \"reset\" gives 0. Any other command gives count unchanged. count is an int, 0 or more.",
+      },
+      starter: `int applyCommand(String command, int count) {
+  return count;
+}`,
+      solution: `int applyCommand(String command, int count) {
+  switch (command) {
+    case "add":
+      return count + 1;
+    case "sub":
+      if (count > 0) return count - 1;
+      return 0;
+    case "double":
+      return count * 2;
+    case "reset":
+      return 0;
+    default:
+      return count;
+  }
+}`,
+      explanation: {
+        id: "Satu case boleh berisi if. Di sini \"sub\" harus berhenti di 0. default mengembalikan count apa adanya untuk perintah yang tidak dikenal.",
+        en: "A case may contain an if. Here \"sub\" has to stop at 0. default returns count as it is for an unknown command.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "applyCommand(\"add\", 4)", expected: "5" },
+          { call: "applyCommand(\"double\", 6)", expected: "12" },
+          { call: "List.of(applyCommand(\"sub\", 3), applyCommand(\"sub\", 0))", expected: "List.of(2, 0)", hidden: true },
+          { call: "applyCommand(\"reset\", 9)", expected: "0", hidden: true },
+          { call: "List.of(applyCommand(\"jump\", 7), applyCommand(\"ADD\", 7))", expected: "List.of(7, 7)", hidden: true },
         ],
       },
     },

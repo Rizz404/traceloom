@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "function-1" };
 const predict = {
@@ -319,6 +320,326 @@ func main() {
           { call: "fmt.Sprint(clamp(-3, 0, 10))", expected: '"0 true"', hidden: true },
           { call: "fmt.Sprint(clamp(8, 1, 8))", expected: '"8 false"', hidden: true },
           { call: "fmt.Sprint(clamp(-9, -5, 5))", expected: '"-5 true"', hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-function-1-names-cross",
+      prompt: predict,
+      ...varying(
+        [19, 6],
+        (int) => [int(10, 20), int(1, 8)],
+        ([big, small]) => ({
+          explanation: {
+            id: `Argument masuk ke parameter sesuai posisi, bukan sesuai nama. Pada rest(size, total), parameter total menerima ${small} dan parameter size menerima ${big}, jadi ${small} % ${big} = ${small}. Pemanggilan kedua memberi ${big} % ${small} = ${big % small}.`,
+            en: `Arguments go into parameters by position, not by name. In rest(size, total), the parameter total receives ${small} and the parameter size receives ${big}, so ${small} % ${big} = ${small}. The second call gives ${big} % ${small} = ${big % small}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func rest(total, size int) int {
+	return total % size
+}
+
+func main() {
+	total := ${big}
+	size := ${small}
+	fmt.Println(rest(size, total))
+	fmt.Println(rest(total, size))
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-function-1-two-results",
+      prompt: predict,
+      ...varying(
+        [3, 5],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, b]) => ({
+          explanation: {
+            id: `step(${a}, ${b}) mengembalikan ${b} dan ${a + b}, sehingga x = ${b} dan y = ${a + b}. Baris berikutnya memanggil step(${b}, ${a + b}), yang mengembalikan ${a + b} dan ${a + 2 * b}. Kedua argument dibaca dulu, baru x dan y diisi. step(${a + 2 * b}, ${a + b}) mengembalikan ${a + b} dan ${2 * a + 3 * b}, lalu _ membuang nilai pertama, jadi last = ${2 * a + 3 * b}.`,
+            en: `step(${a}, ${b}) returns ${b} and ${a + b}, so x = ${b} and y = ${a + b}. The next line calls step(${b}, ${a + b}), which returns ${a + b} and ${a + 2 * b}. Both arguments are read first, and only then x and y are assigned. step(${a + 2 * b}, ${a + b}) returns ${a + b} and ${2 * a + 3 * b}, and _ throws the first value away, so last = ${2 * a + 3 * b}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func step(a, b int) (int, int) {
+	return b, a + b
+}
+
+func main() {
+	x, y := step(${a}, ${b})
+	x, y = step(x, y)
+	fmt.Println(x, y)
+	_, last := step(y, x)
+	fmt.Println(last)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-function-1-check-order",
+      prompt: predict,
+      ...varying(
+        [93, 2],
+        (int) => [int(90, 99), int(1, 9)],
+        ([high, low]) => ({
+          explanation: {
+            id: `Pemeriksaan berjalan dari atas, dan return pertama yang tercapai mengakhiri function. ${high} >= 15 sudah benar, jadi hasilnya big, dan cabang huge tidak pernah tercapai. ${low} tidak lolos pemeriksaan mana pun, sehingga hasilnya small.`,
+            en: `The checks run from the top, and the first return reached ends the function. ${high} >= 15 is already true, so the result is big, and the huge branch is never reached. ${low} passes no check, so the result is small.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func size(n int) string {
+	if n >= 15 {
+		return "big"
+	}
+	if n >= 70 {
+		return "huge"
+	}
+	return "small"
+}
+
+func main() {
+	fmt.Println(size(${high}))
+	fmt.Println(size(${low}))
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-function-1-loop-calls",
+      prompt: fill,
+      ...varying(
+        [7, 4],
+        (int) => [int(2, 9), int(1, 5)],
+        ([price, fee]) => ({
+          explanation: {
+            id: `Setiap putaran memanggil cost dari awal dengan n yang baru. Hasilnya ${price + fee}, ${2 * price + fee}, lalu ${3 * price + fee}, sehingga total menjadi ${price + fee}, ${3 * price + 2 * fee}, lalu ${6 * price + 3 * fee}. fee ikut ditambahkan di setiap pemanggilan, bukan sekali saja.`,
+            en: `Every round calls cost anew with a new n. The results are ${price + fee}, ${2 * price + fee} and ${3 * price + fee}, so total becomes ${price + fee}, ${3 * price + 2 * fee} and then ${6 * price + 3 * fee}. The fee is added on every call, not just once.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func cost(n int) int {
+	return n*${price} + ${fee}
+}
+
+func main() {
+	total := 0
+	for i := 1; i <= 3; i++ {
+		part := cost(i)
+		total += part
+	}
+	fmt.Println(total)
+}`,
+            checkpoints: [
+              { line: 13, visit: 1, variables: ["i", "part", "total"] },
+              { line: 13, visit: 2, variables: ["i", "part", "total"] },
+              { line: 13, visit: 3, variables: ["i", "part", "total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-function-1-argument-expressions",
+      prompt: fill,
+      ...varying(
+        [7, 2],
+        (int) => [int(2, 8), int(2, 5)],
+        ([side, k]) => ({
+          explanation: {
+            id: `Argument dihitung dulu, baru function berjalan. Pemanggilan pertama mengirim ${side + 1} dan ${side * k}, sehingga hasilnya ${(side + 1) * side * k}. Pemanggilan kedua mengirim ${(side + 1) * side * k} - ${side} = ${(side + 1) * side * k - side} dan 3. side sendiri tetap ${side}.`,
+            en: `The arguments are computed first, and only then the function runs. The first call passes ${side + 1} and ${side * k}, so the result is ${(side + 1) * side * k}. The second call passes ${(side + 1) * side * k} - ${side} = ${(side + 1) * side * k - side} and 3. side itself stays ${side}.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func area(width, height int) int {
+	result := width * height
+	return result
+}
+
+func main() {
+	side := ${side}
+	first := area(side+1, side*${k})
+	second := area(first-side, 3)
+	fmt.Println(first, second)
+}`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["width", "height", "result"] },
+              { line: 6, visit: 2, variables: ["width", "height", "result"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-function-1-no-path",
+      prompt: {
+        id: "Program ini bisa di-compile. Perubahan mana yang membuatnya tidak bisa di-compile lagi?",
+        en: "This program compiles. Which change makes it stop compiling?",
+      },
+      code: `package main
+
+import "fmt"
+
+func label(n int) string {
+	if n > 0 {
+		return "plus"
+	} else if n < 0 {
+		return "minus"
+	}
+	return "zero"
+}
+
+func main() {
+	fmt.Println(label(5))
+}`,
+      choices: [
+        {
+          prompt: { id: "Perubahan", en: "The change" },
+          options: [
+            { id: "Mengganti label(5) dengan label(0)", en: "Replacing label(5) with label(0)" },
+            { id: 'Menghapus baris return "zero"', en: 'Deleting the line return "zero"' },
+            { id: 'Mengganti return "minus" dengan return "plus"', en: 'Replacing return "minus" with return "plus"' },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Compiler memeriksa bentuk function, bukan hanya nilai yang dipakai di main. Tanpa return terakhir, if ini tidak punya else penutup dan tidak ada return setelahnya, sehingga muncul missing return. Go tidak mengembalikan string kosong secara otomatis. Dua perubahan lain hanya mengubah nilai.",
+        en: "The compiler checks the shape of the function, not just the value used in main. Without the last return, this if has no final else and there is no return after it, so you get a missing return. Go does not return an empty string automatically. The other two changes only change values.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "go-function-1-call-count",
+      prompt: { id: "Berapa baris yang dicetak program ini?", en: "How many lines does this program print?" },
+      code: `package main
+
+import "fmt"
+
+func ping() {
+	fmt.Println("ping")
+}
+
+func pong() {
+	fmt.Println("pong")
+}
+
+func main() {
+	for i := range 9 {
+		if i%4 == 0 {
+			ping()
+		}
+	}
+	fmt.Println("end")
+}`,
+      choices: [
+        {
+          prompt: { id: "Banyak baris", en: "Number of lines" },
+          options: [
+            { id: "3", en: "3" },
+            { id: "2", en: "2" },
+            { id: "7", en: "7" },
+            { id: "4", en: "4" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "range 9 memberi i dari 0 sampai 8. ping dipanggil saat i bernilai 0, 4, dan 8, jadi ada tiga baris ping, lalu satu baris end. pong tidak pernah dipanggil.",
+        en: "range 9 gives i from 0 to 8. ping is called when i is 0, 4 and 8, so there are three ping lines, and then one end line. pong is never called.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "go-function-1-can-ride",
+      prompt: {
+        id: "Tulis function canRide(height, age, withAdult). Kembalikan true jika height minimal 120 dan, selain itu, age minimal 12 atau withAdult bernilai true. Selain itu kembalikan false.",
+        en: "Write the function canRide(height, age, withAdult). Return true if height is at least 120 and, in addition, age is at least 12 or withAdult is true. Otherwise return false.",
+      },
+      starter: `func canRide(height, age int, withAdult bool) bool {
+	return false
+}`,
+      solution: `func canRide(height, age int, withAdult bool) bool {
+	return height >= 120 && (age >= 12 || withAdult)
+}`,
+      explanation: {
+        id: "Sebuah kondisi sudah bernilai true atau false, jadi bisa langsung di-return. Tanda kurung penting: tanpa itu, withAdult true akan meloloskan anak yang terlalu pendek.",
+        en: "A condition already is true or false, so you can return it directly. The parentheses matter: without them, a true withAdult would let a child who is too short pass.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "canRide(130, 14, false)", expected: "true" },
+          { call: "canRide(130, 8, false)", expected: "false" },
+          { call: "canRide(110, 8, true)", expected: "false", hidden: true },
+          { call: "canRide(120, 12, false)", expected: "true", hidden: true },
+          { call: "canRide(125, 9, true)", expected: "true", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-function-1-divisors",
+      prompt: {
+        id: "Tulis function divisors(n) yang mengembalikan dua nilai: banyaknya angka dari 1 sampai n yang habis membagi n, dan jumlah angka-angka itu. n adalah bilangan bulat dari 0 sampai 1000. Untuk n = 0 hasilnya 0 dan 0. Test memakai fmt.Sprint untuk menggabungkan kedua hasil menjadi teks.",
+        en: "Write the function divisors(n), which returns two values: how many numbers from 1 to n divide n without a remainder, and the sum of those numbers. n is a whole number from 0 to 1000. For n = 0 the result is 0 and 0. The tests use fmt.Sprint to join both results into text.",
+      },
+      starter: `func divisors(n int) (int, int) {
+	return 0, 0
+}`,
+      solution: `func divisors(n int) (int, int) {
+	count, sum := 0, 0
+	for i := 1; i <= n; i++ {
+		if n%i == 0 {
+			count++
+			sum += i
+		}
+	}
+	return count, sum
+}`,
+      explanation: {
+        id: "Dua variabel dihitung dalam satu loop, lalu keduanya di-return setelah loop selesai. Urutan nilai di return harus sama dengan yang diminta: banyaknya dulu, baru jumlahnya.",
+        en: "Two variables are computed in one loop, and both are returned after the loop ends. The order of the values in the return must match the request: the count first, then the sum.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "fmt.Sprint(divisors(6))", expected: '"4 12"' },
+          { call: "fmt.Sprint(divisors(7))", expected: '"2 8"' },
+          { call: "fmt.Sprint(divisors(0))", expected: '"0 0"', hidden: true },
+          { call: "fmt.Sprint(divisors(1))", expected: '"1 1"', hidden: true },
+          { call: "fmt.Sprint(divisors(36))", expected: '"9 91"', hidden: true },
         ],
       },
     },

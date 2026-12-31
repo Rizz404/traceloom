@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "tracing-1" };
 const predict = {
@@ -237,6 +238,305 @@ print(left, right)`,
           { call: "final_score(5, 0)", expected: "5", hidden: true },
           { call: "final_score(25, 4)", expected: "50", hidden: true },
           { call: "final_score(19, 5)", expected: "43", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-tracing-1-rotate",
+      prompt: predict,
+      ...varying(
+        [3, 8, 6],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Sisi kanan baris 5 dihitung semuanya dulu, baru diisi ke a, b, dan c. Putaran 1 menghasilkan ${b} ${c} ${a + 1}, putaran 2 menghasilkan ${c} ${a + 1} ${b + 2}, dan putaran 3 menghasilkan ${a + 1} ${b + 2} ${c + 3}.`,
+            en: `The whole right side of line 5 is computed first, and only then assigned to a, b and c. Round 1 gives ${b} ${c} ${a + 1}, round 2 gives ${c} ${a + 1} ${b + 2}, and round 3 gives ${a + 1} ${b + 2} ${c + 3}.`,
+          },
+          task: {
+            type: "output",
+            code: `a = ${a}
+b = ${b}
+c = ${c}
+for i in range(1, 4):
+    a, b, c = b, c, a + i
+    print(a, b, c)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-tracing-1-two-ifs",
+      prompt: predict,
+      ...varying(
+        [3, 2],
+        (int) => [int(1, 9), int(1, 3)],
+        ([q, j]) => {
+          const start = 4 * q + 2;
+          const add = 2 * j + 1;
+          const step = (x: number) => {
+            const half = x % 2 === 0 ? x / 2 : x;
+            return half % 2 === 1 ? half + add : half;
+          };
+          const one = step(start);
+          const two = step(one);
+          const three = step(two);
+          return {
+            explanation: {
+              id: `Ini dua if terpisah, jadi if kedua memeriksa x yang mungkin baru saja diubah. Di putaran 1, x menjadi ${2 * q + 1}, nilainya ganjil, sehingga langsung ditambah ${add} menjadi ${one}. Putaran berikutnya menghasilkan ${two}, lalu ${three}.`,
+              en: `These are two separate ifs, so the second one checks an x that may have just changed. In round 1, x becomes ${2 * q + 1}, which is odd, so ${add} is added right away, giving ${one}. The next rounds give ${two} and then ${three}.`,
+            },
+            task: {
+              type: "output",
+              code: `x = ${start}
+for i in range(1, 4):
+    if x % 2 == 0:
+        x = x // 2
+    if x % 2 == 1:
+        x += ${add}
+    print(i, x)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-tracing-1-row-reset",
+      prompt: predict,
+      ...varying(
+        [5, 3],
+        (int) => [int(3, 7), int(1, 6)],
+        ([n, k]) => {
+          const all = (n * (n + 1)) / 2;
+          const rows = [all * k, (all - 1) * k, (all - 3) * k];
+          return {
+            explanation: {
+              id: `row diisi 0 lagi di setiap putaran luar, sedangkan total terus menumpuk. row bernilai ${rows[0]}, ${rows[1]}, lalu ${rows[2]}. Karena itu total menjadi ${rows[0]}, ${rows[0] + rows[1]}, lalu ${rows[0] + rows[1] + rows[2]}. Loop dalam mulai dari i, bukan dari 1.`,
+              en: `row is set to 0 again in every outer round, while total keeps adding up. row is ${rows[0]}, ${rows[1]} and then ${rows[2]}. So total becomes ${rows[0]}, ${rows[0] + rows[1]} and then ${rows[0] + rows[1] + rows[2]}. The inner loop starts at i, not at 1.`,
+            },
+            task: {
+              type: "output",
+              code: `total = 0
+for i in range(1, 4):
+    row = 0
+    for j in range(i, ${n + 1}):
+        row += j * ${k}
+    total += row
+    print(row, total)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-tracing-1-reverse-digits",
+      prompt: fill,
+      ...varying(
+        [5, 1, 8],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `n % 10 mengambil digit terakhir, dan n //= 10 membuang digit itu. digit bernilai ${c}, ${b}, lalu ${a}, sehingga result tumbuh menjadi ${c}, ${c * 10 + b}, lalu ${c * 100 + b * 10 + a}. result lama digeser dengan dikali 10 sebelum ditambah.`,
+            en: `n % 10 takes the last digit, and n //= 10 removes it. digit is ${c}, ${b} and then ${a}, so result grows to ${c}, ${c * 10 + b} and then ${c * 100 + b * 10 + a}. The old result is shifted by multiplying by 10 before adding.`,
+          },
+          task: {
+            type: "trace",
+            code: `n = ${a * 100 + b * 10 + c}
+result = 0
+while n > 0:
+    digit = n % 10
+    result = result * 10 + digit
+    n //= 10
+print(result)`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["digit", "result", "n"] },
+              { line: 6, visit: 2, variables: ["digit", "result", "n"] },
+              { line: 6, visit: 3, variables: ["digit", "result", "n"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-tracing-1-best-so-far",
+      prompt: fill,
+      ...varying(
+        [5, 2],
+        (int) => [int(2, 6), int(0, 4)],
+        ([k, c]) => {
+          const values = [1, 2, 3, 4, 5, 6].map((i) => (i * k + c) % 7);
+          const at = (n: number) => values.indexOf(Math.max(...values.slice(0, n))) + 1;
+          return {
+            explanation: {
+              id: `v berturut-turut bernilai ${values.join(", ")}. best dan best_at hanya berubah saat v lebih besar dari best. Setelah putaran 2, 4, dan 6, best adalah ${values[at(2) - 1]}, ${values[at(4) - 1]}, dan ${values[at(6) - 1]}, dengan best_at ${at(2)}, ${at(4)}, dan ${at(6)}.`,
+              en: `v takes the values ${values.join(", ")}. best and best_at only change when v is larger than best. After rounds 2, 4 and 6, best is ${values[at(2) - 1]}, ${values[at(4) - 1]} and ${values[at(6) - 1]}, with best_at ${at(2)}, ${at(4)} and ${at(6)}.`,
+            },
+            task: {
+              type: "trace",
+              code: `best = -1
+best_at = 0
+checked = 0
+for i in range(1, 7):
+    v = (i * ${k} + ${c}) % 7
+    if v > best:
+        best = v
+        best_at = i
+    checked += 1
+print(best, best_at, checked)`,
+              checkpoints: [
+                { line: 9, visit: 2, variables: ["v", "best", "best_at"] },
+                { line: 9, visit: 4, variables: ["v", "best", "best_at"] },
+                { line: 9, visit: 6, variables: ["v", "best", "best_at"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-tracing-1-condition-checks",
+      prompt: {
+        id: "Telusuri loop ini sampai selesai.",
+        en: "Trace this loop until it ends.",
+      },
+      code: `x = 2
+while x < 50:
+    x = x * 3 - 1
+print(x)`,
+      choices: [
+        {
+          prompt: { id: "Berapa kali kondisi x < 50 diperiksa?", en: "How many times is the condition x < 50 checked?" },
+          options: [
+            { id: "5", en: "5" },
+            { id: "4", en: "4" },
+            { id: "3", en: "3" },
+          ],
+        },
+        {
+          prompt: { id: "Apa yang dicetak?", en: "What is printed?" },
+          options: [
+            { id: "41", en: "41" },
+            { id: "122", en: "122" },
+            { id: "50", en: "50" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "x berubah dari 2 ke 5, 14, 41, lalu 122. Isi loop berjalan 4 kali, tetapi kondisi diperiksa 5 kali karena pemeriksaan terakhir yang bernilai False juga dihitung. Loop tidak berhenti tepat di 50.",
+        en: "x goes from 2 to 5, 14, 41 and then 122. The body runs 4 times, but the condition is checked 5 times, because the last check that is False counts too. The loop does not stop exactly at 50.",
+      },
+      task: { type: "choice", answers: [0, 1] },
+    },
+    {
+      ...base,
+      id: "python-tracing-1-counter-moved",
+      prompt: {
+        id: "Perhatikan bahwa isi loop juga mengubah i. Telusuri program ini.",
+        en: "Note that the loop body changes i too. Trace this program.",
+      },
+      code: `count = 0
+for i in range(7):
+    count += 1
+    if i % 3 == 0:
+        i += 1
+print(count, i)`,
+      choices: [
+        {
+          prompt: { id: "count", en: "count" },
+          options: [
+            { id: "5", en: "5" },
+            { id: "7", en: "7" },
+            { id: "4", en: "4" },
+          ],
+        },
+        {
+          prompt: { id: "i setelah loop", en: "i after the loop" },
+          options: [
+            { id: "6", en: "6" },
+            { id: "8", en: "8" },
+            { id: "7", en: "7" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "for di Python mengambil nilai berikutnya dari range, bukan dari i yang kamu ubah. Jadi loop tetap berjalan 7 kali. Pada putaran terakhir i bernilai 6, lalu i += 1 membuatnya 7, dan nilai itu yang tersisa setelah loop.",
+        en: "A for in Python takes the next value from range, not from the i that you changed. So the loop still runs 7 times. In the last round i is 6, then i += 1 makes it 7, and that value is what remains after the loop.",
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "python-tracing-1-steps-to-zero",
+      prompt: {
+        id: "Tulis steps_to_zero(n). Selama n lebih besar dari 0: jika n genap, bagi dua; jika ganjil, kurangi 1. Kembalikan banyaknya langkah. n adalah bilangan bulat ≥ 0. Untuk n = 0 hasilnya 0.",
+        en: "Write steps_to_zero(n). While n is larger than 0: if n is even, halve it; if it is odd, subtract 1. Return the number of steps. n is a whole number ≥ 0. For n = 0 the result is 0.",
+      },
+      starter: `def steps_to_zero(n):
+    pass`,
+      solution: `def steps_to_zero(n):
+    steps = 0
+    while n > 0:
+        if n % 2 == 0:
+            n //= 2
+        else:
+            n -= 1
+        steps += 1
+    return steps`,
+      explanation: {
+        id: "Setiap putaran melakukan tepat satu operasi, jadi pakai if dan else, lalu tambah steps sekali. Dua if terpisah bisa melakukan dua operasi tetapi hanya menghitung satu.",
+        en: "Every round does exactly one operation, so use if and else, then add to steps once. Two separate ifs could do two operations but count only one.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "steps_to_zero(12)", expected: "5" },
+          { call: "steps_to_zero(7)", expected: "5" },
+          { call: "steps_to_zero(0)", expected: "0", hidden: true },
+          { call: "steps_to_zero(1)", expected: "1", hidden: true },
+          { call: "steps_to_zero(64)", expected: "7", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-tracing-1-fix-bounce",
+      prompt: {
+        id: "Sebuah bola mulai di posisi 0 dan bergerak 1 per langkah. Ia berbalik arah setiap kali sampai di limit atau kembali di 0. bounce(steps, limit) mengembalikan posisinya setelah steps langkah, dengan steps ≥ 0 dan limit ≥ 1. Kode ini salah. Telusuri, lalu perbaiki.",
+        en: "A ball starts at position 0 and moves 1 per step. It turns around every time it reaches limit or gets back to 0. bounce(steps, limit) returns its position after steps steps, with steps ≥ 0 and limit ≥ 1. This code is wrong. Trace it and fix it.",
+      },
+      starter: `def bounce(steps, limit):
+    position = 0
+    direction = 1
+    for i in range(steps):
+        position += direction
+        if position == limit:
+            direction = -direction
+    return position`,
+      solution: `def bounce(steps, limit):
+    position = 0
+    direction = 1
+    for i in range(steps):
+        position += direction
+        if position == limit or position == 0:
+            direction = -direction
+    return position`,
+      explanation: {
+        id: "Kode awal hanya berbalik di limit, jadi setelah turun ia melewati 0 dan menjadi negatif. Kondisinya harus memeriksa kedua ujung. Kesalahan ini baru terlihat kalau langkahnya cukup banyak.",
+        en: "The starting code only turns at limit, so on the way down it passes 0 and becomes negative. The condition has to check both ends. This mistake only shows when there are enough steps.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "bounce(3, 4)", expected: "3" },
+          { call: "bounce(11, 4)", expected: "3" },
+          { call: "bounce(0, 4)", expected: "0", hidden: true },
+          { call: "bounce(8, 4)", expected: "0", hidden: true },
+          { call: "bounce(7, 1)", expected: "1", hidden: true },
         ],
       },
     },

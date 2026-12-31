@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "operators-3" };
 const predict = {
@@ -202,6 +203,237 @@ print(flags & (1 << 2), (flags & (1 << 3)) != 0)`,
           { call: "update_bits(6, 1, 2)", expected: "2", hidden: true },
           { call: "update_bits(3, 3, 5)", expected: "11", hidden: true },
           { call: "update_bits(0, 40, 0)", expected: "1099511627776", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-operators-3-shift-order",
+      prompt: predict,
+      ...varying(
+        [5, 3],
+        (int) => [int(1, 9), int(2, 5)],
+        ([x, n]) => ({
+          explanation: {
+            id: `+ dan - dikerjakan sebelum <<. Jadi baris pertama adalah ${x} << ${n + 1} = ${x << (n + 1)}, sedangkan tanda kurung menggeser dulu: ${x << n} + 1 = ${(x << n) + 1}. (1 << ${n}) - 1 = ${(1 << n) - 1}, yaitu angka yang ${n} bit paling kanannya menyala.`,
+            en: `+ and - run before <<. So the first line is ${x} << ${n + 1} = ${x << (n + 1)}, while the parentheses shift first: ${x << n} + 1 = ${(x << n) + 1}. (1 << ${n}) - 1 = ${(1 << n) - 1}, a number whose ${n} far right bits are on.`,
+          },
+          task: {
+            type: "output",
+            code: `x = ${x}
+n = ${n}
+print(x << n + 1)
+print((x << n) + 1)
+print((1 << n) - 1)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-operators-3-pack",
+      prompt: predict,
+      ...varying(
+        [6, 11],
+        (int) => [int(1, 15), int(1, 15)],
+        ([high, low]) => ({
+          explanation: {
+            id: `high << 4 memindahkan ${high} ke atas empat bit paling kanan, lalu | mengisi empat bit kosong itu dengan ${low}. Hasilnya ${high} * 16 + ${low} = ${high * 16 + low}. >> 4 mengambil kembali ${high}, dan & 0b1111 hanya menyisakan empat bit paling kanan, yaitu ${low}.`,
+            en: `high << 4 moves ${high} above the four far right bits, and | fills those four empty bits with ${low}. The result is ${high} * 16 + ${low} = ${high * 16 + low}. >> 4 gets ${high} back, and & 0b1111 keeps only the four far right bits, which is ${low}.`,
+          },
+          task: {
+            type: "output",
+            code: `high = ${high}
+low = ${low}
+packed = (high << 4) | low
+print(packed)
+print(packed >> 4)
+print(packed & 0b1111)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-operators-3-negative-mask",
+      prompt: predict,
+      ...varying(
+        [3, 66],
+        (int) => [int(2, 100), int(60, 68)],
+        ([a, k]) => ({
+          explanation: {
+            id: `Untuk operator bitwise, angka negatif punya bit 1 tanpa batas di sebelah kiri. Mask memotongnya: -1 & 0xF menyisakan empat bit 1, yaitu 15, dan -${a} & 0xFF memberi 256 - ${a} = ${256 - a}. int tidak membuang bit, jadi (1 << 70) >> ${k} adalah 2 pangkat ${70 - k} = ${2 ** (70 - k)}.`,
+            en: `For bitwise operators a negative number has 1 bits without end on the left. The mask cuts them off: -1 & 0xF keeps four 1 bits, which is 15, and -${a} & 0xFF gives 256 - ${a} = ${256 - a}. An int drops no bits, so (1 << 70) >> ${k} is 2 to the power ${70 - k} = ${2 ** (70 - k)}.`,
+          },
+          task: {
+            type: "output",
+            code: `print(-1 & 0xF)
+print(-${a} & 0xFF)
+print((1 << 70) >> ${k})`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-operators-3-read-bits",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis angka dalam desimal.",
+        en: "Fill in the variables right after the given line has run. Write numbers in decimal.",
+      },
+      ...varying(
+        [11],
+        (int) => [int(8, 63)],
+        ([n]) => ({
+          explanation: {
+            id: `${n} dalam biner adalah ${n.toString(2)}. & 1 membaca bit paling kanan, dan >>= 1 membuang bit itu. Jadi first, second, dan third berisi bit 0, 1, dan 2: ${n & 1}, ${(n >> 1) & 1}, dan ${(n >> 2) & 1}. Digit biner terbaca dari kanan ke kiri.`,
+            en: `${n} in binary is ${n.toString(2)}. & 1 reads the far right bit, and >>= 1 drops that bit. So first, second and third hold bits 0, 1 and 2: ${n & 1}, ${(n >> 1) & 1} and ${(n >> 2) & 1}. Binary digits are read from right to left.`,
+          },
+          task: {
+            type: "trace",
+            code: `n = ${n}
+first = n & 1
+n >>= 1
+second = n & 1
+n >>= 1
+third = n & 1`,
+            checkpoints: [
+              { line: 3, visit: 1, variables: ["first", "n"] },
+              { line: 5, visit: 1, variables: ["second", "n"] },
+              { line: 6, visit: 1, variables: ["third"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-operators-3-xor-cancel",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis angka dalam desimal.",
+        en: "Fill in the variables right after the given line has run. Write numbers in decimal.",
+      },
+      ...varying(
+        [12, 7],
+        (int) => {
+          const a = int(3, 20);
+          return [a, a + int(1, 12)];
+        },
+        ([a, b]) => ({
+          explanation: {
+            id: `Setelah dua baris, seen = ${a} ^ ${b} = ${a ^ b}. XOR dengan ${a} sekali lagi menghapus ${a}, karena angka yang di-XOR dengan dirinya sendiri menjadi 0. Yang tersisa ${b}. Urutannya tidak penting, jadi trik ini bisa menemukan angka yang tidak punya pasangan.`,
+            en: `After two lines, seen = ${a} ^ ${b} = ${a ^ b}. XOR with ${a} once more removes ${a}, because a number XORed with itself gives 0. ${b} is left. The order does not matter, so this trick can find the number that has no pair.`,
+          },
+          task: {
+            type: "trace",
+            code: `seen = 0
+seen ^= ${a}
+seen ^= ${b}
+seen ^= ${a}`,
+            checkpoints: [
+              { line: 2, visit: 1, variables: ["seen"] },
+              { line: 3, visit: 1, variables: ["seen"] },
+              { line: 4, visit: 1, variables: ["seen"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-operators-3-one-bit",
+      prompt: {
+        id: "n adalah bilangan bulat dari 1 sampai 1000. Kondisi mana yang bernilai True tepat saat hanya satu bit pada n yang menyala (1, 2, 4, 8, dan seterusnya)?",
+        en: "n is a whole number from 1 to 1000. Which condition is True exactly when only one bit of n is on (1, 2, 4, 8 and so on)?",
+      },
+      choices: [
+        {
+          prompt: { id: "Kondisi", en: "Condition" },
+          options: [
+            { id: "n & (n - 1) == 0", en: "n & (n - 1) == 0" },
+            { id: "n & 1 == 0", en: "n & 1 == 0" },
+            { id: "n & (n + 1) == 0", en: "n & (n + 1) == 0" },
+            { id: "n % 2 == 0", en: "n % 2 == 0" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "n - 1 membalik bit menyala paling kanan dan semua bit di kanannya, jadi n & (n - 1) mematikan bit itu. Hasilnya 0 hanya jika tidak ada bit lain. Di Python, & dikerjakan sebelum ==. Memeriksa genap salah, karena 6 genap tetapi punya dua bit.",
+        en: "n - 1 flips the lowest bit that is on and every bit to its right, so n & (n - 1) turns that bit off. The result is 0 only if there is no other bit. In Python, & runs before ==. Checking for even is wrong, because 6 is even but has two bits.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "python-operators-3-caret",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: "print(5 ^ 2, 5 ** 2, 5 << 2)",
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "25 25 20", en: "25 25 20" },
+            { id: "3 25 20", en: "3 25 20" },
+            { id: "7 25 20", en: "7 25 20" },
+            { id: "7 25 10", en: "7 25 10" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "^ adalah XOR, bukan pangkat. 101 dan 010 berbeda di semua posisi, hasilnya 111 = 7. ** adalah pangkat, jadi 25. 5 << 2 mengalikan dengan 4, jadi 20.",
+        en: "^ is XOR, not power. 101 and 010 differ in every position, which gives 111 = 7. ** is power, so 25. 5 << 2 multiplies by 4, so 20.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-operators-3-count-ones",
+      prompt: {
+        id: "Tulis count_ones(n) yang mengembalikan banyaknya bit yang menyala pada n. n adalah bilangan bulat dari 0 sampai 15, jadi paling banyak ada 4 bit. Contoh: 13 adalah 1101, hasilnya 3. Tidak perlu loop.",
+        en: "Write count_ones(n), which returns how many bits of n are on. n is a whole number from 0 to 15, so there are at most 4 bits. For example, 13 is 1101, so the result is 3. No loop is needed.",
+      },
+      starter: `def count_ones(n):
+    return n & 1`,
+      solution: `def count_ones(n):
+    return (n & 1) + ((n >> 1) & 1) + ((n >> 2) & 1) + ((n >> 3) & 1)`,
+      explanation: {
+        id: "n >> i memindahkan bit i ke posisi paling kanan, lalu & 1 membacanya sebagai 0 atau 1. Jumlahkan keempatnya. Tanda kurung wajib, karena + dikerjakan sebelum >> dan &.",
+        en: "n >> i moves bit i to the far right, and & 1 reads it as 0 or 1. Add the four of them. The parentheses are required, because + runs before >> and &.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "count_ones(13)", expected: "3" },
+          { call: "count_ones(8)", expected: "1" },
+          { call: "count_ones(0)", expected: "0", hidden: true },
+          { call: "count_ones(15)", expected: "4", hidden: true },
+          { call: "count_ones(6)", expected: "2", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-operators-3-has-all",
+      prompt: {
+        id: "has_all(flags, required) harus mengembalikan True hanya jika semua bit yang menyala di required juga menyala di flags. Jika required 0, hasilnya True. Kedua angka dari 0 sampai 1000. Kode ini salah. Perbaiki.",
+        en: "has_all(flags, required) must return True only when every bit that is on in required is also on in flags. When required is 0, the result is True. Both numbers are from 0 to 1000. This code is wrong. Fix it.",
+      },
+      starter: `def has_all(flags, required):
+    return (flags & required) != 0`,
+      solution: `def has_all(flags, required):
+    return (flags & required) == required`,
+      explanation: {
+        id: "flags & required menyisakan bit yang ada di keduanya. != 0 sudah True walaupun hanya satu bit yang cocok. Semua bit ada hanya jika hasilnya sama persis dengan required.",
+        en: "flags & required keeps the bits that are in both. != 0 is already True when only one bit matches. Every bit is there only when the result is exactly required.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "has_all(7, 5)", expected: "True" },
+          { call: "has_all(4, 5)", expected: "False" },
+          { call: "has_all(5, 5)", expected: "True", hidden: true },
+          { call: "has_all(0, 0)", expected: "True", hidden: true },
+          { call: "has_all(10, 5)", expected: "False", hidden: true },
         ],
       },
     },

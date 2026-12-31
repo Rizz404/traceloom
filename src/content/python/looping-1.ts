@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "looping-1" };
 const predict = {
@@ -204,6 +205,254 @@ print(a, b)`,
           { line: 5, visit: 1, variables: ["i", "a", "b"] },
           { line: 5, visit: 3, variables: ["i", "a", "b"] },
           { line: 6, visit: 1, variables: ["a", "b"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-looping-1-equal-bounds",
+      prompt: predict,
+      ...varying(
+        [8],
+        (int) => [int(1, 30)],
+        ([a]) => ({
+          explanation: {
+            id: `range(${a}, ${a}) kosong karena stop tidak ikut, jadi loop pertama berjalan nol kali. range(${a}, ${a + 1}) berisi satu angka, yaitu ${a}. Loop kedua berjalan sekali.`,
+            en: `range(${a}, ${a}) is empty because stop is not included, so the first loop runs zero times. range(${a}, ${a + 1}) holds one number, ${a}. The second loop runs once.`,
+          },
+          task: {
+            type: "output",
+            code: `print("Start")
+for i in range(${a}, ${a}):
+    print("First", i)
+for j in range(${a}, ${a + 1}):
+    print("Second", j)
+print("Done")`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-looping-1-loops-in-a-row",
+      prompt: predict,
+      ...varying(
+        [2, 6],
+        (int) => [int(0, 5), int(2, 9)],
+        ([start, add]) => ({
+          explanation: {
+            id: `Loop pertama selesai dulu: ${add} ditambahkan tiga kali sehingga total ${start + 3 * add}. Baru setelah itu loop kedua mengalikan total dengan 2 sebanyak dua kali menjadi ${4 * (start + 3 * add)}. Kedua loop berurutan, bukan satu di dalam yang lain.`,
+            en: `The first loop finishes first: ${add} is added three times, so total is ${start + 3 * add}. Only then does the second loop double total twice, which gives ${4 * (start + 3 * add)}. The loops run one after the other, not one inside the other.`,
+          },
+          task: {
+            type: "output",
+            code: `total = ${start}
+for i in range(3):
+    total += ${add}
+print("Added", total)
+for i in range(2):
+    total *= 2
+print("Doubled", total)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-looping-1-fixed-range",
+      prompt: predict,
+      ...varying(
+        [1, 4, 2],
+        (int) => [int(1, 3), int(3, 5), int(1, 3)],
+        ([start, turns, drop]) => ({
+          explanation: {
+            id: `range(${start}, limit) dibuat sekali saat loop mulai, dengan limit ${start + turns}. Mengubah limit di dalam loop tidak mengubah deretan itu. Jadi loop tetap berjalan ${turns} kali, dan limit berakhir di ${start + turns - turns * drop}.`,
+            en: `range(${start}, limit) is made once when the loop starts, with limit at ${start + turns}. Changing limit inside the loop does not change that series. So the loop still runs ${turns} times, and limit ends at ${start + turns - turns * drop}.`,
+          },
+          task: {
+            type: "output",
+            code: `limit = ${start + turns}
+for i in range(${start}, limit):
+    limit -= ${drop}
+    print(i, limit)
+print("End", limit)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-looping-1-own-rule",
+      prompt: fill,
+      ...varying(
+        [1, 3, 2],
+        (int) => [int(1, 3), int(2, 3), int(0, 9)],
+        ([first, factor, start]) => {
+          const values = [1, 2, 3, 4].map((p) => first * factor ** p);
+          return {
+            explanation: {
+              id: `range(4) hanya menentukan banyaknya putaran, yaitu 4. value punya aturan sendiri: dikali ${factor} setiap putaran menjadi ${values.join(", ")}. total menambahkan value yang sudah baru, bukan i.`,
+              en: `range(4) only decides the number of turns, which is 4. value has its own rule: it is multiplied by ${factor} each turn and becomes ${values.join(", ")}. total adds the new value, not i.`,
+            },
+            task: {
+              type: "trace",
+              code: `value = ${first}
+total = ${start}
+for i in range(4):
+    value *= ${factor}
+    total += value
+print(total)`,
+              checkpoints: [
+                { line: 5, visit: 2, variables: ["i", "value", "total"] },
+                { line: 5, visit: 4, variables: ["i", "value", "total"] },
+                { line: 6, visit: 1, variables: ["total"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-looping-1-below-zero",
+      prompt: fill,
+      ...varying(
+        [4, 7],
+        (int) => [int(2, 7), int(0, 9)],
+        ([size, start]) => ({
+          explanation: {
+            id: `range(${size}, -${size + 1}, -${size}) berisi ${size}, 0, dan -${size}. Stop harus melewati -${size} supaya angka itu ikut. Menambah bilangan negatif mengurangi total, sehingga total kembali ke ${start}.`,
+            en: `range(${size}, -${size + 1}, -${size}) holds ${size}, 0 and -${size}. Stop must be past -${size} so that this number is included. Adding a negative number lowers total, so total returns to ${start}.`,
+          },
+          task: {
+            type: "trace",
+            code: `total = ${start}
+for i in range(${size}, -${size + 1}, -${size}):
+    total += i
+print(total)`,
+            checkpoints: [
+              { line: 3, visit: 1, variables: ["i", "total"] },
+              { line: 3, visit: 2, variables: ["i", "total"] },
+              { line: 3, visit: 3, variables: ["i", "total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-looping-1-count-turns",
+      prompt: { id: "Berapa kali isi tiap loop berjalan?", en: "How many times does the body of each loop run?" },
+      code: `for a in range(2, 11, 3):
+    print(a)
+for b in range(10, 0, -3):
+    print(b)`,
+      choices: [
+        {
+          prompt: { id: "Loop a", en: "Loop a" },
+          options: [
+            { id: "3", en: "3" },
+            { id: "4", en: "4" },
+            { id: "9", en: "9" },
+          ],
+        },
+        {
+          prompt: { id: "Loop b", en: "Loop b" },
+          options: [
+            { id: "3", en: "3" },
+            { id: "4", en: "4" },
+            { id: "10", en: "10" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Loop a memakai 2, 5, dan 8, jadi 3 kali. Angka 11 adalah stop dan tidak ikut. Loop b memakai 10, 7, 4, dan 1, jadi 4 kali karena 1 belum melewati stop 0.",
+        en: "Loop a uses 2, 5 and 8, so 3 times. 11 is the stop and is not included. Loop b uses 10, 7, 4 and 1, so 4 times, because 1 has not passed the stop 0.",
+      },
+      task: { type: "choice", answers: [0, 1] },
+    },
+    {
+      ...base,
+      id: "python-looping-1-pick-range",
+      prompt: {
+        id: "Kamu ingin loop memakai angka 9, 6, lalu 3, dalam urutan itu.",
+        en: "You want the loop to use the numbers 9, 6 and then 3, in that order.",
+      },
+      choices: [
+        {
+          prompt: { id: "range mana yang tepat?", en: "Which range is right?" },
+          options: [
+            { id: "range(9, 3, -3)", en: "range(9, 3, -3)" },
+            { id: "range(3, 10, 3)", en: "range(3, 10, 3)" },
+            { id: "range(9, 0, -3)", en: "range(9, 0, -3)" },
+            { id: "range(9, 3, 3)", en: "range(9, 3, 3)" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "range(9, 0, -3) memberi 9, 6, 3. range(9, 3, -3) berhenti sebelum 3. range(3, 10, 3) memberi urutan naik. range(9, 3, 3) kosong karena langkahnya naik padahal stop lebih kecil dari start.",
+        en: "range(9, 0, -3) gives 9, 6, 3. range(9, 3, -3) stops before 3. range(3, 10, 3) gives them going up. range(9, 3, 3) is empty because the step goes up while stop is smaller than start.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-looping-1-sum-squares",
+      prompt: {
+        id: "Lengkapi sum_squares(n) agar mengembalikan 1*1 + 2*2 + ... + n*n. n adalah bilangan bulat ≥ 0. Untuk n = 0, kembalikan 0.",
+        en: "Complete sum_squares(n) so it returns 1*1 + 2*2 + ... + n*n. n is a whole number ≥ 0. Return 0 for n = 0.",
+      },
+      starter: `def sum_squares(n):
+    pass`,
+      solution: `def sum_squares(n):
+    total = 0
+    for i in range(1, n + 1):
+        total += i * i
+    return total`,
+      explanation: {
+        id: "Pakai range(1, n + 1) supaya n ikut, lalu tambahkan i * i, bukan i. Untuk n = 0 deretannya kosong, sehingga hasilnya 0.",
+        en: "Use range(1, n + 1) so that n is included, and add i * i, not i. For n = 0 the series is empty, so the result is 0.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "sum_squares(3)", expected: "14" },
+          { call: "sum_squares(1)", expected: "1" },
+          { call: "sum_squares(0)", expected: "0", hidden: true },
+          { call: "sum_squares(5)", expected: "55", hidden: true },
+          { call: "sum_squares(10)", expected: "385", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-looping-1-fix-power",
+      prompt: {
+        id: "power(base, exp) harus mengembalikan base dikalikan sebanyak exp kali, dengan exp ≥ 0. Jika exp 0, hasilnya 1. Jangan pakai **. Cari dan perbaiki bugnya.",
+        en: "power(base, exp) must return base multiplied exp times, with exp ≥ 0. When exp is 0, the result is 1. Do not use **. Find and fix the bugs.",
+      },
+      starter: `def power(base, exp):
+    result = 0
+    for i in range(exp + 1):
+        result *= base
+    return result`,
+      solution: `def power(base, exp):
+    result = 1
+    for i in range(exp):
+        result *= base
+    return result`,
+      explanation: {
+        id: "Ada dua bug. Accumulator untuk perkalian harus mulai dari 1, karena 0 dikali apa pun tetap 0. range(exp + 1) berisi satu angka terlalu banyak, jadi harus range(exp).",
+        en: "There are two bugs. An accumulator for multiplication must start at 1, because 0 times anything stays 0. range(exp + 1) holds one number too many, so it must be range(exp).",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "power(2, 3)", expected: "8" },
+          { call: "power(3, 4)", expected: "81" },
+          { call: "power(5, 0)", expected: "1", hidden: true },
+          { call: "power(7, 1)", expected: "7", hidden: true },
+          { call: "power(-2, 3)", expected: "-8", hidden: true },
         ],
       },
     },

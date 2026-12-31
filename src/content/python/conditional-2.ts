@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "conditional-2" };
 const predict = {
@@ -235,6 +236,260 @@ if lives > 1:
           { call: "[can_ride(170, False, True), can_ride(120, True, True)]", expected: "[False, False]", hidden: true },
           { call: "[can_ride(110, True, False), can_ride(109, True, False)]", expected: "[True, False]", hidden: true },
           { call: "[can_ride(140, False, False), can_ride(139, False, False)]", expected: "[True, False]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-conditional-2-silent-inner",
+      prompt: predict,
+      ...varying(
+        68,
+        (int) => int(61, 99),
+        (weight) => ({
+          explanation: {
+            id: `${weight} > 60 benar, jadi program masuk ke blok luar dan else di baris 6 tidak akan dipakai. Kondisi dalam is_fragile salah dan tidak punya else, jadi tidak ada yang dicetak di sana. Kesalahan yang umum adalah mengira else luar ikut berjalan saat kondisi dalam salah.`,
+            en: `${weight} > 60 is true, so the program enters the outer block and the else on line 6 will not be used. The inner condition is_fragile is false and has no else, so nothing is printed there. A common mistake is to think the outer else runs when the inner condition is false.`,
+          },
+          task: {
+            type: "output",
+            code: `weight = ${weight}
+is_fragile = False
+if weight > 60:
+    if is_fragile:
+        print("Handle with care")
+else:
+    print("Light")
+print("Checked", weight)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-conditional-2-stored-answer",
+      prompt: predict,
+      ...varying(
+        25,
+        (int) => int(10, 45),
+        (age) => ({
+          explanation: {
+            id: `is_young dihitung sekali di baris 2, saat age masih ${age}, jadi nilainya True. Menaikkan age menjadi ${age + 100} tidak menghitung ulang is_young. Karena itu Both dicetak, dan kondisi kedua salah sehingga else mencetak Kept True.`,
+            en: `is_young is computed once on line 2, while age is still ${age}, so it is True. Raising age to ${age + 100} does not compute is_young again. So Both is printed, and the second condition is false, so else prints Kept True.`,
+          },
+          task: {
+            type: "output",
+            code: `age = ${age}
+is_young = age < 50
+age = age + 100
+if is_young and age > 100:
+    print("Both", age)
+if not is_young or age < 100:
+    print("Skip")
+else:
+    print("Kept", is_young)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-conditional-2-printed-conditions",
+      prompt: predict,
+      ...varying(
+        23,
+        (int) => int(10, 40),
+        (half) => {
+          const n = 2 * half + 1;
+          return {
+            explanation: {
+              id: `Kondisi adalah nilai bool yang bisa dicetak. n bernilai ${n}, ganjil dan lebih dari 20. Baris 2 False karena di luar rentang 1 sampai 20. Baris 3 True lewat n > 20. Baris 4 False karena ${n} ganjil. Baris 5 True karena not membalik hasil genap yang False.`,
+              en: `A condition is a bool value that can be printed. n is ${n}, odd and above 20. Line 2 is False because n is outside 1 to 20. Line 3 is True through n > 20. Line 4 is False because ${n} is odd. Line 5 is True because not turns the False even check around.`,
+            },
+            task: {
+              type: "output",
+              code: `n = ${n}
+print(1 <= n <= 20)
+print(n % 2 == 0 or n > 20)
+print(n % 2 == 0 and n > 20)
+print(not n % 2 == 0 and n > 0)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-conditional-2-stays-inside",
+      prompt: fill,
+      ...varying(
+        66,
+        (int) => int(60, 90),
+        (fuel) => ({
+          explanation: {
+            id: `Kondisi luar hanya diperiksa saat masuk. fuel turun menjadi ${fuel - 40}, tetapi program tetap di dalam blok dan tidak pindah ke else. Kondisi dalam memakai nilai baru sehingga bonus menjadi 3, lalu used menjadi True. result adalah ${fuel - 40} + 3 = ${fuel - 37}.`,
+            en: `The outer condition is checked only on the way in. fuel drops to ${fuel - 40}, but the program stays inside the block and does not move to the else. The inner condition uses the new value, so bonus becomes 3, and then used becomes True. result is ${fuel - 40} + 3 = ${fuel - 37}.`,
+          },
+          task: {
+            type: "trace",
+            code: `fuel = ${fuel}
+bonus = 0
+used = False
+if fuel > 50:
+    fuel = fuel - 40
+    if fuel > 50:
+        bonus = 1
+    else:
+        bonus = 3
+    used = True
+else:
+    fuel = 0
+result = fuel + bonus`,
+            checkpoints: [
+              { line: 5, visit: 1, variables: ["fuel", "used"] },
+              { line: 10, visit: 1, variables: ["bonus", "used"] },
+              { line: 13, visit: 1, variables: ["result"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-conditional-2-guard",
+      prompt: fill,
+      ...varying(
+        [55, 4],
+        (int) => [int(31, 99), int(2, 4)],
+        ([points, games]) => ({
+          explanation: {
+            id: `Saat count 0, count != 0 salah, jadi pembagian di kanan and tidak dihitung dan first menjadi False. Tanpa penjaga itu, program berhenti dengan ZeroDivisionError. Setelah count menjadi ${games}, ${points} / ${games} lebih dari 5, jadi second True. Pada third, count == 0 salah sehingga sisi kanan dihitung, dan hasilnya tidak lebih dari 100.`,
+            en: `While count is 0, count != 0 is false, so the division on the right of and is not evaluated and first is False. Without that guard the program would stop with ZeroDivisionError. Once count is ${games}, ${points} / ${games} is more than 5, so second is True. In third, count == 0 is false, so the right side is evaluated, and the result is not above 100.`,
+          },
+          task: {
+            type: "trace",
+            code: `total = ${points}
+count = 0
+first = count != 0 and total / count > 5
+count = ${games}
+second = count != 0 and total / count > 5
+third = count == 0 or total / count > 100`,
+            checkpoints: [
+              { line: 3, visit: 1, variables: ["first"] },
+              { line: 5, visit: 1, variables: ["second"] },
+              { line: 6, visit: 1, variables: ["third"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-conditional-2-exactly-one",
+      prompt: {
+        id: "has_email dan has_phone adalah boolean. Kondisi mana yang benar hanya saat tepat satu dari keduanya True?",
+        en: "has_email and has_phone are booleans. Which condition is true only when exactly one of them is True?",
+      },
+      choices: [
+        {
+          prompt: { id: "Kondisi", en: "Condition" },
+          options: [
+            { id: "(has_email or has_phone) and not (has_email and has_phone)", en: "(has_email or has_phone) and not (has_email and has_phone)" },
+            { id: "has_email or has_phone", en: "has_email or has_phone" },
+            { id: "not (has_email and has_phone)", en: "not (has_email and has_phone)" },
+            { id: "has_email and not has_phone", en: "has_email and not has_phone" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "has_email or has_phone juga benar saat keduanya True. not (has_email and has_phone) juga benar saat keduanya False. Gabungan keduanya dengan and membuang dua kasus itu. has_email and not has_phone hanya menangkap satu dari dua kemungkinan.",
+        en: "has_email or has_phone is also true when both are True. not (has_email and has_phone) is also true when both are False. Joining them with and removes those two cases. has_email and not has_phone covers only one of the two possibilities.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "python-conditional-2-flatten",
+      prompt: {
+        id: "score adalah int dan is_new adalah boolean. Satu kondisi mana yang mencetak Prize tepat pada kasus yang sama?",
+        en: "score is an int and is_new is a boolean. Which single condition prints Prize in exactly the same cases?",
+      },
+      code: `if score > 90:
+    if is_new:
+        print("Prize")
+else:
+    if is_new and score > 70:
+        print("Prize")`,
+      choices: [
+        {
+          prompt: { id: "Kondisi", en: "Condition" },
+          options: [
+            { id: "is_new and score > 90", en: "is_new and score > 90" },
+            { id: "is_new or score > 90", en: "is_new or score > 90" },
+            { id: "is_new and score > 70", en: "is_new and score > 70" },
+            { id: "score > 70", en: "score > 70" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Kedua jalur mewajibkan is_new. Jalur pertama mencakup score di atas 90, jalur kedua score di atas 70 sampai 90. Digabung, syaratnya score > 70. Kesalahan yang umum adalah hanya membaca cabang pertama.",
+        en: "Both paths require is_new. The first path covers scores above 90, the second covers scores above 70 up to 90. Together the rule is score > 70. A common mistake is to read only the first branch.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-conditional-2-fix-stop",
+      prompt: {
+        id: "Perbaiki must_stop(color). Hasilnya True hanya untuk \"red\" atau \"yellow\". color selalu berupa teks huruf kecil.",
+        en: "Fix must_stop(color). It returns True only for \"red\" or \"yellow\". color is always lowercase text.",
+      },
+      starter: `def must_stop(color):
+    if color == "red" or "yellow":
+        return True
+    return False`,
+      solution: `def must_stop(color):
+    if color == "red" or color == "yellow":
+        return True
+    return False`,
+      explanation: {
+        id: "color == \"red\" or \"yellow\" dibaca sebagai (color == \"red\") or \"yellow\". Teks \"yellow\" tidak kosong, jadi dianggap benar dan kondisinya selalu lolos. Setiap sisi or harus berupa perbandingan lengkap.",
+        en: "color == \"red\" or \"yellow\" is read as (color == \"red\") or \"yellow\". The text \"yellow\" is not empty, so it counts as true and the condition always passes. Each side of or must be a full comparison.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "must_stop(\"red\")", expected: "True" },
+          { call: "must_stop(\"green\")", expected: "False" },
+          { call: "must_stop(\"yellow\")", expected: "True", hidden: true },
+          { call: "must_stop(\"blue\")", expected: "False", hidden: true },
+          { call: "must_stop(\"\")", expected: "False", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-conditional-2-leap-year",
+      prompt: {
+        id: "Lengkapi is_leap_year(year). Tahun kabisat habis dibagi 4. Tetapi tahun yang habis dibagi 100 bukan kabisat, kecuali habis dibagi 400. year adalah bilangan bulat positif.",
+        en: "Complete is_leap_year(year). A leap year is divisible by 4. But a year divisible by 100 is not a leap year, unless it is divisible by 400. year is a positive whole number.",
+      },
+      starter: `def is_leap_year(year):
+    return year % 4 == 0`,
+      solution: `def is_leap_year(year):
+    return year % 4 == 0 and year % 100 != 0 or year % 400 == 0`,
+      explanation: {
+        id: "Ada dua jalan menuju True: habis dibagi 4 tetapi tidak habis dibagi 100, atau habis dibagi 400. and dihitung sebelum or, jadi urutannya sudah benar. Kesalahan yang umum adalah berhenti di aturan 4, sehingga 2100 dianggap kabisat.",
+        en: "There are two ways to True: divisible by 4 but not by 100, or divisible by 400. and is evaluated before or, so the order is already right. A common mistake is to stop at the rule of 4, which treats 2100 as a leap year.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "is_leap_year(2028)", expected: "True" },
+          { call: "is_leap_year(2027)", expected: "False" },
+          { call: "is_leap_year(2100)", expected: "False", hidden: true },
+          { call: "is_leap_year(1600)", expected: "True", hidden: true },
+          { call: "[is_leap_year(8), is_leap_year(200), is_leap_year(3)]", expected: "[True, False, False]", hidden: true },
         ],
       },
     },

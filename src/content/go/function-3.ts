@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "function-3" };
 const predict = {
@@ -363,6 +364,389 @@ func sumFourSquares(n int) int {
           { call: "sumFourSquares(0)", expected: "0", hidden: true },
           { call: "sumFourSquares(3)", expected: "0", hidden: true },
           { call: "sumFourSquares(12)", expected: "224", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-function-3-order-matters",
+      prompt: predict,
+      ...varying(
+        [3, 7, 2],
+        (int) => [int(2, 9), int(1, 9), int(2, 5)],
+        ([x, k, m]) => ({
+          explanation: {
+            id: `Yang paling dalam berjalan dulu. add(times(${x})) menghitung ${x} * ${m} = ${x * m}, lalu menambah ${k} menjadi ${x * m + k}. times(add(${x})) menambah dulu menjadi ${x + k}, lalu dikali ${m} menjadi ${(x + k) * m}. Urutan penggabungan mengubah hasil.`,
+            en: `The innermost call runs first. add(times(${x})) works out ${x} * ${m} = ${x * m}, then adds ${k} to get ${x * m + k}. times(add(${x})) adds first to get ${x + k}, then multiplies by ${m} to get ${(x + k) * m}. The order of joining changes the result.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func add(n int) int {
+	return n + ${k}
+}
+
+func times(n int) int {
+	return n * ${m}
+}
+
+func main() {
+	fmt.Println(add(times(${x})))
+	fmt.Println(times(add(${x})))
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-function-3-loop-interleave",
+      prompt: predict,
+      ...varying(
+        [5, 6],
+        (int) => [int(1, 6), int(2, 9)],
+        ([start, size]) => ({
+          explanation: {
+            id: `Di setiap putaran, cook selesai dulu baru serve berjalan. Jadi barisnya bergantian: cook ${start}, serve ${start * size}, cook ${start + 1}, serve ${(start + 1) * size}. Kesalahan umum adalah mencetak semua cook dulu, baru semua serve.`,
+            en: `In every round, cook finishes before serve runs. So the lines take turns: cook ${start}, serve ${start * size}, cook ${start + 1}, serve ${(start + 1) * size}. The common mistake is to print every cook first and every serve after that.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func cook(n int) int {
+	fmt.Println("cook", n)
+	return n * ${size}
+}
+
+func serve(plate int) {
+	fmt.Println("serve", plate)
+}
+
+func main() {
+	for i := ${start}; i <= ${start + 1}; i++ {
+		serve(cook(i))
+	}
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-function-3-defer-values",
+      prompt: predict,
+      ...varying(
+        [2, 5, 10],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Nilai argument pada defer dihitung saat baris defer berjalan. Jadi yang disimpan adalah ${a} untuk first dan ${a + b} untuk second. now mencetak ${a + b + c} lebih dulu. Setelah itu pemanggilan yang ditunda berjalan terbalik: second, baru first.`,
+            en: `The arguments of a defer are computed when the defer line runs. So ${a} is stored for first and ${a + b} for second. now prints ${a + b + c} first. Then the postponed calls run in reverse order: second, and then first.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func report() {
+	count := ${a}
+	defer fmt.Println("first", count)
+	count += ${b}
+	defer fmt.Println("second", count)
+	count += ${c}
+	fmt.Println("now", count)
+}
+
+func main() {
+	report()
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-function-3-three-levels",
+      prompt: fill,
+      ...varying(
+        [2, 7],
+        (int) => [int(1, 6), int(1, 9)],
+        ([x, k]) => ({
+          explanation: {
+            id: `outer mengirim ${x + 4} ke middle, dan middle mengirim ${(x + 4) * 3} ke inner. Baris 6 berjalan lebih dulu dengan hasil ${(x + 4) * 3 + k}. middle lalu menghitung ${((x + 4) * 3 + k) * 2}, dan outer menghitung ${((x + 4) * 3 + k) * 2 - x}. Setiap frame punya n dan out sendiri.`,
+            en: `outer passes ${x + 4} to middle, and middle passes ${(x + 4) * 3} to inner. Line 6 runs first and gives ${(x + 4) * 3 + k}. middle then computes ${((x + 4) * 3 + k) * 2}, and outer computes ${((x + 4) * 3 + k) * 2 - x}. Every frame has its own n and out.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func inner(n int) int {
+	out := n + ${k}
+	return out
+}
+
+func middle(n int) int {
+	got := inner(n * 3)
+	out := got * 2
+	return out
+}
+
+func outer(n int) int {
+	got := middle(n + 4)
+	out := got - n
+	return out
+}
+
+func main() {
+	fmt.Println(outer(${x}))
+}`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["n", "out"] },
+              { line: 12, visit: 1, variables: ["n", "got", "out"] },
+              { line: 18, visit: 1, variables: ["n", "got", "out"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-function-3-feed-back",
+      prompt: fill,
+      ...varying(
+        [4, 3],
+        (int) => [int(1, 5), int(1, 5)],
+        ([s, k]) => {
+          const one = s * 2 + k;
+          const two = one * 2 + k;
+          const three = two * 2 + k;
+          return {
+            explanation: {
+              id: `Hasil dua function di satu putaran menjadi input putaran berikutnya. x berubah dari ${s} menjadi ${one}, lalu ${two}, lalu ${three}. Setiap putaran memakai x terbaru, bukan x awal.`,
+              en: `The result of the two functions in one round becomes the input of the next round. x goes from ${s} to ${one}, then ${two}, then ${three}. Every round uses the latest x, not the first one.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+func double(n int) int {
+	return n * 2
+}
+
+func shift(n int) int {
+	return n + ${k}
+}
+
+func main() {
+	x := ${s}
+	for i := 1; i <= 3; i++ {
+		d := double(x)
+		x = shift(d)
+		seen := x
+		fmt.Println(seen)
+	}
+}`,
+              checkpoints: [
+                { line: 18, visit: 1, variables: ["i", "d", "x"] },
+                { line: 18, visit: 2, variables: ["i", "d", "x"] },
+                { line: 18, visit: 3, variables: ["i", "d", "x"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-function-3-finished-frame",
+      prompt: {
+        id: "Saat baris 6 dijalankan, function mana yang ditulis di program ini yang ada di call stack? Urutkan dari paling bawah ke paling atas.",
+        en: "When line 6 runs, which functions written in this program are on the call stack? Order them from bottom to top.",
+      },
+      code: `package main
+
+import "fmt"
+
+func log() {
+	fmt.Println("saved")
+}
+
+func load() {}
+
+func save() {
+	log()
+}
+
+func main() {
+	load()
+	save()
+}`,
+      choices: [
+        {
+          prompt: { id: "Isi stack, bawah ke atas", en: "Stack contents, bottom to top" },
+          options: [
+            { id: "main, save, log", en: "main, save, log" },
+            { id: "main, load, save, log", en: "main, load, save, log" },
+            { id: "log, save, main", en: "log, save, main" },
+            { id: "save, log", en: "save, log" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "load sudah selesai sebelum save dipanggil, jadi frame-nya sudah dibuang. main masih menunggu save, dan save menunggu log.",
+        en: "load has finished before save is called, so its frame is already removed. main is still waiting for save, and save is waiting for log.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "go-function-3-two-closures",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `package main
+
+import "fmt"
+
+func maker(step int) func() int {
+	total := 0
+	return func() int {
+		total += step
+		return total
+	}
+}
+
+func main() {
+	a := maker(2)
+	b := maker(5)
+	a()
+	b()
+	fmt.Println(a(), b())
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "2 5", en: "2 5" },
+            { id: "9 14", en: "9 14" },
+            { id: "4 10", en: "4 10" },
+            { id: "6 15", en: "6 15" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Setiap pemanggilan maker membuat total baru, jadi a dan b menghitung sendiri-sendiri. a dipanggil dua kali dan sampai di 4, b dipanggil dua kali dan sampai di 10. 9 14 hanya terjadi jika total dipakai bersama.",
+        en: "Every call of maker creates a new total, so a and b count separately. a is called twice and reaches 4, b is called twice and reaches 10. 9 14 would only happen if total were shared.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "go-function-3-fix-order",
+      prompt: {
+        id: "Harga akhir dihitung begini: diskon dulu, baru ongkos kirim ditambahkan. discount dan addFee sudah benar, tetapi checkout salah. Perbaiki. price adalah bilangan bulat dari 0 sampai 10000.",
+        en: "The final price is computed like this: the discount first, and then the delivery fee is added. discount and addFee are correct, but checkout is wrong. Fix it. price is a whole number from 0 to 10000.",
+      },
+      starter: `func discount(price int) int {
+	if price >= 80 {
+		return price - 15
+	}
+	return price
+}
+
+func addFee(price int) int {
+	return price + 12
+}
+
+func checkout(price int) int {
+	return discount(addFee(price))
+}`,
+      solution: `func discount(price int) int {
+	if price >= 80 {
+		return price - 15
+	}
+	return price
+}
+
+func addFee(price int) int {
+	return price + 12
+}
+
+func checkout(price int) int {
+	return addFee(discount(price))
+}`,
+      explanation: {
+        id: "Function yang paling dalam berjalan dulu. discount(addFee(price)) menambah ongkos lebih dulu, sehingga harga 70 menjadi 82 dan ikut mendapat diskon. Yang benar adalah addFee(discount(price)).",
+        en: "The innermost function runs first. discount(addFee(price)) adds the fee first, so a price of 70 becomes 82 and wrongly gets the discount. The correct form is addFee(discount(price)).",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "checkout(70)", expected: "82" },
+          { call: "checkout(100)", expected: "97" },
+          { call: "checkout(68)", expected: "80", hidden: true },
+          { call: "checkout(80)", expected: "77", hidden: true },
+          { call: "checkout(0)", expected: "12", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-function-3-count-primes",
+      prompt: {
+        id: "Tulis dua function. isPrime(n) mengembalikan true jika n bilangan prima, yaitu lebih besar dari 1 dan hanya habis dibagi 1 dan n. countPrimes(n) mengembalikan banyaknya bilangan prima dari 1 sampai n, dengan memanggil isPrime. n adalah bilangan bulat dari 0 sampai 1000.",
+        en: "Write two functions. isPrime(n) returns true if n is a prime, which means larger than 1 and only divisible by 1 and n. countPrimes(n) returns how many primes there are from 1 to n, by calling isPrime. n is a whole number from 0 to 1000.",
+      },
+      starter: `func isPrime(n int) bool {
+	return false
+}
+
+func countPrimes(n int) int {
+	return 0
+}`,
+      solution: `func isPrime(n int) bool {
+	if n < 2 {
+		return false
+	}
+	for d := 2; d < n; d++ {
+		if n%d == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+func countPrimes(n int) int {
+	count := 0
+	for i := 1; i <= n; i++ {
+		if isPrime(i) {
+			count++
+		}
+	}
+	return count
+}`,
+      explanation: {
+        id: "isPrime keluar dengan false begitu menemukan pembagi, dan baru mengembalikan true setelah loop selesai. countPrimes tidak perlu tahu cara memeriksanya, cukup memakai hasil isPrime.",
+        en: "isPrime leaves with false as soon as it finds a divisor, and returns true only after the loop ends. countPrimes does not need to know how the check works, it just uses the result of isPrime.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "countPrimes(10)", expected: "4" },
+          { call: "isPrime(7)", expected: "true" },
+          { call: "isPrime(1)", expected: "false", hidden: true },
+          { call: "isPrime(9)", expected: "false", hidden: true },
+          { call: "countPrimes(0)", expected: "0", hidden: true },
+          { call: "countPrimes(2)", expected: "1", hidden: true },
         ],
       },
     },

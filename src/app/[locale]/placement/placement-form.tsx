@@ -4,9 +4,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { AnswerFields } from "@/components/answer-fields";
 import { Inline } from "@/components/prose";
+import { QuestionSteps, useQuestion } from "@/components/question-steps";
 import type { PublicQuestion } from "@/content/public";
 import { levels } from "@/content/roadmap";
-import { blankAnswer } from "@/grading/answer";
+import { blankAnswer, hasBlank } from "@/grading/answer";
 import { Link } from "@/i18n/navigation";
 import { checkPlacement } from "./actions";
 
@@ -16,6 +17,7 @@ export function PlacementForm({ questions }: { questions: PublicQuestion[] }) {
   const locale = useLocale();
   const [answers, setAnswers] = useState(() => questions.map(blankAnswer));
   const [phase, setPhase] = useState<"editing" | "sending" | "failed">("editing");
+  const { current, go, heading } = useQuestion(0);
   const [found, setFound] = useState<{ correct: number; level: string }>();
 
   async function send() {
@@ -42,27 +44,42 @@ export function PlacementForm({ questions }: { questions: PublicQuestion[] }) {
     );
   }
 
+  const question = questions[current];
+  const sending = phase === "sending";
   return (
     <>
-      {questions.map((question, i) => (
-        <section className="question" key={i} aria-labelledby={`question-${i}`}>
-          <h2 id={`question-${i}`}>{round("question", { number: i + 1 })}</h2>
-          <p className="why"><Inline text={question.prompt[locale]} /></p>
-          <fieldset className="bare" disabled={phase === "sending"}>
-            <AnswerFields
-              disabled={phase === "sending"}
-              question={question}
-              answer={answers[i]}
-              name={`p${i}`}
-              onChange={(answer) => setAnswers((all) => all.with(i, answer))}
-            />
-          </fieldset>
-        </section>
-      ))}
+      <QuestionSteps
+        current={current}
+        disabled={sending}
+        onGo={go}
+        notes={questions.map((q, i) => round(hasBlank(answers[i], q) ? "empty" : "filled"))}
+      />
+      <section className="question" key={current} aria-labelledby="question-title">
+        <h2 id="question-title" ref={heading} tabIndex={-1}>
+          {round("progress", { number: current + 1, total: questions.length })}
+        </h2>
+        <p className="why"><Inline text={question.prompt[locale]} /></p>
+        <fieldset className="bare" disabled={sending}>
+          <AnswerFields
+            disabled={sending}
+            question={question}
+            answer={answers[current]}
+            name={`p${current}`}
+            onChange={(answer) => setAnswers((all) => all.with(current, answer))}
+          />
+        </fieldset>
+      </section>
       <div className="actions">
-        <button type="button" className="primary" disabled={phase === "sending"} onClick={() => void send()}>
-          {phase === "sending" ? round("sending") : t("send")}
-        </button>
+        {current > 0 && (
+          <button type="button" disabled={sending} onClick={() => go(current - 1)}>{round("back")}</button>
+        )}
+        {current < questions.length - 1 ? (
+          <button type="button" className="primary" onClick={() => go(current + 1)}>{round("next")}</button>
+        ) : (
+          <button type="button" className="primary" disabled={sending} onClick={() => void send()}>
+            {sending ? round("sending") : t("send")}
+          </button>
+        )}
         <Link href="/roadmap">{t("skip")}</Link>
         <p role="alert">{phase === "failed" && t("failed")}</p>
       </div>

@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { signIn } from "@/app/[locale]/actions";
 import { Link, usePathname } from "@/i18n/navigation";
 import { ThemeSelect } from "./theme-select";
 
@@ -36,7 +37,7 @@ function Menu({ id, label, current, end, children }: MenuProps) {
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   const t = useTranslations("nav");
   const theme = useTranslations("theme");
   const path = usePathname();
@@ -45,16 +46,22 @@ export function SiteHeader() {
   return (
     <header className="shell">
       <nav aria-label={t("label")}>
-        <Link className="brand" href="/" aria-current={path === "/" ? "page" : undefined}>TraceLoom</Link>
+        <Link className="brand" href={signedIn ? "/dashboard" : "/"} aria-current={path === "/" ? "page" : undefined}>TraceLoom</Link>
         <div className="pages">
-          <Link href="/dashboard" aria-current={current("/dashboard")}>{t("dashboard")}</Link>
+          {signedIn && <Link href="/dashboard" aria-current={current("/dashboard")}>{t("dashboard")}</Link>}
           <Link href="/roadmap" aria-current={current("/roadmap", "/level", "/placement")}>{t("roadmap")}</Link>
-          <Menu id="practice-menu" label={t("practice")} current={practice.some((p) => path.startsWith(`/${p}`))}>
-            {practice.map((p) => (
-              <Link key={p} href={`/${p}`} aria-current={current(`/${p}`)}>{t(p)}</Link>
-            ))}
-          </Menu>
-          <Link href="/history" aria-current={current("/history")}>{t("history")}</Link>
+          {signedIn ? (
+            <>
+              <Menu id="practice-menu" label={t("practice")} current={practice.some((p) => path.startsWith(`/${p}`))}>
+                {practice.map((p) => (
+                  <Link key={p} href={`/${p}`} aria-current={current(`/${p}`)}>{t(p)}</Link>
+                ))}
+              </Menu>
+              <Link href="/history" aria-current={current("/history")}>{t("history")}</Link>
+            </>
+          ) : (
+            <Link href="/playground" aria-current={current("/playground")}>{t("playground")}</Link>
+          )}
         </div>
         <Menu id="settings-menu" current={path.startsWith("/data")} end label={
           <>
@@ -64,7 +71,7 @@ export function SiteHeader() {
             <span>{t("settings")}</span>
           </>
         }>
-          <Link href="/data" aria-current={current("/data")}>{t("account")}</Link>
+          {signedIn && <Link href="/data" aria-current={current("/data")}>{t("account")}</Link>}
           <Link href={path} locale={other} lang={other} hrefLang={other}>
             {other === "en" ? "English" : "Bahasa Indonesia"}
           </Link>
@@ -73,7 +80,11 @@ export function SiteHeader() {
             <ThemeSelect />
           </label>
         </Menu>
-        {path === "/" && <Link className="start" href="/roadmap">{t("start")}</Link>}
+        {!signedIn && (
+          <form action={signIn}>
+            <button type="submit" className="start">{t("signIn")}</button>
+          </form>
+        )}
       </nav>
     </header>
   );

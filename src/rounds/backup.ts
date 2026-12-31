@@ -206,6 +206,13 @@ export async function exportBackup(db: Db, userId: string): Promise<Backup> {
 }
 
 /** Fills an empty account. Returns false, and changes nothing, when it already has progress. */
+/** Empties the account's progress. The account, its settings and its question reports stay. */
+export async function resetProgress(db: Db, userId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    for (const table of [round, levelProgress, backlogItem, leetcodeDone]) await tx.delete(table).where(eq(table.userId, userId));
+  });
+}
+
 export async function importBackup(db: Db, userId: string, backup: Backup): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [level] = await tx.select().from(levelProgress).where(eq(levelProgress.userId, userId)).limit(1);

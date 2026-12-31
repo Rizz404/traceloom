@@ -25,12 +25,10 @@ const rich = { code: (chunks: ReactNode) => <code>{chunks}</code> };
 export function Demo({ code, program, guesses }: Props) {
   const t = useTranslations("demo");
   const [picked, setPicked] = useState<Guess | null>(null);
-  // Until the visitor picks, one wrong guess is shown as an example.
-  const guess = picked ?? "stops";
-  const mine = picked ? "yes" : "no";
-  const learner = guesses[guess];
+  const [step, setStep] = useState(0);
+  // Nothing is given away before the visitor has guessed.
+  const learner = picked ? guesses[picked] : [];
   const partsAt = divergence(learner.map((line) => ({ line })), program);
-  const [step, setStep] = useState(partsAt);
 
   const steps = Math.max(program.length, learner.length);
   const visit = program[Math.min(step, program.length - 1)];
@@ -46,12 +44,11 @@ export function Demo({ code, program, guesses }: Props) {
   const place = (line: number | undefined) => (line === undefined ? t("ended") : t("atLine", { line }));
 
   return (
-    <main className="stage-page">
+    <section id="demo" className="demo" aria-labelledby="demo-title">
       <div className="wrap">
-        <div className="page-head">
-          <h1>{partsAt < 0 ? t("same") : t("parts", { step: partsAt + 1, mine })}</h1>
-          <p>{t("intro")}</p>
-        </div>
+        <h2 id="demo-title" aria-live="polite">
+          {!picked ? t("title") : partsAt < 0 ? t("same") : t("parts", { step: partsAt + 1 })}
+        </h2>
 
         <fieldset className="choices">
           <legend>{t.rich("question", rich)}</legend>
@@ -66,13 +63,13 @@ export function Demo({ code, program, guesses }: Props) {
         <div className="stage">
           <CodeBlock
             code={code}
-            line={programAt}
-            guess={mineAt === undefined ? undefined : { line: mineAt, label: t("learner", { mine }) }}
+            line={picked ? programAt : undefined}
+            guess={mineAt === undefined ? undefined : { line: mineAt, label: t("learner") }}
           />
-          <section className="panel" aria-labelledby="why-title">
+          {!picked ? <p className="panel">{t("intro")}</p> : <section className="panel" aria-labelledby="why-title">
             <dl className="duet" aria-live="polite">
               <div>
-                <dt>{t("learner", { mine })}</dt>
+                <dt>{t("learner")}</dt>
                 <dd className={mineAt === programAt ? undefined : "off"}>{place(mineAt)}</dd>
               </div>
               <div>
@@ -80,8 +77,8 @@ export function Demo({ code, program, guesses }: Props) {
                 <dd>{place(programAt)}</dd>
               </div>
             </dl>
-            <h2 id="why-title">{partsAt < 0 ? t("whySame") : t("whyParts")}</h2>
-            <p>{t.rich(`why.${guess}`, rich)}</p>
+            <h3 id="why-title">{partsAt < 0 ? t("whySame") : t("whyParts")}</h3>
+            <p>{t.rich(`why.${picked}`, rich)}</p>
             <dl className="state">
               {visit.variables.map(([name, value]) => (
                 <div key={name}>
@@ -94,15 +91,17 @@ export function Demo({ code, program, guesses }: Props) {
                 <dd>{visit.output.join(", ") || t("noOutput")}</dd>
               </div>
             </dl>
-          </section>
+          </section>}
         </div>
       </div>
 
-      <div className="player">
-        <div className="wrap">
-          <StepBar step={step} total={steps} differsAt={partsAt} onStep={setStep} />
+      {picked && (
+        <div className="player">
+          <div className="wrap">
+            <StepBar step={step} total={steps} differsAt={partsAt} onStep={setStep} />
+          </div>
         </div>
-      </div>
-    </main>
+      )}
+    </section>
   );
 }

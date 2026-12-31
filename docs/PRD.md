@@ -9,7 +9,7 @@ Label keputusan: **[Disepakati]** berasal dari jawaban user atau dokumen roadmap
 
 ## 1. Ringkasan
 
-Aplikasi web untuk belajar DSA dengan TypeScript, dari fundamental sampai simulasi interview. Siklusnya: teori, tiga soal sekaligus, evaluasi, lalu penguatan kelemahan.
+Aplikasi web untuk belajar DSA dengan TypeScript, lalu Python, Java, dan Go, dari fundamental sampai simulasi interview. Siklusnya: teori, tiga soal yang tampil satu per satu, evaluasi, lalu penguatan kelemahan.
 
 Pembedanya: jawaban soal kode diperiksa dengan **menjalankan kode**, bukan dengan pendapat AI. Aplikasi menunjukkan langkah pertama tempat penelusuran pengguna mulai berbeda dari eksekusi sebenarnya.
 
@@ -33,7 +33,7 @@ Pembedanya: jawaban soal kode diperiksa dengan **menjalankan kode**, bukan denga
 ### Bukan tujuan
 
 - Leaderboard, XP, fitur sosial, pembayaran, dan aplikasi mobile native.
-- Bahasa latihan selain TypeScript.
+- Bahasa latihan selain TypeScript, Python, Java, dan Go untuk saat ini. JavaScript dan C++ dapat menyusul.
 - Mode offline penuh.
 - Menyalin soal LeetCode. Aplikasi memakai soal asli dan hanya menautkan ke LeetCode.
 
@@ -67,6 +67,9 @@ Pembedanya: jawaban soal kode diperiksa dengan **menjalankan kode**, bukan denga
 | Lisensi | MIT untuk kode; hak cipta materi dan soal tetap dilindungi | Disepakati |
 | Arah visual | Diputuskan melalui proses Impeccable | Disepakati |
 | Bahasa aplikasi | Indonesia dan Inggris | Disepakati |
+| Bahasa pemrograman | TypeScript, lalu Python, Java, dan Go untuk semua 10 fase | Disepakati |
+| Tampilan soal | Satu soal per layar; ketiganya dikirim bersama | Disepakati |
+| Halaman utama | Penjelasan untuk pengunjung; pengguna yang sudah login langsung ke dashboard | Disepakati |
 | Trace table | Wajib pada topik backlog, opsional di tempat lain | Disepakati |
 | Stack | Next.js dan PostgreSQL | Disepakati |
 | Hosting | VPS lama dengan Docker, memakai reverse proxy yang sudah ada | Disepakati |
@@ -76,7 +79,7 @@ Pembedanya: jawaban soal kode diperiksa dengan **menjalankan kode**, bukan denga
 Semua aturan ini **[Disepakati]** di dokumen roadmap, kecuali yang ditandai lain.
 
 1. Pada mode lanjut, teori ditampilkan sebelum soal pada level baru.
-2. Satu putaran berisi tepat tiga soal yang diberikan sekaligus. Kerjakan ulang dari history bukan putaran.
+2. Satu putaran berisi tepat tiga soal, ditampilkan satu per satu dan dikirim bersama. Kerjakan ulang dari history bukan putaran.
 3. Evaluasi muncul setelah ketiga jawaban dikirim.
 4. Putaran yang belum dikirim bukan putaran bernilai nol.
 5. Skor putaran adalah jumlah soal yang benar lengkap, 0–3. Nilai subpertanyaan disimpan terpisah.
@@ -99,6 +102,7 @@ Semua level terbuka untuk pengguna baru. Aplikasi menyarankan urutan tanpa mengu
 - Login dan logout dengan GitHub.
 - Preferensi bahasa dan tema terang, gelap, atau mengikuti sistem.
 - Ekspor seluruh data pribadi dan hapus akun beserta datanya.
+- Reset progres tanpa menghapus akun: putaran, riwayat, status level, backlog, dan tanda LeetCode dihapus setelah konfirmasi. Akun, pengaturan, dan laporan soal tetap ada, dan impor dapat langsung dipakai. **[Disepakati]**
 
 ### F2. Dashboard
 
@@ -120,8 +124,8 @@ Semua level terbuka untuk pengguna baru. Aplikasi menyarankan urutan tanpa mengu
 
 ### F5. Putaran latihan
 
-- Tiga soal dengan navigasi bebas, simpan otomatis, dan satu tombol kirim.
-- Peringatan jika ada jawaban kosong.
+- Tiga soal, satu per layar, dengan navigasi bebas, simpan otomatis, dan satu tombol kirim. Tes penempatan memakai pola yang sama.
+- Peringatan jika ada jawaban kosong, dengan jalan langsung ke soal itu.
 - Hasil per soal dan subpertanyaan, disertai penjelasan.
 - Checklist mental dari dokumen roadmap tersedia saat mengerjakan.
 
@@ -247,6 +251,13 @@ File progres pribadi diimpor lewat aplikasi dan tidak pernah masuk repository pu
 - Pengguna dapat melaporkan soal atau terjemahan yang salah.
 - Konten kurasi dikelola sebagai file di repository. Tidak ada CMS.
 
+### F13. Bahasa pemrograman
+
+- Urutan: Python, Java, lalu Go. Setiap bahasa dirilis terpisah setelah teori dan soal 10 fasenya lengkap dan lulus tes. **[Disepakati]**
+- Pengguna memilih bahasa pemrograman terpisah dari bahasa aplikasi. Pilihan ini berlaku untuk teori, soal, dan playground. **[Usulan]**
+- Progres per level berlaku untuk semua bahasa. Putaran yang sudah dimulai dan riwayat tetap memakai bahasa awalnya. **[Usulan]**
+- Soal yang hanya bermakna di satu bahasa diganti dengan soal setara, bukan diterjemahkan mentah. **[Usulan]**
+
 ## 8. Cakupan materi
 
 | Fase | Topik | Jumlah |
@@ -291,7 +302,8 @@ Pada HP, kode, jawaban, dan visualisasi memakai tab. Trace table dapat diisi per
 
 Arah visual ditetapkan lewat proses Impeccable pada tahap fondasi, lalu dicatat di `PRODUCT.md` dan `DESIGN.md`. PRD ini tidak mengunci warna, font, atau gaya. Batasannya:
 
-- Landing bertujuan meyakinkan pengunjung untuk mencoba demo.
+- Landing menjelaskan apa itu TraceLoom, untuk siapa, dan cara kerjanya, lalu mengajak pengunjung mencoba demo.
+- Desain ulang kedua: pemilik memilih satu dari tiga arah yang berbeda dalam warna, tata letak, ilustrasi, dan gerak. Biru-kuning menyala dan hijau kusam tidak dipakai lagi. **[Disepakati]**
 - Dashboard, latihan, dan admin mengutamakan penyelesaian tugas, konsistensi, dan keterbacaan.
 - Teori mengutamakan kenyamanan membaca lama.
 - Kode, state, dan output tetap menjadi pusat perhatian saat latihan. Animasi harus menjelaskan perubahan state.
@@ -344,6 +356,8 @@ Alternatif yang ditemukan:
 | `ctnelson1997/_tutor` | GPL-3.0 | Hindari menyalin kode karena kewajiban lisensinya |
 
 **Hasil spike [Disepakati]:** TraceLoom memakai interpreter sendiri di `src/engine`, dengan parser Babel. `underhood` cocok dengan Node.js pada 37 dari 45 program uji dari 10 fase. Sisanya ditolak karena batas ukuran atau sintaks yang belum didukung, dan kodenya juga memuat simulasi React, DOM, dan async yang tidak diperlukan.
+
+**Bahasa lain:** Python, Java, dan Go masing-masing memakai parser dan interpreter subset sendiri dengan keluaran trace yang sama, sehingga penilaian dan visualisasi dipakai bersama. Kode pengguna tetap tidak pernah dijalankan langsung di server. Batas eksekusi berlaku sama untuk semua bahasa.
 
 ## 11. Data utama
 
@@ -431,6 +445,9 @@ Aturan integritas:
 23. Memulai putaran random tidak menghapus draf mode lanjut.
 24. History menampilkan soal versi saat dikerjakan, walaupun konten kurasinya sudah direvisi.
 25. Kerjakan ulang membuat percobaan baru tanpa mengubah skor, hasil lama, atau jumlah putaran.
+26. Setelah reset progres, akun tetap ada, impor cadangan berhasil, dan data pengguna lain tidak berubah.
+27. Kode kurasi Python, Java, dan Go menghasilkan output yang sama di engine dan di bahasa aslinya.
+28. Putaran yang dimulai dalam satu bahasa tetap memakai bahasa itu setelah pengguna mengganti pilihan.
 
 ## 14. Urutan pengerjaan
 
@@ -448,11 +465,18 @@ Semua tahap termasuk rilis pertama. Urutan ini mengurangi risiko, bukan membagi 
 
 Konten Fase 1–2 dibuat bersama tahap 4 agar aplikasi dapat langsung dipakai belajar selama tahap berikutnya berjalan.
 
+**Pembaruan 31 Desember 2026 [Disepakati]**, satu PR per tahap:
+
+1. Alur: halaman utama, tampilan setelah login, soal satu per satu, dan reset progres.
+2. Desain: tiga contoh arah, pilihan pemilik, lalu penerapan ke semua halaman.
+3. Python, kemudian Java, kemudian Go: engine, uji pembanding, teori, dan soal 10 fase.
+
 ## 15. Risiko
 
 | Risiko | Dampak | Penanganan |
 |---|---|---|
 | Engine berbeda dari JavaScript asli | Nilai salah | Subset ketat dan uji pembanding Node |
+| Engine Python, Java, atau Go berbeda dari bahasa aslinya | Nilai salah | Subset ketat dan uji pembanding dengan runtime asli |
 | Konten dua bahasa sangat banyak | Rilis lama atau mutu turun | Skema konten, validasi otomatis, dan tinjauan per fase |
 | Penjelasan AI keliru | Salah konsep | Hasil engine menjadi acuan, soal kurasi, dan tombol lapor |
 | Pendaftaran bebas disalahgunakan | Biaya dan beban server | Rate limit, kuota, batas bulanan, dan sakelar AI |

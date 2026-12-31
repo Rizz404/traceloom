@@ -163,7 +163,8 @@
     "labelsLegend": "Pilih pola yang sesuai dengan kesalahanmu",
     "saveLabels": "Simpan pola",
     "retry": "Kerjakan ulang",
-    "attempts": "Lihat semua percobaan"
+    "attempts": "Lihat semua percobaan",
+    "first": "Pertama berbeda"
   },
   "growth": {
     "constant": "Konstan",
@@ -454,6 +455,20 @@
     "whoTitle": "Cocok untuk siapa",
     "who": "Untuk kamu yang baru belajar DSA, sering bingung mengikuti loop dan rekursi, atau sedang menyiapkan interview teknis.",
     "content": "Ada {phases} fase dan {levels} level, dari variabel sampai simulasi interview. Semua level terbuka.",
-    "toRoadmap": "Lihat roadmap"
+    "toRoadmap": "Lihat roadmap",
+    "save": "Simpan progresmu dan lanjutkan di perangkat lain",
+    "sort": {
+      "start": "Bubble sort akan mengurutkan lima balok ini.",
+      "bigger": "{a} lebih besar dari {b}, jadi keduanya ditukar.",
+      "smaller": "{a} lebih kecil dari {b}, jadi tidak ditukar.",
+      "swapped": "{b} sekarang ada di depan {a}.",
+      "end": "Selesai. Semua balok sudah urut.",
+      "compared": "dicek",
+      "moved": "ditukar",
+      "sorted": "urut",
+      "play": "Putar",
+      "pause": "Jeda",
+      "again": "Putar lagi"
+    }
   }
 }

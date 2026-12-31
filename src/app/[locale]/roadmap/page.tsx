@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Mark } from "@/components/score-blocks";
 import { questionsOf } from "@/content";
 import { levels, phases } from "@/content/roadmap";
 import { db } from "@/db";
@@ -20,24 +21,24 @@ export default async function RoadmapPage() {
 
   return (
     <main>
-      <div className="page-head">
+      <div className="page-head band">
         <h1>{t("title")}</h1>
         <p>{t("intro")}</p>
-      </div>
-      <div className="actions">
-        {nextTitle && (
-          <Link className="button primary" href={`/level/${next}`}>
-            {t(progress.size ? "next" : "first", { level: nextTitle })}
-          </Link>
-        )}
-        {user ? (
-          <Link className="button" href="/placement">{t("placement")}</Link>
-        ) : (
-          <form className="actions" action={signIn}>
-            <button type="submit">{t("signIn")}</button>
-            <p>{t("signedOut")}</p>
-          </form>
-        )}
+        <div className="actions">
+          {nextTitle && (
+            <Link className="button primary" href={`/level/${next}`}>
+              {t(progress.size ? "next" : "first", { level: nextTitle })}
+            </Link>
+          )}
+          {user ? (
+            <Link className="button" href="/placement">{t("placement")}</Link>
+          ) : (
+            <form className="actions" action={signIn}>
+              <button type="submit">{t("signIn")}</button>
+              <p>{t("signedOut")}</p>
+            </form>
+          )}
+        </div>
       </div>
 
       <div className="with-index">
@@ -82,11 +83,11 @@ export default async function RoadmapPage() {
                             <Link href={`/level/${level.id}`}>{level.title[locale]}</Link>
                             {(planned || status !== "BELUM") && (
                               <small>
-                                {status === "LULUS" && (
-                                  <svg className="tick" viewBox="0 0 14 12" aria-hidden="true"><path d="m1.5 6.5 3.5 3.5 7.5-8" /></svg>
-                                )}
-                                {planned ? t("planned") : t(`status.${status}`)}
-                                {last && `, ${t("score", { score: last.score })}`}
+                                {status === "LULUS" && <Mark correct />}
+                                <span>
+                                  {planned ? t("planned") : t(`status.${status}`)}
+                                  {last && `, ${t("score", { score: last.score })}`}
+                                </span>
                               </small>
                             )}
                           </li>

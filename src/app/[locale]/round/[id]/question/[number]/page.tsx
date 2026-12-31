@@ -28,15 +28,15 @@ export default async function AttemptsPage({ params }: { params: Promise<{ id: s
 
   return (
     <main>
-      <p className="back">
-        <Link href={`/round/${id}#result-${number}`}>{t("back")}</Link>
-      </p>
-      <div className="page-head">
+      <div className="page-head band">
+        <p className="back">
+          <Link href={`/round/${id}#result-${number}`}>{t("back")}</Link>
+        </p>
         <h1>{t("attemptsTitle")}</h1>
         <p>{t("attemptsIntro")}</p>
-      </div>
-      <div className="actions">
-        <Link className="button primary" href={`/round/${id}/question/${number}/retry`}>{t("title")}</Link>
+        <div className="actions">
+          <Link className="button primary" href={`/round/${id}/question/${number}/retry`}>{t("title")}</Link>
+        </div>
       </div>
       {attempts
         .map((a, i) => (

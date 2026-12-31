@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { ScoreBlocks } from "@/components/score-blocks";
 import { toPublic } from "@/content/public";
 import { levels } from "@/content/roadmap";
 import { db } from "@/db";
@@ -42,12 +43,12 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
 
   return (
     <main>
-      {level && (
-        <p className="back">
-          <Link href={`/level/${level.id}`}>{level.title[locale]}</Link>
-        </p>
-      )}
-      <div className="page-head">
+      <div className={round.submittedAt ? "page-head band" : "page-head"}>
+        {level && (
+          <p className="back">
+            <Link href={`/level/${level.id}`}>{level.title[locale]}</Link>
+          </p>
+        )}
         <h1>{title}</h1>
         <p>
           {interview
@@ -57,6 +58,7 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
             : !round.submittedAt && t("intro")}{" "}
           {round.repeated && t("repeated")}
         </p>
+        {round.submittedAt && <ScoreBlocks results={questions.map((q) => q.result!.correct)} />}
       </div>
       {interview && !round.submittedAt && (
         <InterviewNotes

@@ -3,6 +3,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { CodeStepper } from "@/components/code-stepper";
 import { Prose } from "@/components/prose";
+import { filled, ScoreBlocks } from "@/components/score-blocks";
 import { questionsOf } from "@/content";
 import { lessonOf } from "@/content/lessons";
 import { levels } from "@/content/roadmap";
@@ -52,14 +53,14 @@ export default async function LevelPage({ params }: Props) {
 
   return (
     <main>
-      <p className="back">
-        <Link href="/roadmap">{t("back")}</Link>
-      </p>
-      <div className="page-head">
+      <div className="page-head band">
+        <p className="back">
+          <Link href="/roadmap">{t("back")}</Link>
+        </p>
         <h1>{level.title[locale]}</h1>
         <p>{t("intro")}</p>
+        {start}
       </div>
-      {start}
 
       {sections.length > 0 && (
         <details className="lesson" open={rounds.length === 0}>
@@ -100,6 +101,7 @@ export default async function LevelPage({ params }: Props) {
                   <Link href={`/round/${r.id}`}>{format.dateTime(r.submittedAt, { dateStyle: "medium", timeStyle: "short" })}</Link>
                 )}
                 <span>
+                  <ScoreBlocks results={filled(r.score)} />
                   {t("score", { score: r.score })}
                   {r.repeated && `, ${t("repeated")}`}
                 </span>

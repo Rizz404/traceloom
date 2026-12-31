@@ -39,7 +39,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
 
   return (
     <main>
-      <div className="page-head">
+      <div className="page-head band">
         <h1>{t("title")}</h1>
         <p>{all.length ? t("intro") : t("empty")}</p>
       </div>

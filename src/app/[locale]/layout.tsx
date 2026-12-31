@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Rubik, Source_Code_Pro } from "next/font/google";
+import { Figtree, Gabarito, Red_Hat_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
@@ -10,8 +10,9 @@ import { routing } from "@/i18n/routing";
 import { currentUser } from "@/lib/auth";
 import "../globals.css";
 
-const text = Rubik({ subsets: ["latin"], variable: "--font-text" });
-const code = Source_Code_Pro({ subsets: ["latin"], variable: "--font-code" });
+const display = Gabarito({ subsets: ["latin"], variable: "--font-display" });
+const text = Figtree({ subsets: ["latin"], variable: "--font-text" });
+const code = Red_Hat_Mono({ subsets: ["latin"], variable: "--font-code" });
 
 type Props = { children: ReactNode; params: Promise<{ locale: string }> };
 
@@ -29,7 +30,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <html
       lang={locale}
-      className={`${text.variable} ${code.variable}`}
+      className={`${display.variable} ${text.variable} ${code.variable}`}
       suppressHydrationWarning
     >
       <body>

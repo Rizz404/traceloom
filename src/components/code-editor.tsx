@@ -35,7 +35,7 @@ const look = EditorView.theme({
 });
 
 const colors = HighlightStyle.define([
-  { tag: [tags.keyword, tags.operatorKeyword, tags.controlKeyword], color: "var(--accent)", fontWeight: "600" },
+  { tag: [tags.keyword, tags.operatorKeyword, tags.controlKeyword], color: "var(--plum)", fontWeight: "600" },
   { tag: [tags.string, tags.number, tags.bool, tags.null], color: "var(--literal)" },
   { tag: [tags.comment, tags.typeName], color: "var(--muted)" },
 ]);

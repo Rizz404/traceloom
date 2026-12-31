@@ -41,7 +41,7 @@ export function RoundForm({ roundId, items }: { roundId: string; items: Item[] }
   );
 
   // A resumed round opens at the first question that still needs an answer.
-  const { current, go, heading } = useQuestion(() => {
+  const { current, go, heading, motion } = useQuestion(() => {
     const blank = answers.findIndex((a, i) => hasBlank(a, items[i].question));
     return blank < 0 ? items.length - 1 : blank;
   });
@@ -147,10 +147,11 @@ export function RoundForm({ roundId, items }: { roundId: string; items: Item[] }
           current={current}
           disabled={sending}
           onGo={move}
+          filled={items.map((_, i) => !blanks.includes(i))}
           notes={items.map((_, i) => t(unsaved.includes(i) ? `saving.${statuses[i] as "failed" | "conflict"}` : blanks.includes(i) ? "empty" : "filled"))}
         />
       )}
-      <section className="question" key={current} aria-labelledby="question-title">
+      <section className={`question ${motion ?? ""}`} key={current} aria-labelledby="question-title">
         <div className="split">
           <h2 id="question-title" ref={heading} tabIndex={-1}>
             {t("progress", { number: current + 1, total: items.length })}

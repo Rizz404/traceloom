@@ -35,12 +35,13 @@ describe("programs", () => {
   });
 });
 
-/** Go adds where the other declaration is, which the engine leaves out. Go 1.27 counts the results of a call. */
+/** Go adds where the other declaration is, which the engine leaves out. Go 1.27 counts the results of a call, and names a multiple assignment. */
 const main = (message: string) =>
   message
     .replace(/\n\t\S+\.go:\d+:\d+: .*$/, "")
     .replace(/ \((declared|first) at .*\)$/, "")
-    .replace(/^cannot use (\d\w\w function result|f\(\)) /, "cannot use result ");
+    .replace(/^cannot use (\d\w\w function result|f\(\)) /, "cannot use result ")
+    .replace(/ in multiple assignment$/, " in assignment");
 
 describe("mistakes", () => {
   it.each(mistakes.map((p, i) => ({ ...p, i })))("$name", ({ code, i }) => {

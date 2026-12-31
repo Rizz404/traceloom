@@ -732,8 +732,10 @@ export class Compiler extends Expressions {
         const run = value.type === "Switch" ? this.switchStatement(value) : null;
         if (run) return run;
         const v = this.value(value);
+        const { rt } = this;
         return (f) => {
-          v.run(f);
+          if (value.type === "Call") rt.callStatement(node, () => v.run(f));
+          else v.run(f);
           return null;
         };
       }

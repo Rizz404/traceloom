@@ -340,7 +340,8 @@ export class Interpreter extends Machine<Value, Scope> {
       case "FunctionDeclaration":
         return null;
       case "ExpressionStatement":
-        this.evaluate(node.expression);
+        if (node.expression.type === "CallExpression") this.callStatement(node, () => this.evaluate(node.expression));
+        else this.evaluate(node.expression);
         return null;
       case "VariableDeclaration":
         for (const d of node.declarations) this.declare(d, node.kind as BindingKind);

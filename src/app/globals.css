@@ -338,6 +338,10 @@ html:has(.steps-bar) { scroll-padding-top: 6.5rem; }
   .steps-bar, .answer-bar { position: static; }
 }
 
+.shortcut { color: var(--muted); font: 500 0.9rem/1 var(--font-text), sans-serif; }
+/* Touch screens rarely come with these keys. */
+@media (hover: none) { .shortcut { display: none; } }
+
 /* Links to the levels before and after */
 .level-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
 .level-nav a { flex: 0 1 24rem; padding: 0.8rem 1.1rem; border: 2px solid var(--control); border-radius: var(--radius); color: var(--ink); font-weight: 600; text-decoration: none; }

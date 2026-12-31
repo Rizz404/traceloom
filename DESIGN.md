@@ -256,6 +256,7 @@ One centered column, at most 88rem wide, with inline padding `clamp(1rem, 3.4vw,
 - **Dashboard:** the open round stands in the band as a pile, first question at the bottom. Below it, due topics and latest scores.
 - **Question:** a row of question blocks, then code beside the answer.
 - **Theory and roadmap:** a sticky 15rem index beside the content.
+- **Answering:** the row of questions sticks to the top and the buttons to the bottom, on full-width bars. On wide screens the program sticks too. On very low screens nothing sticks.
 - **Runnable program:** code over controls, state on the right.
 - **Up to 64rem wide:** one column, the staircase becomes a list, the index becomes a strip that scrolls sideways.
 - **Up to 48rem wide:** page links take their own row, settings becomes an icon, choices stack.

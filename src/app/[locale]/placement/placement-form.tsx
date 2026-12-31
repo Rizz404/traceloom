@@ -71,7 +71,7 @@ export function PlacementForm({ language, questions }: { language: Language; que
           />
         </fieldset>
       </section>
-      <div className="actions">
+      <div className="actions answer-bar">
         {current > 0 && (
           <button type="button" disabled={sending} onClick={() => go(current - 1)}>{round("back")}</button>
         )}

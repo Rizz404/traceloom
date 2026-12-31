@@ -8,6 +8,7 @@ import { levels } from "@/content/roadmap";
 import type { Question } from "@/content/types";
 import { visitsOf } from "@/engine/visits";
 import type { Answer, Checkpoint, Grade, Growth, Part } from "@/grading";
+import { markOnce } from "@/grading/checkpoints";
 import { Link } from "@/i18n/navigation";
 
 interface Props {
@@ -74,9 +75,12 @@ export function Result({ number, question, answer, grade, title, showLevel = tru
   const code = question.code ?? ("code" in task ? task.code : undefined);
   const written = answer?.type === "code" ? answer.code : undefined;
 
-  function cellLabel(checkpoints: Checkpoint[], i: number): string {
-    const { line, visit, name } = checkpoints.flatMap((c) => c.variables.map((name) => ({ ...c, name })))[i];
-    return `${round("checkpoint", { line, visit })}: ${name}`;
+  const marked = (checkpoints: Checkpoint[]) => ("code" in task ? markOnce(task.code, task.language, checkpoints) : []);
+  const checkpoints = task.type === "trace" || (task.type === "output" && grade.trace) ? marked(task.checkpoints ?? []) : [];
+
+  function cellLabel(i: number): string {
+    const { line, visit, once, name } = checkpoints.flatMap((c) => c.variables.map((name) => ({ ...c, name })))[i];
+    return `${round("checkpoint", { line, visit: once ? 0 : visit })}: ${name}`;
   }
 
   function label(part: Part, i: number): string {
@@ -86,7 +90,7 @@ export function Result({ number, question, answer, grade, title, showLevel = tru
       case "output":
         return t("line", { number: i + 1 });
       case "trace":
-        return cellLabel(task.checkpoints, i);
+        return cellLabel(i);
       case "complexity":
         return [round("count", { n: task.n }), round("formula"), round("growth")][i];
       case "code":
@@ -142,7 +146,7 @@ export function Result({ number, question, answer, grade, title, showLevel = tru
           <Parts
             parts={grade.trace}
             inOrder
-            label={(_, i) => cellLabel(task.checkpoints ?? [], i)}
+            label={(_, i) => cellLabel(i)}
             value={(text) => text || t("empty")}
           />
         </>

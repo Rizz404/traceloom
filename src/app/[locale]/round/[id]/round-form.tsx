@@ -189,7 +189,7 @@ export function RoundForm({ roundId, items }: { roundId: string; items: Item[] }
         </ul>
       </details>
 
-      <div className="actions">
+      <div className="actions answer-bar">
         {current > 0 && (
           <button type="button" disabled={sending} onClick={() => move(current - 1)}>{t("back")}</button>
         )}

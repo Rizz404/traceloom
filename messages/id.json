@@ -90,7 +90,11 @@
     "lesson": "Teori",
     "imported": "Sebelum TraceLoom",
     "contents": "Isi teori",
-    "language": "Bahasa pemrograman"
+    "language": "Bahasa pemrograman",
+    "goOn": "Lanjut ke {level}",
+    "others": "Level lain",
+    "before": "Level sebelumnya",
+    "after": "Level berikutnya"
   },
   "round": {
     "title": "Putaran latihan",
@@ -99,7 +103,8 @@
     "score": "Skor putaran: {score} dari 3",
     "question": "Soal {number}",
     "output": "Output program",
-    "checkpoint": "Setelah baris {line}, kali ke-{visit}",
+    "checkpoint": "{visit, plural, =0 {Setelah baris {line} dijalankan} =1 {Setelah baris {line} dijalankan pertama kali} other {Setelah baris {line} dijalankan kali ke-#}}",
+    "repeats": "Baris di dalam loop atau function bisa dijalankan berkali-kali. \"Kali ke-2\" berarti saat baris itu selesai dijalankan untuk kedua kalinya.",
     "count": "Jumlah untuk n = {n}",
     "formula": "Rumus dalam n",
     "growth": "Pertumbuhan",

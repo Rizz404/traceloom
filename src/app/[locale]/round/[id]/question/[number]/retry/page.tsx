@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { toPublic } from "@/content/public";
+import { forAnswering } from "@/grading/checkpoints";
 import { db } from "@/db";
 import { redirect } from "@/i18n/navigation";
 import { currentUser } from "@/lib/auth";
@@ -29,7 +30,7 @@ export default async function RetryPage({ params }: { params: Promise<{ id: stri
         <h1>{t("title")}</h1>
         <p>{t("intro")}</p>
       </div>
-      <RetryForm roundId={id} position={position} question={toPublic(found.question)} />
+      <RetryForm roundId={id} position={position} question={forAnswering(toPublic(found.question))} />
     </main>
   );
 }

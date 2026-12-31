@@ -399,6 +399,7 @@ class Parser {
       const from = this.token;
       const names = [this.name()];
       while (this.take(",")) names.push(this.name());
+      if (this.is(":=")) this.fail("expected =");
       const typ = this.is("=", ";", ")") || this.token.kind === "end" ? undefined : this.typeExpr();
       const values = this.take("=") ? this.expressions() : [];
       if (isConst && last && !typ && !values.length)
@@ -414,6 +415,7 @@ class Parser {
     const name = this.name();
     const params = this.is("[") && this.startsTypeParams() ? this.typeParams() : [];
     const alias = this.take("=");
+    if (!this.startsType()) this.fail("in type declaration");
     if (alias && params.length) unsupported("generic type aliases", start);
     const typ = this.typeExpr();
     return this.node(start, { name, params, alias, typ });
@@ -434,6 +436,7 @@ class Parser {
     const params: TypeParamNode[] = [];
     let open: Name[] = [];
     this.list("type parameter list", ",", "]", () => {
+      if (this.token.kind !== "name") this.fail("expected ]");
       open.push(this.name());
       if (this.is(",")) return;
       if (this.is("]")) this.fail("missing type constraint");
@@ -501,6 +504,7 @@ class Parser {
     this.nesting = 0;
     const found: { name?: Name; typ?: Expr }[] = [];
     const close = this.list("parameter list", ",", ")", () => {
+      if (!this.startsType() && !this.is("...")) this.fail("expected )");
       if (this.token.kind !== "name") return void found.push({ typ: this.paramType() });
       const name = this.name();
       if (this.is(".")) return void found.push({ typ: this.qualified(name) });
@@ -580,6 +584,7 @@ class Parser {
     if (this.take("]")) return this.node(start, { type: "ArrayType", length: null, element: this.typeExpr() });
     this.nesting++;
     const length = this.take("...") ? "..." : this.expression();
+    if (this.is(",")) this.fail("unexpected comma; expected ]");
     this.nesting--;
     this.want("]");
     return this.node(start, { type: "ArrayType", length, element: this.typeExpr() });
@@ -693,7 +698,6 @@ class Parser {
         this.at++;
         const call = this.expression();
         if (call.type === "Paren") refuse("expression in defer must not be parenthesized", call);
-        if (call.type !== "Call") refuse("expression in defer must be function call", call);
         return this.node(start, { type: "Defer", call });
       }
       case "func":
@@ -775,7 +779,8 @@ class Parser {
     const { init, test } = this.head(() => {
       if (this.is("{")) this.fail("missing condition in if statement");
       const first = this.is(";") ? undefined : this.initial("if");
-      if (!this.is(";")) return { init: undefined, test: this.condition(first!) };
+      if (this.is("{")) return { init: undefined, test: this.condition(first!) };
+      if (!this.is(";")) this.fail("expected {");
       const semi = this.next();
       if (this.is("{"))
         this.fail(semi.value === "semicolon" ? "missing condition in if statement" : `unexpected ${semi.value}, expected { after if clause`, semi);
@@ -803,8 +808,8 @@ class Parser {
       if (this.is("range")) return this.range(this.token, [], "=") as Statement<"Range">;
       const first = this.is(";") ? undefined : this.initial("for");
       if (first?.type === "Range") return first;
-      if (!this.is(";")) return { test: this.condition(first!) };
-      this.at++;
+      if (this.is("{")) return { test: this.condition(first!) };
+      if (!this.take(";")) this.fail("expected {");
       if (this.is("{")) this.fail("expected for loop condition");
       const test = this.is(";") ? undefined : this.condition(this.simple());
       this.want(";");
@@ -946,8 +951,8 @@ class Parser {
       parts.push(first);
     } else parts.push(undefined);
     while (parts.length < 3 && this.take(":")) parts.push(this.is(":", "]") ? undefined : this.expression());
-    if (parts.length === 3 && !parts[1]) this.fail("middle index required in 3-index slice");
-    if (parts.length === 3 && !parts[2]) this.fail("final index required in 3-index slice");
+    if (parts.length === 3 && !parts[1]) refuse("middle index required in 3-index slice", this.token);
+    if (parts.length === 3 && !parts[2]) refuse("final index required in 3-index slice", this.token);
     this.nesting--;
     this.want("]");
     return this.node(start, { type: "Slice", object, parts });

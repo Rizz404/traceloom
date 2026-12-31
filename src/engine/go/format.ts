@@ -1,5 +1,5 @@
 import { unsupported } from "../errors";
-import { decode, encode, encodeRune, isRune, REPLACEMENT, runeCount, runes } from "./bytes";
+import { decode, encode, encodeRune, isRune, pieces, REPLACEMENT, runeCount, runes } from "./bytes";
 import type { GoInterpreter } from "./interpreter";
 import { formatFloat } from "./numbers";
 import { isPrintable, quote } from "./quote";
@@ -52,8 +52,11 @@ class Printer {
   private integer(value: bigint, { unsigned, bits }: Basic, verb: string, bad: () => void): void {
     switch (verb) {
       case "v":
-        if (this.sharpV && unsigned) return this.write(`0x${value.toString(16)}`);
-        return this.digits(value, 10, verb);
+        if (!this.sharpV || !unsigned) return this.digits(value, 10, verb);
+        this.sharp = true;
+        this.digits(value, 16, verb);
+        this.sharp = false;
+        return;
       case "d":
         return this.digits(value, 10, verb);
       case "b":
@@ -127,7 +130,7 @@ class Printer {
   }
 
   private truncated(s: string): string {
-    return this.precision === null ? s : runes(s).length <= this.precision ? s : runes(s).slice(0, this.precision).map(encodeRune).join("");
+    return this.precision === null ? s : pieces(s).slice(0, this.precision).join("");
   }
 
   private text(s: string, verb: string, bad: () => void): void {

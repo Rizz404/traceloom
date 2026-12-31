@@ -1019,3 +1019,713 @@ func main() {
 	true := false
 	fmt.Println(true)
 }
+--- embedded pointers, promoted methods and method values
+package main
+
+import "fmt"
+
+type Logger struct{ lines []string }
+
+func (l *Logger) Log(s string) { l.lines = append(l.lines, s) }
+
+type Service struct {
+	*Logger
+	Name string
+}
+
+type Outer struct {
+	Service
+	Name int
+}
+
+type Counter struct{ n int }
+
+func (c *Counter) Inc() *Counter { c.n++; return c }
+func (c Counter) Get() int       { return c.n }
+
+type Holder struct {
+	c    Counter
+	list [2]Counter
+	m    map[string]*Counter
+}
+
+func main() {
+	o := Outer{Service{&Logger{}, "svc"}, 7}
+	o.Log("a")
+	log := o.Log
+	log("b")
+	fmt.Println(o.lines, o.Name, o.Service.Name, len(o.Logger.lines))
+	h := Holder{m: map[string]*Counter{"x": {}}}
+	h.c.Inc().Inc()
+	h.list[1].Inc()
+	h.m["x"].Inc().Inc().Inc()
+	get := h.c.Get
+	h.c.Inc()
+	fmt.Println(h.c.Get(), get(), h.list, h.m["x"].Get())
+	cs := []Counter{{1}, {2}}
+	for i := range cs {
+		cs[i].Inc()
+	}
+	for _, c := range cs {
+		c.Inc()
+	}
+	fmt.Println(cs)
+	inc := (&cs[0]).Inc
+	inc()
+	fmt.Println(cs[0].n)
+}
+--- order of functions and shared variables
+package main
+
+import "fmt"
+
+var g = 1
+
+func bump() int { g *= 10; return g }
+
+func set(p *int, v int) int { *p = v; return v }
+
+func main() {
+	fmt.Println(g+bump(), g)
+	a := []int{1, 2, 3}
+	f := func() int { a[0] = 50; a = append(a, 4); return 0 }
+	fmt.Println(a[0]+f(), len(a)+f(), len(a))
+	x := 1
+	y := x + set(&x, 5) + x
+	fmt.Println(x, y)
+	b := []int{x, set(&x, 9), x}
+	fmt.Println(b)
+	m := map[string]int{"a": x, "b": set(&x, 2), "c": x}
+	fmt.Println(m)
+	type P struct{ a, b int }
+	p := P{x, set(&x, 3)}
+	fmt.Println(p)
+	arr := [3]int{}
+	i := 0
+	next := func() int { i++; return i }
+	arr[next()] = next()
+	fmt.Println(arr, i)
+	s := []int{1, 2, 3}
+	s[0], s[next()-1] = s[2], 7
+	fmt.Println(s)
+	i = 0
+	arr[i], i = 9, 2
+	fmt.Println(arr, i)
+}
+--- switches in every form
+package main
+
+import "fmt"
+
+type T struct{ a int }
+
+func kind(v any) (s string) {
+	switch v := v.(type) {
+	case int, string:
+		s = fmt.Sprintf("%T:%v", v, v)
+	case []int:
+		s = fmt.Sprint(len(v), cap(v))
+	case *T:
+		if v == nil {
+			return "nil T"
+		}
+		v.a++
+		s = fmt.Sprint("T", v.a)
+	case error, fmt.Stringer:
+		s = "text"
+	case nil:
+		s = "nothing"
+	}
+	return
+}
+
+func f(n int) int { fmt.Print("f", n, " "); return n }
+
+func main() {
+	var t *T
+	for _, v := range []any{1, "a", []int{1, 2}, &T{4}, t, nil, 2.5, fmt.Errorf("x")} {
+		fmt.Printf("%q ", kind(v))
+	}
+	fmt.Println()
+	switch f(2) {
+	case f(1), f(2), f(3):
+		fmt.Println("hit")
+	case f(4):
+	}
+	switch x := any(3); x {
+	case "3":
+		fmt.Println("string")
+	case 3.0:
+		fmt.Println("float")
+	case 3:
+		fmt.Println("int")
+	}
+	switch {
+	default:
+		fmt.Println("default first")
+	case 1 > 2:
+		fmt.Println("no")
+	}
+	for i := 0; i < 5; i++ {
+		switch {
+		case i == 1:
+			continue
+		case i == 3:
+			fmt.Println("three")
+			fallthrough
+		case i > 100:
+			fmt.Println("through")
+		}
+	}
+	switch c := 'b'; {
+	case 'a' <= c && c <= 'z':
+		fmt.Println("letter")
+	}
+	switch (T{1}) {
+	case T{1}:
+		fmt.Println("struct")
+	}
+}
+--- labels, goto-free search and nested loops
+package main
+
+import "fmt"
+
+func main() {
+	grid := [][]int{{1, 2}, {3, 4}, {5, 6}}
+	r, c := -1, -1
+search:
+	for i, row := range grid {
+		for j, v := range row {
+			if v%2 == 1 && v > 1 {
+				r, c = i, j
+				break search
+			}
+		}
+	}
+	fmt.Println(r, c)
+	n := 0
+rows:
+	for i := range 3 {
+		for j := range 3 {
+			switch {
+			case j == 2:
+				continue rows
+			case i == 2:
+				break rows
+			}
+			n += i*10 + j
+		}
+	}
+	fmt.Println(n)
+block:
+	switch {
+	case n > 0:
+		if n > 5 {
+			break block
+		}
+		fmt.Println("skipped")
+	}
+	for i, j := 0, 10; i < j; i, j = i+1, j-2 {
+		if i == 2 {
+			fmt.Println(i, j)
+		}
+	}
+}
+--- numbers of other sizes in structs and arrays
+package main
+
+import "fmt"
+
+type Color struct{ R, G, B uint8 }
+
+func (c Color) Darker(by uint8) Color { return Color{c.R - by, c.G - by, c.B - by} }
+
+type Temp float32
+type Bits uint16
+
+const (
+	Read Bits = 1 << iota
+	Write
+	Exec
+)
+
+func (b Bits) Has(o Bits) bool { return b&o != 0 }
+
+func main() {
+	fmt.Println(Color{10, 20, 200}.Darker(30))
+	var t Temp = 36.6
+	t += 0.1
+	fmt.Println(t, t*2, float64(t) > 36.7)
+	p := Read | Exec
+	p &^= Read
+	p |= Write
+	fmt.Printf("%03b %v %v %v\n", p, p.Has(Exec), p.Has(Read), ^p)
+	var i8 int8 = -128
+	fmt.Println(-i8, i8/-1, i8-1, uint8(i8), int16(i8)*2)
+	a, b := uint(3), uint(5)
+	fmt.Println(a-b > 0, (a-b)%10, int(a)-int(b))
+	mid := func(lo, hi int) int { return int(uint(lo+hi) >> 1) }
+	fmt.Println(mid(1<<62, 1<<62+2), (1<<62+1<<62)/2 == 1<<62)
+	x := 10
+	x <<= 2
+	x ^= 0b11
+	x >>= 1
+	x &= 0xff
+	x %= 7
+	fmt.Println(x, 7&-7, x&(x-1) == 0)
+	const c = 10
+	var f float64 = c / 4
+	var g = c / 4.0
+	var h float64 = float64(x) / c
+	fmt.Println(f, g, h, 1<<3.0)
+	var u8 uint8 = 255
+	fmt.Println(u8+1, u8<<1, int(u8)<<1, u8>>9)
+}
+--- closures over loop variables and results
+package main
+
+import "fmt"
+
+func gen() (fs []func() int) {
+	for i := 0; i < 3; i++ {
+		fs = append(fs, func() int { i += 10; return i })
+	}
+	return
+}
+
+func named() (x int, s string) {
+	defer func() {
+		if x > 1 {
+			s = "changed"
+		}
+	}()
+	x, s = 2, "first"
+	return x + 1, s + "!"
+}
+
+func twice(f func()) { f(); f() }
+
+func main() {
+	fs := gen()
+	fmt.Println(fs[0](), fs[0](), fs[1](), fs[2]())
+	fmt.Println(named())
+	n := 0
+	twice(func() {
+		n++
+		defer func() { n *= 2 }()
+	})
+	fmt.Println(n)
+	for i := 0; i < 3; i++ {
+		defer func(k int) { fmt.Print(k, i, " ") }(i * 10)
+	}
+	var total int
+	each := func(xs []int, f func(int, int)) {
+		for i, x := range xs {
+			f(i, x)
+		}
+	}
+	each([]int{5, 6}, func(i, x int) { total += i * x })
+	fmt.Println(total)
+	x := 1
+	{
+		x, y := x+1, x
+		x++
+		fmt.Println(x, y)
+	}
+	if x := x + 5; x > 3 {
+		fmt.Println(x)
+	} else if y := x; y > 0 {
+		fmt.Println(y)
+	}
+	fmt.Println(x)
+}
+--- text with runes, bytes and builders
+package main
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+	"unicode"
+)
+
+func compress(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); {
+		j := i
+		for j < len(s) && s[j] == s[i] {
+			j++
+		}
+		b.WriteByte(s[i])
+		if j-i > 1 {
+			fmt.Fprint(&b, j-i)
+		}
+		i = j
+	}
+	return b.String()
+}
+
+type byRune []rune
+
+func (r byRune) Len() int           { return len(r) }
+func (r byRune) Less(i, j int) bool { return r[i] < r[j] }
+func (r byRune) Swap(i, j int)      { r[i], r[j] = r[j], r[i] }
+
+func main() {
+	fmt.Println(compress("aaabccdddd"), compress(""))
+	r := byRune("hello")
+	sort.Sort(r)
+	fmt.Println(string(r), len(r))
+	words := strings.FieldsFunc("one, two;three", func(c rune) bool { return !unicode.IsLetter(c) })
+	fmt.Println(words, len(words))
+	digits := 0
+	for _, c := range "a1b22" {
+		if c >= '0' && c <= '9' {
+			digits = digits*10 + int(c-'0')
+		}
+	}
+	fmt.Println(digits, string(rune('a'+digits%26)))
+	shift := func(s string, by int) string {
+		out := []byte(s)
+		for i, c := range out {
+			out[i] = 'a' + (c-'a'+byte(by))%26
+		}
+		return string(out)
+	}
+	fmt.Println(shift("xyz", 3))
+	parts := [][]byte{[]byte("ab"), []byte("c")}
+	fmt.Printf("%s %q %v\n", parts, parts, parts)
+	s := "naïve"
+	fmt.Println(len(s), strings.ToUpper(s), s[2:4], []rune(s)[2], strings.IndexRune(s, 'v'))
+	fmt.Println(strings.Compare("b", "a"), "a" < "b" == true, strings.Repeat("-", 5)+">")
+}
+--- generic containers and constraints
+package main
+
+import (
+	"cmp"
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+)
+
+type Heap[T any] struct {
+	data []T
+	less func(a, b T) bool
+}
+
+func NewHeap[T any](less func(a, b T) bool, items ...T) *Heap[T] {
+	h := &Heap[T]{less: less}
+	for _, it := range items {
+		h.Push(it)
+	}
+	return h
+}
+
+func (h *Heap[T]) Push(v T) {
+	h.data = append(h.data, v)
+	for i := len(h.data) - 1; i > 0; {
+		p := (i - 1) / 2
+		if !h.less(h.data[i], h.data[p]) {
+			break
+		}
+		h.data[i], h.data[p] = h.data[p], h.data[i]
+		i = p
+	}
+}
+
+func (h *Heap[T]) Pop() (v T, err error) {
+	if len(h.data) == 0 {
+		return v, errors.New("empty")
+	}
+	v = h.data[0]
+	n := len(h.data) - 1
+	h.data[0] = h.data[n]
+	h.data = h.data[:n]
+	for i := 0; ; {
+		c := 2*i + 1
+		if c >= n {
+			break
+		}
+		if c+1 < n && h.less(h.data[c+1], h.data[c]) {
+			c++
+		}
+		if !h.less(h.data[c], h.data[i]) {
+			break
+		}
+		h.data[i], h.data[c] = h.data[c], h.data[i]
+		i = c
+	}
+	return v, nil
+}
+
+type Shape interface {
+	Area() float64
+	comparable
+}
+
+type Sq struct{ s float64 }
+
+func (q Sq) Area() float64 { return q.s * q.s }
+
+func Largest[S Shape](shapes ...S) (best S) {
+	for _, s := range shapes {
+		if s.Area() > best.Area() || s == best {
+			best = s
+		}
+	}
+	return
+}
+
+type Cache[K comparable, V any] struct {
+	items map[K]V
+	order []K
+}
+
+func (c *Cache[K, V]) Put(k K, v V) {
+	if c.items == nil {
+		c.items = make(map[K]V)
+	}
+	if _, ok := c.items[k]; !ok {
+		c.order = append(c.order, k)
+	}
+	c.items[k] = v
+}
+
+func Keys[K cmp.Ordered, V any](m map[K]V) []K {
+	return slices.Sorted(maps.Keys(m))
+}
+
+func GroupBy[T any, K comparable](xs []T, key func(T) K) map[K][]T {
+	out := map[K][]T{}
+	for _, x := range xs {
+		k := key(x)
+		out[k] = append(out[k], x)
+	}
+	return out
+}
+
+func main() {
+	h := NewHeap(func(a, b int) bool { return a < b }, 5, 1, 4)
+	h.Push(0)
+	for {
+		v, err := h.Pop()
+		if err != nil {
+			fmt.Println(err, v)
+			break
+		}
+		fmt.Print(v, " ")
+	}
+	type task struct {
+		name string
+		p    int
+	}
+	th := NewHeap(func(a, b task) bool { return a.p > b.p }, task{"low", 1}, task{"high", 9})
+	first, _ := th.Pop()
+	fmt.Printf("%+v\n", first)
+	fmt.Println(Largest(Sq{1}, Sq{3}, Sq{2}))
+	var c Cache[string, int]
+	c.Put("b", 1)
+	c.Put("a", 2)
+	c.Put("b", 3)
+	fmt.Println(c.order, c.items, Keys(c.items))
+	fmt.Println(GroupBy([]int{1, 2, 3, 4}, func(x int) bool { return x%2 == 0 }))
+	xs := []int{3, 1, 2}
+	slices.SortFunc(xs, func(a, b int) int { return b - a })
+	i, ok := slices.BinarySearchFunc(xs, 2, func(e, t int) int { return t - e })
+	fmt.Println(xs, i, ok, slices.IndexFunc(xs, func(x int) bool { return x < 3 }))
+	xs = slices.Insert(xs, 1, 7, 8)
+	xs = slices.Delete(xs, 0, 1)
+	fmt.Println(xs, slices.Compact([]int{1, 1, 2, 2, 1}), slices.Repeat([]int{1}, 3), slices.Concat([]int{1}, []int{2, 3}))
+}
+--- interfaces that hold nil and compare
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+type E struct{}
+
+func (*E) Error() string { return "E!" }
+
+func mayFail(fail bool) error {
+	var e *E
+	if fail {
+		e = &E{}
+	}
+	return e
+}
+
+type Expr interface{ Eval(env map[string]float64) (float64, error) }
+type Num float64
+type Var string
+type Bin struct {
+	Op   byte
+	L, R Expr
+}
+
+var ErrDiv = errors.New("div by zero")
+
+func (n Num) Eval(map[string]float64) (float64, error) { return float64(n), nil }
+func (v Var) Eval(env map[string]float64) (float64, error) {
+	if x, ok := env[string(v)]; ok {
+		return x, nil
+	}
+	return 0, fmt.Errorf("unknown %q", string(v))
+}
+func (b Bin) Eval(env map[string]float64) (float64, error) {
+	l, err := b.L.Eval(env)
+	if err != nil {
+		return 0, err
+	}
+	r, err := b.R.Eval(env)
+	if err != nil {
+		return 0, fmt.Errorf("right: %w", err)
+	}
+	switch b.Op {
+	case '+':
+		return l + r, nil
+	case '/':
+		if r == 0 {
+			return 0, ErrDiv
+		}
+		return l / r, nil
+	}
+	panic("bad op " + string(b.Op))
+}
+
+func main() {
+	fmt.Println(mayFail(false) == nil, mayFail(true), mayFail(false) != error(nil))
+	e := Bin{'+', Num(1), Bin{'/', Var("x"), Num(4)}}
+	fmt.Println(e.Eval(map[string]float64{"x": 10}))
+	fmt.Println(e.Eval(nil))
+	_, err := Bin{'+', Num(1), Bin{'/', Num(1), Num(0)}}.Eval(nil)
+	fmt.Println(err, errors.Is(err, ErrDiv), err == ErrDiv)
+	fmt.Printf("%v %+v\n", e, e)
+	set := map[Expr]bool{Num(1): true, Var("a"): true}
+	fmt.Println(set[Num(1)], set[Num(2)], set[Var("a")], len(set))
+	var a, b Expr = Num(2), Num(2)
+	fmt.Println(a == b, a != Expr(Var("2")))
+}
+--- matrices and flood fill
+package main
+
+import "fmt"
+
+type Point struct{ r, c int }
+
+func transpose(m [][]int) [][]int {
+	out := make([][]int, len(m[0]))
+	for i := range out {
+		out[i] = make([]int, len(m))
+		for j := range m {
+			out[i][j] = m[j][i]
+		}
+	}
+	return out
+}
+
+func spiral(n int) (m [4][4]int) {
+	dirs := []Point{{0, 1}, {1, 0}, {0, -1}, {-1, 0}}
+	p, d := Point{}, 0
+	for k := 1; k <= n*n; k++ {
+		m[p.r][p.c] = k
+		q := Point{p.r + dirs[d].r, p.c + dirs[d].c}
+		if q.r < 0 || q.r >= n || q.c < 0 || q.c >= n || m[q.r][q.c] != 0 {
+			d = (d + 1) % 4
+			q = Point{p.r + dirs[d].r, p.c + dirs[d].c}
+		}
+		p = q
+	}
+	return
+}
+
+func steps(maze []string, from, to Point) int {
+	dist := map[Point]int{from: 0}
+	queue := []Point{from}
+	for len(queue) > 0 {
+		p := queue[0]
+		queue = queue[1:]
+		if p == to {
+			return dist[p]
+		}
+		for _, d := range [...]Point{{0, 1}, {1, 0}, {0, -1}, {-1, 0}} {
+			q := Point{p.r + d.r, p.c + d.c}
+			if q.r < 0 || q.c < 0 || q.r >= len(maze) || q.c >= len(maze[0]) || maze[q.r][q.c] == '#' {
+				continue
+			}
+			if _, seen := dist[q]; !seen {
+				dist[q] = dist[p] + 1
+				queue = append(queue, q)
+			}
+		}
+	}
+	return -1
+}
+
+func main() {
+	fmt.Println(transpose([][]int{{1, 2, 3}, {4, 5, 6}}))
+	for _, row := range spiral(4) {
+		fmt.Printf("%3d\n", row)
+	}
+	fmt.Println(steps([]string{"..#", "#..", "..."}, Point{0, 0}, Point{2, 0}), steps([]string{".#", "#."}, Point{}, Point{1, 1}))
+}
+--- shadowed names, comments and layout
+package main // the package
+
+import (
+	f "fmt"
+	str "strings"
+)
+
+/* A block
+   comment */
+type (
+	ID   int
+	List []ID
+)
+
+var (
+	a, b = 1, "b" /* here */
+	c    = a + 1
+)
+
+func add(x, y int, rest ...int) (total int) {
+	total = x + y
+	for _, r := range rest {
+		total += r
+	}
+	return total
+}
+
+func main() {
+	fmt := "shadow"
+	f.Println(fmt, str.ToUpper(fmt), a, b, c)
+	l := List{
+		1,
+		2, // trailing
+	}
+	f.Println(l, add(
+		1,
+		2,
+		3,
+	))
+	if v := l[0]; v ==
+		1 {
+		f.Println("one"); f.Println("line")
+	}
+	var x interface{} = l
+	_, isList := x.(List)
+	_, isSlice := x.([]ID)
+	f.Println(isList, isSlice)
+	_ = func(int, string) bool { return true }
+	const π, größe = 3.14, 2
+	f.Println(π*größe, "\u00e9\x41\101", '\'', "\"")
+	for ; a < 3; a++ {
+	}
+	f.Println(a)
+}

@@ -35,13 +35,19 @@ describe("programs", () => {
   });
 });
 
-/** Go adds where the other declaration is, which the engine leaves out. */
-const main = (message: string) => message.replace(/\n\t\S+\.go:\d+:\d+: .*$/, "").replace(/ \(declared at .*\)$/, "");
+/** Go adds where the other declaration is, which the engine leaves out. Go 1.27 counts the results of a call. */
+const main = (message: string) =>
+  message
+    .replace(/\n\t\S+\.go:\d+:\d+: .*$/, "")
+    .replace(/ \((declared|first) at .*\)$/, "")
+    .replace(/^cannot use (\d\w\w function result|f\(\)) /, "cannot use result ");
 
 describe("mistakes", () => {
   it.each(mistakes.map((p, i) => ({ ...p, i })))("$name", ({ code, i }) => {
     const { line, message } = refused[i]!;
-    expect(go(code).error).toMatchObject({ kind: "syntax", line, message: main(message) });
+    const { error } = go(code);
+    expect(error).toMatchObject({ kind: "syntax", line });
+    expect(main(error!.message)).toBe(main(message));
   });
 });
 

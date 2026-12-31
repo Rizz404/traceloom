@@ -232,14 +232,15 @@ export class Checker {
   private use(node: unknown): void {
     if (Array.isArray(node)) for (const n of node) this.use(n);
     if (typeof node !== "object" || node === null || Object.getPrototypeOf(node) !== Object.prototype) return;
-    const { type, name } = node as Name;
-    if (type === "Name")
-      for (let env: Env | null = this.env; env; env = env.parent) {
-        const found = env.names.get(name);
-        if (found?.kind === "var" || found?.kind === "package") found.used = true;
-        if (found) return;
-      }
-    else for (const child of Object.values(node)) this.use(child);
+    const e = node as Expr;
+    const inner = e.type === "Selector" ? e.object : e;
+    if (inner.type !== "Name") return Object.values(node).forEach((child) => this.use(child));
+    for (let env: Env | null = this.env; env; env = env.parent) {
+      const found = env.names.get(inner.name);
+      // The name of a package alone does not use it.
+      if (found?.kind === "var" || (found?.kind === "package" && inner !== e)) found.used = true;
+      if (found) return;
+    }
   }
 
   /** Go lists its errors by line, so the first of them is the one to show. */
@@ -453,6 +454,8 @@ export class Checker {
     if (!fn.decl?.fn.body) return;
     if (!fn.type) this.attempt(() => this.header(fn));
     const generic = fn.type?.generic ?? [];
+    // The mistake in its header has been reported.
+    if (!fn.receiver && generic.length !== fn.decl.params.length) return this.use(fn.decl.fn.body);
     const params = fn.receiver ? fn.receiver.params : generic;
     const node = params.length ? structuredClone(fn.decl) : fn.decl;
     this.attempt(() => this.function(fn, node, params));
@@ -717,7 +720,7 @@ export class Checker {
       }
       case "Index": {
         const { type } = this.typeObject(e.object);
-        if (type.kind !== "named" || !type.params.length) return this.fail(`${show(e.object)} is not a generic type`, e.object);
+        if (type.kind !== "named" || !type.params.length) return this.fail(`invalid operation: ${show(e)} (${show(e.object)} is not a generic type)`, e.object);
         const args = e.indexes.map((i) => this.typ(i));
         if (args.length !== type.params.length)
           this.fail(`${args.length < type.params.length ? "not enough" : "too many"} type arguments for type ${type.name}: have ${args.length}, want ${type.params.length}`, e);
@@ -741,8 +744,9 @@ export class Checker {
     } else return this.fail(`${show(e)} is not a type`, e);
     if (found.kind !== "type") {
       if (found.kind === "var" || found.kind === "package") found.used = true;
-      const kind = found.kind === "var" ? ` (${found.global ? "package-level" : "local"} variable)` : "";
-      return this.fail(`${show(e)}${kind} is not a type`, e);
+      const kinds: Record<string, string> = { nil: "untyped nil", const: "constant", func: "function", package: "package name", builtin: "built-in function" };
+      const kind = found.kind === "var" ? `${found.global ? "package-level" : "local"} variable` : kinds[found.kind];
+      return this.fail(`${show(e)} (${kind}) is not a type`, e);
     }
     return found;
   }
@@ -781,7 +785,7 @@ export class Checker {
       try {
         const own = this.typ(spec.typ, true);
         if (own.kind === "param") this.fail("cannot use a type parameter as RHS in type declaration", spec.typ);
-        named.underlying = own.kind === "named" ? new Forward(own).type : own;
+        named.underlying = under(own);
         this.checkSize(named, spec);
       } catch (e) {
         named.underlying = invalid;
@@ -1201,7 +1205,7 @@ export class Checker {
   private name(e: Name): Operand {
     if (e.name === "iota" && this.iota !== null && !this.lookup("iota")) return { mode: "constant", type: untypedInt, expr: e, value: this.iota };
     const found = e.name === "iota" && !this.lookup("iota") ? this.fail("cannot use iota outside constant declaration", e) : this.known(e.name, e);
-    if (found.kind === "package") this.fail(`use of package ${e.name} without selector`, e);
+    if (found.kind === "package") this.fail(`use of package ${e.name} not in selector`, e);
     return this.object(found, e);
   }
 
@@ -1370,7 +1374,7 @@ export class Checker {
     const x = this.raw(e.object);
     if (x.mode === "type") {
       if (this.find(x.type, e.name)) unsupported("method expressions", e);
-      return this.fail(`${show(e)} undefined (type ${typeText(x.type)} has no method ${e.name})`, e.at);
+      return this.fail(`${show(e)} undefined (type ${typeText(x.type)} has no field or method ${e.name})`, e.at);
     }
     this.single(x);
     if (e.name === "_") this.fail("cannot refer to blank field or method", e.at);
@@ -1427,7 +1431,7 @@ export class Checker {
     if (e.indexes.length > 1) this.fail("invalid operation: more than one index", e.indexes[1]);
     const [at] = e.indexes;
     const u = core(x.type);
-    const cannot = () => this.fail(`invalid operation: cannot index ${operandText(x)}`, e.object);
+    const cannot = () => this.fail(`cannot index ${operandText(x)}`, e.object);
     if (!u) return cannot();
     if (u.kind === "map") {
       this.assign(this.expr(at, u.key), u.key, "map index");
@@ -1485,7 +1489,7 @@ export class Checker {
     else {
       const array = u.kind === "pointer" ? core(u.to) : u;
       if (array?.kind !== "array") return cannot();
-      if (u.kind === "array" && x.mode !== "variable") this.fail(`invalid operation: ${operandText(x)} (slice of unaddressable value)`, e.object);
+      if (u.kind === "array" && x.mode !== "variable") this.fail(`cannot slice unaddressable value ${operandText(x)}`, e.object);
       if (u.kind === "array") this.share(e.object);
       type = new Slice(array.element);
       ({ length } = array);
@@ -1566,7 +1570,7 @@ export class Checker {
     if (!isUntyped(x.type) && !isUntyped(y.type)) return;
     const [a, b] = [x.type, y.type];
     const may = () => {
-      if (isNumeric(a) !== isNumeric(b)) return isInterface(a) || isInterface(b);
+      if (isNumeric(a) !== isNumeric(b)) return false;
       if (isInterface(a) || isInterface(b)) return true;
       if (isBoolean(a) !== isBoolean(b) || isString(a) !== isString(b)) return false;
       if (x.mode === "nil") return hasNil(b);
@@ -1601,7 +1605,7 @@ export class Checker {
             const { kind } = under(o.type);
             const nilOnly = kind === "slice" || kind === "map" || kind === "func";
             if (o.type.kind === "param") fail(o, `incomparable types in type set`);
-            if (!nilOnly) fail(o, `${kind === "struct" ? `struct containing uncomparable field` : typeText(o.type)} cannot be compared`);
+            if (!nilOnly) fail(o, `${incomparablePart(o.type)} cannot be compared`);
             fail(o, `${kind} can only be compared to nil`);
           }
     } else
@@ -1803,7 +1807,7 @@ export class Checker {
     const count = (min: number, max = min) => {
       if (args.length >= min && args.length <= max) return;
       const few = args.length < min;
-      this.fail(`${few ? "not enough" : "too many"} arguments for ${show(e)} (expected ${few ? min : max}, found ${args.length})`, few ? e.close : args[max]);
+      this.fail(`invalid operation: ${few ? "not enough" : "too many"} arguments for ${show(e)} (expected ${few ? min : max}, found ${args.length})`, few ? e.close : args[max]);
     };
     const value = (type: Type): Operand => ({ mode: "value", type, expr: e });
     const none: Operand = { mode: "none", type: nothing, expr: e };
@@ -1827,9 +1831,9 @@ export class Checker {
       case "append": {
         count(1, Infinity);
         const x = this.expr(args[0]);
-        if (x.mode === "nil") this.fail("first argument to append must be a typed slice; have untyped nil", args[0]);
+        if (x.mode === "nil") this.fail("invalid append: argument must be a slice; have untyped nil", args[0]);
         const u = core(x.type);
-        if (u?.kind !== "slice") return this.fail(`invalid argument: ${operandText(x)} is not a slice`, args[0]);
+        if (u?.kind !== "slice") return this.fail(`invalid append: argument must be a slice; have ${operandText(x)}`, args[0]);
         if (e.spread) {
           if (args.length !== 2) this.fail(`can only use ... with final argument in list`, args.at(-1)!);
           const y = this.expr(args[1]);
@@ -1850,7 +1854,7 @@ export class Checker {
           if (isUntyped(from.type)) this.convertUntyped(from, string);
         } else if (b?.kind !== "slice") this.fail(`invalid argument: copy expects slice arguments; found ${operandText(to)} and ${operandText(from)}`, e);
         else if (!identical(a.element, b.element))
-          this.fail(`invalid argument: arguments to copy ${operandText(to)} and ${operandText(from)} have different element types ${typeText(a.element)} and ${typeText(b.element)}`, e);
+          this.fail(`invalid copy: arguments ${operandText(to)} and ${operandText(from)} have different element types ${typeText(a.element)} and ${typeText(b.element)}`, e);
         return value(int);
       }
       case "delete": {
@@ -1865,7 +1869,7 @@ export class Checker {
         count(1);
         const x = this.expr(args[0]);
         const u = core(x.type);
-        if (u?.kind !== "map" && u?.kind !== "slice") this.fail(`invalid argument: clear(${show(args[0])}): argument must be (or constrained by) map or slice`, args[0]);
+        if (u?.kind !== "map" && u?.kind !== "slice") this.fail(`invalid argument: cannot clear ${operandText(x)}: argument must be (or constrained by) map or slice`, args[0]);
         return none;
       }
       case "make": {
@@ -2024,9 +2028,10 @@ export class Checker {
       case "Defer":
         this.body!.defers = true;
         return this.attempt(() => {
+          if (s.call.type !== "Call") this.fail("expression in defer must be function call", s.call);
           const x = this.raw(s.call);
           const { action } = s.call as Call;
-          if (action === "convert") this.fail("defer requires function call, not conversion", s.call);
+          if (action === "convert") this.fail(`defer requires function call, not conversion ${operandText(x)}`, s.call);
           const { callee } = s.call as Call;
           if (action === "builtin" && !["copy", "delete", "panic", "recover", "clear"].includes(show(callee)))
             this.fail(`defer discards result of ${operandText(x)}`, s.call);
@@ -2105,7 +2110,7 @@ export class Checker {
     for (const v of vars) v.type = type;
     if (!values.length) return;
     names.forEach((n, i) => values.length === names.length && this.christen(n.name, values[i]));
-    const context = "variable declaration";
+    const context = vars.length === 1 || values.length > 1 ? "variable declaration" : "multiple assignment";
     spec.converts = this.distribute(
       vars.length,
       values,
@@ -2117,7 +2122,7 @@ export class Checker {
           return null;
         }
         vars[i].type = type ?? defaultType(x);
-        return this.assignResult(x, type, "assignment", values[0]);
+        return this.assignResult(x, type, context, values[0]);
       },
       (_, right) => {
         if (values.length > 1) {
@@ -2204,7 +2209,7 @@ export class Checker {
     if (operator === ":=") return this.define(s, place);
     if (operator === "=") {
       targets.forEach((t, i) => t.type === "Name" && targets.length === values.length && this.christen(t.name, values[i]));
-      const context = "assignment";
+      const context = targets.length > 1 ? "multiple assignment" : "assignment";
       const types = targets.map((t) => this.target(t));
       if (targets.length === values.length) targets.forEach((t, i) => this.follow(bare(t).refers, values[i], place));
       s.converts = this.distribute(
@@ -2252,6 +2257,7 @@ export class Checker {
   private define(s: Statement<"Assign">, place: Place): void {
     const { targets, values } = s;
     if (values.length === 1 && values[0].type === "Assert" && !values[0].to) this.fail("use of .(type) outside type switch", values[0]);
+    const context = targets.length > 1 ? "multiple assignment" : "assignment";
     const seen = new Set<string>();
     const fresh: (Var | null)[] = [];
     const names: Name[] = targets.map((t) => (t.type === "Name" ? t : this.fail(`non-name ${show(t)} on left side of :=`, t)));
@@ -2282,12 +2288,12 @@ export class Checker {
         (i, x) => {
           const v = fresh[i];
           if ("mode" in x) {
-            this.assign(x, types[i], "assignment");
+            this.assign(x, types[i], context);
             if (v) v.type = x.type;
             return null;
           }
           if (v) v.type = defaultType(x);
-          return this.assignResult(x, types[i], "assignment", values[0]);
+          return this.assignResult(x, types[i], context, values[0]);
         },
         (_, right) => this.mismatch(names.length, values, right),
       );
@@ -2370,7 +2376,7 @@ export class Checker {
         this.fail(`range over ${text} permits ${types.length ? "only one iteration variable" : "no iteration variables"}`, targets[types.length]);
       if (!define) {
         const to = targets.map((t) => this.target(t));
-        s.converts = to.map((t, i) => this.assignResult(types[i], t, "range clause", targets[i]));
+        s.converts = to.map((t, i) => this.assignResult(types[i], t, "assignment", targets[i]));
         return;
       }
       s.fresh = targets.map((t, i) => {
@@ -2392,7 +2398,7 @@ export class Checker {
 
   private cases(list: Case[]): void {
     const defaults = list.filter((c) => !c.tests);
-    if (defaults.length > 1) this.report("multiple defaults in switch", defaults[1]);
+    if (defaults.length > 1) this.report("multiple defaults", defaults[1]);
   }
 
   private switch(s: Statement<"Switch">, place: Place): void {
@@ -2464,7 +2470,7 @@ export class Checker {
         this.statements(c.body, { ...place, falls: "type switch" });
       }).declares;
     }
-    if (s.name && subject && s.name.name !== "_" && !bound.some((v) => v.used)) this.report(`declared and not used: ${s.name.name}`, s.name);
+    if (s.name && subject && s.name.name !== "_" && !bound.some((v) => v.used)) this.report(`${s.name.name} declared and not used`, s.name);
   }
 
   /** Finds labels that are declared twice or never used. */
@@ -2501,15 +2507,14 @@ function typeDepth(t: Type): number {
   return t.kind === "func" ? deepest([...t.params, ...t.results]) : 1;
 }
 
-const noExpr: Expr = { type: "Name", name: "value", start: 0, end: 0, loc: { start: { line: 1, column: 0 } } };
-
-/** `type A B` takes what is behind B, which may still have to be read. */
-class Forward {
-  constructor(private readonly named: Named) {}
-  get type(): Type {
-    return under(this.named);
-  }
+/** Names what keeps a type from being compared. */
+function incomparablePart(t: Type): string {
+  const u = under(t);
+  if (u.kind !== "struct") return typeText(t);
+  return `struct containing ${typeText(u.fields.find((f) => !isComparable(f.type))!.type)}`;
 }
+
+const noExpr: Expr = { type: "Name", name: "value", start: 0, end: 0, loc: { start: { line: 1, column: 0 } } };
 
 function mentions(t: Type, params: TypeParam[]): boolean {
   const list = (types: Type[]) => types.some((x) => mentions(x, params));

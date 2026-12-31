@@ -215,7 +215,20 @@ func HasPrefix(s, prefix string) bool
 func HasSuffix(s, suffix string) bool
 func Index(s, substr string) int
 func IndexByte(s string, c byte) int { return Index(s, string([]byte{c})) }
-func IndexRune(s string, r rune) int { return Index(s, string(r)) }
+func IndexRune(s string, r rune) int {
+	if r == 0xFFFD {
+		for i, c := range s {
+			if c == r {
+				return i
+			}
+		}
+		return -1
+	}
+	if r < 0 || r > 0x10FFFF || (r >= 0xD800 && r <= 0xDFFF) {
+		return -1
+	}
+	return Index(s, string(r))
+}
 func IndexAny(s, chars string) int { return IndexFunc(s, func(r rune) bool { return IndexRune(chars, r) >= 0 }) }
 func IndexFunc(s string, f func(rune) bool) int {
 	for i, r := range s {

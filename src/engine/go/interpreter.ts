@@ -9,7 +9,6 @@ import { natives } from "./natives";
 import { formatFloat, wrap } from "./numbers";
 import {
   bare,
-  type Block,
   type Call,
   type Case,
   type Composite,
@@ -1174,7 +1173,7 @@ export class GoInterpreter extends Machine<Value, Scope> {
   }
 
   private both(e: Extract<Expr, { type: "Binary" }>): Value {
-    if (e.right.calls && !this.isSettled(e.left)) return this.hold(e)();
+    if (e.right.calls && !this.isSettled(e.left)) return this.holdParts(e)!();
     const left = this.evaluate(e.left);
     const right = this.evaluate(e.right);
     this.look(e);

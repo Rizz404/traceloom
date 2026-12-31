@@ -376,7 +376,7 @@ export function identical(a: Type, b: Type): boolean {
   return a.kind === "tuple" && b.kind === "tuple" && sameList(a.types, b.types);
 }
 
-export const sameList = (a: Type[], b: Type[]) => a.length === b.length && a.every((t, i) => identical(t, b[i]));
+const sameList = (a: Type[], b: Type[]) => a.length === b.length && a.every((t, i) => identical(t, b[i]));
 
 /** The type a constant gets when nothing else gives it one. */
 export function defaultType(t: Type): Type {

@@ -653,3 +653,274 @@ func main() {
 		fmt.Println(x)
 	}
 }
+--- package without a member
+func main() {
+	fmt = 1
+}
+--- index of a number
+func main() {
+	x := 5
+	fmt.Println(x[0])
+}
+--- append to an array
+func main() {
+	a := [3]int{}
+	b := append(a, 1)
+	fmt.Println(b)
+}
+--- slice of a value that has no address
+func f() [2]int { return [2]int{} }
+
+func main() { fmt.Println(f()[:]) }
+--- types in a multiple assignment
+func main() {
+	a, b := 1, "x"
+	a, b = b, a
+	fmt.Println(a, b)
+}
+--- result into the wrong type
+func f() (int, string) { return 1, "a" }
+
+func main() {
+	var a, b int = f()
+	fmt.Println(a, b)
+}
+--- one result into another type
+func f() (int, string) { return 1, "a" }
+
+func main() {
+	var s string
+	var t string
+	s, t = f()
+	fmt.Println(s, t)
+}
+--- swapped sizes and too many arguments
+func main() {
+	fmt.Println(make([]int, 5, 2), len("a", "b"), cap())
+}
+--- a function that is not called
+func f() int { return 1 }
+
+func main() {
+	x := f + 1
+	f
+	fmt.Println(x)
+}
+--- printing a function without a value
+func hello() { fmt.Println("hi") }
+
+func main() {
+	fmt.Println(hello())
+}
+--- method on an int
+func (n int) Double() int { return n * 2 }
+
+func main() { fmt.Println(1) }
+--- duplicate method and field
+type T struct{ size int }
+
+func (t T) size() int { return 1 }
+func (t T) a()        {}
+func (t T) a()        {}
+
+func main() { fmt.Println(T{}) }
+--- duplicate field and key
+type T struct {
+	a int
+	a string
+}
+
+func main() { fmt.Println(T{}, map[string]int{"x": 1, "x": 2}, []int{0: 1, 0: 2}) }
+--- interface method that is missing
+type S interface{ Len() int }
+
+func show(s S) {}
+
+func main() {
+	show(5)
+	show([]int{1})
+}
+--- assertion that can never hold
+type S interface{ Len() int }
+
+func main() {
+	var s S
+	n := s.(int)
+	fmt.Println(n)
+}
+--- any used as an int
+func main() {
+	var x any = 5
+	fmt.Println(x + 1)
+	var n int = x
+	fmt.Println(n)
+}
+--- pop from a heap without an assertion
+type H []int
+
+func (h *H) Pop() any { return 1 }
+
+func main() {
+	h := &H{}
+	x := h.Pop() + 1
+	fmt.Println(x)
+}
+--- comparing structs with slices
+type T struct{ a []int }
+
+func main() {
+	fmt.Println(T{} == T{})
+}
+--- comparing a value with nil
+func main() {
+	x, s := 1, "a"
+	fmt.Println(x == nil, s != nil)
+}
+--- pointer arithmetic
+func main() {
+	x := 1
+	p := &x
+	p++
+	fmt.Println(p+1, *x)
+}
+--- wrong range targets
+func main() {
+	var s string
+	for s = range []int{1} {
+		fmt.Println(s)
+	}
+	for i, v := range "ab" {
+		var b byte = v
+		fmt.Println(i, b)
+	}
+}
+--- rune and string
+func main() {
+	s := "abc"
+	if s[0] == "a" {
+		fmt.Println(s)
+	}
+	for _, r := range s {
+		fmt.Println("x" + r)
+	}
+}
+--- closure with a missing return
+func main() {
+	f := func(x int) int {
+		if x > 0 {
+			return x
+		}
+	}
+	fmt.Println(f(1))
+}
+--- switch without a final return
+func f(x int) string {
+	switch x {
+	case 1:
+		return "a"
+	}
+}
+
+func main() { fmt.Println(f(1)) }
+--- variadic with the wrong values
+func sum(xs ...int) int { return len(xs) }
+
+func main() {
+	fmt.Println(sum([]int{1}), sum("a"), sum(1, []int{2}...))
+}
+--- constants
+const a int = "x"
+const b = f()
+const c
+
+func f() int { return 1 }
+
+func main() { fmt.Println(a, b, c) }
+--- iota outside constants
+func main() {
+	fmt.Println(iota)
+}
+--- type switch on a value
+func main() {
+	x := 1
+	switch y := x.(type) {
+	case int:
+		fmt.Println(y)
+	}
+}
+--- unused name of a type switch
+func main() {
+	var x any
+	switch y := x.(type) {
+	case int:
+		fmt.Println("int")
+	}
+}
+--- multiple defaults
+func main() {
+	switch 1 {
+	default:
+	default:
+		fmt.Println(1)
+	}
+}
+--- map literal without keys
+func main() {
+	fmt.Println(map[string]int{1}, []int{"a": 1})
+}
+--- blank as value
+func main() {
+	x := _
+	fmt.Println(x, _)
+}
+--- defer with a conversion
+func main() {
+	defer int(5)
+	defer len("a")
+	fmt.Println()
+}
+--- missing comma between arguments
+func main() {
+	fmt.Println("a" "b")
+}
+--- missing colon in a case
+func main() {
+	switch 1 {
+	case 1
+		fmt.Println(1)
+	}
+}
+--- var with a colon
+func main() {
+	var x := 5
+	fmt.Println(x)
+}
+--- function inside a function
+func main() {
+	func inner() {
+		fmt.Println(1)
+	}
+}
+--- wrong brackets
+func main() {
+	xs := [1, 2, 3]
+	fmt.Println(xs)
+}
+--- python style if
+func main() {
+	if 1 == 1:
+		fmt.Println(1)
+}
+--- extra closing brace
+func main() {
+	fmt.Println(1)
+}
+}
+--- unterminated comment and bad escape
+func main() {
+	fmt.Println("a\q")
+}
+--- numbers that are not numbers
+func main() {
+	fmt.Println(09, 1__0)
+}

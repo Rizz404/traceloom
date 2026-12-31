@@ -16,6 +16,8 @@ You need Node.js 26. No Docker or PostgreSQL is required.
 
 Checks: `npm run build`, `npm run typecheck` and `npm test`. The tests compare the Python engine with a real Python 3.12 or later, so they need `python3` (`python` on Windows) on the PATH, or its path in `PYTHON`. They compare the Java engine with a real JDK 25 or later, found through `JAVA` (the path of `java`), `JAVA_HOME_25_X64`, `JAVA_HOME_25_ARM64`, `JAVA_HOME` or the PATH.
 
+The Go engine is compared with a real Go 1.26 or later in the same way, so the tests also need `go` on the PATH, or its path in `GO`.
+
 ## Deployment
 
 CI uses the shared pipeline in [platform-workflows](https://github.com/Rizz404/platform-workflows): it type checks, tests, scans, builds the image and starts it with an empty database. Merges to `main` publish the image to Docker Hub, release it to staging and then to production.

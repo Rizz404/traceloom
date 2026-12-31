@@ -11,6 +11,7 @@ import { db } from "@/db";
 import { visitsOf } from "@/engine/visits";
 import { Link } from "@/i18n/navigation";
 import { currentUser } from "@/lib/auth";
+import { currentLanguage } from "@/lib/language";
 import { progressOf } from "@/rounds/progress";
 import { decide, signIn, startLevel } from "../../actions";
 
@@ -27,17 +28,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function LevelPage({ params }: Props) {
   const level = await findLevel(params);
-  const [t, format, locale, user] = await Promise.all([
+  const [t, format, locale, user, language] = await Promise.all([
     getTranslations("level"),
     getFormatter(),
     getLocale(),
     currentUser(),
+    currentLanguage(),
   ]);
   const history = user ? (await progressOf(db, user.id)).get(level.id) : undefined;
   const rounds = history?.rounds ?? [];
   const status = history?.status ?? "BELUM";
-  const available = questionsOf(level.id).length >= 3;
-  const sections = lessonOf(level.id)?.sections ?? [];
+  const available = questionsOf(level.id, language).length >= 3;
+  const sections = lessonOf(level.id, language)?.sections ?? [];
 
   const start = !available ? (
     <p className="actions">{t("planned")}</p>
@@ -80,7 +82,7 @@ export default async function LevelPage({ params }: Props) {
                 <section key={title.en}>
                   <h2 id={`lesson-${i + 1}`}>{title[locale]}</h2>
                   <Prose text={body[locale]} />
-                  {code && <CodeStepper code={code} visits={visitsOf(code)} />}
+                  {code && <CodeStepper code={code} visits={visitsOf(code, language)} />}
                 </section>
               ))}
               {start}

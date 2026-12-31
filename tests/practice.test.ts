@@ -128,9 +128,9 @@ it("filters the history", async () => {
 
 it("suggests a real level from the placement test", () => {
   const known = new Set(levels.map((l) => l.id));
-  for (let i = 0; i <= placementQuestions.length; i++)
-    expect(known).toContain(suggestStart(placementQuestions.map((_, k) => k !== i)));
+  for (let i = 0; i <= placementQuestions().length; i++)
+    expect(known).toContain(suggestStart(placementQuestions().map((_, k) => k !== i)));
   expect(suggestStart([])).toBe("variables-1");
-  expect(suggestStart(placementQuestions.map(({ topic }) => topic !== "looping"))).toBe("looping-1");
-  expect(suggestStart(placementQuestions.map(() => true))).toBe("queue-1");
+  expect(suggestStart(placementQuestions().map(({ topic }) => topic !== "looping"))).toBe("looping-1");
+  expect(suggestStart(placementQuestions().map(() => true))).toBe("queue-1");
 });

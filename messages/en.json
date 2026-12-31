@@ -14,7 +14,8 @@
     "practice": "Practice",
     "settings": "Settings",
     "account": "Data and account",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "language": "Programming language"
   },
   "theme": {
     "label": "Theme",
@@ -105,7 +106,7 @@
     "tests": "Your code is tested with these examples{hidden, plural, =0 {} one { and # hidden test} other { and # hidden tests}}:",
     "returns": "gives",
     "code": "Your code",
-    "typesIgnored": "TypeScript types are ignored, not checked.",
+    "typesIgnored": "Type annotations are ignored, not checked.",
     "saving": {
       "saving": "Saving...",
       "saved": "Saved",
@@ -122,7 +123,7 @@
       "binding": "I know which variable is read and changed when names are the same.",
       "limits": "I checked the loop limits, including <= and the value 0.",
       "flow": "I accounted for break, continue and return.",
-      "logs": "Every console.log() is counted, including those outside the loop.",
+      "logs": "Every output is counted, including those outside the loop.",
       "formula": "My formula gives the same result as my count."
     },
     "submit": "Submit three answers",
@@ -351,9 +352,12 @@
   },
   "playground": {
     "title": "Playground",
-    "intro": "Write TypeScript, run it, and follow what changes line by line. Your code only runs in your browser and is not saved.",
+    "intro": "Write {language}, run it, and follow what changes line by line. Your code only runs in your browser and is not saved.",
     "code": "Code",
-    "limits": "Types are ignored, not checked. Imports, async, regular expressions and generators are not supported.",
+    "limits": {
+      "typescript": "Types are ignored, not checked. Imports, async, regular expressions and generators are not supported.",
+      "python": "Type annotations are ignored. Only a few modules can be imported, such as collections, heapq and math. Yield, async and input are not supported."
+    },
     "run": "Run",
     "running": "Running...",
     "failed": "This code takes too long to show. Try it with less data.",

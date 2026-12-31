@@ -166,6 +166,7 @@ export function AnswerFields({ question, answer, name, onChange, disabled }: Pro
             </ul>
             <p className="field" id={`${name}-code`}>{t("code")}</p>
             <CodeEditor
+              language={task.language}
               value={answer.code}
               labelledBy={`${name}-code`}
               readOnly={disabled}

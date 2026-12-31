@@ -4,22 +4,32 @@ import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { CodeStepper } from "@/components/code-stepper";
+import type { Language } from "@/engine/language";
 import type { Program, Ran } from "./worker";
 
 const CodeEditor = dynamic(() => import("@/components/code-editor"), { ssr: false, loading: () => <div className="editor" /> });
 
-const EXAMPLE = `const numbers = [3, 1, 2];
+const examples: Record<Language, string> = {
+  typescript: `const numbers = [3, 1, 2];
 let total = 0;
 for (const n of numbers) {
   if (n === 1) continue;
   total += n;
 }
-console.log(total);`;
+console.log(total);`,
+  python: `numbers = [3, 1, 2]
+total = 0
+for n in numbers:
+    if n == 1:
+        continue
+    total += n
+print(total)`,
+};
 const TIME_LIMIT = 8000;
 
-export function Playground() {
+export function Playground({ language }: { language: Language }) {
   const t = useTranslations("playground");
-  const [code, setCode] = useState(EXAMPLE);
+  const [code, setCode] = useState(examples[language]);
   const [ran, setRan] = useState<Ran & { code: string; id: number }>();
   const [phase, setPhase] = useState<"idle" | "running" | "failed">("idle");
   const stop = useRef<() => void>(undefined);
@@ -47,15 +57,15 @@ export function Playground() {
       end("idle");
     };
     worker.onerror = () => end("failed");
-    worker.postMessage({ code } satisfies Program);
+    worker.postMessage({ code, language } satisfies Program);
   }
 
   return (
     <>
       <section className="question">
         <p className="field" id="playground-code">{t("code")}</p>
-        <CodeEditor value={code} labelledBy="playground-code" onChange={setCode} />
-        <p className="quiet">{t("limits")}</p>
+        <CodeEditor language={language} value={code} labelledBy="playground-code" onChange={setCode} />
+        <p className="quiet">{t(`limits.${language}`)}</p>
         <div className="actions">
           <button type="button" className="primary" disabled={phase === "running"} onClick={start}>
             {phase === "running" ? t("running") : t("run")}

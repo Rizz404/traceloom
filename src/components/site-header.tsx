@@ -4,6 +4,9 @@ import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { signIn } from "@/app/[locale]/actions";
 import { Link, usePathname } from "@/i18n/navigation";
+import { contentLanguages } from "@/content/languages";
+import type { Language } from "@/engine/language";
+import { LanguageSelect } from "./language-select";
 import { ThemeSelect } from "./theme-select";
 
 const practice = ["random", "backlog", "interview", "playground"] as const;
@@ -37,7 +40,7 @@ function Menu({ id, label, current, end, children }: MenuProps) {
   );
 }
 
-export function SiteHeader({ signedIn }: { signedIn: boolean }) {
+export function SiteHeader({ signedIn, language }: { signedIn: boolean; language: Language }) {
   const t = useTranslations("nav");
   const theme = useTranslations("theme");
   const path = usePathname();
@@ -75,6 +78,12 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
           <Link href={path} locale={other} lang={other} hrefLang={other}>
             {other === "en" ? "English" : "Bahasa Indonesia"}
           </Link>
+          {contentLanguages.length > 1 && (
+            <label>
+              {t("language")}
+              <LanguageSelect language={language} />
+            </label>
+          )}
           <label>
             {theme("label")}
             <ThemeSelect />

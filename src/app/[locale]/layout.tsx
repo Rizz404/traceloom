@@ -7,14 +7,13 @@ import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { themeScript } from "@/components/theme-script";
 import { routing } from "@/i18n/routing";
+import { currentUser } from "@/lib/auth";
 import "../globals.css";
 
 const text = Rubik({ subsets: ["latin"], variable: "--font-text" });
 const code = Source_Code_Pro({ subsets: ["latin"], variable: "--font-code" });
 
 type Props = { children: ReactNode; params: Promise<{ locale: string }> };
-
-export const generateStaticParams = () => routing.locales.map((locale) => ({ locale }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
@@ -36,7 +35,7 @@ export default async function LocaleLayout({ children, params }: Props) {
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <NextIntlClientProvider>
-          <SiteHeader />
+          <SiteHeader signedIn={Boolean(await currentUser())} />
           {children}
         </NextIntlClientProvider>
       </body>

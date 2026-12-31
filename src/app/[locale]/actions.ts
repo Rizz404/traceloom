@@ -30,6 +30,7 @@ export async function signIn() {
 
 export async function signOut() {
   await auth.api.signOut({ headers: await headers() });
+  revalidatePath("/", "layout");
   redirect({ href: "/", locale: await getLocale() });
 }
 

@@ -4,7 +4,7 @@ import { beforeAll, expect, it } from "vitest";
 import { questionsOf } from "@/content";
 import * as schema from "@/db/schema";
 import { saveDraft, startRound, submitRound } from "@/rounds";
-import { type Backup, exportBackup, importBackup, parseBackup, summarize } from "@/rounds/backup";
+import { type Backup, exportBackup, importBackup, parseBackup, resetProgress, summarize } from "@/rounds/backup";
 import { putInBacklog } from "@/rounds/backlog";
 import { progressOf } from "@/rounds/progress";
 
@@ -25,7 +25,7 @@ beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
   await db
     .insert(schema.user)
-    .values(["a", "b", "c", "d"].map((id) => ({ id, name: id, email: `${id}@example.com` })));
+    .values(["a", "b", "c", "d", "e", "f"].map((id) => ({ id, name: id, email: `${id}@example.com` })));
 });
 
 it("restores a complete copy into an empty account", async () => {
@@ -51,6 +51,22 @@ it("never touches an account that has progress", async () => {
   const before = await exportBackup(db, "d");
   expect(await importBackup(db, "d", old)).toBe(false);
   expect(await exportBackup(db, "d")).toEqual(before);
+});
+
+it("resets one account's progress, so a backup can be imported again", async () => {
+  for (const id of ["e", "f"]) {
+    await submitRound(db, id, await startRound(db, id, { mode: "continue", level: "looping-2", questions }));
+    await putInBacklog(db, id, "looping", "high");
+    await db.insert(schema.leetcodeDone).values({ userId: id, slug: "two-sum" });
+  }
+  const before = await exportBackup(db, "f");
+  await resetProgress(db, "e");
+  expect(await exportBackup(db, "e")).toMatchObject({ levels: [], rounds: [], backlog: [] });
+  expect(await db.select().from(schema.leetcodeDone)).toMatchObject([{ userId: "f" }]);
+  expect(await exportBackup(db, "f")).toEqual(before);
+  expect(await db.$count(schema.user)).toBe(6);
+  expect(await importBackup(db, "e", before)).toBe(true);
+  expect(await exportBackup(db, "e")).toEqual(before);
 });
 
 it.each([

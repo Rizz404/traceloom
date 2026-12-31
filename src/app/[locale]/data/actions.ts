@@ -11,7 +11,7 @@ import { toPublic } from "@/content/public";
 import { redirect } from "@/i18n/navigation";
 import { auth, currentUser } from "@/lib/auth";
 import { limitRate } from "@/lib/rate-limit";
-import { importBackup, parseBackup, summarize } from "@/rounds/backup";
+import { importBackup, parseBackup, resetProgress, summarize } from "@/rounds/backup";
 
 export type ImportResult =
   | { status: "preview" | "done"; summary: ReturnType<typeof summarize> }
@@ -36,6 +36,15 @@ export async function importProgress(json: string, confirmed: boolean): Promise<
     console.error("import refused", e instanceof Error ? e.message : e);
     return { status: "invalid", reason: e instanceof Error ? e.message.slice(0, 200) : "" };
   }
+}
+
+/** Removes all progress but keeps the account, so a backup can be imported. */
+export async function resetAccount(form: FormData): Promise<void> {
+  const user = await currentUser();
+  if (!user) throw new Error("Not signed in");
+  if (form.get("sure") !== "yes") throw new Error("Not confirmed");
+  await resetProgress(db, user.id);
+  redirect({ href: { pathname: "/data", query: { reset: "1" } }, locale: await getLocale() });
 }
 
 /** Removes the account; every row that belongs to it goes with it. */

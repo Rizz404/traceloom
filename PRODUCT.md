@@ -16,7 +16,7 @@ The owner and a small number of other people who learn data structures and algor
 
 ## Product Purpose
 
-TraceLoom takes a learner through a cycle: theory, three questions at once, evaluation, then practice on the weak spots. Success means the learner can trust the grading, continue on any device, and see recurring mistakes get addressed.
+TraceLoom takes a learner through a cycle: theory, three questions shown one at a time, evaluation, then practice on the weak spots. Success means the learner can trust the grading, continue on any device, and see recurring mistakes get addressed.
 
 ## Positioning
 
@@ -24,7 +24,7 @@ Answers to code questions are checked by running the code, not by an AI's opinio
 
 ## Operating Context
 
-- A round holds exactly three questions, submitted together. Results appear only after submission.
+- A round holds exactly three questions, shown one at a time and submitted together. Results appear only after submission.
 - Learners compare their own trace with the engine's steps: active line, scopes, bindings, call stack, heap and output.
 - Long reading of theory and careful, slow tracing are both everyday use.
 

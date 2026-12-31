@@ -14,7 +14,7 @@
     "practice": "Practice",
     "settings": "Settings",
     "account": "Data and account",
-    "start": "Start learning"
+    "signIn": "Sign in"
   },
   "theme": {
     "label": "Theme",
@@ -23,16 +23,16 @@
     "dark": "Dark"
   },
   "demo": {
-    "parts": "{mine, select, yes {Your guess} other {The example guess}} differs at step {step}",
+    "parts": "Your guess differs at step {step}",
     "same": "Your guess matches the program",
-    "intro": "Learn DSA: guess how the code runs, then see the first step that differs.",
+    "intro": "Pick your answer first. Then you can follow the program and compare it with your guess.",
     "question": "What happens when <code>i</code> is 3?",
     "guess": {
       "stops": "The loop stops",
       "skips": "The rest of that turn is skipped, the loop goes on",
       "ignored": "Nothing is skipped"
     },
-    "learner": "{mine, select, yes {Your guess} other {Example guess}}",
+    "learner": "Your guess",
     "program": "Program",
     "output": "output",
     "noOutput": "none yet",
@@ -44,7 +44,8 @@
     "whyParts": "Why they differ",
     "whySame": "Why they match",
     "atLine": "to line {line}",
-    "ended": "already ended"
+    "ended": "already ended",
+    "title": "Try one question"
   },
   "roadmap": {
     "title": "Roadmap",
@@ -73,7 +74,7 @@
   },
   "level": {
     "back": "Back to the roadmap",
-    "intro": "A round has three questions. Results appear after you submit all three.",
+    "intro": "A round has three questions, shown one at a time. Results appear after you submit all three.",
     "planned": "Questions for this level are not available yet.",
     "start": "Start a round",
     "again": "Start another round",
@@ -91,7 +92,7 @@
   },
   "round": {
     "title": "Practice round",
-    "intro": "Answer these three questions in any order. Your answers are saved automatically.",
+    "intro": "Answer one question at a time. You can go back to earlier questions, and your answers are saved automatically. Results appear after you submit them all.",
     "repeated": "This round has questions you have answered before.",
     "score": "Round score: {score} of 3",
     "question": "Question {number}",
@@ -134,7 +135,14 @@
     "companionRequired": "This topic is on your practice list, so the trace table must be filled in. It does not affect your score.",
     "companionOptional": "You may leave this empty. It is checked, but it does not affect your score.",
     "untraced": "First fill in the required trace table of question {questions}.",
-    "submitOne": "Submit answer"
+    "submitOne": "Submit answer",
+    "progress": "Question {number} of {total}",
+    "list": "Questions",
+    "empty": "Incomplete",
+    "filled": "Filled in",
+    "back": "Back",
+    "next": "Next",
+    "open": "Open question {number}"
   },
   "result": {
     "correct": "Correct",
@@ -243,7 +251,7 @@
     "exportText": "Download all your level statuses, rounds, answers and results as a JSON file.",
     "export": "Download progress",
     "importTitle": "Import",
-    "importText": "Choose a progress file to see what it holds first. You can only import into an account without progress, so existing data is never overwritten.",
+    "importText": "Choose a progress file to see what it holds first. You can only import into an account without progress. If yours already has progress, reset it first further down.",
     "file": "Progress file",
     "checking": "Checking the file...",
     "preview": "This file holds {levels} levels, {rounds} finished rounds ({questions} questions), {open} unsubmitted rounds and {backlog} weak spots.",
@@ -251,14 +259,19 @@
     "done": "Your progress was imported.",
     "toRoadmap": "Open the roadmap",
     "invalid": "This file cannot be imported. Details: {reason}",
-    "notEmpty": "This account already has progress, so nothing was imported.",
+    "notEmpty": "This account already has progress, so nothing was imported. Reset your progress first if you want to replace it.",
     "failed": "The import failed. Check your connection, then choose the file again.",
     "markdownText": "A readable summary, for example to continue learning with an AI. It has level status, scores, topics to practice and mistake patterns, without your answers.",
     "markdown": "Download Markdown summary",
     "deleteTitle": "Delete account",
     "deleteText": "Your account, progress, answers and history are deleted for good and cannot be restored. Download your progress first if you still need it.",
     "deleteSure": "Yes, delete my account and all my data",
-    "delete": "Delete account"
+    "delete": "Delete account",
+    "resetTitle": "Reset progress",
+    "resetText": "Level statuses, rounds, answers, history, weak spots and LeetCode marks are deleted for good. Your account and settings stay. Download your progress first if you still need it.",
+    "resetSure": "Yes, delete all my progress",
+    "reset": "Reset progress",
+    "resetDone": "Your progress was reset. You can start again or import a progress file."
   },
   "mistake": {
     "missed-output": "some output was missed",
@@ -417,5 +430,30 @@
     "version": "version {version}",
     "close": "Mark as done",
     "reopen": "Open again"
+  },
+  "home": {
+    "title": "Learn DSA by guessing how code runs",
+    "intro": "TraceLoom helps you understand data structures and algorithms from the basics. You guess what the code does, then see the first step where your guess differs from the program.",
+    "tryDemo": "Try a sample question",
+    "free": "Free. Your GitHub account is used to save your answers and progress.",
+    "howTitle": "How you learn",
+    "how": {
+      "read": {
+        "title": "Read the theory",
+        "text": "Every level has a short explanation and sample code you can run line by line."
+      },
+      "guess": {
+        "title": "Guess what the code does",
+        "text": "Answer three questions, one at a time. Predict output, fill in variables, count steps or write your own code."
+      },
+      "compare": {
+        "title": "See where it differs",
+        "text": "Answers to code questions are checked by running the code. You can follow every step and see which part went wrong."
+      }
+    },
+    "whoTitle": "Who it is for",
+    "who": "For you if you are new to DSA, often get lost in loops and recursion, or are preparing for a technical interview.",
+    "content": "There are {phases} phases and {levels} levels, from variables to interview simulation. Every level is open.",
+    "toRoadmap": "See the roadmap"
   }
 }

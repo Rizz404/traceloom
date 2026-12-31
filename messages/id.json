@@ -14,7 +14,7 @@
     "practice": "Latihan",
     "settings": "Pengaturan",
     "account": "Data dan akun",
-    "start": "Mulai belajar"
+    "signIn": "Masuk"
   },
   "theme": {
     "label": "Tema",
@@ -23,16 +23,16 @@
     "dark": "Gelap"
   },
   "demo": {
-    "parts": "{mine, select, yes {Tebakanmu} other {Contoh tebakan}} berbeda di langkah {step}",
+    "parts": "Tebakanmu berbeda di langkah {step}",
     "same": "Tebakanmu sama dengan program",
-    "intro": "Belajar DSA: tebak jalannya kode, lalu lihat langkah pertama yang berbeda.",
+    "intro": "Pilih jawabanmu dulu. Setelah itu kamu bisa mengikuti jalannya program dan membandingkannya dengan tebakanmu.",
     "question": "Apa yang terjadi saat <code>i</code> bernilai 3?",
     "guess": {
       "stops": "Loop berhenti",
       "skips": "Sisa putaran dilewati, loop lanjut",
       "ignored": "Tidak ada yang dilewati"
     },
-    "learner": "{mine, select, yes {Tebakanmu} other {Contoh tebakan}}",
+    "learner": "Tebakanmu",
     "program": "Program",
     "output": "output",
     "noOutput": "belum ada",
@@ -44,7 +44,8 @@
     "whyParts": "Kenapa berbeda",
     "whySame": "Kenapa sama",
     "atLine": "ke baris {line}",
-    "ended": "sudah selesai"
+    "ended": "sudah selesai",
+    "title": "Coba satu soal"
   },
   "roadmap": {
     "title": "Roadmap",
@@ -73,7 +74,7 @@
   },
   "level": {
     "back": "Kembali ke roadmap",
-    "intro": "Satu putaran berisi tiga soal. Hasilnya muncul setelah ketiganya dikirim.",
+    "intro": "Satu putaran berisi tiga soal yang tampil satu per satu. Hasilnya muncul setelah ketiganya dikirim.",
     "planned": "Soal untuk level ini belum tersedia.",
     "start": "Mulai putaran",
     "again": "Mulai putaran lagi",
@@ -91,7 +92,7 @@
   },
   "round": {
     "title": "Putaran latihan",
-    "intro": "Kerjakan tiga soal ini dengan urutan bebas. Jawaban disimpan otomatis.",
+    "intro": "Kerjakan satu per satu. Kamu bisa kembali ke soal sebelumnya, dan jawaban disimpan otomatis. Hasilnya muncul setelah semua soal dikirim.",
     "repeated": "Putaran ini memuat soal yang pernah kamu kerjakan.",
     "score": "Skor putaran: {score} dari 3",
     "question": "Soal {number}",
@@ -134,7 +135,14 @@
     "companionRequired": "Topik ini ada di daftar penguatanmu, jadi trace table wajib diisi. Isinya tidak memengaruhi skor.",
     "companionOptional": "Boleh dikosongkan. Isinya diperiksa, tetapi tidak memengaruhi skor.",
     "untraced": "Isi dulu trace table wajib di soal {questions}.",
-    "submitOne": "Kirim jawaban"
+    "submitOne": "Kirim jawaban",
+    "progress": "Soal {number} dari {total}",
+    "list": "Daftar soal",
+    "empty": "Belum lengkap",
+    "filled": "Terisi",
+    "back": "Kembali",
+    "next": "Lanjut",
+    "open": "Buka soal {number}"
   },
   "result": {
     "correct": "Benar",
@@ -243,7 +251,7 @@
     "exportText": "Unduh semua status level, putaran, jawaban, dan hasilmu sebagai file JSON.",
     "export": "Unduh progres",
     "importTitle": "Impor",
-    "importText": "Pilih file progres untuk melihat isinya dulu. Impor hanya bisa dilakukan ke akun yang belum punya progres, jadi data yang sudah ada tidak akan tertimpa.",
+    "importText": "Pilih file progres untuk melihat isinya dulu. Impor hanya bisa dilakukan ke akun yang belum punya progres. Kalau akunmu sudah punya progres, reset dulu di bagian bawah.",
     "file": "File progres",
     "checking": "Memeriksa file...",
     "preview": "File ini berisi {levels} level, {rounds} putaran selesai ({questions} soal), {open} putaran yang belum dikirim, dan {backlog} topik penguatan.",
@@ -251,14 +259,19 @@
     "done": "Progres sudah diimpor.",
     "toRoadmap": "Buka roadmap",
     "invalid": "File ini tidak bisa diimpor. Detail: {reason}",
-    "notEmpty": "Akun ini sudah punya progres, jadi tidak ada yang diimpor.",
+    "notEmpty": "Akun ini sudah punya progres, jadi tidak ada yang diimpor. Reset progres dulu kalau ingin menggantinya.",
     "failed": "Impor gagal. Periksa koneksimu, lalu pilih file lagi.",
     "markdownText": "Ringkasan yang mudah dibaca, misalnya untuk melanjutkan belajar bersama AI. Isinya status level, skor, topik penguatan, dan pola kesalahan, tanpa jawaban soal.",
     "markdown": "Unduh ringkasan Markdown",
     "deleteTitle": "Hapus akun",
     "deleteText": "Akun, progres, jawaban, dan riwayatmu dihapus permanen dan tidak bisa dikembalikan. Unduh progres dulu kalau masih kamu perlukan.",
     "deleteSure": "Ya, hapus akun dan semua dataku",
-    "delete": "Hapus akun"
+    "delete": "Hapus akun",
+    "resetTitle": "Reset progres",
+    "resetText": "Status level, putaran, jawaban, riwayat, topik penguatan, dan tanda LeetCode dihapus permanen. Akun dan pengaturanmu tetap ada. Unduh progres dulu kalau masih kamu perlukan.",
+    "resetSure": "Ya, hapus semua progresku",
+    "reset": "Reset progres",
+    "resetDone": "Progres sudah direset. Kamu bisa mulai lagi atau mengimpor file progres."
   },
   "mistake": {
     "missed-output": "ada output yang terlewat",
@@ -417,5 +430,30 @@
     "version": "versi {version}",
     "close": "Tandai selesai",
     "reopen": "Buka lagi"
+  },
+  "home": {
+    "title": "Belajar DSA dengan menebak jalannya kode",
+    "intro": "TraceLoom membantu kamu memahami struktur data dan algoritma dari dasar. Kamu menebak apa yang dilakukan kode, lalu melihat langkah pertama saat tebakanmu berbeda dari program.",
+    "tryDemo": "Coba contoh soal",
+    "free": "Gratis. Akun GitHub dipakai untuk menyimpan jawaban dan progresmu.",
+    "howTitle": "Cara belajarnya",
+    "how": {
+      "read": {
+        "title": "Baca teorinya",
+        "text": "Setiap level punya penjelasan singkat dan contoh kode yang bisa dijalankan baris demi baris."
+      },
+      "guess": {
+        "title": "Tebak hasil kodenya",
+        "text": "Kerjakan tiga soal, satu per satu. Tebak output, isi nilai variabel, hitung langkah, atau tulis kodemu sendiri."
+      },
+      "compare": {
+        "title": "Lihat di mana bedanya",
+        "text": "Jawaban soal kode diperiksa dengan menjalankan kodenya. Kamu bisa mengikuti setiap langkah dan melihat bagian yang keliru."
+      }
+    },
+    "whoTitle": "Cocok untuk siapa",
+    "who": "Untuk kamu yang baru belajar DSA, sering bingung mengikuti loop dan rekursi, atau sedang menyiapkan interview teknis.",
+    "content": "Ada {phases} fase dan {levels} level, dari variabel sampai simulasi interview. Semua level terbuka.",
+    "toRoadmap": "Lihat roadmap"
   }
 }

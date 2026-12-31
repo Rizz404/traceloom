@@ -50,7 +50,7 @@ pre { white-space: pre-wrap; overflow-wrap: break-word; }
 .shell { background: var(--bar); }
 .shell nav, .wrap, main:not(.stage-page) { width: 100%; max-width: 90rem; margin-inline: auto; padding-inline: clamp(1rem, 3.4vw, 3rem); }
 .shell nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding-block: 1rem; }
-.shell a, .shell nav > button, .pages button {
+.shell a, .shell nav > button, .pages button, .shell .start {
   display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.4rem 0.9rem;
   border: 0; border-radius: var(--radius); background: transparent; color: var(--ink); font-weight: 400; text-decoration: none; cursor: pointer;
 }
@@ -82,6 +82,7 @@ main:not(.stage-page) { padding-block: 2rem 5rem; }
 main a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 main a:hover { text-decoration-thickness: 2px; }
 .page-head p { max-width: 65ch; margin-top: 0.5rem; }
+.page-head + .panel { margin-top: 1rem; }
 .back { margin-bottom: 0.5rem; }
 
 /* Buttons */
@@ -159,6 +160,10 @@ input[type="checkbox"] { width: 1.15rem; height: 1.15rem; vertical-align: -0.2em
   .code .guess { outline: 2px dashed CanvasText; outline-offset: -2px; }
 }
 
+.how { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.5rem 3rem; counter-reset: how; }
+.how li { counter-increment: how; }
+.how h3::before { content: counter(how) ". "; }
+
 /* Demo */
 .stage-page { display: flex; flex-direction: column; }
 .stage-page .wrap { padding-block: 1.25rem 2rem; }
@@ -168,8 +173,9 @@ input[type="checkbox"] { width: 1.15rem; height: 1.15rem; vertical-align: -0.2em
 @media (min-width: 64rem) and (max-height: 48rem) {
   .stage .code { font-size: 1.35rem; }
 }
-.stage-page > .player { position: sticky; bottom: 0; margin-top: auto; }
-.stage-page > .player .wrap { padding-block: 0.7rem 1rem; }
+.demo { border-top: 1px solid var(--line); }
+.demo > .player { position: sticky; bottom: 0; }
+.demo > .player .wrap { padding-block: 0.7rem 1rem; }
 .panel { background: var(--panel); border-radius: 14px; padding: 1.4rem; min-width: 0; }
 .duet { margin-block: 0 1.25rem; }
 .duet div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-block: 0.3rem; }
@@ -222,6 +228,11 @@ details.panel[open] { padding-bottom: 1.4rem; }
 .halves { display: grid; grid-template-columns: 1fr 1.4fr; gap: 3.5rem; }
 .history { list-style: none; padding: 0; }
 .history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 1.1rem; padding-block: 0.6rem; border-top: 1px solid var(--line); }
+
+/* One question at a time */
+.question-steps { list-style: none; padding: 0; margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.question-steps small { display: block; font-size: 0.9rem; font-weight: 400; }
+main .question-steps button[aria-current] { background: var(--cursor); border-color: var(--accent); color: var(--lit); font-weight: 700; }
 
 /* Questions and other sections */
 .question { margin-top: 2rem; min-width: 0; }
@@ -328,6 +339,8 @@ td { white-space: pre-wrap; overflow-wrap: break-word; }
   .settings-icon { display: block; }
   .settings-icon + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   main:not(.stage-page) { padding-top: 1.25rem; }
+  .question-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); }
+  .question-steps button { width: 100%; height: 100%; padding-inline: 0.4rem; }
   .stage-page .wrap { padding-top: 0.75rem; }
   .stage-page .choices { flex-direction: column; gap: 0.4rem; margin-block: 0.75rem 1rem; }
   .stage .code { font-size: 1.05rem; }

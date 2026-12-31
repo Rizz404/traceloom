@@ -1,0 +1,891 @@
+--- mencetak double dan float
+void main() {
+  double[] ds = {1.0, 0.1 + 0.2, 100.0, 1e7, 12345678.9, 9999999.0, 0.001, 0.0001, 1e-5, 1.0E10, 1e21, 123456789012345680.0, 1.0 / 3, 2.0 / 3, 1e100, -0.0, 5e-324, 1.7976931348623157e308, 4.35, 1e23, 2e-3};
+  for (double d : ds) IO.println(d);
+  float[] fs = {1.1f, 0.1f + 0.2f, 1e10f, 16777216f, 1f / 3, 3.4028235e38f, 1.4e-45f, 0.001f, 1234567.9f, 9.999999e-5f, 1e7f};
+  for (float f : fs) IO.println(f);
+  IO.println((float) 0.1 + " " + (double) 0.1f + " " + (0.1f + 0.2) + " " + (0.1f == 0.1) + " " + 1.1f * 1.1f);
+  IO.println((int) 'a' + " " + (char) 98 + " " + (byte) 200 + " " + (short) 70000 + " " + (int) 3_000_000_000L + " " + (byte) -129 + " " + (char) -1 % 10);
+  IO.println(100.0 * 1.1 + " " + 3 * 0.1 + " " + 1e16 + " " + (long) 1e18 + " " + (float) 1e40 + " " + 5 / 2.0f);
+}
+--- penugasan majemuk dan konversi
+void main() {
+  byte b = 10;
+  b += 300;
+  short s = 1;
+  s *= 1000.7;
+  char c = 'a';
+  c += 1.9;
+  int i = 10;
+  i /= 0.3;
+  i -= 0.5;
+  long l = 5;
+  l += 2.9;
+  l <<= 40;
+  i >>= 1;
+  i ^= 0xFF;
+  double d = 7;
+  d /= 2;
+  d %= 1;
+  float f = 1;
+  f += 0.1;
+  IO.println(b + " " + s + " " + c + " " + i + " " + l + " " + d + " " + f);
+  String t = "x";
+  t += 1 + 2;
+  t += 'c';
+  t += null;
+  t += 1.0f;
+  IO.println(t);
+  final int k = 100;
+  byte small = k;
+  char letter = 65;
+  IO.println(small + " " + letter);
+  boolean flag = true;
+  flag &= false;
+  flag |= true;
+  flag ^= true;
+  IO.println(flag);
+  int x = 5;
+  x = x++ * 2 + x;
+  IO.println(x);
+  int[] a = {1, 2, 3};
+  int n = 0;
+  a[n++] += 10;
+  a[n++]++;
+  --a[n];
+  IO.println(a[0] + " " + a[1] + " " + a[2] + " " + n);
+}
+--- long, hex, biner, dan metode Integer
+void main() {
+  long max = Long.MAX_VALUE;
+  IO.println(max + 1 + " " + max * 3 + " " + -7L / 2 + " " + -7L % 2 + " " + (1L << 63) + " " + (-1L >>> 60) + " " + (max ^ 5L) + " " + ~0L);
+  IO.println(0xFF + " " + 0b101 + " " + 017 + " " + 0xFFFFFFFF + " " + 0x7fffffffffffffffL + " " + 1_000);
+  IO.println(Integer.toBinaryString(10) + " " + Integer.toBinaryString(-1) + " " + Integer.toHexString(255) + " " + Integer.toOctalString(8) + " " + Long.toBinaryString(5L) + " " + Integer.toString(255, 16));
+  IO.println(Integer.parseInt("-42") + Integer.valueOf(8) + " " + Integer.parseInt("ff", 16) + " " + Long.parseLong("123") + " " + Double.parseDouble("1e3") + " " + Integer.parseInt("+7"));
+  IO.println(Integer.bitCount(255) + " " + Integer.reverse(1) + " " + Integer.highestOneBit(100) + " " + Integer.lowestOneBit(12) + " " + Integer.numberOfLeadingZeros(1) + " " + Integer.numberOfTrailingZeros(8) + " " + Long.bitCount(-1L));
+  IO.println(Integer.compare(3, 5) + " " + Integer.signum(-9) + " " + Integer.MAX_VALUE + " " + Integer.sum(1, 2) + " " + Double.compare(0.0, -0.0) + " " + Boolean.compare(true, false) + " " + Character.compare('a', 'c'));
+  IO.println(Math.floorMod(-7, 3) + " " + Math.floorDiv(-7, 2) + " " + Math.round(2.5) + " " + Math.round(-2.5) + " " + Math.round(3.49f) + " " + Math.ceil(-0.5) + " " + Math.floor(-1.1) + " " + Math.rint(2.5) + " " + Math.hypot(3, 4) + " " + Math.cbrt(27) + " " + Math.signum(-2.0));
+  IO.println(Math.abs(-5) + " " + Math.abs(-5.5) + " " + Math.min(1, 2.0) + " " + Math.log10(1000) + " " + Math.exp(0) + " " + Math.PI + " " + Math.toDegrees(Math.PI) + " " + Math.clamp(15, 0, 10));
+  IO.println(Double.MAX_VALUE + " " + Double.MIN_VALUE + " " + Double.isNaN(0.0 / 0) + " " + (0.0 / 0 == 0.0 / 0) + " " + (0.0 == -0.0) + " " + Double.valueOf(0.0).equals(-0.0) + " " + Double.POSITIVE_INFINITY);
+  IO.println((5 + 3L) + " " + (char) ('a' + 2) + " " + (int) 'A' + ('a' + 1) + (char) 97);
+}
+--- metode Character
+void main() {
+  for (char c : "aZ5 _é\t".toCharArray())
+    IO.println(Character.isLetter(c) + " " + Character.isDigit(c) + " " + Character.isLetterOrDigit(c) + " " + Character.isWhitespace(c) + " " + Character.isUpperCase(c) + " " + Character.toUpperCase(c) + Character.toLowerCase(c) + " " + Character.getNumericValue(c));
+  char d = '7';
+  IO.println(d - '0' + " " + (char) (d + 1) + " " + (d > '5') + " " + Character.toString(d) + String.valueOf(d) + " " + Character.valueOf('x').hashCode());
+}
+--- method string lanjutan
+void main() {
+  IO.println("  a b ".trim() + "|" + " x".strip() + "|" + "a1b2".replaceAll("[0-9]", "#") + "|" + "a.b.c".split("\\.").length + "|" + "a|b".split("\\|")[1]);
+  IO.println("abcabc".indexOf("c", 3) + " " + "abcabc".lastIndexOf('a') + " " + "abc".indexOf('z') + " " + "Hello".chars().filter(c -> c == 'l').count());
+  IO.println("b,a,c".split(",", 2)[1] + " " + "".split(",").length + " " + ",a".split(",").length + " " + "a,".split(",").length + " " + "abc".split("").length);
+  IO.println("abc".matches("[a-c]+") + " " + "x".equals(null) + " " + "abc".hashCode() + " " + "".hashCode() + " " + "Hello World, a longer text".hashCode());
+  IO.println("%d|%5d|%-5d|%05d|%,d|%+d|%x|%X|%o".formatted(42, 42, 42, 42, 1234567, 5, 255, 255, 8));
+  IO.println(String.format("%.2f|%8.3f|%-8.1f|%e|%s|%10s|%-10s|%c|%b|%%|%n", 3.14159, 2.0, 1.25, 12345.678, "s", "right", "left", 'c', true).trim());
+  IO.println(String.format("%.1f %.1f %.1f %.0f %.0f %.3f", 0.25, 0.35, 1.05, 0.5, 1.5, 2.0005) + String.format("%s %s %s", 1, null, 2.5) + String.format("%08.2f", -3.14159));
+  String block = """
+      Hello
+        "World" \
+      joined
+      end""";
+  IO.println(block);
+  IO.println("tab\there \"q\" \\ \u0041 \101");
+  IO.println("a😀b".length() + " " + "a😀b".charAt(0) + " " + new StringBuilder("a😀b").reverse());
+  IO.println("line1\nline2".lines().count() + " " + "x".compareToIgnoreCase("Y") + " " + "ab".contentEquals(new StringBuilder("ab")) + " " + "Straße".toUpperCase());
+}
+--- urutan HashMap dan HashSet
+import java.util.*;
+
+record Point(int x, int y) {}
+
+void main() {
+  Map<Integer, String> ints = new HashMap<>();
+  for (int i = 100; i > 0; i -= 7) ints.put(i * i, "v" + i);
+  IO.println(ints);
+  Set<Integer> negative = new HashSet<>();
+  for (int i = -5; i < 20; i += 2) negative.add(i * 1000003);
+  IO.println(negative);
+  Set<Long> longs = new HashSet<>(List.of(5000000000L, -1L, 3L, 1L << 40));
+  Set<Double> doubles = new HashSet<>(List.of(1.5, 0.1, -2.0, 100.0));
+  Set<Boolean> booleans = new HashSet<>(List.of(true, false));
+  Set<Character> chars = new HashSet<>(List.of('z', 'a', '0', 'é'));
+  IO.println(longs + " " + doubles + " " + booleans + " " + chars);
+  Set<Point> points = new HashSet<>();
+  for (int i = 0; i < 6; i++) points.add(new Point(i, i * i));
+  IO.println(points + " " + points.contains(new Point(2, 4)) + " " + new Point(1, 2).hashCode());
+  Set<List<Integer>> lists = new HashSet<>();
+  for (int i = 0; i < 5; i++) lists.add(List.of(i, i + 1));
+  IO.println(lists + " " + List.of(1, 2).hashCode() + " " + Set.of(3).hashCode() + " " + Map.of("a", 1).hashCode() + " " + Arrays.hashCode(new int[] {1, 2}) + " " + Objects.hash(1, "a", null, 2.5));
+  Map<String, Integer> words = new HashMap<>();
+  for (String w : "the quick brown fox jumps over the lazy dog and runs away from the angry bear".split(" ")) words.merge(w, 1, Integer::sum);
+  IO.println(words);
+  IO.println(new HashMap<>(words).keySet());
+  IO.println(new HashSet<>(words.keySet()));
+  Map<String, Integer> copy = new HashMap<>();
+  copy.putAll(words);
+  copy.keySet().removeIf(k -> k.length() > 3);
+  copy.values().remove(3);
+  IO.println(copy);
+  Set<String> collide = new HashSet<>(List.of("Aa", "BB", "C#", "AaAa", "BBBB", "AaBB"));
+  IO.println(collide);
+  Map<String, Integer> nulls = new HashMap<>();
+  nulls.put(null, 1);
+  nulls.put("a", null);
+  IO.println(nulls + " " + nulls.get("a") + " " + nulls.getOrDefault("a", 5) + " " + nulls.containsKey(null));
+}
+--- TreeMap dan TreeSet
+import java.util.*;
+
+void main() {
+  TreeMap<Integer, String> map = new TreeMap<>();
+  for (int i = 10; i <= 50; i += 10) map.put(i, "v" + i);
+  IO.println(map + " " + map.firstKey() + " " + map.lastEntry() + " " + map.floorKey(25) + " " + map.ceilingKey(25) + " " + map.lowerKey(10) + " " + map.higherEntry(50));
+  IO.println(map.headMap(30) + " " + map.tailMap(30) + " " + map.subMap(20, 40) + " " + map.descendingMap() + " " + map.headMap(30, true));
+  map.pollFirstEntry();
+  map.headMap(30).clear();
+  IO.println(map + " " + map.descendingKeySet() + " " + map.firstEntry().getValue());
+  TreeSet<String> set = new TreeSet<>(Comparator.comparing(String::length).thenComparing(Comparator.reverseOrder()));
+  Collections.addAll(set, "bb", "a", "ccc", "b", "aa", "a");
+  IO.println(set + " " + set.first() + " " + set.last() + " " + set.pollFirst() + " " + set.size() + " " + set.descendingSet());
+  TreeSet<Integer> ints = new TreeSet<>(List.of(5, 1, 9, 3));
+  IO.println(ints.floor(4) + " " + ints.higher(9) + " " + ints.headSet(5) + " " + ints.tailSet(5, false) + " " + ints.subSet(1, 9));
+  for (Iterator<Integer> it = ints.iterator(); it.hasNext(); ) if (it.next() % 3 == 0) it.remove();
+  IO.println(ints);
+}
+--- iterator, ConcurrentModificationException, dan view
+import java.util.*;
+
+void attempt(Runnable r) {
+  try {
+    r.run();
+    IO.println("fine");
+  } catch (RuntimeException e) {
+    IO.println(e);
+  }
+}
+
+void main() {
+  List<Integer> xs = new ArrayList<>(List.of(1, 2, 3, 4));
+  attempt(() -> {
+    for (Integer x : xs) if (x == 2) xs.remove(x);
+  });
+  IO.println(xs);
+  attempt(() -> {
+    for (Integer x : xs) if (x == 3) xs.remove(x);
+  });
+  IO.println(xs);
+  Map<String, Integer> map = new HashMap<>(Map.of("a", 1));
+  attempt(() -> {
+    for (String k : map.keySet()) map.put(k + "x", 1);
+    for (String k : map.keySet()) map.put(k + "y", 1);
+  });
+  Iterator<Integer> it = xs.iterator();
+  while (it.hasNext()) if (it.next() > 1) it.remove();
+  IO.println(xs);
+  List<Integer> big = new ArrayList<>(List.of(1, 2, 3, 4, 5));
+  List<Integer> part = big.subList(1, 4);
+  part.set(0, 20);
+  part.add(9);
+  IO.println(big + " " + part);
+  part.clear();
+  IO.println(big);
+  big.add(1);
+  attempt(() -> IO.println(part));
+  Integer[] arr = {1, 2, 3};
+  List<Integer> view = Arrays.asList(arr);
+  view.set(0, 9);
+  arr[1] = 8;
+  IO.println(view + " " + Arrays.toString(arr));
+  attempt(() -> view.add(1));
+  attempt(() -> List.of(1).add(2));
+  attempt(() -> Collections.unmodifiableList(big).set(0, 1));
+  for (Map.Entry<String, Integer> e : map.entrySet()) e.setValue(e.getValue() * 10);
+  IO.println(map.get("a"));
+}
+--- class, inheritance, static, dan super
+class Animal {
+  protected String name;
+  private static int count;
+  String kind = "animal";
+
+  Animal(String name) {
+    this.name = name;
+    count++;
+    init();
+  }
+
+  void init() {
+    IO.println("Animal.init " + name);
+  }
+
+  String sound() {
+    return "...";
+  }
+
+  static int getCount() {
+    return count;
+  }
+
+  static String who() {
+    return "Animal";
+  }
+
+  @Override
+  public String toString() {
+    return getClass().getSimpleName() + "(" + name + " says " + sound() + ")";
+  }
+}
+
+class Dog extends Animal {
+  int age = 3;
+  String kind = "dog";
+
+  Dog(String name) {
+    super(name);
+    IO.println("Dog " + age);
+  }
+
+  Dog() {
+    this("Rex");
+  }
+
+  @Override
+  void init() {
+    IO.println("Dog.init " + age);
+  }
+
+  @Override
+  String sound() {
+    return "woof, not " + super.sound();
+  }
+
+  static String who() {
+    return "Dog";
+  }
+}
+
+void main() {
+  Animal a = new Dog();
+  IO.println(a + " " + a.kind + " " + ((Dog) a).kind + " " + (a instanceof Dog) + " " + Animal.getCount());
+  IO.println(Dog.who() + Animal.who());
+  if (a instanceof Dog d && d.age > 2) IO.println(d.age);
+  Object o = a;
+  try {
+    String s = (String) o;
+  } catch (ClassCastException e) {
+    IO.println("cannot cast");
+  }
+}
+--- abstract, interface, dan default
+interface Shape {
+  double PI2 = 6.28;
+
+  double area();
+
+  default String describe() {
+    return name() + " " + area();
+  }
+
+  private String name() {
+    return "shape";
+  }
+
+  static Shape unit() {
+    return () -> 1.0;
+  }
+}
+
+abstract class Base implements Shape, Comparable<Shape> {
+  abstract int sides();
+
+  public int compareTo(Shape other) {
+    return Double.compare(area(), other.area());
+  }
+}
+
+class Square extends Base {
+  private final double side;
+
+  Square(double side) {
+    this.side = side;
+  }
+
+  int sides() {
+    return 4;
+  }
+
+  public double area() {
+    return side * side;
+  }
+}
+
+class Circle extends Base {
+  final double r;
+
+  {
+    IO.println("block");
+  }
+
+  Circle(double r) {
+    this.r = r;
+  }
+
+  int sides() {
+    return 0;
+  }
+
+  public double area() {
+    return Math.PI * r * r;
+  }
+
+  @Override
+  public String describe() {
+    return "circle of " + super.describe();
+  }
+}
+
+void main() {
+  Base[] shapes = {new Square(2), new Circle(1), new Square(1)};
+  java.util.Arrays.sort(shapes);
+  for (Base s : shapes) IO.println(s.describe() + " " + s.sides());
+  IO.println(Shape.unit().describe() + " " + Shape.PI2);
+}
+--- enum
+enum Color {
+  RED, GREEN, BLUE;
+
+  Color next() {
+    return values()[(ordinal() + 1) % values().length];
+  }
+}
+
+enum Op {
+  ADD("+") {
+    int apply(int a, int b) {
+      return a + b;
+    }
+  },
+  MUL("*") {
+    int apply(int a, int b) {
+      return a * b;
+    }
+  };
+
+  final String sign;
+
+  Op(String sign) {
+    this.sign = sign;
+  }
+
+  abstract int apply(int a, int b);
+}
+
+String describe(Color c) {
+  return switch (c) {
+    case RED -> "warm";
+    case GREEN, BLUE -> "cool";
+  };
+}
+
+void main() {
+  for (Color c : Color.values()) IO.println(c + " " + c.ordinal() + " " + c.next() + " " + describe(c));
+  IO.println(Color.valueOf("GREEN") == Color.GREEN);
+  IO.println(Color.RED.compareTo(Color.BLUE) + " " + Color.RED.equals(Color.RED) + " " + Color.BLUE.name());
+  for (Op op : Op.values()) IO.println(op.sign + " " + op.apply(3, 4));
+  java.util.Map<Color, Integer> map = new java.util.TreeMap<>();
+  map.put(Color.BLUE, 1);
+  map.put(Color.RED, 2);
+  IO.println(map);
+  switch (Color.GREEN) {
+    case RED:
+      IO.println("r");
+      break;
+    case GREEN:
+      IO.println("g");
+    default:
+      IO.println("fall");
+  }
+}
+--- record, sealed, dan pattern
+import java.util.*;
+
+sealed interface Shape permits Circle, Rect, Group {}
+
+record Circle(double r) implements Shape {}
+
+record Rect(double w, double h) implements Shape {
+  Rect {
+    if (w < 0) throw new IllegalArgumentException("negative");
+  }
+
+  Rect(double side) {
+    this(side, side);
+  }
+
+  static Rect unit() {
+    return new Rect(1);
+  }
+
+  double area() {
+    return w * h;
+  }
+}
+
+record Group(Shape a, Shape b) implements Shape {}
+
+double area(Shape s) {
+  return switch (s) {
+    case Circle c -> Math.PI * c.r() * c.r();
+    case Rect(double w, double h) when w == h -> w * w;
+    case Rect r -> r.area();
+    case Group(Rect a, var b) -> a.area() + area(b);
+    case Group g -> area(g.a()) + area(g.b());
+  };
+}
+
+String kind(Object o) {
+  return switch (o) {
+    case null -> "null!";
+    case Integer i when i > 10 -> "big " + i;
+    case Integer i -> "int " + i;
+    case String s -> "text " + s.length();
+    case int[] a -> "array " + a.length;
+    default -> "other";
+  };
+}
+
+void main() {
+  IO.println(area(new Rect(2, 3)) + " " + area(new Rect(2)) + " " + area(new Group(Rect.unit(), new Rect(1, 2))) + " " + area(new Group(new Circle(0), Rect.unit())));
+  IO.println(new Rect(1, 2) + " " + new Rect(1, 2).equals(new Rect(1, 2)) + " " + new Circle(1.5).r());
+  IO.println(kind(5) + kind(50) + kind("abc") + kind(null) + kind(new int[2]) + kind(2.0));
+  try {
+    new Rect(-1, 2);
+  } catch (IllegalArgumentException e) {
+    IO.println(e.getMessage());
+  }
+  Object o = List.of(1, 2);
+  if (o instanceof List<?> list && !list.isEmpty()) IO.println(list.get(0));
+  if (!(o instanceof String s)) {
+    IO.println("not text");
+    return;
+  }
+  IO.println(s.length());
+}
+--- generic, equals, dan hashCode sendiri
+import java.util.*;
+
+static class Pair<A extends Comparable<A>, B> implements Comparable<Pair<A, B>> {
+  final A first;
+  final B second;
+
+  Pair(A first, B second) {
+    this.first = first;
+    this.second = second;
+  }
+
+  static <X extends Comparable<X>, Y> Pair<X, Y> of(X x, Y y) {
+    return new Pair<>(x, y);
+  }
+
+  public int compareTo(Pair<A, B> o) {
+    return first.compareTo(o.first);
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    return o instanceof Pair<?, ?> p && first.equals(p.first) && Objects.equals(second, p.second);
+  }
+
+  @Override
+  public int hashCode() {
+    return Objects.hash(first, second);
+  }
+
+  @Override
+  public String toString() {
+    return "<" + first + ", " + second + ">";
+  }
+}
+
+<T extends Comparable<T>> T largest(List<T> xs) {
+  T best = xs.get(0);
+  for (T x : xs) if (x.compareTo(best) > 0) best = x;
+  return best;
+}
+
+<T> void swap(T[] a, int i, int j) {
+  T t = a[i];
+  a[i] = a[j];
+  a[j] = t;
+}
+
+double total(List<? extends Number> xs) {
+  double sum = 0;
+  for (Number n : xs) sum += n.doubleValue();
+  return sum;
+}
+
+void main() {
+  List<Pair<String, Integer>> pairs = new ArrayList<>(List.of(Pair.of("b", 2), Pair.of("a", 9), Pair.of("c", null)));
+  Collections.sort(pairs);
+  IO.println(pairs + " " + largest(pairs) + " " + largest(List.of(3, 7, 5)));
+  Set<Pair<String, Integer>> set = new HashSet<>(pairs);
+  IO.println(set.contains(Pair.of("a", 9)) + " " + set.size() + " " + pairs.indexOf(Pair.of("b", 2)));
+  String[] words = {"x", "y"};
+  swap(words, 0, 1);
+  IO.println(Arrays.toString(words) + " " + total(List.of(1, 2.5, 3L)));
+}
+--- closure, lambda, dan interface fungsi
+import java.util.*;
+import java.util.function.*;
+
+interface TriFunction<A, B, C, R> {
+  R apply(A a, B b, C c);
+}
+
+int base = 10;
+
+Supplier<Integer> counter() {
+  int[] n = {0};
+  return () -> ++n[0];
+}
+
+int apply(IntBinaryOperator op, int a, int b) {
+  return op.applyAsInt(a, b);
+}
+
+void main() {
+  Supplier<Integer> c1 = counter(), c2 = counter();
+  IO.println(c1.get() + " " + c1.get() + " " + c2.get());
+  Function<Integer, Integer> twice = x -> x * 2;
+  Function<Integer, Integer> inc = x -> x + 1;
+  IO.println(twice.andThen(inc).apply(5) + " " + twice.compose(inc).apply(5) + " " + Function.<Integer>identity().apply(3));
+  BiFunction<Integer, Integer, Integer> add = Integer::sum;
+  UnaryOperator<String> up = String::toUpperCase;
+  Predicate<String> empty = String::isEmpty;
+  IO.println(add.apply(2, 3) + up.apply("x") + empty.negate().test("") + empty.or(s -> s.length() > 2).test("abc"));
+  IO.println(apply((a, b) -> a * b, 3, 4) + " " + apply(Math::max, 3, 4) + " " + apply(Integer::compare, 3, 4));
+  List<Runnable> actions = new ArrayList<>();
+  for (int i = 0; i < 3; i++) {
+    int copy = i;
+    actions.add(() -> IO.print(copy + base + " "));
+  }
+  base = 20;
+  for (Runnable r : actions) r.run();
+  IO.println();
+  TriFunction<Integer, Integer, Integer, Integer> f = (a, b, c) -> a + b * c;
+  IO.println(f.apply(1, 2, 3));
+  Function<Integer, Function<Integer, Integer>> curried = a -> b -> a - b;
+  IO.println(curried.apply(10).apply(3));
+  Supplier<List<String>> make = ArrayList::new;
+  List<String> made = make.get();
+  made.add("z");
+  Function<String, Integer> parse = Integer::parseInt;
+  Consumer<String> show = IO::println;
+  show.andThen(s -> IO.println(s.length())).accept(made + "" + parse.apply("12"));
+  IntFunction<int[]> array = int[]::new;
+  IO.println(array.apply(3).length);
+  BinaryOperator<Integer> least = BinaryOperator.minBy(Comparator.naturalOrder());
+  IO.println(least.apply(4, 2));
+}
+--- inner class dan anonymous class
+import java.util.*;
+
+class Bag implements Iterable<Integer> {
+  private final int[] items = {3, 1, 2};
+  private int reads = 0;
+
+  class Walker implements Iterator<Integer> {
+    int at = 0;
+
+    public boolean hasNext() {
+      return at < items.length;
+    }
+
+    public Integer next() {
+      reads++;
+      return items[at++];
+    }
+  }
+
+  static class Info {
+    String text = "info";
+  }
+
+  public Iterator<Integer> iterator() {
+    return new Walker();
+  }
+
+  int reads() {
+    return reads;
+  }
+}
+
+void main() {
+  Bag bag = new Bag();
+  int sum = 0;
+  for (int v : bag) sum += v;
+  IO.println(sum + " " + bag.reads() + " " + new Bag.Info().text);
+  int bonus = 5;
+  Comparator<Integer> order = new Comparator<>() {
+    int calls = 0;
+
+    @Override
+    public int compare(Integer a, Integer b) {
+      calls++;
+      return (b - a) * bonus;
+    }
+
+    @Override
+    public String toString() {
+      return "calls>0 " + (calls > 0);
+    }
+  };
+  List<Integer> xs = new ArrayList<>(List.of(1, 3, 2));
+  xs.sort(order);
+  IO.println(xs + " " + order);
+  class Local {
+    int value = bonus * 2;
+
+    int more() {
+      return value + bonus;
+    }
+  }
+  IO.println(new Local().more());
+  bag.forEach(v -> IO.print(v + " "));
+  IO.println();
+}
+--- urutan inisialisasi
+class A {
+  static int made = log("static A");
+  int x = log("field A");
+
+  static {
+    log("block A");
+  }
+
+  A() {
+    log("constructor A");
+  }
+
+  static int log(String s) {
+    IO.println(s);
+    return 1;
+  }
+}
+
+class B extends A {
+  static int b = log("static B");
+  int y = log("field B");
+
+  B() {
+    log("constructor B");
+  }
+}
+
+void main() {
+  IO.println("start");
+  new B();
+  new B();
+  IO.println(A.made);
+}
+--- exception
+class TooSmall extends Exception {
+  final int size;
+
+  TooSmall(int size) {
+    super("too small: " + size);
+    this.size = size;
+  }
+}
+
+int risky(int n) throws TooSmall {
+  try {
+    if (n == 0) return 1 / n;
+    if (n == 1) return new int[1][0].length + new int[2][n + 1].length + new int[1][1][1].length + new int[] {1}[n];
+    if (n == 2) return "abc".charAt(9);
+    if (n == 3) throw new TooSmall(n);
+    if (n == 4) return Integer.parseInt("x1");
+    if (n == 5) return ((String) null).length();
+    if (n == 6) throw new Error("own error");
+    return n;
+  } catch (ArithmeticException | IndexOutOfBoundsException e) {
+    IO.println(e.getClass().getName() + " " + e.getMessage());
+    return -1;
+  } finally {
+    IO.println("finally " + n);
+  }
+}
+
+int order() {
+  int x = 1;
+  try {
+    return x;
+  } finally {
+    x = 2;
+  }
+}
+
+int override() {
+  while (true) {
+    try {
+      return 1;
+    } finally {
+      break;
+    }
+  }
+  return 3;
+}
+
+void main() {
+  for (int i = 0; i < 8; i++) {
+    try {
+      IO.println(risky(i));
+    } catch (TooSmall e) {
+      IO.println(e.size + " " + e);
+    } catch (RuntimeException e) {
+      IO.println("runtime " + e.getClass().getSimpleName());
+    } catch (Throwable t) {
+      IO.println(t);
+    }
+  }
+  IO.println(order() + " " + override());
+  try {
+    try {
+      throw new IllegalStateException("inner");
+    } finally {
+      IO.println("cleanup");
+    }
+  } catch (Exception e) {
+    Exception wrapped = new RuntimeException("outer", e);
+    IO.println(wrapped + " " + wrapped.getCause().getMessage() + " " + new RuntimeException(e));
+  }
+}
+--- exception tanpa penangkap
+void main() {
+  int[] xs = {1, 2, 3};
+  IO.println("before");
+  IO.println(xs[3]);
+}
+--- NullPointerException dengan alasan
+class Node {
+  int value;
+  Node next;
+}
+
+Node head;
+
+void attempt(Runnable r) {
+  try {
+    r.run();
+  } catch (NullPointerException e) {
+    IO.println(e.getMessage());
+  }
+}
+
+void main() {
+  Node n = null;
+  String s = null;
+  int[] a = null;
+  Node full = new Node();
+  Integer box = null;
+  int[][] grid = new int[2][];
+  attempt(() -> IO.println(n.value));
+  attempt(() -> n.value = 1);
+  attempt(() -> s.length());
+  attempt(() -> IO.println(a[0]));
+  attempt(() -> a[0] = 1);
+  attempt(() -> IO.println(a.length));
+  attempt(() -> IO.println(full.next.value));
+  attempt(() -> IO.println(grid[1][0]));
+  attempt(() -> IO.println(head.next));
+  attempt(() -> {
+    int x = box;
+  });
+}
+--- ternary, promosi, dan perbandingan
+void main() {
+  int i = 1;
+  long l = 2;
+  double d = 3;
+  IO.println((i > 0 ? i : l) + " " + (i > 0 ? i : d) + " " + (i > 5 ? 'a' : 'b') + " " + (char) (i + 'a'));
+  Integer x = null;
+  IO.println(x == null ? "none" : x + "");
+  Object o = i > 0 ? "text" : 5;
+  IO.println(o);
+  IO.println(1 + 2 + "3" + 4 + 5);
+  IO.println('a' + 1 + "b" + 'c' + 1);
+  IO.println("" + 1 + 2 + (1 + 2) + null + true + 'x' + 1.0 + 1f + 2L);
+  IO.println(5 / 2 * 2.0 + " " + 5 / 2.0 * 2 + " " + (5 & 6 | 1) + " " + (3 > 2 == true) + " " + (1 + 1 << 2));
+  short s = (short) 40000;
+  byte b = (byte) (s >> 4);
+  IO.println(s + " " + b + " " + (s + b) + " " + (s >>> 28) + " " + (byte) (b >>> 2));
+  IO.println(10 == 10.0);
+  IO.println('a' == 97);
+  IO.println((Object) 1 == (Object) 1L);
+}
+--- Optional, Objects, dan Random berbiji
+import java.util.*;
+
+void main() {
+  Optional<String> some = Optional.of("x"), none = Optional.empty();
+  IO.println(some + " " + none + " " + some.get() + none.orElse("d") + some.map(String::length) + none.isPresent() + some.filter(s -> s.isEmpty()));
+  some.ifPresent(IO::println);
+  IO.println(Objects.equals(null, null) + " " + Objects.requireNonNullElse(null, 5) + " " + Objects.toString(null, "zz") + " " + Objects.hashCode(null));
+  Random r = new Random(42);
+  IO.println(r.nextInt(100) + " " + r.nextInt(100) + " " + r.nextInt() + " " + r.nextDouble() + " " + r.nextBoolean() + " " + r.nextLong() + " " + r.nextInt(5, 10) + " " + r.nextInt(16));
+  List<Integer> xs = new ArrayList<>(List.of(1, 2, 3, 4, 5, 6));
+  Collections.shuffle(xs, new Random(7));
+  IO.println(xs);
+  Collections.rotate(xs, 2);
+  IO.println(xs + " " + Collections.frequency(xs, 3) + " " + Collections.nCopies(3, "ab") + " " + Collections.disjoint(xs, List.of(9)));
+}
+--- variabel final dan inisialisasi terlambat
+void main() {
+  final int a;
+  int b;
+  boolean flag = "x".length() == 1;
+  if (flag) {
+    a = 1;
+    b = 2;
+  } else {
+    a = 3;
+    b = 4;
+  }
+  IO.println(a + b);
+  int c;
+  while (true) {
+    c = 5;
+    break;
+  }
+  IO.println(c);
+  int d;
+  switch (a) {
+    case 1 -> d = 10;
+    default -> d = 20;
+  }
+  int e;
+  if (flag && (e = 7) > 5) IO.println(e + d);
+  for (final int v : new int[] {1, 2}) IO.print(v);
+  IO.println();
+}
+--- compareTo dan equals pada koleksi
+import java.util.*;
+
+void main() {
+  IO.println(List.of(1, 2).equals(Arrays.asList(1, 2)) + " " + new HashSet<>(List.of(1, 2)).equals(new TreeSet<>(List.of(2, 1))) + " " + Map.of("a", 1).equals(new TreeMap<>(Map.of("a", 1))));
+  int[] a = {1, 2}, b = {1, 2};
+  IO.println(a.equals(b) + " " + Arrays.equals(a, b) + " " + List.of(a).contains(a));
+  List<int[]> rows = new ArrayList<>();
+  rows.add(a);
+  rows.get(0)[1] = 9;
+  IO.println(a[1]);
+  List<Object> mixed = new ArrayList<>(List.of(1, "a", 2.5, 'c', true));
+  IO.println(mixed + " " + mixed.contains(2.5) + " " + mixed.indexOf('c'));
+  mixed.add(mixed);
+  IO.println(mixed);
+  Object[] objects = {1, "x", null, new int[0].length};
+  IO.println(Arrays.toString(objects));
+}

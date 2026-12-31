@@ -1,0 +1,88 @@
+--- library arrays
+import java.util.*;
+import java.util.stream.*;
+void t(Runnable r) { try { r.run(); } catch (RuntimeException e) { IO.println(e); } }
+void main() {
+  long[] ls = {3, 1, 2}; Arrays.sort(ls); double[] ds = {2.5, -0.0, 0.0, Double.NaN, -1}; Arrays.sort(ds); char[] cs = "hello".toCharArray(); Arrays.sort(cs, 1, 4); String[] ss = {"b", "A", "a", null}; Arrays.sort(ss, Comparator.nullsFirst(Comparator.reverseOrder()));
+  IO.println(Arrays.toString(ls) + Arrays.toString(ds) + Arrays.toString(cs) + Arrays.toString(ss));
+  int[] sq = new int[5]; Arrays.setAll(sq, i -> i * i); IO.println(Arrays.stream(sq).sum() + " " + Arrays.stream(sq, 1, 3).boxed().toList() + Arrays.hashCode(sq) + Arrays.hashCode(ds) + " " + Arrays.hashCode(ss) + " " + Arrays.deepHashCode(new int[][] {{1}, {2, 3}}));
+  int[][] g = {{1, 2}, {3}}; int[][] h = g.clone(); h[0][0] = 9; IO.println(g[0][0] + " " + Arrays.deepEquals(g, new int[][] {{9, 2}, {3}}) + Arrays.equals(g, h) + Arrays.equals(g, new int[][] {{9, 2}, {3}}));
+  System.arraycopy(sq, 0, sq, 1, 4); IO.println(Arrays.toString(sq)); t(() -> System.arraycopy(sq, 0, sq, 3, 4)); t(() -> System.arraycopy(sq, -1, sq, 3, 1)); t(() -> System.arraycopy(ss, 3, ss, 3, 4));
+  t(() -> Arrays.copyOfRange(sq, 6, 7)); t(() -> Arrays.sort(sq, 3, 2)); t(() -> Arrays.fill(sq, 1, 9, 0)); IO.println(Arrays.binarySearch(ss, "a", Comparator.nullsFirst(Comparator.reverseOrder())));
+  t(() -> { int[] neg = new int[-3]; }); t(() -> IO.println(sq[-1])); t(() -> { Object[] o = new String[1]; o[0] = 1; }); t(() -> { Object o = "s"; Integer i = (Integer) o; }); t(() -> { Object o = new int[1]; String s = (String) o; });
+  Object[] objs = List.of(1, 2).toArray(); IO.println(objs.length + " " + objs[0]); String[] arr = List.of("a", "b").toArray(new String[3]); IO.println(Arrays.toString(arr) + List.of("q").toArray(String[]::new).length);
+}
+--- library lists
+import java.util.*;
+void t(Runnable r) { try { r.run(); } catch (RuntimeException e) { IO.println(e); } }
+void main() {
+  for (List<Integer> l : List.of(new ArrayList<>(List.of(1, 2, 3)), new LinkedList<>(List.of(1, 2, 3)))) {
+    IO.println(l + " " + l.getClass().getName()); t(() -> l.get(5)); t(() -> l.get(-1)); t(() -> l.set(9, 1)); t(() -> l.remove(7)); t(() -> l.add(9, 1)); t(() -> IO.println(l.getFirst())); t(() -> IO.println(l.removeLast())); t(() -> l.subList(-1, 1)); t(() -> l.subList(0, 9)); t(() -> l.iterator().remove()); t(() -> l.iterator().forEachRemaining(x -> IO.print(x)));
+    l.addAll(0, List.of(7, 8)); l.addFirst(0); l.addLast(5); l.remove((Integer) 7); IO.println(l + " " + l.lastIndexOf(8) + l.indexOf(null) + l.reversed() + l.hashCode() + l.containsAll(List.of(5, 0)) + l.retainAll(List.of(0, 5, 8)) + l);
+  }
+  List<String> f = List.of("a", "b"); t(() -> f.set(0, "x")); t(() -> f.contains(null)); t(() -> f.get(2)); t(() -> List.of(1, 2, 3).get(3)); t(() -> List.copyOf(Arrays.asList(1, null))); t(() -> Arrays.asList(1, 2).remove(0)); t(() -> Arrays.asList(1, 2).get(2)); t(() -> Collections.max(new ArrayList<Integer>())); t(() -> List.of().iterator().next()); t(() -> new ArrayList<>(-1));
+  IO.println(Collections.binarySearch(List.of(1, 3, 5), 4) + " " + Collections.nCopies(2, "x") + Collections.emptyMap() + Collections.singletonList(1));
+}
+--- library deques
+import java.util.*;
+void t(Runnable r) { try { r.run(); } catch (RuntimeException e) { IO.println(e); } }
+void main() {
+  for (Deque<Integer> d : List.of(new ArrayDeque<Integer>(), new LinkedList<Integer>())) {
+    IO.println(d.poll() + " " + d.peek() + d.pollFirst() + d.pollLast() + d.peekLast()); t(() -> d.pop()); t(() -> d.element()); t(() -> d.getLast()); t(() -> d.removeLast()); t(() -> d.add(null)); d.clear();
+    for (int i = 0; i < 6; i++) if (i % 2 == 0) d.addFirst(i); else d.addLast(i); IO.println(d + " " + d.contains(3) + d.removeFirstOccurrence(3) + d.remove(99) + d.size()); Iterator<Integer> it = d.descendingIterator(); while (it.hasNext()) IO.print(it.next()); IO.println(); IO.println(d.equals(d) + " " + d.stream().mapToInt(x -> x).sum());
+    d.removeIf(x -> x > 3); d.addAll(List.of(7, 7)); d.removeLastOccurrence(7); IO.println(d); t(() -> { for (int x : d) if (x == 0) d.addLast(9); }); IO.println(d); t(() -> { for (int x : d) if (x == 2) d.poll(); }); IO.println(d); t(() -> { for (int x : d) d.pollLast(); }); IO.println(d);
+  }
+  PriorityQueue<String> pq = new PriorityQueue<>(Comparator.comparing(String::length)); Collections.addAll(pq, "ccc", "a", "bb", "dd", "e", "ffff"); IO.println(pq + " " + pq.contains("bb") + pq.size()); Iterator<String> it = pq.iterator(); it.next(); pq.removeIf(s -> s.length() == 2); IO.println(pq); while (!pq.isEmpty()) IO.print(pq.poll() + " "); IO.println(); t(() -> pq.remove()); t(() -> new PriorityQueue<Object>().add(new Object[0]));
+}
+--- library maps
+import java.util.*;
+void t(Runnable r) { try { r.run(); } catch (RuntimeException e) { IO.println(e); } }
+void main() {
+  for (Map<String, Integer> m : List.of(new HashMap<String, Integer>(), new LinkedHashMap<String, Integer>(), new TreeMap<String, Integer>(Comparator.reverseOrder()), new LinkedHashMap<String, Integer>(16, 0.75f, true))) {
+    for (String s : "one two three four five six seven eight nine ten eleven twelve thirteen fourteen".split(" ")) m.put(s, s.length());
+    m.get("one"); m.put("two", 9); IO.println(m + " " + m.compute("one", (k, v) -> v == null ? 1 : v + 1) + m.compute("zzz", (k, v) -> null) + m.computeIfPresent("two", (k, v) -> null) + m.merge("six", 5, (a, b) -> null) + m.replace("ten", 0) + m.replace("nope", 1) + m.remove("ten", 5) + m.remove("ten", 0) + m.putIfAbsent("one", 7));
+    IO.println(m); m.replaceAll((k, v) -> v * 2); m.entrySet().removeIf(e -> e.getValue() > 10); m.values().removeIf(v -> v == 6); IO.println(m + " " + m.size() + m.hashCode() + m.keySet().contains("four") + m.entrySet().iterator().next().getKey()); m.forEach((k, v) -> IO.print(k + v + ";")); IO.println(); t(() -> { for (var e : m.entrySet()) m.put("new" + e.getKey(), 1); }); t(() -> m.keySet().add("x")); t(() -> m.merge("a", null, Integer::sum));
+    m.keySet().retainAll(Set.of("four", "five")); IO.println(m); Map<String, Integer> c = new HashMap<>(m); c.clear(); IO.println(c.isEmpty() + " " + m.equals(c));
+  }
+  t(() -> new TreeMap<String, Integer>().put(null, 1)); t(() -> Map.of("a", 1).put("a", 1)); t(() -> new HashMap<>(-1)); t(() -> new TreeMap<Integer, Integer>().lastKey()); IO.println(new TreeMap<>(Map.of(1, 2)).firstEntry() + " " + Map.entry("k", 1) + Map.entry("k", 1).equals(Map.entry("k", 1)));
+  List<Map.Entry<String, Integer>> es = new ArrayList<>(new TreeMap<>(Map.of("a", 3, "b", 1, "c", 2)).entrySet()); es.sort(Map.Entry.comparingByValue()); IO.println(es); es.sort(Map.Entry.<String, Integer>comparingByValue().reversed()); IO.println(es); es.sort(Map.Entry.comparingByKey(Comparator.reverseOrder())); IO.println(es);
+  TreeMap<Integer, Integer> tm = new TreeMap<>(); for (int i = 0; i < 10; i++) tm.put(i * 3 % 10, i); var sub = tm.subMap(2, 7); sub.put(3, 100); t(() -> sub.put(9, 1)); IO.println(sub + " " + tm + tm.navigableKeySet().first() + tm.tailMap(5, false) + tm.descendingMap().headMap(5) + tm.lowerEntry(5) + tm.pollLastEntry()); t(() -> tm.subMap(5, 2));
+}
+--- library hash collisions
+import java.util.*;
+void main() {
+  Map<Integer, Integer> m = new HashMap<>(); for (int i = 0; i < 9; i++) m.merge(i * 64, i, Integer::sum); IO.println(m); m.keySet().removeIf(k -> k % 3 == 0); for (int i = 0; i < 20; i++) m.put(-i * 7, i); IO.println(m);
+  Set<Integer> s = new HashSet<>(4); for (int i = 0; i < 13; i++) { s.add(i * 37 % 64); IO.println(s); } Set<Integer> c = new HashSet<>(s); c.addAll(List.of(100, 200, 300)); IO.println(c); s.clear(); s.add(65); s.add(1); IO.println(s); Set<Long> l = new HashSet<>(); for (long i = -3; i < 4; i++) l.add(i << 33); IO.println(l);
+  Map<Double, Character> d = new HashMap<>(); for (int i = 0; i < 8; i++) d.put(i / 4.0 - 1, (char) ('a' + i)); IO.println(d); HashMap<String, Integer> big = new HashMap<>(); for (int i = 0; i < 40; i++) big.compute("k" + i % 30, (k, v) -> v == null ? 1 : v + 1); IO.println(big); IO.println(new HashSet<>(big.values()) + " " + new HashMap<>(big).equals(big));
+}
+--- library streams
+import java.util.*;
+import java.util.function.*;
+import java.util.stream.*;
+record P(String n, int a, double w) {}
+void t(Runnable r) { try { r.run(); } catch (RuntimeException e) { IO.println(e); } }
+void main() {
+  List<P> ps = List.of(new P("Ana", 30, 50.5), new P("Budi", 20, 70), new P("Citra", 30, 60.1), new P("Dewi", 25, 55));
+  IO.println(ps.stream().collect(Collectors.groupingBy(P::a, Collectors.mapping(P::n, Collectors.joining("/"))))); IO.println(ps.stream().collect(Collectors.partitioningBy(p -> p.a() > 25, Collectors.counting()))); IO.println(ps.stream().collect(Collectors.toMap(P::n, P::a))); IO.println(ps.stream().collect(Collectors.toMap(P::a, P::n, (a, b) -> a + b, TreeMap::new)));
+  IO.println(ps.stream().sorted(Comparator.comparing(P::a).thenComparing(P::w, Comparator.reverseOrder())).map(P::n).toList() + " " + ps.stream().max(Comparator.comparingDouble(P::w)).get() + ps.stream().mapToDouble(P::w).sum() + " " + ps.stream().collect(Collectors.averagingInt(P::a)) + ps.stream().map(P::a).distinct().count() + ps.stream().map(P::a).reduce(Integer::max));
+  IO.println(IntStream.range(0, 20).filter(i -> i % 3 == 0).mapToObj(Integer::toString).collect(Collectors.joining(",")) + IntStream.iterate(1, i -> i < 100, i -> i * 3).boxed().toList() + Stream.of("a,b", "c").flatMap(s -> Arrays.stream(s.split(","))).toList() + IntStream.empty().max() + IntStream.of(1, 2).average() + LongStream.rangeClosed(1, 20).reduce(1, (a, b) -> a * b) + DoubleStream.of(0.1, 0.2, 0.3).sum());
+  IO.println(Stream.of(5, 3, 8).sorted().skip(1).findFirst() + " " + Stream.of(1, 2, 3, 4).takeWhile(x -> x < 3).toList() + Stream.of(1, 2, 3, 1).dropWhile(x -> x < 3).toList() + "hello".chars().mapToObj(c -> (char) c).collect(Collectors.toList()) + "banana".chars().distinct().count() + Stream.concat(Stream.of(1), Stream.of(2)).toList()); Stream.of("x", "y").peek(s -> IO.print("p" + s)).forEach(IO::println); t(() -> Stream.of(1).toList().add(2)); t(() -> ps.stream().collect(Collectors.toMap(P::a, P::n))); t(() -> { var s = Stream.of(1); s.count(); s.count(); }); t(() -> IntStream.empty().max().getAsInt());
+  Map<Character, Long> f = "mississippi".chars().mapToObj(c -> (char) c).collect(Collectors.groupingBy(Function.identity(), TreeMap::new, Collectors.counting())); IO.println(f); IO.println(ps.stream().map(P::n).collect(Collectors.toCollection(TreeSet::new)) + " " + ps.stream().collect(Collectors.summingInt(P::a)) + ps.stream().map(P::n).collect(Collectors.toSet()) + Arrays.toString(ps.stream().map(P::n).toArray(String[]::new)) + Arrays.toString(IntStream.rangeClosed(1, 3).map(x -> x * x).toArray()) + ps.stream().collect(Collectors.minBy(Comparator.comparing(P::a))).get().n()); int[][] g = IntStream.range(0, 2).mapToObj(i -> new int[] {i, i}).toArray(int[][]::new); IO.println(g[1][1]);
+}
+--- library strings
+void t(Runnable r) { try { r.run(); } catch (RuntimeException e) { IO.println(e); } }
+void main() {
+  String s = "Hello"; t(() -> s.charAt(5)); t(() -> s.substring(3, 2)); t(() -> s.substring(9)); t(() -> s.repeat(-1)); t(() -> new StringBuilder(s).insert(9, 'x')); t(() -> new StringBuilder(s).deleteCharAt(-1)); t(() -> new StringBuilder(s).delete(9, 10)); t(() -> new StringBuilder(s).charAt(7)); t(() -> Integer.parseInt("")); t(() -> Integer.parseInt("2147483648")); t(() -> Integer.parseInt(null)); t(() -> Double.parseDouble("a")); t(() -> Long.parseLong("5L"));
+  IO.println(s.indexOf("l", 3) + " " + s.indexOf("", 9) + s.indexOf('l', -5) + s.lastIndexOf('l', 2) + s.lastIndexOf("") + s.startsWith("l", 2) + "a-b_c d".split("[-_ ]").length + "aXbXc".split("X", -1).length + "xx".replace("", "-") + "a.b".replace(".", "") + "a+b".split("\\+")[1] + "  lead".split(" ").length + "a1b2".replaceAll("\\d+", "<$0>") + "aab".replaceFirst("a", "b") + "x".concat("") + "abc".contains("") + String.valueOf((Object) null) + "A".toLowerCase().charAt(0) + "b".compareTo("abc") + "Z".compareToIgnoreCase("a"));
+  IO.println(String.format("|%s|%-7s|%7s|%.2s|%b|%c|%5c|%d|%o|%x|%#x|%08d|%+,d|%(d|% d|%.3e|%10.2f|%-10.2f|%,.2f|%s", "a", "ab", "ab", "abc", null, 65, 'z', -5L, 8, -1, 255, -42, 1234567, -7, 3, 0.000123, -2.345, 2.345, 9876543.215, java.util.List.of(1)) + "%5.1f%%".formatted(99.95)); IO.println(String.format("%2$s %1$s %S %B", "a", "b", true)); t(() -> String.format("%d", 1.0)); t(() -> String.format("%s %s", 1)); t(() -> String.format("%.2f", 1)); t(() -> String.format("%y"));
+  StringBuilder b = new StringBuilder(); b.append(1).append('c').append(2.0).append(1f).append(true).append(5L).append((String) null).append(new char[] {'x', 'y'}).append(new Object[0].length).append("abcdef", 1, 3).insert(2, 3.5).insert(0, true).replace(0, 4, "T").setLength(12); IO.println(b + "|" + b.length() + b.indexOf("c") + b.lastIndexOf("0") + b.substring(3) + b.substring(1, 3) + b.isEmpty() + b.compareTo(new StringBuilder("T"))); System.out.printf("%s-%d%n", "p", 1); System.out.print("no newline"); System.out.println(); System.out.println(new char[] {'o', 'k'}); System.out.println((Object) null); System.out.println('c' + 1); System.out.println((char) ('c' + 1)); System.out.println(1.0f); System.out.println(10L); System.out.print("a\nb\n"); System.out.print("c"); System.out.println("d");
+}
+--- library messages for null
+import java.util.*;
+void t(Runnable r) { try { r.run(); } catch (RuntimeException e) { IO.println(e); } }
+record P(int x) {} enum E { A } class N {} class M { public String toString() { return ""; } }
+void main() {
+  String s = null; Integer i = null; List<Integer> l = null; ArrayList<Integer> al = null; Map<Integer,Integer> m = null; HashMap<Integer,Integer> hm = null; Set<Integer> st = null; Deque<Integer> d = null; ArrayDeque<Integer> ad = null; PriorityQueue<Integer> pq = null; StringBuilder sb = null; Object o = null; P p = null; E e = null; N n = null; M mm = null; Optional<Integer> op = null; TreeMap<Integer,Integer> tm = null; Double dd = null; Character c = null; Queue<Integer> q = null; Map.Entry<Integer,Integer> me = null; Exception ex = null; Collection<Integer> co = null; Random rn = null; LinkedList<Integer> ll = null; TreeSet<Integer> ts = null; Boolean b = null; Iterator<Integer> it = null; Number nu = null; CharSequence cs = null; Comparator<Integer> cm = null; Runnable rr = null;
+  t(() -> s.equals("")); t(() -> s.hashCode()); t(() -> s.toString()); t(() -> i.equals(1)); t(() -> i.toString()); t(() -> l.equals(l)); t(() -> l.toString()); t(() -> l.hashCode()); t(() -> al.equals(l)); t(() -> al.toString()); t(() -> m.equals(m)); t(() -> m.toString()); t(() -> hm.equals(m)); t(() -> hm.toString()); t(() -> st.equals(st)); t(() -> d.equals(d)); t(() -> d.toString()); t(() -> ad.equals(d)); t(() -> ad.toString()); t(() -> pq.hashCode()); t(() -> pq.toString()); t(() -> sb.equals(sb)); t(() -> sb.toString()); t(() -> o.equals(o)); t(() -> o.toString());
+  t(() -> p.equals(p)); t(() -> p.toString()); t(() -> e.equals(e)); t(() -> e.toString()); t(() -> e.hashCode()); t(() -> n.equals(n)); t(() -> n.toString()); t(() -> mm.toString()); t(() -> mm.equals(mm)); t(() -> op.equals(op)); t(() -> op.toString()); t(() -> tm.equals(tm)); t(() -> dd.equals(1.0)); t(() -> c.equals('c')); t(() -> q.equals(q)); t(() -> me.equals(me)); t(() -> me.toString()); t(() -> ex.toString()); t(() -> ex.equals(ex)); t(() -> co.equals(co)); t(() -> rn.equals(rn)); t(() -> ll.equals(l)); t(() -> ts.toString()); t(() -> b.equals(true)); t(() -> it.equals(it)); t(() -> nu.equals(1)); t(() -> nu.toString()); t(() -> cs.toString()); t(() -> cs.equals("")); t(() -> cm.equals(cm)); t(() -> rr.toString()); t(() -> "a".compareTo(s)); t(() -> s.compareTo("a"));
+}

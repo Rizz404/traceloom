@@ -1,0 +1,600 @@
+--- 1
+void main() {
+int x = 5.0;
+}
+--- 2
+void main() {
+int x = 3000000000;
+}
+--- 3
+void main() {
+int x = y;
+}
+--- 4
+void main() {
+String s = 5;
+}
+--- 5
+void main() {
+int x = "a";
+}
+--- 6
+void main() {
+x = 5;
+}
+--- 7
+void main() {
+int x; IO.println(x);
+}
+--- 8
+void main() {
+int x = 1; int x = 2;
+}
+--- 9
+void main() {
+final int x = 1; x = 2;
+}
+--- 10
+void main() {
+return 5;
+}
+--- 11
+void main() {
+int x = 1 IO.println(x);
+}
+--- 12
+void main() {
+IO.println("a);
+}
+--- 13
+void main() {
+foo(1);
+}
+--- 14
+void main() {
+"abc".foo();
+}
+--- 15
+void main() {
+"abc".length;
+}
+--- 16
+void main() {
+int x = 1; x.foo();
+}
+--- 17
+void main() {
+int x = 1; x.y = 2;
+}
+--- 18
+void main() {
+new Foo();
+}
+--- 19
+void main() {
+List<int> a;
+}
+--- 20
+void main() {
+List<Integer> a = new ArrayList<String>();
+}
+--- 21
+void main() {
+List<Integer> a = new ArrayList<>(); a.add("x");
+}
+--- 22
+void main() {
+List<Integer> a = new ArrayList<>(); String s = a.get(0);
+}
+--- 23
+void main() {
+if (1) {}
+}
+--- 24
+void main() {
+int x = 1; if (x = 2) {}
+}
+--- 25
+void main() {
+while (true) {} IO.println();
+}
+--- 26
+void main() {
+return; IO.println();
+}
+--- 27
+void main() {
+break;
+}
+--- 28
+void main() {
+for (;;) { break; IO.println(); }
+}
+--- 29
+void main() {
+while (false) { IO.println(); }
+}
+--- 30
+void main() {
+"a" - 1;
+}
+--- 31
+void main() {
+int x = "a" - 1;
+}
+--- 32
+void main() {
+boolean b = 1 == "a";
+}
+--- 33
+void main() {
+boolean b = "a" == 1;
+}
+--- 34
+void main() {
+boolean b = !5;
+}
+--- 35
+void main() {
+int b = -"a";
+}
+--- 36
+void main() {
+int x = 1; Runnable r = () -> IO.println(x); x++;
+}
+--- 37
+void main() {
+int x = 1; x = 2; Runnable r = () -> IO.println(x);
+}
+--- 38
+void main() {
+char c = 70000;
+}
+--- 39
+void main() {
+byte b = 200;
+}
+--- 40
+void main() {
+int i = 5L;
+}
+--- 41
+void main() {
+float f = 1.5;
+}
+--- 42
+void main() {
+long l = 1.0f;
+}
+--- 43
+void main() {
+int x = Math.sqrt(4);
+}
+--- 44
+void main() {
+String s = null; s.length() = 5;
+}
+--- 45
+void main() {
+5 = 6;
+}
+--- 46
+void main() {
+5;
+}
+--- 47
+void main() {
+x + 1;
+}
+--- 48
+void main() {
+int[] a = {1, "b"};
+}
+--- 49
+void main() {
+int[] a = new int[2.0];
+}
+--- 50
+void main() {
+int a = {1};
+}
+--- 51
+void main() {
+int[] a = {1}; a[0L] = 1;
+}
+--- 52
+void main() {
+int[] a = {1}; a["x"] = 1;
+}
+--- 53
+void main() {
+int a = 1; a[0] = 1;
+}
+--- 54
+void main() {
+int[] a = {1}; a.length = 3;
+}
+--- 55
+void main() {
+int[] a = {1}; int n = a.length();
+}
+--- 56
+void main() {
+String s = "a"; char c = s[0];
+}
+--- 57
+void main() {
+Object o = 1; int i = o;
+}
+--- 58
+void main() {
+Object o = 1; String s = o;
+}
+--- 59
+void main() {
+Integer i = 5L;
+}
+--- 60
+void main() {
+Long l = 5;
+}
+--- 61
+void main() {
+int x = true ? 1 : "a";
+}
+--- 62
+void main() {
+throw new Exception("x");
+}
+--- 63
+void main() {
+throw "x";
+}
+--- 64
+void main() {
+int y = 1; switch (y) { case 1: case 1: }
+}
+--- 65
+void main() {
+int y = 1; int z = switch (y) { case 1 -> 2; };
+}
+--- 66
+void main() {
+String s = 'ab';
+}
+--- 67
+void main() {
+String s = "a" * 3;
+}
+--- 68
+void main() {
+int class = 1;
+}
+--- 69
+void main() {
+else { }
+}
+--- 70
+void main() {
+int x = 1; else { }
+}
+--- 71
+void main() {
+var v;
+}
+--- 72
+void main() {
+var v = null;
+}
+--- 73
+void main() {
+var v = {1};
+}
+--- 74
+void main() {
+Runnable r = 5;
+}
+--- 75
+void main() {
+var r = () -> 1;
+}
+--- 76
+void main() {
+Comparator<Integer> c = (a) -> 1;
+}
+--- 77
+void main() {
+Comparator<Integer> c = (a, b) -> "x";
+}
+--- 78
+void main() {
+Supplier<Integer> c = () -> { };
+}
+--- 79
+void main() {
+for (int i : 5) {}
+}
+--- 80
+void main() {
+for (String s : List.of(1)) {}
+}
+--- 81
+void main() {
+Object o = new Object(); o.foo();
+}
+--- 82
+void main() {
+int i = null;
+}
+--- 83
+void main() {
+Math.foo(1);
+}
+--- 84
+void main() {
+Math.max("a", 1);
+}
+--- 85
+void main() {
+Integer.parseInt(5);
+}
+--- 86
+void main() {
+"a".charAt("b");
+}
+--- 87
+void main() {
+"a".charAt();
+}
+--- 88
+void main() {
+String s = "a"; s++;
+}
+--- 89
+void main() {
+boolean b = true; b++;
+}
+--- 90
+void main() {
+boolean b = true + 1;
+}
+--- 91
+void main() {
+int i = 1; i += "a";
+}
+--- 92
+void main() {
+String s = "a"; s -= "a";
+}
+--- 93
+void main() {
+void x = 1;
+}
+--- 94
+void main() {
+int i = IO.println();
+}
+--- 95
+void main() {
+IO.println(IO.println());
+}
+--- 96
+void main() {
+assert 1;
+}
+--- 97
+void main() {
+if (true) int x = 1;
+}
+--- 98
+void main() {
+int x = 08;
+}
+--- 99
+void main() {
+int i = 1; { int i = 2; }
+}
+--- 100
+void main() {
+for (int i = 0; i < 1; i++) {} IO.println(i);
+}
+--- 101
+void main() {
+continue;
+}
+--- 102
+void main() {
+foo: for (;;) { break bar; }
+}
+--- 103
+void main() {
+new int[3];
+}
+--- 104
+void main() {
+Foo.bar();
+}
+--- 105
+void main() {
+new ArrayList<>().foo();
+}
+--- 106
+void main() {
+List.of(1).add("a");
+}
+--- 107
+void main() {
+Map<String> m;
+}
+--- 108
+void main() {
+String<Integer> m;
+}
+--- 109
+void main() {
+int x = (int) "a";
+}
+--- 110
+void main() {
+String x = (String) 5;
+}
+--- 111
+void main() {
+Integer x = (Integer) "a";
+}
+--- 112
+void main() {
+double d = 1; int i = d * 2;
+}
+--- 113
+void main() {
+long a = 1; int b = a;
+}
+--- 114
+void main() {
+int a = 1; short b = a;
+}
+--- 115
+void main() {
+int i = 1; char c = 'a' + i;
+}
+--- 116
+void main() {
+do { } while (1);
+}
+--- 117
+void main() {
+int i = 1; i.length();
+}
+--- 118
+int f() { }
+void main() {}
+--- 119
+int f(int x) { if (x > 0) return 1; }
+void main() {}
+--- 120
+int f(int x) { return "a"; }
+void main() {}
+--- 121
+void f() { return 1; }
+void main() {}
+--- 122
+int f() { return; }
+void main() {}
+--- 123
+int f(int x) { return x; }
+void main() { f(); }
+--- 124
+int f(int x) { return x; }
+void main() { f("a"); }
+--- 125
+int f(int x) { return x; }
+int f(int a, int b) { return a; }
+void main() { f("a"); }
+--- 126
+int f(int x) { return x; }
+int f(int y) { return y; }
+void main() { }
+--- 127
+class A { }
+class A { }
+void main() { }
+--- 128
+class A { int x; }
+void main() { new A(5); new A().y = 1; }
+--- 129
+class A { A(int x) { } }
+void main() { new A(); }
+--- 130
+class A { A(int x) { } }
+class B extends A { }
+void main() { }
+--- 131
+class A { A(int x) { } }
+class B extends A { B() { } }
+void main() { }
+--- 132
+abstract class A { abstract int f(); }
+class B extends A { }
+void main() { new A(); }
+--- 133
+abstract class A { }
+void main() { new A(); }
+--- 134
+interface I { int f(); }
+class B implements I { int f() { return 1; } }
+void main() { }
+--- 135
+class A { @Override public String tostring() { return ""; } }
+void main() { }
+--- 136
+class A { final int x; }
+void main() { }
+--- 137
+class A { final int x; A() { } }
+void main() { }
+--- 138
+class A { final int x = 1; void f() { x = 2; } }
+void main() { }
+--- 139
+static void f() { g(); }
+void g() { }
+void main() { }
+--- 140
+record P(int x) { int f() { return g(); } }
+int g() { return 1; }
+void main() { }
+--- 141
+void f() throws Exception { }
+void main() { f(); }
+--- 142
+enum E { A, B }
+void main() { E e = E.C; }
+--- 143
+enum E { A, B }
+int f(E e) { return switch (e) { case A -> 1; }; }
+void main() { }
+--- 144
+enum E { A, B }
+int f(E e) { switch (e) { case A: return 1; case B: return 2; } }
+void main() { }
+--- 145
+int f(int x) { while (true) { if (x > 1) return 1; } }
+int g() { throw new RuntimeException(); }
+void main() { int x; if (f(1) > 0) x = 1; IO.println(x); }
+--- 146
+class Main { public static void main(String[] a) { List<Integer> x = null; } }
+--- 147
+class Main { int x; void f() { } public static void main(String[] a) { x = 1; f(); this.x = 1; } }
+--- 148
+class A { private int x; private void f() { } }
+class Main { public static void main(String[] a) { new A().x = 1; new A().f(); } }
+--- 149
+int f() { return 1; }
+--- 150
+import java.util.Lisst;
+void main() { }
+--- 151
+import foo.*;
+void main() { }
+--- 152
+<T> T id(T x) { return x; }
+<T extends Comparable<T>> T big(T a, T b) { return a.compareTo(b) > 0 ? a : b; }
+void main() { String s = id(5); big(new Object(), new Object()); }
+--- 153
+class Box<T> { T v; Box(T v) { this.v = v; } }
+void main() { Box<Integer> b = new Box<>("a"); Box<String> c = new Box<String>(1); }
+--- 154
+int x = 1
+void main() { }
+--- 155
+void main() {
+  int x = 1;
+--- 156
+void main() { } }
+--- 157
+void main() { int[] a = new int[3]; for (int i = 0; i < 3; i++ { } }
+--- 158
+void main() { String s = "a"; if (s.equals("a") { } }
+--- 159
+void main() { list.sort(Comparator.comparing(p -> p.name)); var c = Comparator.comparing(p -> p.name).reversed(); }

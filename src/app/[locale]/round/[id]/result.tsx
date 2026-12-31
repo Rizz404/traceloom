@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { CodeBlock } from "@/components/code-block";
 import { CodeStepper } from "@/components/code-stepper";
 import { Inline } from "@/components/prose";
+import { Mark } from "@/components/score-blocks";
 import { levels } from "@/content/roadmap";
 import type { Question } from "@/content/types";
 import { visitsOf } from "@/engine/visits";
@@ -24,12 +25,15 @@ interface Props {
 
 interface PartsProps {
   parts: Part[];
+  /** The parts follow the run of the program, so the first wrong one is where the learner left it. */
+  inOrder?: boolean;
   label: (part: Part, i: number) => string;
   value: (text: string, i: number) => string;
 }
 
-function Parts({ parts, label, value }: PartsProps) {
+function Parts({ parts, inOrder, label, value }: PartsProps) {
   const t = useTranslations("result");
+  const first = inOrder ? parts.findIndex((part) => !part.correct) : -1;
   return (
     <div className="table">
       <table>
@@ -47,7 +51,10 @@ function Parts({ parts, label, value }: PartsProps) {
               <th scope="row">{label(part, i)}</th>
               <td>{part.error ? part.error.message : value(part.given, i)}</td>
               <td>{value(part.expected, i)}</td>
-              <td>{part.correct ? t("correct") : t("wrong")}</td>
+              <td>
+                {part.correct ? t("correct") : t("wrong")}
+                {i === first && <strong>{t("first")}</strong>}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -96,7 +103,8 @@ export function Result({ number, question, answer, grade, title, showLevel = tru
 
   return (
     <section className="question" aria-labelledby={`result-${number}`}>
-      <h2 id={`result-${number}`}>
+      <h2 id={`result-${number}`} className="verdict">
+        <Mark correct={grade.correct} />
         {title ?? round("question", { number })}:{" "}
         <span className={grade.correct ? "verdict-correct" : "verdict-wrong"}>{grade.correct ? t("correct") : t("wrong")}</span>
       </h2>
@@ -122,7 +130,7 @@ export function Result({ number, question, answer, grade, title, showLevel = tru
             )}
           </div>
         )}
-        <Parts parts={grade.parts} label={label} value={value} />
+        <Parts parts={grade.parts} inOrder={task.type === "output" || task.type === "trace"} label={label} value={value} />
       </div>
       {grade.parts.map(
         ({ counterexample: c }, i) => c && <p key={i} className="why">{t("counterexample", { ...c })}</p>,
@@ -133,6 +141,7 @@ export function Result({ number, question, answer, grade, title, showLevel = tru
           <p>{t("companion")}</p>
           <Parts
             parts={grade.trace}
+            inOrder
             label={(_, i) => cellLabel(task.checkpoints ?? [], i)}
             value={(text) => text || t("empty")}
           />

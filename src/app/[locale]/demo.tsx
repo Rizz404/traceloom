@@ -64,29 +64,29 @@ export function Demo({ code, program, guesses }: Props) {
           <CodeBlock
             code={code}
             line={picked ? programAt : undefined}
-            guess={mineAt === undefined ? undefined : { line: mineAt, label: t("learner") }}
+            guess={picked ? { line: mineAt, label: t("learner") } : undefined}
           />
           {!picked ? <p className="panel">{t("intro")}</p> : <section className="panel" aria-labelledby="why-title">
             <dl className="duet" aria-live="polite">
               <div>
-                <dt>{t("learner")}</dt>
+                <dt><span className="marker mine" aria-hidden="true" />{t("learner")}</dt>
                 <dd className={mineAt === programAt ? undefined : "off"}>{place(mineAt)}</dd>
               </div>
               <div>
-                <dt>{t("program")}</dt>
+                <dt><span className="marker" aria-hidden="true" />{t("program")}</dt>
                 <dd>{place(programAt)}</dd>
               </div>
             </dl>
             <h3 id="why-title">{partsAt < 0 ? t("whySame") : t("whyParts")}</h3>
             <p>{t.rich(`why.${picked}`, rich)}</p>
-            <dl className="state">
+            <dl className="boxes">
               {visit.variables.map(([name, value]) => (
-                <div key={name}>
+                <div className="block" key={name}>
                   <dt>{name}</dt>
-                  <dd>{value}</dd>
+                  <dd><span className="fresh" key={value}>{value}</span></dd>
                 </div>
               ))}
-              <div>
+              <div className="out">
                 <dt>{t("output")}</dt>
                 <dd>{visit.output.join(", ") || t("noOutput")}</dd>
               </div>

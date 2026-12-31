@@ -31,7 +31,7 @@ export default async function InterviewPage({ searchParams }: { searchParams: Pr
 
   return (
     <main>
-      <div className="page-head">
+      <div className="page-head band">
         <h1>{t("title")}</h1>
         <p>{t("intro")}</p>
       </div>

@@ -17,7 +17,7 @@ export function PlacementForm({ questions }: { questions: PublicQuestion[] }) {
   const locale = useLocale();
   const [answers, setAnswers] = useState(() => questions.map(blankAnswer));
   const [phase, setPhase] = useState<"editing" | "sending" | "failed">("editing");
-  const { current, go, heading } = useQuestion(0);
+  const { current, go, heading, motion } = useQuestion(0);
   const [found, setFound] = useState<{ correct: number; level: string }>();
 
   async function send() {
@@ -52,9 +52,10 @@ export function PlacementForm({ questions }: { questions: PublicQuestion[] }) {
         current={current}
         disabled={sending}
         onGo={go}
+        filled={questions.map((q, i) => !hasBlank(answers[i], q))}
         notes={questions.map((q, i) => round(hasBlank(answers[i], q) ? "empty" : "filled"))}
       />
-      <section className="question" key={current} aria-labelledby="question-title">
+      <section className={`question ${motion ?? ""}`} key={current} aria-labelledby="question-title">
         <h2 id="question-title" ref={heading} tabIndex={-1}>
           {round("progress", { number: current + 1, total: questions.length })}
         </h2>

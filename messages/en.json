@@ -163,7 +163,8 @@
     "labelsLegend": "Pick the patterns that match your mistake",
     "saveLabels": "Save patterns",
     "retry": "Try again",
-    "attempts": "See all attempts"
+    "attempts": "See all attempts",
+    "first": "First difference"
   },
   "growth": {
     "constant": "Constant",
@@ -454,6 +455,20 @@
     "whoTitle": "Who it is for",
     "who": "For you if you are new to DSA, often get lost in loops and recursion, or are preparing for a technical interview.",
     "content": "There are {phases} phases and {levels} levels, from variables to interview simulation. Every level is open.",
-    "toRoadmap": "See the roadmap"
+    "toRoadmap": "See the roadmap",
+    "save": "Save your progress and continue on another device",
+    "sort": {
+      "start": "Bubble sort will put these five blocks in order.",
+      "bigger": "{a} is greater than {b}, so they swap.",
+      "smaller": "{a} is less than {b}, so they stay.",
+      "swapped": "{b} is now in front of {a}.",
+      "end": "Done. All blocks are in order.",
+      "compared": "checked",
+      "moved": "swapped",
+      "sorted": "sorted",
+      "play": "Play",
+      "pause": "Pause",
+      "again": "Play again"
+    }
   }
 }

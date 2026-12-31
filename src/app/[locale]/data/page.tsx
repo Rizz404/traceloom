@@ -21,7 +21,7 @@ export default async function DataPage({ searchParams }: { searchParams: Promise
   if (!user) return redirect({ href: "/roadmap", locale });
   return (
     <main>
-      <div className="page-head">
+      <div className="page-head band">
         <h1>{t("title")}</h1>
       </div>
       {reset && <p className="panel" role="status">{t("resetDone")}</p>}

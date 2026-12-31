@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { filled, ScoreBlocks } from "@/components/score-blocks";
 import { questionsOf } from "@/content";
+import { toPublic } from "@/content/public";
 import { levels, phases } from "@/content/roadmap";
 import { db } from "@/db";
+import { hasBlank } from "@/grading/answer";
 import { Link, redirect } from "@/i18n/navigation";
 import { currentUser } from "@/lib/auth";
+import { loadRound } from "@/rounds";
 import { backlogOf, reviewOf } from "@/rounds/backlog";
 import { historyOf, nextLevel, progressOf, recentRounds } from "@/rounds/progress";
 
@@ -15,8 +19,9 @@ export async function generateMetadata(): Promise<Metadata> {
 const topics = phases.flatMap((p) => p.topics);
 
 export default async function DashboardPage() {
-  const [t, format, locale, user] = await Promise.all([
+  const [t, r, format, locale, user] = await Promise.all([
     getTranslations("dashboard"),
+    getTranslations("round"),
     getFormatter(),
     getLocale(),
     currentUser(),
@@ -30,6 +35,7 @@ export default async function DashboardPage() {
   ]);
   const title = (id: string | null) => levels.find((l) => l.id === id)?.title[locale];
   const open = rounds.find((r) => !r.submittedAt && r.mode === "continue");
+  const questions = open ? ((await loadRound(db, user.id, open.id))?.questions ?? []) : [];
   const done = rounds.filter((r) => r.submittedAt).slice(0, 5);
   const next = nextLevel(progress, (id) => questionsOf(id).length >= 3);
   const now = new Date();
@@ -37,22 +43,36 @@ export default async function DashboardPage() {
 
   return (
     <main>
-      <div className="upcoming">
-        <h1>{title(open?.level ?? next ?? null) ?? t("allDone")}</h1>
-        {(open || next) && <p>{t(open ? "open" : "next")}</p>}
-        <div className="actions">
-          {(open || next) && (
-            <Link className="button primary" href={open ? `/round/${open.id}` : `/level/${next}`}>{t("continue")}</Link>
-          )}
-          <Link className="button" href="/random">{t("random")}</Link>
+      <div className="band upcoming">
+        <div>
+          <h1>{title(open?.level ?? next ?? null) ?? t("allDone")}</h1>
+          {(open || next) && <p>{t(open ? "open" : "next")}</p>}
+          <div className="actions">
+            {(open || next) && (
+              <Link className="button primary" href={open ? `/round/${open.id}` : `/level/${next}`}>{t("continue")}</Link>
+            )}
+            <Link className="button" href="/random">{t("random")}</Link>
+          </div>
         </div>
+        {questions.length > 0 && (
+          <ol className="pile">
+            {questions.map(({ position, question, answer }) => {
+              const empty = !answer || hasBlank(answer, toPublic(question));
+              return (
+                <li key={position} className={empty ? "empty" : "block"}>
+                  {r("question", { number: position + 1 })} <span>{r(empty ? "empty" : "filled")}</span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
       </div>
 
       <div className="halves">
       <section aria-labelledby="due-title">
         <h2 id="due-title">{t("due")}</h2>
         {due.length ? (
-          <ul className="bullets">
+          <ul className="due">
             {due.map(({ topic }) => (
               <li key={topic}>{topics.find((x) => x.id === topic)?.title[locale] ?? topic}</li>
             ))}
@@ -79,6 +99,7 @@ export default async function DashboardPage() {
                   </Link>
                 )}
                 <span>
+                  <ScoreBlocks results={r.mode === "interview" ? [Boolean(r.score)] : filled(r.score ?? 0)} />
                   {r.mode === "interview" ? t(r.score ? "passed" : "failed") : t("score", { score: r.score ?? 0 })}
                 </span>
               </li>

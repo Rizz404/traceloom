@@ -1,103 +1,110 @@
 ---
 name: TraceLoom
-description: A karaoke screen for code, where the running line lights up.
+description: Values are blocks that move, so a learner can see what the code does.
 colors:
   # Source of truth: light-dark() pairs in src/app/globals.css. Bare name = light, -dark = dark.
-  bar: "#eae7ef"
-  bar-dark: "#1c1a22"
-  ground: "#f5f3f8"
-  ground-dark: "#23212a"
+  ground: "#e3eff2"
+  ground-dark: "#0d1f26"
   panel: "#ffffff"
-  panel-dark: "#2e2b37"
-  ink: "#302c3a"
-  ink-dark: "#dfdce6"
-  muted: "#625b70"
-  muted-dark: "#ada7ba"
-  line: "#dcd7e4"
-  line-dark: "#423e4d"
-  control: "#837b93"
-  control-dark: "#827b91"
-  ahead: "#c9c2d6"
-  ahead-dark: "#4d485a"
-  accent: "#66548f"
-  accent-dark: "#c0b2e0"
+  panel-dark: "#17313b"
+  bar: "#cfe4e9"
+  bar-dark: "#1d3b46"
+  ink: "#12303a"
+  ink-dark: "#dcebee"
+  muted: "#456069"
+  muted-dark: "#a2bec6"
+  line: "#c3d7dc"
+  line-dark: "#2b4a55"
+  control: "#5f7f88"
+  control-dark: "#70939e"
+  ahead: "#a9c7ce"
+  ahead-dark: "#35545f"
+  accent: "#0c5a6b"
+  accent-dark: "#86cfdc"
   on-accent: "#ffffff"
-  on-accent-dark: "#262036"
-  cursor: "#e7e0f3"
-  cursor-dark: "#423b54"
-  lit: "#4a3a72"
-  lit-dark: "#d9cff0"
-  differs: "#9c4050"
-  differs-dark: "#e6a3aa"
-  differs-wash: "#f6e1e5"
-  differs-wash-dark: "#4a2f38"
-  literal: "#7d4a2a"
-  literal-dark: "#e0bf9f"
-  focus: "#302c3a"
-  focus-dark: "#dfdce6"
+  on-accent-dark: "#0b2a33"
+  cursor: "#d5ecf0"
+  cursor-dark: "#1b434f"
+  deep: "#0c4c5b"
+  deep-dark: "#123f4c"
+  on-deep: "#eaf6f8"
+  sky: "#a5d6e0"
+  sky-dark: "#5fa3b2"
+  sky-side: "#77b3c0"
+  sky-side-dark: "#437f8d"
+  on-sky: "#0b2a33"
+  coral: "#f3a287"
+  coral-dark: "#e2937a"
+  coral-side: "#d47c5f"
+  coral-side-dark: "#b96d55"
+  on-coral: "#2b1610"
+  plum: "#7c3659"
+  plum-dark: "#c987a8"
+  on-plum: "#ffffff"
+  on-plum-dark: "#2b0f1d"
+  differs: "#a13321"
+  differs-dark: "#f6ad99"
+  differs-wash: "#fce1d8"
+  differs-wash-dark: "#4b2a22"
+  literal: "#9a4227"
+  literal-dark: "#f0ae97"
 typography:
   display:
-    fontFamily: "Rubik, sans-serif"
-    fontSize: "3rem"
-    fontWeight: 700
-    lineHeight: 1.08
+    fontFamily: "Gabarito, sans-serif"
+    fontSize: "clamp(2.4rem, 5vw, 4.4rem)"
+    fontWeight: 800
+    lineHeight: 1.02
     letterSpacing: "-0.03em"
   headline:
-    fontFamily: "Rubik, sans-serif"
-    fontSize: "2.25rem"
-    fontWeight: 700
-    lineHeight: 1.15
+    fontFamily: "Gabarito, sans-serif"
+    fontSize: "2.6rem"
+    fontWeight: 800
+    lineHeight: 1.08
     letterSpacing: "-0.02em"
   title:
-    fontFamily: "Rubik, sans-serif"
-    fontSize: "1.5rem"
+    fontFamily: "Gabarito, sans-serif"
+    fontSize: "1.75rem"
     fontWeight: 700
-    lineHeight: 1.25
+    lineHeight: 1.2
     letterSpacing: "-0.02em"
   subtitle:
-    fontFamily: "Rubik, sans-serif"
-    fontSize: "1.125rem"
+    fontFamily: "Gabarito, sans-serif"
+    fontSize: "1.25rem"
     fontWeight: 700
-    lineHeight: 1.35
+    lineHeight: 1.3
     letterSpacing: "-0.01em"
   body:
-    fontFamily: "Rubik, sans-serif"
+    fontFamily: "Figtree, sans-serif"
     fontSize: "1.0625rem"
     fontWeight: 400
     lineHeight: 1.55
   label:
-    fontFamily: "Rubik, sans-serif"
+    fontFamily: "Figtree, sans-serif"
     fontSize: "1.0625rem"
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 1.4
-  stage-code:
-    fontFamily: "Source Code Pro, monospace"
-    fontSize: "min(1.75rem, 2.1vw)"
-    lineHeight: 1.55
-    fontFeature: "\"liga\" 0"
   code:
-    fontFamily: "Source Code Pro, monospace"
+    fontFamily: "Red Hat Mono, monospace"
     fontSize: "1.0625rem"
-    lineHeight: 1.55
+    lineHeight: 1.9
     fontFeature: "\"liga\" 0"
   drawing:
-    fontFamily: "Source Code Pro, monospace"
+    fontFamily: "Red Hat Mono, monospace"
     fontSize: "13px"
-  drawing-label:
-    fontFamily: "Source Code Pro, monospace"
-    fontSize: "12px"
+    fontWeight: 600
 rounded:
-  track: "3px"
-  thumb: "5px"
-  line: "0.4em"
+  mark: "4px"
+  line: "6px"
+  block: "8px"
   base: "10px"
+  step: "12px"
   well: "14px"
 spacing:
   xs: "0.35rem"
   sm: "0.6rem"
   md: "1rem"
   lg: "1.4rem"
-  xl: "3rem"
+  xl: "3.5rem"
 components:
   button:
     textColor: "{colors.ink}"
@@ -113,6 +120,9 @@ components:
   button-primary-hover:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.ground}"
+  button-primary-on-band:
+    backgroundColor: "{colors.coral}"
+    textColor: "{colors.on-coral}"
   choice:
     textColor: "{colors.ink}"
     rounded: "{rounded.base}"
@@ -121,38 +131,37 @@ components:
   choice-checked:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.on-accent}"
-  well:
-    backgroundColor: "{colors.panel}"
-    rounded: "{rounded.well}"
-    padding: "1.4rem"
   field:
     backgroundColor: "{colors.panel}"
     textColor: "{colors.ink}"
     rounded: "{rounded.base}"
     padding: "0.55rem 0.8rem"
-  shell:
-    backgroundColor: "{colors.bar}"
-    textColor: "{colors.ink}"
-  shell-item:
-    textColor: "{colors.ink}"
-    rounded: "{rounded.base}"
-    padding: "0.4rem 0.9rem"
-    height: "2.75rem"
-  shell-item-current:
-    backgroundColor: "{colors.cursor}"
-    textColor: "{colors.lit}"
-  menu:
+  band:
+    backgroundColor: "{colors.deep}"
+    textColor: "{colors.on-deep}"
+  block:
+    backgroundColor: "{colors.sky}"
+    textColor: "{colors.on-sky}"
+    rounded: "{rounded.block}"
+  block-active:
+    backgroundColor: "{colors.coral}"
+    textColor: "{colors.on-coral}"
+    rounded: "{rounded.block}"
+  well:
     backgroundColor: "{colors.panel}"
-    textColor: "{colors.ink}"
     rounded: "{rounded.well}"
-    padding: "0.5rem"
+    padding: "1.4rem"
+  code-line-current:
+    backgroundColor: "{colors.cursor}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.line}"
+  code-line-guess:
+    backgroundColor: "{colors.differs-wash}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.line}"
   step-bar:
     backgroundColor: "{colors.bar}"
     textColor: "{colors.ink}"
-  code-line-current:
-    backgroundColor: "{colors.cursor}"
-    textColor: "{colors.lit}"
-    rounded: "{rounded.line}"
   notice:
     backgroundColor: "{colors.differs-wash}"
     rounded: "{rounded.base}"
@@ -163,146 +172,155 @@ components:
 
 ## Overview
 
-**Creative North Star: "Karaoke screen"**
+**Creative North Star: "Balok"**
 
-Code is read like song lyrics: the running line lights up, so the eye always knows where to look. A quiet grey-violet ground, large monospace code and a soft lavender band that moves as the program runs.
+Balok is Indonesian for a building block. Every value is a solid block with a shaded side. Blocks stand on a shelf, swap places, stack up and land where the code puts them.
 
-Calm, flat and focused. Lavender says what is running, what passed, or what to press next. Rose says the guess differs or an answer is wrong.
+Color comes in wide bands: petrol at the top of a page, a pale blue ground for work, coral for what is active now. Pages for reading and answering keep color to the top bar and small parts, so theory and code stay calm.
 
-**Theme provenance:** the user rejected a saturated blue and yellow palette because it hurt their eyes, then chose this lavender palette from samples in both light and dark. Both themes are approved.
+**Theme provenance:** the owner rejected dull green, then saturated blue with bright yellow because it hurt their eyes, then an all-lavender palette as monotonous. They chose Balok from three mockups in light and dark.
 
 **Scope:** all pages share this system.
 
 **Key Characteristics:**
-- One lit line in the code listing.
-- Top bar and step bar one shade away from the ground, following the theme.
-- Flat wells on the ground; no drop shadows.
-- Rubik for text, Source Code Pro for code and values.
+- Petrol band that joins the top bar and the page heading.
+- Values drawn as blocks: arrays, maps, tables, lists, trees and graphs.
+- A filled square follows the program, a ring follows the guess.
+- Heavy, rounded headings; plain text; exact code.
 - Light, dark and system themes.
 
 ## Colors
 
-Low-saturation violet greys with two muted signal colors: lavender and rose.
+Petrol and pale blue carry the pages; coral and plum add warmth in solid shapes.
 
 ### Primary
-- **Lavender** (`accent`): main action, checked choice, links, passed and correct, filled step segments, text selection. `on-accent` is its text.
-- **Lit Lavender** (`cursor`, `lit`): fill and text of the running line and of the current top bar item.
+- **Petrol** (`accent`): main action, checked choice, links, correct answers, the program marker, filled step segments. `on-accent` is its text.
+- **Deep Petrol** (`deep`): the top bar and heading band. Inside it `on-deep` is the text and coral is the main action.
 
 ### Secondary
-- **Rose** (`differs`): the guessed line's ring and label, a differing position or step, a wrong verdict. `differs-wash` fills notices and wrong table rows.
+- **Coral** (`coral`, `coral-side`): the active block, a value that has just changed, topics due for review, the shelf and the closing band of the home page.
+- **Sky** (`sky`, `sky-side`): a block at rest, a filled question, phase headings.
+
+### Tertiary
+- **Plum** (`plum`): the third step on the home page and keywords in the code editor.
+- **Brick** (`differs`, `differs-wash`): a guess that differs, a wrong answer, an error or a conflict.
+- **Literal** (`literal`): strings and numbers in the code editor.
 
 ### Neutral
-- **Bar** (`bar`): top bar and step bar.
 - **Ground** (`ground`): page background.
-- **Well** (`panel`): panels, fields, menus, code boxes inside pages.
-- **Ink** (`ink`): text and the step thumb.
-- **Muted Ink** (`muted`): line numbers, variable names, secondary text.
+- **Well** (`panel`): code, fields, menus and panels.
+- **Bar** (`bar`): the step bar.
+- **Ink** (`ink`) and **Muted Ink** (`muted`): text and secondary text.
 - **Divider** (`line`): row rules.
-- **Control Edge** (`control`): control and menu borders, scrollbars, drawing strokes.
-- **Ahead** (`ahead`): step segments not yet reached.
-
-`literal` colors strings and numbers in the code editor.
+- **Control Edge** (`control`): borders of controls, edges in drawings.
+- **Ahead** (`ahead`): steps not reached yet.
+- **Running Fill** (`cursor`): the running line.
 
 ### Named Rules
-**The Running Line Rule.** Lavender marks what is running, passed, selected or the main action. It is not decoration.
+**The Say It Too Rule.** No meaning by color alone. Add words, a tick or cross, a dashed border or a different marker shape.
 
-**The Quiet Rule.** No saturated fields and no pure white text on dark. Large areas stay grey-violet; color stays in small, meaningful places.
+**The Coral Means Now Rule.** On a work page coral marks what is active, changed or due. It is not decoration there.
 
-**The Rose Means Different Rule.** Rose is only for a guess that differs or a wrong answer (including errors that need attention).
+**The Calm Work Rule.** An open round, the retry page and the placement test have no heading band.
 
-**The Say It Too Rule.** No meaning by color alone: add words, a tick, a ring or a weight change.
+**The Dark Text On Blocks Rule.** Sky and coral blocks carry dark text in both themes.
 
 ## Typography
 
-**Text Font:** Rubik (sans-serif)
-**Mono Font:** Source Code Pro (monospace)
+**Display Font:** Gabarito (sans-serif)
+**Body Font:** Figtree (sans-serif)
+**Label/Mono Font:** Red Hat Mono (monospace)
 
-**Character:** round, friendly, heavy headings; plain and exact code. Both load via `next/font/google`, Latin subset.
+**Character:** round and heavy headings that match the blocks, quiet text, plain code. All load through `next/font/google`, Latin subset.
 
 ### Hierarchy
-- **Display** (700, 3rem): dashboard heading only; 2.1rem at ≤48rem.
-- **Headline** (700, 2.25rem): page `h1`; 1.75rem at ≤48rem. Balanced wrapping.
-- **Title** (700, 1.5rem): `h2`; 1.35rem at ≤48rem. 1.25rem inside wells and for lesson summaries. The brand is also 1.5rem 700.
-- **Subtitle** (700, 1.125rem): `h3`. `h4` is 1rem 500.
-- **Body** (400, 1.0625rem, 1.55): long prose uses line height 1.7, capped at 68ch.
-- **Label** (500): buttons and legends; 700 on the primary button.
-- **Stage code**: the demo listing; 1.35rem on short wide screens, 1.4rem at ≤64rem, 1.05rem at ≤48rem. The lit line is 600.
-- **Code**: other listings, 1rem at ≤48rem. Line numbers 0.75em.
-- **Supporting sizes**: 0.8rem, 0.9rem, 0.9375rem, 0.95rem (small and dense text); 1.15rem (lead explanation); 1.25rem (lead line); 1.35rem (large position values).
-- **Drawing** (13px, labels 12px): data structure SVG.
+- **Display** (800, fluid up to 4.4rem): home heading. The dashboard heading goes up to 3.6rem.
+- **Headline** (800, 2.6rem): page `h1`; 2rem up to 48rem wide.
+- **Title** (700, 1.75rem): `h2`; 1.5rem up to 48rem wide.
+- **Subtitle** (700, 1.25rem): `h3`.
+- **Body** (400, 1.0625rem): theory uses line height 1.7 and at most 68ch.
+- **Label** (600): buttons, legends and field names; 700 on the main action.
+- **Code**: every row is 1.9em high, 2.3em in the demo. 0.95rem up to 48rem wide.
+- **Drawing** (600, 13px): values in tree and graph drawings; names are 12px.
 
 ### Named Rules
 **The No Ligature Rule.** Code and values set `font-variant-ligatures: none`; learners see the characters they would type.
 
-**The Mono Means Code Rule.** Source Code Pro is for code and values only.
+**The Mono Means Code Rule.** Red Hat Mono is for code and values only.
 
 ## Layout
 
-One centered column, `max-width: 90rem`, inline padding `clamp(1rem, 3.4vw, 3rem)`, shared by the top bar, page and step bar.
+One centered column, at most 88rem wide, with inline padding `clamp(1rem, 3.4vw, 3rem)`. Bands reach both screen edges while their content stays in the column.
 
-- **Demo:** heading, choices, then large code beside a 25rem well (gap 3rem). The step bar sticks to the bottom.
-- **Lesson and roadmap:** a sticky 15rem index beside the content.
-- **Runnable program:** code over controls on the left (1.4fr), state well on the right.
-- **Lists:** open columns with `line` rules between rows, not boxes.
-- **≤64rem:** one column; the index becomes a horizontal scroll strip.
-- **≤48rem:** page links take their own row in the top bar, settings becomes an icon, choices stack, type steps down.
+- **Home:** heading and sorting blocks on one shelf, three steps as a staircase, a white band about the audience, the demo, then a coral band to sign in.
+- **Dashboard:** the open round stands in the band as a pile, first question at the bottom. Below it, due topics and latest scores.
+- **Question:** a row of question blocks, then code beside the answer.
+- **Theory and roadmap:** a sticky 15rem index beside the content.
+- **Runnable program:** code over controls, state on the right.
+- **Up to 64rem wide:** one column, the staircase becomes a list, the index becomes a strip that scrolls sideways.
+- **Up to 48rem wide:** page links take their own row, settings becomes an icon, choices stack.
 
-Code, tables and structures scroll sideways.
+Code, wide tables and drawings scroll inside their own box. The page never scrolls sideways.
 
 ## Elevation & Depth
 
-No drop shadows. Depth is tonal: wells and bars one shade away from the ground. Menus add a 1px `control` border. The only `box-shadow` is the 2px inset rose ring on a guessed line.
+No drop shadows. Depth is the darker right side of a block, drawn with an inset shadow without blur, and the step between ground, well and band.
 
 ## Shapes
 
-Soft corners in two main sizes: 10px on controls, fields, notices and top bar items; 14px on wells, code boxes, menus and the runnable player. Code lines use 0.4em, step segments 3px, the step thumb 5px, radio dots are circles. Control borders are 2px.
+Solid rectangles with soft corners: 4px on marks, 6px on code lines, 8px on blocks, 10px on controls, 14px on wells. Blocks that stand on a shelf have a flat bottom. Control borders are 2px. A dashed border means empty or a guess.
 
 ## Components
 
 ### Buttons
-Outlined by default: transparent, 2px `control` border, 500 weight, at least 2.75rem high. Hover: `ink` border. Disabled: 50% opacity. **Primary**: `accent` fill, `on-accent` text, 700; hover `ink` fill, `ground` text. The same in the top bar and step bar.
+Outlined by default with a 2px `control` border, at least 2.75rem high. **Primary** is petrol, or coral inside a band. Hover turns the border or fill to `ink`. A press scales to 0.96. Disabled is 50% opacity.
 
 ### Choices
-A bordered label around a radio or checkbox. Hover: `ink` border. Checked radio choice: `accent` fill, `on-accent` text, 500, filled dot. Keyboard focus outlines the whole label.
+A bordered label around a radio button. Checked fills with petrol and shows the dot. Keyboard focus outlines the whole label.
 
-### Wells
-`panel` fill, 14px corners, 1.4rem padding (1.1rem at ≤48rem), no border.
-
-### Navigation
-`bar` fill, brand left, page links with a Practice menu, Settings menu right, primary Start button on the home page. Current item: `cursor` fill, `lit` text, 500. Hover: 9% `ink`. Menus are native popovers.
-
-### Fields
-`panel` fill, 2px `control` border, 10px corners; 2.9rem high in a field row. The code editor follows the same colors and border.
-
-### Focus
-3px `focus` outline, 2px offset.
-
-### Running line (signature)
-The current line gets a `cursor` fill and `lit` text. On each step a **320ms** lavender sweep (`cubic-bezier(0.16, 1, 0.3, 1)`) runs across it: fill grows left to right while the text color follows through a clipped gradient. It is off under reduced motion. Forced colors use an outline instead.
-
-The guessed line, when different, has a 2px inset rose ring and a rose text label.
-
-### Step bar
-`bar` fill. A native range drawn as one segment per step: `accent` up to the current step, `ahead` after, `differs` on the first differing step, `ink` outlined thumb. Back, Next (primary) and the step count below. A program starts with a button that opens its stepper.
-
-### State and tables
-Name left in `muted`, value right in 600, `line` rules between rows. Wrong rows use `differs-wash`.
+### Blocks
+Sky at rest, coral when active or just changed, with a darker right side. Array cells keep equal widths so a value can slide to its new index. A value that moved slides from its old place in 420ms; a new value lands in 320ms. Jumping to a distant step shows no motion.
 
 ### Drawn structures
-Cells, grids and node graphs: `control` strokes; named nodes have a 3px `accent` stroke and a text name.
+Lists, trees and graphs use the same blocks, joined by 2px edges. A node that a variable points at is coral and has the name below it.
+
+### Code listing
+The running line has a `cursor` fill and heavier text. In the demo a square marks the program and a ring marks the guess; both glide in 320ms and part at the first difference. The guessed line also has a label, which small screens replace with the ring in the legend.
+
+### Step bar
+A native range with one segment per step: petrol up to the current step, brick on the first difference, an outlined thumb. Back, Next and the count below.
+
+### Question blocks
+One block per question with its state in words. Filled is sky, the current one is petrol and raised by 0.35rem. A new question slides 1rem in the direction of travel in 220ms.
+
+### Score blocks
+One block per question: a petrol block with a tick when correct, an empty outline when not, always next to the score in words. On the result page they land one after another.
+
+### Result tables
+Wrong rows have a brick wash and the word for wrong. In output and trace questions the first wrong row is named as the first difference.
+
+### Navigation
+The petrol band. The current page is bold with a 3px underline. Menus are native popovers with page colors.
+
+### Fields
+White or panel fill, 2px `control` border. The code editor uses the same border and colors.
+
+### Focus
+A 3px outline with 2px offset, `ink` on pages and white in bands.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** use the `light-dark()` custom properties so both themes follow.
-- **Do** keep large areas low in saturation.
-- **Do** pair every color meaning with words, a shape or a weight.
+- **Do** draw values as blocks before inventing another shape.
+- **Do** let motion show what the code did, and keep every control usable while it runs.
 - **Do** turn motion off under `prefers-reduced-motion`.
+- **Do** pair every color meaning with words, a shape or a border style.
 
 ### Don't:
-- **Don't** use lavender or rose for decoration.
-- **Don't** put gradients on text; the running-line sweep is the one exception.
+- **Don't** put a color band behind theory text or an open question.
+- **Don't** use coral or brick as decoration on work pages.
 - **Don't** enable ligatures in code or values.
 - **Don't** set prose or headings in the mono font.
-- **Don't** add drop shadows.
-- **Don't** bring back the saturated blue and yellow.
+- **Don't** add drop shadows or gradients.
+- **Don't** bring back dull green, saturated blue with yellow, or an all-lavender page.

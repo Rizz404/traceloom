@@ -26,7 +26,7 @@ export default async function RandomPage({ searchParams }: Props) {
 
   return (
     <main>
-      <div className="page-head">
+      <div className="page-head band">
         <h1>{t("title")}</h1>
         <p>{t("intro")}</p>
       </div>

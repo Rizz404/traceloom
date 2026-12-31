@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "operators-1" };
 const predict = {
@@ -205,6 +206,254 @@ export const operators1: LevelContent = {
           { call: "wrapMinute(0, -60)", expected: "0", hidden: true },
           { call: "wrapMinute(59, 1)", expected: "0", hidden: true },
           { call: "wrapMinute(10, -135)", expected: "55", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-operators-1-average",
+      prompt: predict,
+      ...varying(
+        [8, 13],
+        (int) => {
+          const a = int(2, 12);
+          return [a, a + 2 * int(1, 6) + 1];
+        },
+        ([a, b]) => ({
+          explanation: {
+            id: `Tanpa tanda kurung, hanya b yang dibagi: ${b} / 2 adalah ${Math.floor(b / 2)}, sehingga hasilnya ${a + Math.floor(b / 2)}. (a + b) / 2 membagi ${a + b} sebagai int dan membuang desimal, hasilnya ${Math.floor((a + b) / 2)}. Membagi dengan 2.0 menghasilkan double ${((a + b) / 2).toFixed(1)}.`,
+            en: `Without parentheses only b is divided: ${b} / 2 is ${Math.floor(b / 2)}, so the result is ${a + Math.floor(b / 2)}. (a + b) / 2 divides ${a + b} as an int and drops the decimals, giving ${Math.floor((a + b) / 2)}. Dividing by 2.0 gives the double ${((a + b) / 2).toFixed(1)}.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+  int a = ${a};
+  int b = ${b};
+  IO.println(a + b / 2);
+  IO.println((a + b) / 2);
+  IO.println((a + b) / 2.0);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-operators-1-power",
+      prompt: predict,
+      ...varying(
+        [5, 3],
+        (int) => [2 * int(1, 7) + 1, int(1, 9)],
+        ([side, extra]) => ({
+          explanation: {
+            id: `Math.pow selalu memberi double, jadi baris pertama mencetak ${side * side}.0. int ditambah double juga menjadi double, ${side * side + extra}.0. Math.pow(side, 2) / 2 menyimpan desimalnya, sedangkan side * side / 2 adalah pembagian int yang membuangnya.`,
+            en: `Math.pow always gives a double, so the first line prints ${side * side}.0. An int plus a double is a double too, ${side * side + extra}.0. Math.pow(side, 2) / 2 keeps the decimals, while side * side / 2 is int division and drops them.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+  int side = ${side};
+  IO.println(Math.pow(side, 2));
+  IO.println(Math.pow(side, 2) + ${extra});
+  IO.println(Math.pow(side, 2) / 2);
+  IO.println(side * side / 2);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-operators-1-hidden-cast",
+      prompt: predict,
+      ...varying(
+        [7],
+        (int) => [2 * int(2, 30) + 1],
+        ([start]) => {
+          const first = Math.trunc(start * 1.5);
+          const second = Math.trunc(first + 2.9);
+          const third = Math.trunc(second * 0.5);
+          return {
+            explanation: {
+              id: `x bertipe int, jadi setiap compound assignment membuang desimal sebelum menyimpan. ${start} * 1.5 = ${start * 1.5} menjadi ${first}. ${first} + 2.9 menjadi ${second}, bukan dibulatkan ke atas. ${second} * 0.5 = ${(second * 0.5).toFixed(1)} menjadi ${third}.`,
+              en: `x is an int, so every compound assignment drops the decimals before storing. ${start} * 1.5 = ${start * 1.5} becomes ${first}. ${first} + 2.9 becomes ${second}, it is not rounded up. ${second} * 0.5 = ${(second * 0.5).toFixed(1)} becomes ${third}.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+  int x = ${start};
+  x *= 1.5;
+  IO.println(x);
+  x += 2.9;
+  IO.println(x);
+  x *= 0.5;
+  IO.println(x);
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-operators-1-swap-trace",
+      prompt: fill,
+      ...varying(
+        [12, 47],
+        (int) => [int(2, 30), int(31, 60)],
+        ([a, b]) => ({
+          explanation: {
+            id: `Setelah baris 4, a menyimpan jumlahnya, ${a + b}. Baris 5 menghitung ${a + b} - ${b} = ${a}, jadi b mendapat nilai awal a. Baris 6 menghitung ${a + b} - ${a} = ${b}. Kedua nilai tertukar. Kesalahan umum adalah memakai nilai lama a di baris 5.`,
+            en: `After line 4, a holds the sum, ${a + b}. Line 5 computes ${a + b} - ${b} = ${a}, so b gets the first value of a. Line 6 computes ${a + b} - ${a} = ${b}. The two values are swapped. A common mistake is to use the old a on line 5.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+  int a = ${a};
+  int b = ${b};
+  a = a + b;
+  b = a - b;
+  a = a - b;
+}`,
+            checkpoints: [
+              { line: 4, visit: 1, variables: ["a", "b"] },
+              { line: 5, visit: 1, variables: ["a", "b"] },
+              { line: 6, visit: 1, variables: ["a", "b"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-operators-1-build-number",
+      prompt: fill,
+      ...varying(
+        [6, 2, 9],
+        (int) => [int(1, 9), int(1, 9), int(0, 9)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Mengalikan dengan 10 menggeser digit ke kiri dan memberi tempat untuk digit baru: ${x}, lalu ${x * 10 + y}, lalu ${x * 100 + y * 10 + z}. number %= 100 mengambil dua digit terakhir, yaitu ${y * 10 + z}.`,
+            en: `Multiplying by 10 moves the digits left and makes room for a new one: ${x}, then ${x * 10 + y}, then ${x * 100 + y * 10 + z}. number %= 100 keeps the last two digits, which is ${y * 10 + z}.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+  int number = ${x};
+  number = number * 10 + ${y};
+  number = number * 10 + ${z};
+  number %= 100;
+}`,
+            checkpoints: [
+              { line: 3, visit: 1, variables: ["number"] },
+              { line: 4, visit: 1, variables: ["number"] },
+              { line: 5, visit: 1, variables: ["number"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-operators-1-odd-check",
+      prompt: {
+        id: "n adalah int apa saja, boleh negatif. == berarti sama dengan, dan != berarti tidak sama dengan. Kondisi mana yang bernilai true tepat saat n ganjil?",
+        en: "n is any int and may be negative. == means equal to, and != means not equal to. Which condition is true exactly when n is odd?",
+      },
+      choices: [
+        {
+          prompt: { id: "Kondisi", en: "Condition" },
+          options: [
+            { id: "n % 2 == 1", en: "n % 2 == 1" },
+            { id: "n % 2 == -1", en: "n % 2 == -1" },
+            { id: "n % 2 != 0", en: "n % 2 != 0" },
+            { id: "n / 2 != 0", en: "n / 2 != 0" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Untuk bilangan ganjil negatif, % memberi -1, misalnya -7 % 2 adalah -1. Jadi n % 2 == 1 gagal untuk angka negatif, dan n % 2 == -1 gagal untuk angka positif. n / 2 != 0 juga true untuk bilangan genap seperti 4.",
+        en: "For a negative odd number, % gives -1, for example -7 % 2 is -1. So n % 2 == 1 fails for negative numbers, and n % 2 == -1 fails for positive ones. n / 2 != 0 is also true for even numbers such as 4.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "java-operators-1-percentage",
+      prompt: {
+        id: "int done = 3 dan int total = 4. Expression mana yang menghasilkan 75?",
+        en: "int done = 3 and int total = 4. Which expression gives 75?",
+      },
+      choices: [
+        {
+          prompt: { id: "Expression", en: "Expression" },
+          options: [
+            { id: "done / total * 100", en: "done / total * 100" },
+            { id: "done * 100 / total", en: "done * 100 / total" },
+            { id: "100 * (done / total)", en: "100 * (done / total)" },
+            { id: "done / (total * 100)", en: "done / (total * 100)" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "done * 100 / total mengalikan dulu: 300 / 4 = 75. Tiga pilihan lain menghasilkan 0, karena pembagian int yang nilainya kurang dari 1 menjadi 0, dan 0 dikali 100 tetap 0.",
+        en: "done * 100 / total multiplies first: 300 / 4 = 75. The other three options give 0, because an int division with a value below 1 becomes 0, and 0 times 100 is still 0.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "java-operators-1-digit-sum",
+      prompt: {
+        id: "Tulis digitSum(n) yang mengembalikan jumlah digit dari n. n adalah bilangan bulat dari 0 sampai 999. Contoh: 472 menghasilkan 4 + 7 + 2 = 13. Tidak perlu loop.",
+        en: "Write digitSum(n), which returns the sum of the digits of n. n is a whole number from 0 to 999. For example, 472 gives 4 + 7 + 2 = 13. No loop is needed.",
+      },
+      starter: `int digitSum(int n) {
+  return n % 10;
+}`,
+      solution: `int digitSum(int n) {
+  return n / 100 + n / 10 % 10 + n % 10;
+}`,
+      explanation: {
+        id: "n % 10 mengambil digit satuan, n / 10 % 10 mengambil digit puluhan, dan n / 100 memberi digit ratusan. Pembagian int membuang desimal, dan di sini itu yang dibutuhkan.",
+        en: "n % 10 takes the last digit, n / 10 % 10 takes the tens digit, and n / 100 gives the hundreds digit. int division drops the decimals, which is what you need here.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "digitSum(472)", expected: "13" },
+          { call: "digitSum(7)", expected: "7" },
+          { call: "digitSum(0)", expected: "0", hidden: true },
+          { call: "digitSum(100)", expected: "1", hidden: true },
+          { call: "digitSum(999)", expected: "27", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-operators-1-boxes",
+      prompt: {
+        id: "boxesNeeded(items, perBox) mengembalikan jumlah kotak yang dibutuhkan untuk semua barang. Satu kotak memuat perBox barang. items adalah bilangan bulat dari 0 sampai 100000, dan perBox dari 1 sampai 1000. Kode ini memberi satu kotak terlalu banyak pada sebagian kasus. Perbaiki.",
+        en: "boxesNeeded(items, perBox) returns the number of boxes needed for all items. One box holds perBox items. items is a whole number from 0 to 100000, and perBox from 1 to 1000. This code gives one box too many in some cases. Fix it.",
+      },
+      starter: `int boxesNeeded(int items, int perBox) {
+  return items / perBox + 1;
+}`,
+      solution: `int boxesNeeded(int items, int perBox) {
+  return (items + perBox - 1) / perBox;
+}`,
+      explanation: {
+        id: "Menambah 1 selalu salah saat barang pas memenuhi kotak, misalnya 12 barang dengan 3 per kotak, atau saat barang 0. Tambahkan perBox - 1 sebelum membagi, supaya hanya ada tambahan kotak kalau masih ada sisa.",
+        en: "Always adding 1 is wrong when the items fill the boxes exactly, such as 12 items with 3 per box, or when there are 0 items. Add perBox - 1 before dividing, so an extra box appears only when something is left over.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "boxesNeeded(10, 3)", expected: "4" },
+          { call: "boxesNeeded(12, 3)", expected: "4" },
+          { call: "boxesNeeded(0, 5)", expected: "0", hidden: true },
+          { call: "boxesNeeded(1, 5)", expected: "1", hidden: true },
+          { call: "boxesNeeded(20, 20)", expected: "1", hidden: true },
         ],
       },
     },

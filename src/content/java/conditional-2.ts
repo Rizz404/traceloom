@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "conditional-2" };
 const predict = {
@@ -263,6 +264,281 @@ export const conditional2: LevelContent = {
           { call: "List.of(canDrive(30, false, true), canDrive(17, true, true))", expected: "List.of(false, false)", hidden: true },
           { call: "List.of(canDrive(15, true, false), canDrive(17, false, false))", expected: "List.of(false, false)", hidden: true },
           { call: "canDrive(18, false, false)", expected: "true", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-conditional-2-silent-inner",
+      prompt: predict,
+      ...varying(
+        83,
+        (int) => int(61, 99),
+        (heat) => ({
+          explanation: {
+            id: `${heat} > 60 benar, jadi program masuk ke blok luar dan else di baris 8 tidak akan dipakai. Kondisi dalam isOutside salah dan tidak punya else, jadi tidak ada yang dicetak di sana. Kesalahan yang umum adalah mengira else luar ikut berjalan saat kondisi dalam salah.`,
+            en: `${heat} > 60 is true, so the program enters the outer block and the else on line 8 will not be used. The inner condition isOutside is false and has no else, so nothing is printed there. A common mistake is to think the outer else runs when the inner condition is false.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+  int heat = ${heat};
+  boolean isOutside = false;
+  if (heat > 60) {
+    if (isOutside) {
+      IO.println("Find shade");
+    }
+  } else {
+    IO.println("Comfortable");
+  }
+  IO.println("Checked " + heat);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-conditional-2-stored-answer",
+      prompt: predict,
+      ...varying(
+        18,
+        (int) => int(10, 45),
+        (size) => ({
+          explanation: {
+            id: `isSmall dihitung sekali di baris 3, saat size masih ${size}, jadi nilainya true. Menaikkan size menjadi ${size + 100} tidak menghitung ulang isSmall. Karena itu Grown dicetak, dan kondisi kedua salah sehingga else mencetak Kept true.`,
+            en: `isSmall is computed once on line 3, while size is still ${size}, so it is true. Raising size to ${size + 100} does not compute isSmall again. So Grown is printed, and the second condition is false, so else prints Kept true.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+  int size = ${size};
+  boolean isSmall = size < 50;
+  size = size + 100;
+  if (isSmall && size > 100) {
+    IO.println("Grown " + size);
+  }
+  if (!isSmall || size < 100) {
+    IO.println("Skip");
+  } else {
+    IO.println("Kept " + isSmall);
+  }
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-conditional-2-printed-conditions",
+      prompt: predict,
+      ...varying(
+        14,
+        (int) => int(10, 40),
+        (half) => {
+          const k = 2 * half + 1;
+          return {
+            explanation: {
+              id: `Kondisi adalah nilai boolean yang bisa dicetak. k bernilai ${k}, ganjil dan lebih dari 20. Baris 3 false karena di luar rentang 1 sampai 20. Baris 4 true lewat k > 20. Baris 5 false karena ${k} ganjil. Baris 6 true karena ! membalik hasil genap yang false.`,
+              en: `A condition is a boolean value that can be printed. k is ${k}, odd and above 20. Line 3 is false because k is outside 1 to 20. Line 4 is true through k > 20. Line 5 is false because ${k} is odd. Line 6 is true because ! turns the false even check around.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+  int k = ${k};
+  IO.println(k >= 1 && k <= 20);
+  IO.println(k % 2 == 0 || k > 20);
+  IO.println(k % 2 == 0 && k > 20);
+  IO.println(!(k % 2 == 0) && k > 0);
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-conditional-2-stays-inside",
+      prompt: fill,
+      ...varying(
+        81,
+        (int) => int(60, 90),
+        (power) => ({
+          explanation: {
+            id: `Kondisi luar hanya diperiksa saat masuk. power turun menjadi ${power - 40}, tetapi program tetap di dalam blok dan tidak pindah ke else. Kondisi dalam memakai nilai baru sehingga extra menjadi 4, lalu marked menjadi true. result adalah ${power - 40} + 4 = ${power - 36}.`,
+            en: `The outer condition is checked only on the way in. power drops to ${power - 40}, but the program stays inside the block and does not move to the else. The inner condition uses the new value, so extra becomes 4, and then marked becomes true. result is ${power - 40} + 4 = ${power - 36}.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+  int power = ${power};
+  int extra = 0;
+  boolean marked = false;
+  if (power > 50) {
+    power = power - 40;
+    if (power > 50) {
+      extra = 1;
+    } else {
+      extra = 4;
+    }
+    marked = true;
+  } else {
+    power = 0;
+  }
+  int result = power + extra;
+}`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["power", "marked"] },
+              { line: 12, visit: 1, variables: ["extra", "marked"] },
+              { line: 16, visit: 1, variables: ["result"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-conditional-2-guard",
+      prompt: fill,
+      ...varying(
+        [64, 3],
+        (int) => [int(31, 99), int(2, 4)],
+        ([sum, boxes]) => ({
+          explanation: {
+            id: `Saat count 0, count != 0 salah, jadi pembagian di kanan && tidak dihitung dan first menjadi false. Tanpa penjaga itu, program berhenti dengan ArithmeticException. Setelah count menjadi ${boxes}, ${sum} / ${boxes} = ${Math.floor(sum / boxes)} lebih dari 5, jadi second true. Pada third, count == 0 salah sehingga sisi kanan dihitung, dan hasilnya tidak lebih dari 100.`,
+            en: `While count is 0, count != 0 is false, so the division on the right of && is not evaluated and first is false. Without that guard the program would stop with ArithmeticException. Once count is ${boxes}, ${sum} / ${boxes} = ${Math.floor(sum / boxes)} is more than 5, so second is true. In third, count == 0 is false, so the right side is evaluated, and the result is not above 100.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+  int total = ${sum};
+  int count = 0;
+  boolean first = count != 0 && total / count > 5;
+  count = ${boxes};
+  boolean second = count != 0 && total / count > 5;
+  boolean third = count == 0 || total / count > 100;
+}`,
+            checkpoints: [
+              { line: 4, visit: 1, variables: ["first"] },
+              { line: 6, visit: 1, variables: ["second"] },
+              { line: 7, visit: 1, variables: ["third"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-conditional-2-exactly-one",
+      prompt: {
+        id: "hasPass dan hasCode adalah boolean. Kondisi mana yang benar hanya saat tepat satu dari keduanya true?",
+        en: "hasPass and hasCode are booleans. Which condition is true only when exactly one of them is true?",
+      },
+      choices: [
+        {
+          prompt: { id: "Kondisi", en: "Condition" },
+          options: [
+            { id: "hasPass || hasCode", en: "hasPass || hasCode" },
+            { id: "!(hasPass && hasCode)", en: "!(hasPass && hasCode)" },
+            { id: "!hasPass && hasCode", en: "!hasPass && hasCode" },
+            { id: "(hasPass || hasCode) && !(hasPass && hasCode)", en: "(hasPass || hasCode) && !(hasPass && hasCode)" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "hasPass || hasCode juga benar saat keduanya true. !(hasPass && hasCode) juga benar saat keduanya false. Gabungan keduanya dengan && membuang dua kasus itu. !hasPass && hasCode hanya menangkap satu dari dua kemungkinan.",
+        en: "hasPass || hasCode is also true when both are true. !(hasPass && hasCode) is also true when both are false. Joining them with && removes those two cases. !hasPass && hasCode covers only one of the two possibilities.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "java-conditional-2-flatten",
+      prompt: {
+        id: "hours adalah int dan isStaff adalah boolean. Satu kondisi mana yang mencetak Open tepat pada kasus yang sama?",
+        en: "hours is an int and isStaff is a boolean. Which single condition prints Open in exactly the same cases?",
+      },
+      code: `void check(int hours, boolean isStaff) {
+  if (hours > 8) {
+    if (isStaff) IO.println("Open");
+  } else {
+    if (isStaff && hours > 4) IO.println("Open");
+  }
+}
+
+void main() {
+  check(6, true);
+}`,
+      choices: [
+        {
+          prompt: { id: "Kondisi", en: "Condition" },
+          options: [
+            { id: "isStaff && hours > 4", en: "isStaff && hours > 4" },
+            { id: "isStaff && hours > 8", en: "isStaff && hours > 8" },
+            { id: "isStaff || hours > 8", en: "isStaff || hours > 8" },
+            { id: "hours > 4", en: "hours > 4" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Kedua jalur mewajibkan isStaff. Jalur pertama mencakup hours di atas 8, jalur kedua hours di atas 4 sampai 8. Digabung, syaratnya hours > 4. Kesalahan yang umum adalah hanya membaca cabang pertama.",
+        en: "Both paths require isStaff. The first path covers hours above 8, the second covers hours above 4 up to 8. Together the rule is hours > 4. A common mistake is to read only the first branch.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "java-conditional-2-fix-invalid",
+      prompt: {
+        id: "Perbaiki isInvalid(score). Hasilnya true jika score di bawah 0 atau di atas 100. Nilai 0 dan 100 masih sah. score adalah int.",
+        en: "Fix isInvalid(score). It returns true when score is below 0 or above 100. The values 0 and 100 are still valid. score is an int.",
+      },
+      starter: `boolean isInvalid(int score) {
+  return score < 0 && score > 100;
+}`,
+      solution: `boolean isInvalid(int score) {
+  return score < 0 || score > 100;
+}`,
+      explanation: {
+        id: "Tidak ada angka yang sekaligus di bawah 0 dan di atas 100, jadi && selalu menghasilkan false. Untuk \"di luar rentang\" pakai ||.",
+        en: "No number is below 0 and above 100 at the same time, so && always gives false. For \"outside a range\" use ||.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "isInvalid(150)", expected: "true" },
+          { call: "isInvalid(50)", expected: "false" },
+          { call: "isInvalid(-1)", expected: "true", hidden: true },
+          { call: "List.of(isInvalid(0), isInvalid(100))", expected: "List.of(false, false)", hidden: true },
+          { call: "isInvalid(101)", expected: "true", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-conditional-2-leap-year",
+      prompt: {
+        id: "Lengkapi isLeapYear(year). Tahun kabisat habis dibagi 4. Tetapi tahun yang habis dibagi 100 bukan kabisat, kecuali habis dibagi 400. year adalah bilangan bulat positif.",
+        en: "Complete isLeapYear(year). A leap year is divisible by 4. But a year divisible by 100 is not a leap year, unless it is divisible by 400. year is a positive whole number.",
+      },
+      starter: `boolean isLeapYear(int year) {
+  return year % 4 == 0;
+}`,
+      solution: `boolean isLeapYear(int year) {
+  return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+}`,
+      explanation: {
+        id: "Ada dua jalan menuju true: habis dibagi 4 tetapi tidak habis dibagi 100, atau habis dibagi 400. Kesalahan yang umum adalah berhenti di aturan 4, sehingga 1800 dianggap kabisat.",
+        en: "There are two ways to true: divisible by 4 but not by 100, or divisible by 400. A common mistake is to stop at the rule of 4, which treats 1800 as a leap year.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "isLeapYear(2032)", expected: "true" },
+          { call: "isLeapYear(2031)", expected: "false" },
+          { call: "isLeapYear(1800)", expected: "false", hidden: true },
+          { call: "isLeapYear(2400)", expected: "true", hidden: true },
+          { call: "List.of(isLeapYear(12), isLeapYear(300), isLeapYear(2))", expected: "List.of(true, false, false)", hidden: true },
         ],
       },
     },

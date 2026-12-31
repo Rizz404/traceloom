@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "looping-3" };
 const predict = {
@@ -311,6 +312,366 @@ func main() {
         en: "best holds an index, not a value. Index 1 holds 4 and becomes best. At index 3, 4 < 4 is false, so best stays 1. With <=, the result would be 3 4.",
       },
       task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "go-looping-3-positions",
+      prompt: predict,
+      ...varying(
+        [3, 1, 16, 5, 21],
+        (int) => [int(0, 4), int(1, 4), int(11, 30), int(1, 9), int(11, 30)],
+        ([at, gap, high, low, other]) => {
+          const values = [low, 10, low, 10, low];
+          values[at] = high;
+          values[(at + gap) % 5] = other;
+          const [first, second] = [at, (at + gap) % 5].sort((a, b) => a - b);
+          const tens = values.includes(10);
+          return {
+            explanation: {
+              id: `picked menyimpan index, bukan nilai, jadi yang masuk adalah ${first} dan ${second}.${tens ? " Angka 10 tidak lolos karena 10 > 10 salah." : ""} Kesalahan umum adalah menulis nilainya, yaitu ${values[first]} dan ${values[second]}.`,
+              en: `picked stores indexes, not values, so it gets ${first} and ${second}.${tens ? " The number 10 does not pass, because 10 > 10 is false." : ""} The common mistake is to write the values, ${values[first]} and ${values[second]}.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	xs := []int{${values.join(", ")}}
+	picked := []int{}
+	for i, x := range xs {
+		if x > 10 {
+			picked = append(picked, i)
+		}
+	}
+	fmt.Println(picked)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-3-new-record",
+      prompt: predict,
+      ...varying(
+        [4, 1, 5, 1],
+        (int) => [int(3, 9), int(1, 2), int(1, 5), int(1, 5)],
+        ([a, down, up, more]) => {
+          const b = a + up;
+          const c = b + more;
+          return {
+            explanation: {
+              id: `Baris dicetak hanya saat nilainya lebih besar dari semua nilai sebelumnya, yaitu di index 0, 2, dan 4. Nilai ${b} yang kedua tidak dicetak, karena ${b} > ${b} salah.`,
+              en: `A line is printed only when the value is greater than every value before it, which happens at index 0, 2 and 4. The second ${b} is not printed, because ${b} > ${b} is false.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	xs := []int{${a}, ${a - down}, ${b}, ${b}, ${c}}
+	best := 0
+	for i, x := range xs {
+		if x > best {
+			best = x
+			fmt.Println(i, best)
+		}
+	}
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-3-loop-copy",
+      prompt: predict,
+      ...varying(
+        [5, 2, 4],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `x adalah salinan nilai elemen. Mengalikan x dengan 10 tidak mengubah xs, jadi xs tetap berisi ${a}, ${b}, ${c}. total menjumlahkan x yang sudah dikali, yaitu ${(a + b + c) * 10}.`,
+            en: `x is a copy of the element's value. Multiplying x by 10 does not change xs, so xs still holds ${a}, ${b}, ${c}. total adds the multiplied x, which gives ${(a + b + c) * 10}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	xs := []int{${a}, ${b}, ${c}}
+	total := 0
+	for _, x := range xs {
+		x *= 10
+		total += x
+	}
+	fmt.Println(xs)
+	fmt.Println(total)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-3-second-largest",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [14, 5, 4, 2, 7],
+        (int) => [int(10, 19), int(5, 9), int(1, 4), int(1, 9), int(1, 9)],
+        ([a, up, between, low, more]) => {
+          const b = a + up;
+          const c = a + between;
+          const e = b + more;
+          return {
+            explanation: {
+              id: `first menyimpan nilai terbesar dan second terbesar kedua. Saat juara berganti, juara lama turun menjadi second. ${c} tidak mengalahkan ${b}, tetapi mengalahkan ${a}, jadi hanya second yang berubah. Di akhir, ${e} membuat ${b} turun menjadi second.`,
+              en: `first holds the largest value and second the second largest. When there is a new winner, the old one moves down to second. ${c} does not beat ${b}, but it beats ${a}, so only second changes. At the end, ${e} moves ${b} down to second.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	xs := []int{${a}, ${b}, ${c}, ${low}, ${e}}
+	first := 0
+	second := 0
+	checked := 0
+	for _, x := range xs {
+		if x > first {
+			second = first
+			first = x
+		} else if x > second {
+			second = x
+		}
+		checked++
+	}
+	fmt.Println(second)
+}`,
+              checkpoints: [
+                { line: 17, visit: 2, variables: ["first", "second"] },
+                { line: 17, visit: 3, variables: ["first", "second"] },
+                { line: 17, visit: 5, variables: ["first", "second"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-3-streak",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [3, 2, 90, 15],
+        (int) => [int(2, 3), int(1, 4), int(60, 99), int(10, 59)],
+        ([before, after, pass, fail]) => {
+          const scores = [...Array<number>(before).fill(pass), fail, ...Array<number>(after).fill(pass)];
+          return {
+            explanation: {
+              id: `current menghitung nilai lulus yang berurutan dan kembali ke 0 saat bertemu ${fail}. best tidak ikut kembali ke 0. Ia menyimpan rentetan terpanjang, yaitu ${Math.max(before, after)}, sedangkan current berakhir di ${after}.`,
+              en: `current counts passing scores in a row and goes back to 0 at ${fail}. best does not go back to 0. It keeps the longest run, ${Math.max(before, after)}, while current ends at ${after}.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	scores := []int{${scores.join(", ")}}
+	current := 0
+	best := 0
+	checked := 0
+	for _, s := range scores {
+		if s >= 60 {
+			current++
+		} else {
+			current = 0
+		}
+		if current > best {
+			best = current
+		}
+		checked++
+	}
+	fmt.Println(best)
+}`,
+              checkpoints: [before, before + 1, scores.length].map((visit) => ({ line: 19, visit, variables: ["current", "best"] })),
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-3-else-if-extremes",
+      prompt: { id: "Apa yang dicetak program ini?", en: "What does this program print?" },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	xs := []int{12, 10, 5}
+	smallest := 100
+	largest := -100
+	for _, x := range xs {
+		if x < smallest {
+			smallest = x
+		} else if x > largest {
+			largest = x
+		}
+	}
+	fmt.Println(smallest, largest)
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "5 -100", en: "5 -100" },
+            { id: "5 12", en: "5 12" },
+            { id: "5 10", en: "5 10" },
+            { id: "12 5", en: "12 5" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Datanya terus turun, jadi setiap elemen lolos kondisi pertama dan else if tidak pernah diperiksa. smallest menjadi 5, tetapi largest tetap -100, bukan 12. Pakai dua if yang terpisah.",
+        en: "The values keep going down, so every element passes the first condition and the else if is never checked. smallest becomes 5, but largest stays -100, not 12. Use two separate if statements.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "go-looping-3-one-variable-range",
+      prompt: {
+        id: "Perhatikan bahwa range di sini hanya punya satu variabel. Apa yang dicetak?",
+        en: "Note that range has only one variable here. What is printed?",
+      },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	xs := []int{30, 40, 50}
+	total := 0
+	for x := range xs {
+		total += x
+	}
+	fmt.Println(total)
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "120", en: "120" },
+            { id: "3", en: "3" },
+            { id: "0", en: "0" },
+            { id: "6", en: "6" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Dengan satu variabel, range memberi index, bukan nilai. x bernilai 0, 1, dan 2, jadi total 3. Untuk menjumlahkan nilainya, tulis for _, x := range xs.",
+        en: "With one variable, range gives the index, not the value. x is 0, 1 and 2, so total is 3. To add up the values, write for _, x := range xs.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "go-looping-3-highest-rise",
+      prompt: {
+        id: "Lengkapi highestRise(xs) agar mengembalikan kenaikan terbesar dari satu angka ke angka tepat sesudahnya di xs. Jika tidak pernah naik, atau angkanya kurang dari dua, kembalikan 0. Setiap angka berada antara -1000 dan 1000.",
+        en: "Complete highestRise(xs) so it returns the biggest rise from one number to the number right after it in xs. Return 0 when the numbers never go up, or when there are fewer than two. Every number is between -1000 and 1000.",
+      },
+      starter: `func highestRise(xs []int) int {
+	return 0
+}`,
+      solution: `func highestRise(xs []int) int {
+	best := 0
+	for i := 1; i < len(xs); i++ {
+		rise := xs[i] - xs[i-1]
+		if rise > best {
+			best = rise
+		}
+	}
+	return best
+}`,
+      explanation: {
+        id: "Mulai dari index 1 dan bandingkan setiap angka dengan angka sebelumnya. best mulai dari 0, sehingga penurunan tidak pernah menggantikannya. Mengurangkan nilai terkecil dari nilai terbesar salah, karena urutannya penting.",
+        en: "Start at index 1 and compare each number with the one before it. best starts at 0, so a drop never replaces it. Subtracting the smallest value from the largest is wrong, because the order matters.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "highestRise([]int{3, 8, 6, 14})", expected: "8" },
+          { call: "highestRise([]int{20, 1, 4})", expected: "3" },
+          { call: "highestRise([]int{9, 7, 4})", expected: "0", hidden: true },
+          { call: "highestRise([]int{})", expected: "0", hidden: true },
+          { call: "highestRise([]int{5})", expected: "0", hidden: true },
+          { call: "highestRise([]int{-10, -2, -1})", expected: "8", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-looping-3-fix-average",
+      prompt: {
+        id: "passingAverage harus mengembalikan rata-rata nilai yang lulus, yaitu nilai minimal 60, tanpa angka di belakang koma. Pembagian dua int membuang angka di belakang koma. Jika tidak ada yang lulus, kembalikan 0. Semua nilai berada antara 0 dan 100. Cari dan perbaiki bugnya.",
+        en: "passingAverage must return the average of the passing scores, those of at least 60, without digits after the decimal point. Dividing two int values drops those digits. Return 0 when no score passes. All scores are between 0 and 100. Find and fix the bug.",
+      },
+      starter: `func passingAverage(xs []int) int {
+	total := 0
+	for _, x := range xs {
+		if x >= 60 {
+			total += x
+		}
+	}
+	return total / len(xs)
+}`,
+      solution: `func passingAverage(xs []int) int {
+	total := 0
+	count := 0
+	for _, x := range xs {
+		if x >= 60 {
+			total += x
+			count++
+		}
+	}
+	if count == 0 {
+		return 0
+	}
+	return total / count
+}`,
+      explanation: {
+        id: "total hanya berisi nilai yang lulus, jadi pembaginya harus banyaknya nilai yang lulus, bukan len(xs). Hitung dengan count di dalam if, dan tangani count 0 supaya tidak membagi dengan nol.",
+        en: "total holds only the passing scores, so it must be divided by how many passed, not by len(xs). Count them inside the if, and handle a count of 0 so that you never divide by zero.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "passingAverage([]int{70, 40, 90})", expected: "80" },
+          { call: "passingAverage([]int{60, 61})", expected: "60" },
+          { call: "passingAverage([]int{})", expected: "0", hidden: true },
+          { call: "passingAverage([]int{10, 20})", expected: "0", hidden: true },
+          { call: "passingAverage([]int{100, 0, 0})", expected: "100", hidden: true },
+        ],
+      },
     },
   ],
 };

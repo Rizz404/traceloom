@@ -5,7 +5,7 @@ import { levels, phases } from "@/content/roadmap";
 import { run } from "@/engine";
 import { type Answer, grade } from "@/grading";
 import { runInNode } from "./engine/node";
-import { withVariants } from "./variants";
+import { questionCount, withVariants } from "./variants";
 
 describe("roadmap", () => {
   it("has the agreed phases, topics and phase 1 levels", () => {
@@ -25,9 +25,9 @@ it("has unique question ids that belong to a known level", () => {
 });
 
 describe.each(lessons)("lesson $level", ({ level, sections }) => {
-  it("belongs to a known level with two full rounds", () => {
+  it("belongs to a known level with all its questions", () => {
     expect(levels.map((l) => l.id)).toContain(level);
-    expect(questionsOf(level)).toHaveLength(6);
+    expect(questionsOf(level)).toHaveLength(questionCount(level));
   });
   it("is written in both languages with the same paragraphs", () => {
     expect(sections.length).toBeGreaterThanOrEqual(4);

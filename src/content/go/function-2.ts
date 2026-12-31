@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "function-2" };
 const predict = {
@@ -358,6 +359,349 @@ func addOdds(n int) int {
           { call: "[]int{addOdds(3), addOdds(3)}", expected: "[]int{9, 9}" },
           { call: "addOdds(0)", expected: "0", hidden: true },
           { call: "[]int{addOdds(4), addOdds(1), addOdds(0)}", expected: "[]int{16, 1, 0}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-function-2-swap",
+      prompt: predict,
+      ...varying(
+        [5, 4],
+        (int) => [int(1, 9), int(1, 9)],
+        ([x, gap]) => ({
+          explanation: {
+            id: `swap menerima salinan nilai, jadi baris pertama tetap ${x} ${x + gap}. swapAt menerima alamat x dan y. *a dan *b adalah variabel milik main sendiri, sehingga keduanya benar-benar bertukar menjadi ${x + gap} ${x}.`,
+            en: `swap receives copies of the values, so the first line is still ${x} ${x + gap}. swapAt receives the addresses of x and y. *a and *b are the variables of main themselves, so they really swap to ${x + gap} ${x}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func swap(a, b int) {
+	a, b = b, a
+}
+
+func swapAt(a, b *int) {
+	*a, *b = *b, *a
+}
+
+func main() {
+	x := ${x}
+	y := ${x + gap}
+	swap(x, y)
+	fmt.Println(x, y)
+	swapAt(&x, &y)
+	fmt.Println(x, y)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-function-2-read-at-call",
+      prompt: predict,
+      ...varying(
+        [3, 6, 4],
+        (int) => [int(2, 9), int(2, 9), int(1, 5)],
+        ([rate, hours, extra]) => ({
+          explanation: {
+            id: `bill membaca variabel package rate saat ia dipanggil. Pemanggilan pertama memakai ${rate}, hasilnya ${hours * rate}. Setelah rate menjadi ${rate + extra}, pemanggilan baru menghasilkan ${hours * (rate + extra)}. before adalah salinan hasil lama, jadi tidak ikut berubah.`,
+            en: `bill reads the package variable rate when it is called. The first call uses ${rate} and gives ${hours * rate}. After rate becomes ${rate + extra}, a new call gives ${hours * (rate + extra)}. before is a copy of the old result, so it does not change.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+var rate = ${rate}
+
+func bill(hours int) int {
+	return hours * rate
+}
+
+func main() {
+	before := bill(${hours})
+	rate += ${extra}
+	fmt.Println(before)
+	fmt.Println(bill(${hours}))
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-function-2-struct-copy",
+      prompt: {
+        id: "player adalah struct, yaitu satu nilai yang berisi dua field: hp dan coins. p.hp berarti field hp milik p. Tulis semua output program.",
+        en: "player is a struct, which is one value with two fields: hp and coins. p.hp means the field hp of p. Write everything the program prints.",
+      },
+      ...varying(
+        [50, 8],
+        (int) => [int(30, 90), int(5, 20)],
+        ([hp, damage]) => ({
+          explanation: {
+            id: `Struct disalin utuh saat dikirim, seperti array. hit mengurangi hp milik salinannya menjadi ${hp - damage}, sedangkan hero di main tetap ${hp}. Karena hit mengembalikan salinan itu, hurt menyimpan ${hp - damage}.`,
+            en: `A struct is copied as a whole when it is passed, like an array. hit lowers the hp of its copy to ${hp - damage}, while hero in main keeps ${hp}. Because hit returns that copy, hurt holds ${hp - damage}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+type player struct {
+	hp    int
+	coins int
+}
+
+func hit(p player) player {
+	p.hp -= ${damage}
+	return p
+}
+
+func main() {
+	hero := player{hp: ${hp}, coins: 3}
+	hurt := hit(hero)
+	fmt.Println(hero.hp, hurt.hp)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-function-2-same-name-trace",
+      prompt: fill,
+      ...varying(
+        [4, 5],
+        (int) => [int(2, 9), int(1, 9)],
+        ([start, extra]) => ({
+          explanation: {
+            id: `Di baris 8, total adalah parameter, dan nilainya menjadi ${start * 5}. Variabel package total masih ${start} saat before dibuat. Baru baris 15 yang mengubahnya, menjadi ${start * 5 + extra}. kept tetap ${start * 5}.`,
+            en: `On line 8, total is the parameter, and it becomes ${start * 5}. The package variable total is still ${start} when before is created. Only line 15 changes it, to ${start * 5 + extra}. kept stays ${start * 5}.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+var total = ${start}
+
+func grow(total int) int {
+	total = total * 5
+	return total
+}
+
+func main() {
+	kept := grow(total)
+	before := total
+	total = kept + ${extra}
+	fmt.Println(total, before)
+}`,
+            checkpoints: [
+              { line: 8, visit: 1, variables: ["total"] },
+              { line: 14, visit: 1, variables: ["total", "kept", "before"] },
+              { line: 15, visit: 1, variables: ["total", "kept"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-function-2-fresh-local",
+      prompt: fill,
+      ...varying(
+        [3, 8],
+        (int) => [int(2, 9), int(2, 9)],
+        ([x, y]) => ({
+          explanation: {
+            id: `sum dibuat baru di setiap pemanggilan, jadi pemanggilan kedua mulai dari 0 lagi dan baris 9 memberinya ${y}, bukan ${2 * x + y}. calls adalah variabel package, sehingga nilainya terus bertambah.`,
+            en: `sum is created anew on every call, so the second call starts at 0 again and line 9 gives it ${y}, not ${2 * x + y}. calls is a package variable, so it keeps growing.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+var calls int
+
+func addTwice(x int) int {
+	sum := 0
+	sum += x
+	sum += x
+	calls++
+	return sum
+}
+
+func main() {
+	first := addTwice(${x})
+	second := addTwice(${y})
+	fmt.Println(calls, first, second)
+}`,
+            checkpoints: [
+              { line: 9, visit: 1, variables: ["sum", "calls"] },
+              { line: 9, visit: 2, variables: ["sum", "calls"] },
+              { line: 11, visit: 2, variables: ["sum", "calls"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-function-2-map",
+      prompt: {
+        id: "stock adalah map, yaitu daftar pasangan key dan nilai. stock[\"tea\"] berarti nilai untuk key tea. Apa yang dicetak program ini?",
+        en: "stock is a map, which is a set of pairs of keys and values. stock[\"tea\"] means the value for the key tea. What does this program print?",
+      },
+      code: `package main
+
+import "fmt"
+
+func update(m map[string]int) {
+	m["tea"] = 7
+	m = map[string]int{"tea": 100}
+	m["tea"]++
+}
+
+func main() {
+	stock := map[string]int{"tea": 2}
+	update(stock)
+	fmt.Println(stock["tea"])
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "2", en: "2" },
+            { id: "101", en: "101" },
+            { id: "8", en: "8" },
+            { id: "7", en: "7" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Map berbagi isinya, jadi m[\"tea\"] = 7 terlihat dari stock. Setelah m diisi map baru, m dan stock menunjuk map yang berbeda, sehingga 100 dan ++ hanya mengenai map baru.",
+        en: "A map shares its contents, so m[\"tea\"] = 7 is visible through stock. After a new map is assigned to m, m and stock point to different maps, so 100 and ++ only affect the new one.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "go-function-2-declare-or-assign",
+      prompt: {
+        id: "Perhatikan mana yang memakai := dan mana yang memakai = di dalam pick. Berapa nilai variabel package setelah pick() selesai?",
+        en: "Look at which name uses := and which uses = inside pick. What are the package variables after pick() ends?",
+      },
+      code: `package main
+
+import "fmt"
+
+var apples = 6
+var pears = 6
+
+func pick() {
+	apples := 15
+	apples--
+	pears = apples
+}
+
+func main() {
+	pick()
+	fmt.Println(apples, pears)
+}`,
+      choices: [
+        {
+          prompt: { id: "apples", en: "apples" },
+          options: [
+            { id: "14", en: "14" },
+            { id: "6", en: "6" },
+            { id: "5", en: "5" },
+          ],
+        },
+        {
+          prompt: { id: "pears", en: "pears" },
+          options: [
+            { id: "14", en: "14" },
+            { id: "6", en: "6" },
+            { id: "15", en: "15" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "apples := 15 membuat variabel lokal, jadi apples-- mengurangi yang lokal menjadi 14 dan variabel package apples tetap 6. pears = apples tidak membuat variabel baru, sehingga variabel package pears menjadi 14.",
+        en: "apples := 15 creates a local variable, so apples-- lowers the local one to 14 and the package variable apples stays 6. pears = apples creates nothing new, so the package variable pears becomes 14.",
+      },
+      task: { type: "choice", answers: [1, 0] },
+    },
+    {
+      ...base,
+      id: "go-function-2-keep-score",
+      prompt: {
+        id: "addPoints(points) harus menambahkan points ke variabel package score dan mengembalikan totalnya. Sekarang setiap pemanggilan mulai dari 0 lagi. Perbaiki. points adalah bilangan bulat dari 0 sampai 1000.",
+        en: "addPoints(points) must add points to the package variable score and return the total. Right now every call starts at 0 again. Fix it. points is a whole number from 0 to 1000.",
+      },
+      starter: `var score int
+
+func addPoints(points int) int {
+	score := 0
+	score += points
+	return score
+}`,
+      solution: `var score int
+
+func addPoints(points int) int {
+	score += points
+	return score
+}`,
+      explanation: {
+        id: "score := 0 membuat variabel lokal yang menutupi variabel package dan hilang setiap kali function selesai. Tanpa baris itu, variabel package yang diubah, sehingga totalnya bertahan.",
+        en: "score := 0 creates a local variable that hides the package variable and is gone each time the function ends. Without that line, the package variable is what changes, so the total stays.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "addPoints(5)", expected: "5" },
+          { call: "[]int{addPoints(5), addPoints(3)}", expected: "[]int{5, 8}" },
+          { call: "[]int{addPoints(2), addPoints(0), addPoints(4)}", expected: "[]int{2, 2, 6}", hidden: true },
+          { call: "[]int{addPoints(7), score}", expected: "[]int{7, 7}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-function-2-order",
+      prompt: {
+        id: "Tulis order(a, b) yang menerima dua pointer. Setelah dipanggil, variabel yang ditunjuk a harus berisi angka yang lebih kecil dan variabel yang ditunjuk b angka yang lebih besar. Angka boleh negatif atau sama. Function ini tidak mengembalikan apa pun.",
+        en: "Write order(a, b), which receives two pointers. After the call, the variable that a points to must hold the smaller number and the one that b points to the larger number. The numbers may be negative or equal. The function returns nothing.",
+      },
+      starter: `func order(a, b *int) {
+}`,
+      solution: `func order(a, b *int) {
+	if *a > *b {
+		*a, *b = *b, *a
+	}
+}`,
+      explanation: {
+        id: "*a dan *b adalah variabel milik pemanggil, jadi menukarnya terlihat di luar. Menulis a, b = b, a hanya menukar kedua pointer di dalam function, sehingga variabel pemanggil tidak berubah.",
+        en: "*a and *b are the variables of the caller, so swapping them is visible outside. Writing a, b = b, a only swaps the two pointers inside the function, so the caller's variables do not change.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "func() string {\n\tx, y := 9, 4\n\torder(&x, &y)\n\treturn fmt.Sprint(x, y)\n}()", expected: '"4 9"' },
+          { call: "func() string {\n\tx, y := 2, 7\n\torder(&x, &y)\n\treturn fmt.Sprint(x, y)\n}()", expected: '"2 7"' },
+          { call: "func() string {\n\tx, y := 5, 5\n\torder(&x, &y)\n\treturn fmt.Sprint(x, y)\n}()", expected: '"5 5"', hidden: true },
+          { call: "func() string {\n\tx, y := 0, -3\n\torder(&x, &y)\n\treturn fmt.Sprint(x, y)\n}()", expected: '"-3 0"', hidden: true },
         ],
       },
     },

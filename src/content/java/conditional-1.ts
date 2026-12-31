@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "conditional-1" };
 const predict = {
@@ -279,6 +280,323 @@ export const conditional1: LevelContent = {
           { call: "List.of(ticketPrice(0), ticketPrice(3), ticketPrice(4))", expected: "List.of(0, 0, 6)", hidden: true },
           { call: "List.of(ticketPrice(15), ticketPrice(16))", expected: "List.of(6, 12)", hidden: true },
           { call: "List.of(ticketPrice(64), ticketPrice(65))", expected: "List.of(12, 8)", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-conditional-1-silent-chain",
+      prompt: predict,
+      ...varying(
+        18,
+        (int) => int(1, 40),
+        (books) => ({
+          explanation: {
+            id: `${books} > 80 dan ${books} > 45 sama-sama salah, dan rantai pertama tidak punya else, jadi tidak ada yang dicetak dari situ. Pada if / else, ${books} == 0 salah sehingga else mencetak Has books. Kesalahan yang umum adalah mengira setiap rantai pasti mencetak sesuatu.`,
+            en: `${books} > 80 and ${books} > 45 are both false, and the first chain has no else, so it prints nothing. In the if / else, ${books} == 0 is false, so else prints Has books. A common mistake is to think every chain must print something.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+  int books = ${books};
+  if (books > 80) {
+    IO.println("Packed");
+  } else if (books > 45) {
+    IO.println("Busy");
+  }
+  IO.println("Books " + books);
+  if (books == 0) {
+    IO.println("No books");
+  } else {
+    IO.println("Has books");
+  }
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-conditional-1-condition-only-reads",
+      prompt: predict,
+      ...varying(
+        31,
+        (int) => int(11, 50),
+        (n) => ({
+          explanation: {
+            id: `Menghitung di dalam kondisi tidak mengubah variabel. steps - 10 dan steps * 4 hanya dipakai untuk memeriksa, jadi steps tetap ${n}. Baris output kedua berisi ${n * 4} karena perkalian itu ditulis di dalam IO.println.`,
+            en: `Calculating inside a condition does not change the variable. steps - 10 and steps * 4 are only used for the check, so steps stays ${n}. The second output line shows ${n * 4} because that multiplication is written inside IO.println.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+  int steps = ${n};
+  if (steps - 10 > 0) {
+    IO.println("Past ten " + steps);
+  }
+  if (steps * 4 < 40) {
+    IO.println("Few");
+  } else {
+    IO.println("Many " + steps * 4);
+  }
+  IO.println(steps);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-conditional-1-overwritten-label",
+      prompt: predict,
+      ...varying(
+        77,
+        (int) => int(70, 99),
+        (heat) => ({
+          explanation: {
+            id: `Ketiga if berdiri sendiri. ${heat} >= 70 benar, jadi label menjadi "hot". Lalu ${heat} >= 30 juga benar, sehingga label ditimpa menjadi "warm". Kondisi terakhir salah. Kalau ditulis sebagai rantai else if, hasilnya "hot".`,
+            en: `The three ifs stand alone. ${heat} >= 70 is true, so label becomes "hot". Then ${heat} >= 30 is true too, so label is overwritten with "warm". The last condition is false. Written as an else if chain, the result would be "hot".`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+  int heat = ${heat};
+  String label = "none";
+  if (heat >= 70) {
+    label = "hot";
+  }
+  if (heat >= 30) {
+    label = "warm";
+  }
+  if (heat < 10) {
+    label = "cold";
+  }
+  IO.println(label);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-conditional-1-bigger-smaller",
+      prompt: fill,
+      ...varying(
+        [8, 5],
+        (int) => [int(1, 20), int(1, 20)],
+        ([a, gap]) => ({
+          explanation: {
+            id: `${a} > ${a + gap} salah, jadi hanya blok else yang berjalan: max menjadi ${a + gap} dan min menjadi ${a}. Blok pertama tidak dijalankan sama sekali. Setelah itu, diff = ${a + gap} - ${a} = ${gap}.`,
+            en: `${a} > ${a + gap} is false, so only the else block runs: max becomes ${a + gap} and min becomes ${a}. The first block does not run at all. After it, diff = ${a + gap} - ${a} = ${gap}.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+  int x = ${a};
+  int y = ${a + gap};
+  int max = 0;
+  int min = 0;
+  if (x > y) {
+    max = x;
+    min = y;
+  } else {
+    max = y;
+    min = x;
+  }
+  int diff = max - min;
+}`,
+            checkpoints: [
+              { line: 11, visit: 1, variables: ["max", "min"] },
+              { line: 13, visit: 1, variables: ["diff"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-conditional-1-if-runs-once",
+      prompt: fill,
+      ...varying(
+        [16, 3],
+        (int) => [int(10, 20), int(1, 9)],
+        ([box, rest]) => ({
+          explanation: {
+            id: `if bukan loop: setiap if berjalan paling banyak sekali. coins awal ${2 * box + rest} turun menjadi ${box + rest}, lalu ${rest}. if ketiga memeriksa ${rest} > ${box}, yang salah, jadi boxes tetap 2.`,
+            en: `An if is not a loop: each if runs at most once. coins starts at ${2 * box + rest}, drops to ${box + rest} and then to ${rest}. The third if checks ${rest} > ${box}, which is false, so boxes stays 2.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+  int coins = ${2 * box + rest};
+  int boxes = 0;
+  if (coins > ${box}) {
+    coins = coins - ${box};
+    boxes++;
+  }
+  if (coins > ${box}) {
+    coins = coins - ${box};
+    boxes++;
+  }
+  if (coins > ${box}) {
+    coins = coins - ${box};
+    boxes++;
+  }
+  int left = coins;
+}`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["coins", "boxes"] },
+              { line: 10, visit: 1, variables: ["coins", "boxes"] },
+              { line: 16, visit: 1, variables: ["left", "boxes"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-conditional-1-dead-branch",
+      prompt: {
+        id: "x adalah int apa saja. Pesan mana yang tidak akan pernah dicetak?",
+        en: "x can be any int. Which message can never be printed?",
+      },
+      code: `void show(int x) {
+  if (x >= 0) {
+    IO.println("Positive side");
+  } else if (x < -100) {
+    IO.println("Very low");
+  } else if (x > 1000) {
+    IO.println("Very high");
+  } else {
+    IO.println("Below zero");
+  }
+}
+
+void main() {
+  show(5);
+}`,
+      choices: [
+        {
+          prompt: { id: "Tidak pernah dicetak", en: "Never printed" },
+          options: [
+            { id: "Very high", en: "Very high" },
+            { id: "Very low", en: "Very low" },
+            { id: "Positive side", en: "Positive side" },
+            { id: "Below zero", en: "Below zero" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Setiap angka di atas 1000 juga >= 0, jadi sudah diambil cabang pertama. Very high tidak pernah tercapai. Very low masih bisa dicetak, karena angka di bawah -100 gagal di kondisi pertama.",
+        en: "Every number above 1000 is also >= 0, so the first branch already takes it. Very high is never reached. Very low can still be printed, because a number below -100 fails the first condition.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "java-conditional-1-assign-boolean",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `void main() {
+  boolean isPaid = false;
+  if (isPaid = true) {
+    IO.println("Ship");
+  } else {
+    IO.println("Wait");
+  }
+  IO.println(isPaid);
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "Wait, lalu false", en: "Wait, then false" },
+            { id: "Ship, lalu false", en: "Ship, then false" },
+            { id: "Ship, lalu true", en: "Ship, then true" },
+            { id: "Ditolak compiler", en: "Rejected by the compiler" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "isPaid = true mengisi isPaid, lalu nilai assignment itu, yaitu true, menjadi kondisinya. Jadi Ship dicetak dan isPaid sekarang true. Compiler menerimanya karena hasilnya boolean. Yang dimaksud biasanya if (isPaid).",
+        en: "isPaid = true assigns isPaid, and the value of that assignment, true, becomes the condition. So Ship is printed and isPaid is now true. The compiler accepts it because the result is a boolean. The intended code is usually if (isPaid).",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "java-conditional-1-rank-order",
+      prompt: {
+        id: "Perbaiki rank(points). Hasilnya \"gold\" untuk 500 ke atas, \"silver\" untuk 200 sampai 499, \"bronze\" untuk 50 sampai 199, dan \"none\" untuk di bawah 50. points adalah bilangan bulat 0 atau lebih.",
+        en: "Fix rank(points). It returns \"gold\" for 500 and above, \"silver\" for 200 to 499, \"bronze\" for 50 to 199, and \"none\" below 50. points is a whole number, 0 or more.",
+      },
+      starter: `String rank(int points) {
+  if (points >= 50) {
+    return "bronze";
+  } else if (points >= 200) {
+    return "silver";
+  } else if (points >= 500) {
+    return "gold";
+  }
+  return "none";
+}`,
+      solution: `String rank(int points) {
+  if (points >= 500) {
+    return "gold";
+  } else if (points >= 200) {
+    return "silver";
+  } else if (points >= 50) {
+    return "bronze";
+  }
+  return "none";
+}`,
+      explanation: {
+        id: "Kondisi points >= 50 menangkap semua nilai tinggi, jadi cabang di bawahnya tidak pernah berjalan. Taruh syarat yang paling ketat lebih dulu: 500, lalu 200, lalu 50.",
+        en: "The condition points >= 50 catches every high value, so the branches below it never run. Put the strictest rule first: 500, then 200, then 50.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "rank(700)", expected: "\"gold\"" },
+          { call: "rank(300)", expected: "\"silver\"" },
+          { call: "List.of(rank(500), rank(499))", expected: "List.of(\"gold\", \"silver\")", hidden: true },
+          { call: "List.of(rank(200), rank(199))", expected: "List.of(\"silver\", \"bronze\")", hidden: true },
+          { call: "List.of(rank(50), rank(49), rank(0))", expected: "List.of(\"bronze\", \"none\", \"none\")", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-conditional-1-luggage-fee",
+      prompt: {
+        id: "Lengkapi luggageFee(kg, isFragile). Biaya dasar 10. Kalau kg lebih dari 20, tambah 15. Kalau isFragile true, tambah 5. Kedua tambahan bisa berlaku sekaligus. kg adalah bilangan bulat 0 atau lebih.",
+        en: "Complete luggageFee(kg, isFragile). The base fee is 10. Add 15 when kg is more than 20. Add 5 when isFragile is true. Both extras can apply at once. kg is a whole number, 0 or more.",
+      },
+      starter: `int luggageFee(int kg, boolean isFragile) {
+  int fee = 10;
+  return fee;
+}`,
+      solution: `int luggageFee(int kg, boolean isFragile) {
+  int fee = 10;
+  if (kg > 20) {
+    fee += 15;
+  }
+  if (isFragile) {
+    fee += 5;
+  }
+  return fee;
+}`,
+      explanation: {
+        id: "Kedua tambahan tidak saling bergantung, jadi pakai dua if terpisah. Dengan else if, koper berat yang mudah pecah hanya mendapat satu tambahan. Tepat 20 kg belum lebih dari 20.",
+        en: "The two extras do not depend on each other, so use two separate ifs. With else if, a heavy fragile bag would get only one extra. Exactly 20 kg is not more than 20.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "luggageFee(25, false)", expected: "25" },
+          { call: "luggageFee(8, true)", expected: "15" },
+          { call: "luggageFee(25, true)", expected: "30", hidden: true },
+          { call: "List.of(luggageFee(20, false), luggageFee(21, false))", expected: "List.of(10, 25)", hidden: true },
+          { call: "luggageFee(0, false)", expected: "10", hidden: true },
         ],
       },
     },

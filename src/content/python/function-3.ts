@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "function-3" };
 const predict = {
@@ -243,6 +244,296 @@ def sum_odd_squares(n):
           { call: "sum_odd_squares(0)", expected: "0", hidden: true },
           { call: "sum_odd_squares(1)", expected: "1", hidden: true },
           { call: "sum_odd_squares(5)", expected: "35", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-function-3-order-matters",
+      prompt: predict,
+      ...varying(
+        [4, 6, 3],
+        (int) => [int(2, 9), int(1, 9), int(2, 5)],
+        ([x, k, m]) => ({
+          explanation: {
+            id: `Yang paling dalam berjalan dulu. add(times(${x})) menghitung ${x} * ${m} = ${x * m}, lalu menambah ${k} menjadi ${x * m + k}. times(add(${x})) menambah dulu menjadi ${x + k}, lalu dikali ${m} menjadi ${(x + k) * m}. Urutan penggabungan mengubah hasil.`,
+            en: `The innermost call runs first. add(times(${x})) works out ${x} * ${m} = ${x * m}, then adds ${k} to get ${x * m + k}. times(add(${x})) adds first to get ${x + k}, then multiplies by ${m} to get ${(x + k) * m}. The order of joining changes the result.`,
+          },
+          task: {
+            type: "output",
+            code: `def add(n):
+    return n + ${k}
+def times(n):
+    return n * ${m}
+print(add(times(${x})))
+print(times(add(${x})))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-function-3-loop-interleave",
+      prompt: predict,
+      ...varying(
+        [3, 5],
+        (int) => [int(1, 6), int(2, 9)],
+        ([start, size]) => ({
+          explanation: {
+            id: `Di setiap putaran, make selesai dulu baru serve berjalan. Jadi barisnya bergantian: make ${start}, serve ${start * size}, make ${start + 1}, serve ${(start + 1) * size}. Kesalahan umum adalah mencetak semua make dulu, baru semua serve.`,
+            en: `In every round, make finishes before serve runs. So the lines take turns: make ${start}, serve ${start * size}, make ${start + 1}, serve ${(start + 1) * size}. The common mistake is to print every make first and every serve after that.`,
+          },
+          task: {
+            type: "output",
+            code: `def make(n):
+    print("make", n)
+    return n * ${size}
+def serve(plate):
+    print("serve", plate)
+for i in range(${start}, ${start + 2}):
+    serve(make(i))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-function-3-late-or-kept",
+      prompt: predict,
+      ...varying(
+        [3, 10, 2],
+        (int) => [int(3, 6), int(2, 10), int(1, 9)],
+        ([rounds, m, k]) => ({
+          explanation: {
+            id: `Kedua function yang disimpan dibuat pada putaran pertama dan memakai rumus yang sama. late membaca i saat dipanggil, dan saat itu loop sudah selesai dengan i = ${rounds}, jadi hasilnya ${rounds * m + k}. kept menyimpan i = 1 sebagai nilai default saat def dijalankan, jadi hasilnya ${m + k}.`,
+            en: `Both stored functions are created in the first round and use the same formula. late reads i when it is called, and by then the loop has ended with i = ${rounds}, so the result is ${rounds * m + k}. kept stored i = 1 as a default value when its def ran, so the result is ${m + k}.`,
+          },
+          task: {
+            type: "output",
+            code: `actions = []
+for i in range(1, ${rounds + 1}):
+    def late():
+        return i * ${m} + ${k}
+    def kept(i=i):
+        return i * ${m} + ${k}
+    if i == 1:
+        actions.append(late)
+        actions.append(kept)
+for action in actions:
+    print(action())`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-function-3-three-levels",
+      prompt: fill,
+      ...varying(
+        [3, 2],
+        (int) => [int(1, 6), int(1, 9)],
+        ([x, k]) => ({
+          explanation: {
+            id: `outer mengirim ${x + 2} ke middle, dan middle mengirim ${(x + 2) * 3} ke inner. Baris 2 berjalan lebih dulu dengan hasil ${(x + 2) * 3 + k}. middle lalu menghitung ${((x + 2) * 3 + k) * 2}, dan outer menghitung ${((x + 2) * 3 + k) * 2 - x}. Setiap frame punya n dan out sendiri.`,
+            en: `outer passes ${x + 2} to middle, and middle passes ${(x + 2) * 3} to inner. Line 2 runs first and gives ${(x + 2) * 3 + k}. middle then computes ${((x + 2) * 3 + k) * 2}, and outer computes ${((x + 2) * 3 + k) * 2 - x}. Every frame has its own n and out.`,
+          },
+          task: {
+            type: "trace",
+            code: `def inner(n):
+    out = n + ${k}
+    return out
+def middle(n):
+    got = inner(n * 3)
+    out = got * 2
+    return out
+def outer(n):
+    got = middle(n + 2)
+    out = got - n
+    return out
+print(outer(${x}))`,
+            checkpoints: [
+              { line: 2, visit: 1, variables: ["n", "out"] },
+              { line: 6, visit: 1, variables: ["n", "got", "out"] },
+              { line: 10, visit: 1, variables: ["n", "got", "out"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-function-3-feed-back",
+      prompt: fill,
+      ...varying(
+        [1, 4],
+        (int) => [int(1, 5), int(1, 5)],
+        ([s, k]) => {
+          const one = s * 2 + k;
+          const two = one * 2 + k;
+          const three = two * 2 + k;
+          return {
+            explanation: {
+              id: `Hasil dua function di satu putaran menjadi input putaran berikutnya. x berubah dari ${s} menjadi ${one}, lalu ${two}, lalu ${three}. Setiap putaran memakai x terbaru, bukan x awal.`,
+              en: `The result of the two functions in one round becomes the input of the next round. x goes from ${s} to ${one}, then ${two}, then ${three}. Every round uses the latest x, not the first one.`,
+            },
+            task: {
+              type: "trace",
+              code: `def double(n):
+    return n * 2
+def shift(n):
+    return n + ${k}
+x = ${s}
+for i in range(1, 4):
+    d = double(x)
+    x = shift(d)
+    seen = x
+print(x)`,
+              checkpoints: [
+                { line: 9, visit: 1, variables: ["i", "d", "x"] },
+                { line: 9, visit: 2, variables: ["i", "d", "x"] },
+                { line: 9, visit: 3, variables: ["i", "d", "x"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-function-3-finished-frame",
+      prompt: {
+        id: "Saat baris 2 dijalankan, function mana dari program ini yang ada di call stack? Urutkan dari paling bawah ke paling atas.",
+        en: "When line 2 runs, which functions of this program are on the call stack? Order them from bottom to top.",
+      },
+      code: `def log():
+    print("saved")
+def load():
+    pass
+def save():
+    log()
+def run():
+    load()
+    save()
+run()`,
+      choices: [
+        {
+          prompt: { id: "Isi stack, bawah ke atas", en: "Stack contents, bottom to top" },
+          options: [
+            { id: "run, load, save, log", en: "run, load, save, log" },
+            { id: "run, save, log", en: "run, save, log" },
+            { id: "log, save, run", en: "log, save, run" },
+            { id: "save, log", en: "save, log" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "load sudah selesai sebelum save dipanggil, jadi frame-nya sudah dibuang. run masih menunggu save, dan save menunggu log.",
+        en: "load has finished before save is called, so its frame is already removed. run is still waiting for save, and save is waiting for log.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "python-function-3-no-parentheses",
+      prompt: { id: "Berapa kali program ini mencetak ring?", en: "How many times does this program print ring?" },
+      code: `def ring():
+    print("ring")
+first = ring
+second = first
+print("ready")
+second()`,
+      choices: [
+        {
+          prompt: { id: "Banyaknya ring", en: "Number of times" },
+          options: [
+            { id: "0", en: "0" },
+            { id: "2", en: "2" },
+            { id: "1", en: "1" },
+            { id: "3", en: "3" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "ring tanpa tanda kurung adalah function itu sendiri. Baris 3 dan 4 hanya memberinya nama lain dan tidak menjalankannya. Hanya second() di baris terakhir yang memanggilnya.",
+        en: "ring without parentheses is the function itself. Lines 3 and 4 only give it other names and do not run it. Only second() on the last line calls it.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-function-3-fix-order",
+      prompt: {
+        id: "Harga akhir dihitung begini: diskon dulu, baru ongkos kirim ditambahkan. discount dan add_fee sudah benar, tetapi checkout salah. Perbaiki. price adalah bilangan bulat ≥ 0.",
+        en: "The final price is computed like this: the discount first, and then the delivery fee is added. discount and add_fee are correct, but checkout is wrong. Fix it. price is a whole number ≥ 0.",
+      },
+      starter: `def discount(price):
+    if price >= 200:
+        return price - 40
+    return price
+def add_fee(price):
+    return price + 25
+def checkout(price):
+    return discount(add_fee(price))`,
+      solution: `def discount(price):
+    if price >= 200:
+        return price - 40
+    return price
+def add_fee(price):
+    return price + 25
+def checkout(price):
+    return add_fee(discount(price))`,
+      explanation: {
+        id: "Function yang paling dalam berjalan dulu. discount(add_fee(price)) menambah ongkos lebih dulu, sehingga harga 180 menjadi 205 dan ikut mendapat diskon. Yang benar adalah add_fee(discount(price)).",
+        en: "The innermost function runs first. discount(add_fee(price)) adds the fee first, so a price of 180 becomes 205 and wrongly gets the discount. The correct form is add_fee(discount(price)).",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "checkout(180)", expected: "205" },
+          { call: "checkout(240)", expected: "225" },
+          { call: "checkout(175)", expected: "200", hidden: true },
+          { call: "checkout(200)", expected: "185", hidden: true },
+          { call: "checkout(0)", expected: "25", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-function-3-count-primes",
+      prompt: {
+        id: "Tulis dua function. is_prime(n) mengembalikan True jika n bilangan prima, yaitu lebih besar dari 1 dan hanya habis dibagi 1 dan n. count_primes(n) mengembalikan banyaknya bilangan prima dari 1 sampai n, dengan memanggil is_prime. n adalah bilangan bulat dari 0 sampai 1000.",
+        en: "Write two functions. is_prime(n) returns True if n is a prime, which means larger than 1 and only divisible by 1 and n. count_primes(n) returns how many primes there are from 1 to n, by calling is_prime. n is a whole number from 0 to 1000.",
+      },
+      starter: `def is_prime(n):
+    pass
+def count_primes(n):
+    pass`,
+      solution: `def is_prime(n):
+    if n < 2:
+        return False
+    for d in range(2, n):
+        if n % d == 0:
+            return False
+    return True
+def count_primes(n):
+    count = 0
+    for i in range(1, n + 1):
+        if is_prime(i):
+            count += 1
+    return count`,
+      explanation: {
+        id: "is_prime keluar dengan False begitu menemukan pembagi, dan baru mengembalikan True setelah loop selesai. count_primes tidak perlu tahu cara memeriksanya, cukup memakai hasil is_prime.",
+        en: "is_prime leaves with False as soon as it finds a divisor, and returns True only after the loop ends. count_primes does not need to know how the check works, it just uses the result of is_prime.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "count_primes(10)", expected: "4" },
+          { call: "is_prime(7)", expected: "True" },
+          { call: "is_prime(1)", expected: "False", hidden: true },
+          { call: "is_prime(9)", expected: "False", hidden: true },
+          { call: "count_primes(0)", expected: "0", hidden: true },
+          { call: "count_primes(2)", expected: "1", hidden: true },
         ],
       },
     },

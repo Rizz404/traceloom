@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "conditional-3" };
 const predict = {
@@ -257,6 +258,291 @@ total = total * 2 + tier`,
           { call: '[shipping_cost("A"), shipping_cost("D")]', expected: "[6, 25]", hidden: true },
           { call: '[shipping_cost("E"), shipping_cost("")]', expected: "[-1, -1]", hidden: true },
           { call: 'shipping_cost("a")', expected: "-1", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-conditional-3-no-match",
+      prompt: predict,
+      ...varying(
+        8,
+        (int) => int(4, 40),
+        (status) => ({
+          explanation: {
+            id: `Tidak ada case yang cocok dengan ${status} dan tidak ada case _, jadi match tidak melakukan apa pun. Itu bukan error. label tetap "unset".`,
+            en: `No case matches ${status} and there is no case _, so the match does nothing. That is not an error. label stays "unset".`,
+          },
+          task: {
+            type: "output",
+            code: `status = ${status}
+label = "unset"
+match status:
+    case 1:
+        label = "new"
+    case 2:
+        label = "sent"
+    case 3:
+        label = "done"
+print(label, status)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-conditional-3-remainder",
+      prompt: predict,
+      ...varying(
+        7,
+        (int) => int(3, 40),
+        (q) => {
+          const number = 3 * q + 2;
+          return {
+            explanation: {
+              id: `match memeriksa hasil ekspresi setelahnya, yaitu ${number} % 3 = 2, bukan ${number}. Jadi case 2 yang berjalan. number sendiri tidak berubah.`,
+              en: `match checks the result of the expression after it, ${number} % 3 = 2, not ${number}. So case 2 runs. number itself does not change.`,
+            },
+            task: {
+              type: "output",
+              code: `number = ${number}
+match number % 3:
+    case 0:
+        print("red team", number)
+    case 1:
+        print("green team", number)
+    case 2:
+        print("blue team", number)
+    case _:
+        print("no team", number)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-conditional-3-capture",
+      prompt: predict,
+      ...varying(
+        17,
+        (int) => int(3, 40),
+        (code) => ({
+          explanation: {
+            id: `case other adalah nama, jadi cocok dengan nilai apa pun dan menyimpan ${code} di other. Variabel itu tetap ada setelah match. Menambah other menjadi ${code + 1} tidak mengubah code.`,
+            en: `case other is a name, so it matches any value and stores ${code} in other. That variable still exists after the match. Raising other to ${code + 1} does not change code.`,
+          },
+          task: {
+            type: "output",
+            code: `code = ${code}
+match code:
+    case 1:
+        print("one")
+    case 2:
+        print("two")
+    case other:
+        print("unknown", other)
+other = other + 1
+print(other, code)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-conditional-3-two-matches",
+      prompt: fill,
+      ...varying(
+        12,
+        (int) => int(1, 40),
+        (score) => ({
+          explanation: {
+            id: `match pertama masuk di case 1: score menjadi ${score + 5} dan stage menjadi 2. match kedua adalah pemeriksaan baru yang membaca stage sekarang, yaitu 2, sehingga score menjadi ${(score + 5) * 2}.`,
+            en: `The first match enters case 1: score becomes ${score + 5} and stage becomes 2. The second match is a new check that reads the current stage, 2, so score becomes ${(score + 5) * 2}.`,
+          },
+          task: {
+            type: "trace",
+            code: `stage = 1
+score = ${score}
+match stage:
+    case 1:
+        score = score + 5
+        stage = 2
+    case 2:
+        score = 0
+match stage:
+    case 1:
+        score = -1
+    case 2:
+        score = score * 2`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["score", "stage"] },
+              { line: 13, visit: 1, variables: ["score", "stage"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-conditional-3-if-in-case",
+      prompt: fill,
+      ...varying(
+        [4, 15],
+        (int) => [int(2, 9), int(13, 22)],
+        ([start, hour]) => ({
+          explanation: {
+            id: `kind cocok dengan "car", jadi fee menjadi ${start + 6}. if di dalam case itu benar karena ${hour} > 12, sehingga fee menjadi ${(start + 6) * 2}. case "bike" tidak berjalan, lalu total adalah ${(start + 6) * 2} + ${hour} = ${(start + 6) * 2 + hour}.`,
+            en: `kind matches "car", so fee becomes ${start + 6}. The if inside that case is true because ${hour} > 12, so fee becomes ${(start + 6) * 2}. case "bike" does not run, and total is ${(start + 6) * 2} + ${hour} = ${(start + 6) * 2 + hour}.`,
+          },
+          task: {
+            type: "trace",
+            code: `hour = ${hour}
+fee = ${start}
+kind = "car"
+match kind:
+    case "car":
+        fee = fee + 6
+        if hour > 12:
+            fee = fee * 2
+    case "bike":
+        fee = 1
+total = fee + hour`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["fee"] },
+              { line: 8, visit: 1, variables: ["fee"] },
+              { line: 11, visit: 1, variables: ["fee", "total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-conditional-3-constant-name",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `LIMIT = 10
+value = 3
+match value:
+    case LIMIT:
+        print("limit", LIMIT)`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "Tidak ada output", en: "No output" },
+            { id: "limit 3", en: "limit 3" },
+            { id: "limit 10", en: "limit 10" },
+            { id: "Syntax error", en: "A syntax error" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Nama biasa di case tidak membandingkan. LIMIT cocok dengan nilai apa pun dan diisi ulang dengan 3, jadi yang dicetak limit 3. Karena ini case terakhir, Python tidak menolaknya.",
+        en: "A plain name in a case does not compare. LIMIT matches any value and is assigned 3, so limit 3 is printed. Because it is the last case, Python does not reject it.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "python-conditional-3-guard-order",
+      prompt: {
+        id: "Untuk nilai n yang mana program ini mencetak big?",
+        en: "For which value of n does this program print big?",
+      },
+      code: `match n:
+    case x if x % 2 == 0:
+        print("even")
+    case x if x > 10:
+        print("big")
+    case _:
+        print("other")`,
+      choices: [
+        {
+          prompt: { id: "Nilai n", en: "Value of n" },
+          options: [
+            { id: "12", en: "12" },
+            { id: "8", en: "8" },
+            { id: "15", en: "15" },
+            { id: "7", en: "7" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "big butuh syarat pertama salah dan syarat kedua benar: ganjil dan lebih dari 10, yaitu 15. 12 juga lebih dari 10, tetapi genap, jadi sudah diambil case pertama.",
+        en: "big needs the first condition false and the second true: odd and above 10, which is 15. 12 is also above 10, but it is even, so the first case takes it.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-conditional-3-days-in-month",
+      prompt: {
+        id: "Lengkapi days_in_month(month) memakai match. Bulan 2 menghasilkan 28. Bulan 4, 6, 9, dan 11 menghasilkan 30. Bulan lain dari 1 sampai 12 menghasilkan 31. Angka di luar 1 sampai 12 menghasilkan -1. month adalah bilangan bulat.",
+        en: "Complete days_in_month(month) with a match. Month 2 gives 28. Months 4, 6, 9 and 11 give 30. The other months from 1 to 12 give 31. A number outside 1 to 12 gives -1. month is a whole number.",
+      },
+      starter: `def days_in_month(month):
+    return 31`,
+      solution: `def days_in_month(month):
+    match month:
+        case 2:
+            return 28
+        case 4 | 6 | 9 | 11:
+            return 30
+        case 1 | 3 | 5 | 7 | 8 | 10 | 12:
+            return 31
+        case _:
+            return -1`,
+      explanation: {
+        id: "Gabungkan bulan yang hasilnya sama dengan |. Bulan 31 hari perlu case sendiri, karena case _ dipakai untuk angka yang tidak sah.",
+        en: "Join months with the same result with |. The 31 day months need their own case, because case _ is for invalid numbers.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "days_in_month(2)", expected: "28" },
+          { call: "days_in_month(9)", expected: "30" },
+          { call: "[days_in_month(1), days_in_month(7), days_in_month(8), days_in_month(12)]", expected: "[31, 31, 31, 31]", hidden: true },
+          { call: "[days_in_month(4), days_in_month(6), days_in_month(11)]", expected: "[30, 30, 30]", hidden: true },
+          { call: "[days_in_month(0), days_in_month(13), days_in_month(-2)]", expected: "[-1, -1, -1]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-conditional-3-apply-command",
+      prompt: {
+        id: "Lengkapi apply_command(command, count) memakai match. \"add\" menghasilkan count + 1. \"sub\" menghasilkan count - 1, tetapi tidak boleh di bawah 0. \"double\" menghasilkan count * 2. \"reset\" menghasilkan 0. Perintah lain menghasilkan count tanpa perubahan. count adalah bilangan bulat 0 atau lebih.",
+        en: "Complete apply_command(command, count) with a match. \"add\" gives count + 1. \"sub\" gives count - 1, but never below 0. \"double\" gives count * 2. \"reset\" gives 0. Any other command gives count unchanged. count is a whole number, 0 or more.",
+      },
+      starter: `def apply_command(command, count):
+    return count`,
+      solution: `def apply_command(command, count):
+    match command:
+        case "add":
+            return count + 1
+        case "sub":
+            if count > 0:
+                return count - 1
+            return 0
+        case "double":
+            return count * 2
+        case "reset":
+            return 0
+        case _:
+            return count`,
+      explanation: {
+        id: "Satu case boleh berisi if. Di sini \"sub\" harus berhenti di 0. case _ mengembalikan count apa adanya untuk perintah yang tidak dikenal.",
+        en: "A case may contain an if. Here \"sub\" has to stop at 0. case _ returns count as it is for an unknown command.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "apply_command(\"add\", 4)", expected: "5" },
+          { call: "apply_command(\"double\", 6)", expected: "12" },
+          { call: "[apply_command(\"sub\", 3), apply_command(\"sub\", 0)]", expected: "[2, 0]", hidden: true },
+          { call: "apply_command(\"reset\", 9)", expected: "0", hidden: true },
+          { call: "[apply_command(\"jump\", 7), apply_command(\"ADD\", 7)]", expected: "[7, 7]", hidden: true },
         ],
       },
     },

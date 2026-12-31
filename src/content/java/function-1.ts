@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "function-1" };
 const predict = {
@@ -279,6 +280,293 @@ int clamp(int n, int high) {
           { call: "clamp(8, 1, 8)", expected: "8", hidden: true },
           { call: "clamp(-9, -5, 5)", expected: "-5", hidden: true },
           { call: "clamp(9, 6)", expected: "6", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-function-1-names-cross",
+      prompt: predict,
+      ...varying(
+        [17, 3],
+        (int) => [int(10, 20), int(1, 8)],
+        ([big, small]) => ({
+          explanation: {
+            id: `Argument masuk ke parameter sesuai posisi, bukan sesuai nama. Pada share(people, cakes), parameter cakes menerima ${small} dan parameter people menerima ${big}, jadi ${small} / ${big} = 0. Pemanggilan kedua memberi ${big} / ${small} = ${Math.floor(big / small)}.`,
+            en: `Arguments go into parameters by position, not by name. In share(people, cakes), the parameter cakes receives ${small} and the parameter people receives ${big}, so ${small} / ${big} = 0. The second call gives ${big} / ${small} = ${Math.floor(big / small)}.`,
+          },
+          task: {
+            type: "output",
+            code: `int share(int cakes, int people) {
+    return cakes / people;
+}
+void main() {
+    int cakes = ${big};
+    int people = ${small};
+    IO.println(share(people, cakes));
+    IO.println(share(cakes, people));
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-function-1-overload",
+      prompt: predict,
+      ...varying(
+        [6, 4],
+        (int) => [int(2, 9), int(2, 9)],
+        ([x, y]) => ({
+          explanation: {
+            id: `Java memilih versi dari banyak dan tipe argument. total(${x}) memakai versi satu int: ${x + 1}. total(${x}, ${y}) memakai versi dua int: ${x * y}. total("${x}${y}") memakai versi String, karena argumentnya teks, jadi hasilnya panjang teks, yaitu 2.`,
+            en: `Java picks the version by the number and types of the arguments. total(${x}) uses the version with one int: ${x + 1}. total(${x}, ${y}) uses the one with two ints: ${x * y}. total("${x}${y}") uses the String version, because the argument is text, so the result is the length of the text, 2.`,
+          },
+          task: {
+            type: "output",
+            code: `int total(int a) {
+    return a + 1;
+}
+int total(int a, int b) {
+    return a * b;
+}
+int total(String text) {
+    return text.length();
+}
+void main() {
+    IO.println(total(${x}));
+    IO.println(total(${x}, ${y}));
+    IO.println(total("${x}${y}"));
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-function-1-check-order",
+      prompt: predict,
+      ...varying(
+        [97, 6],
+        (int) => [int(90, 99), int(1, 9)],
+        ([high, low]) => ({
+          explanation: {
+            id: `Pemeriksaan berjalan dari atas, dan return pertama yang tercapai mengakhiri method. ${high} >= 30 sudah benar, jadi hasilnya pass, dan cabang top tidak pernah tercapai. ${low} tidak lolos pemeriksaan mana pun, sehingga hasilnya fail.`,
+            en: `The checks run from the top, and the first return reached ends the method. ${high} >= 30 is already true, so the result is pass, and the top branch is never reached. ${low} passes no check, so the result is fail.`,
+          },
+          task: {
+            type: "output",
+            code: `String rank(int score) {
+    if (score >= 30) {
+        return "pass";
+    }
+    if (score >= 85) {
+        return "top";
+    }
+    return "fail";
+}
+void main() {
+    IO.println(rank(${high}));
+    IO.println(rank(${low}));
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-function-1-loop-calls",
+      prompt: fill,
+      ...varying(
+        [6, 1],
+        (int) => [int(2, 9), int(1, 5)],
+        ([price, fee]) => ({
+          explanation: {
+            id: `Setiap putaran memanggil cost dari awal dengan n yang baru. Hasilnya ${price + fee}, ${2 * price + fee}, lalu ${3 * price + fee}, sehingga total menjadi ${price + fee}, ${3 * price + 2 * fee}, lalu ${6 * price + 3 * fee}. fee ikut ditambahkan di setiap pemanggilan, bukan sekali saja.`,
+            en: `Every round calls cost anew with a new n. The results are ${price + fee}, ${2 * price + fee} and ${3 * price + fee}, so total becomes ${price + fee}, ${3 * price + 2 * fee} and then ${6 * price + 3 * fee}. The fee is added on every call, not just once.`,
+          },
+          task: {
+            type: "trace",
+            code: `int cost(int n) {
+    return n * ${price} + ${fee};
+}
+void main() {
+    int total = 0;
+    for (int i = 1; i <= 3; i++) {
+        int part = cost(i);
+        total += part;
+    }
+    IO.println(total);
+}`,
+            checkpoints: [
+              { line: 8, visit: 1, variables: ["i", "part", "total"] },
+              { line: 8, visit: 2, variables: ["i", "part", "total"] },
+              { line: 8, visit: 3, variables: ["i", "part", "total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-function-1-argument-expressions",
+      prompt: fill,
+      ...varying(
+        [6, 3],
+        (int) => [int(2, 8), int(2, 5)],
+        ([side, k]) => ({
+          explanation: {
+            id: `Argument dihitung dulu, baru method berjalan. Pemanggilan pertama mengirim ${side + 3} dan ${side * k}, sehingga hasilnya ${(side + 3) * side * k}. Pemanggilan kedua mengirim ${(side + 3) * side * k} - ${side} = ${(side + 3) * side * k - side} dan 2. side sendiri tetap ${side}.`,
+            en: `The arguments are computed first, and only then the method runs. The first call passes ${side + 3} and ${side * k}, so the result is ${(side + 3) * side * k}. The second call passes ${(side + 3) * side * k} - ${side} = ${(side + 3) * side * k - side} and 2. side itself stays ${side}.`,
+          },
+          task: {
+            type: "trace",
+            code: `int area(int width, int height) {
+    int result = width * height;
+    return result;
+}
+void main() {
+    int side = ${side};
+    int first = area(side + 3, side * ${k});
+    int second = area(first - side, 2);
+    IO.println(first + " " + second);
+}`,
+            checkpoints: [
+              { line: 2, visit: 1, variables: ["width", "height", "result"] },
+              { line: 2, visit: 2, variables: ["width", "height", "result"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-function-1-no-path",
+      prompt: {
+        id: "Program ini bisa di-compile. Perubahan mana yang membuatnya tidak bisa di-compile lagi?",
+        en: "This program compiles. Which change makes it stop compiling?",
+      },
+      code: `String label(int n) {
+    if (n > 0) {
+        return "plus";
+    } else if (n < 0) {
+        return "minus";
+    }
+    return "zero";
+}
+void main() {
+    IO.println(label(5));
+}`,
+      choices: [
+        {
+          prompt: { id: "Perubahan", en: "The change" },
+          options: [
+            { id: 'Mengganti label(5) dengan label(0)', en: "Replacing label(5) with label(0)" },
+            { id: 'Menghapus baris return "zero";', en: 'Deleting the line return "zero";' },
+            { id: 'Mengganti return "minus"; dengan return "plus";', en: 'Replacing return "minus"; with return "plus";' },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Compiler memeriksa semua jalur, bukan hanya nilai yang dipakai di main. Tanpa return terakhir, jalur dengan n bernilai 0 tidak mengembalikan apa pun, sehingga muncul missing return statement, walaupun label(5) sendiri menemukan return. Dua perubahan lain hanya mengubah nilai.",
+        en: "The compiler checks every path, not just the value used in main. Without the last return, the path where n is 0 returns nothing, so you get a missing return statement, although label(5) itself would reach a return. The other two changes only change values.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "java-function-1-call-count",
+      prompt: { id: "Berapa baris yang dicetak program ini?", en: "How many lines does this program print?" },
+      code: `void ping() {
+    IO.println("ping");
+}
+void pong() {
+    IO.println("pong");
+}
+void main() {
+    for (int i = 1; i <= 7; i++) {
+        if (i % 2 == 0) {
+            ping();
+        }
+    }
+    IO.println("end");
+}`,
+      choices: [
+        {
+          prompt: { id: "Banyak baris", en: "Number of lines" },
+          options: [
+            { id: "4", en: "4" },
+            { id: "3", en: "3" },
+            { id: "5", en: "5" },
+            { id: "8", en: "8" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "ping dipanggil saat i bernilai 2, 4, dan 6, jadi ada tiga baris ping, lalu satu baris end. pong hanya ditulis dan tidak pernah dipanggil, sehingga isinya tidak berjalan.",
+        en: "ping is called when i is 2, 4 and 6, so there are three ping lines, and then one end line. pong is only written and never called, so its body does not run.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "java-function-1-can-ride",
+      prompt: {
+        id: "Tulis method canRide(height, age, withAdult). Kembalikan true jika height minimal 120 dan, selain itu, age minimal 12 atau withAdult bernilai true. Selain itu kembalikan false.",
+        en: "Write the method canRide(height, age, withAdult). Return true if height is at least 120 and, in addition, age is at least 12 or withAdult is true. Otherwise return false.",
+      },
+      starter: `boolean canRide(int height, int age, boolean withAdult) {
+    return false;
+}`,
+      solution: `boolean canRide(int height, int age, boolean withAdult) {
+    return height >= 120 && (age >= 12 || withAdult);
+}`,
+      explanation: {
+        id: "Sebuah kondisi sudah bernilai true atau false, jadi bisa langsung di-return. Tanda kurung penting: tanpa itu, withAdult true akan meloloskan anak yang terlalu pendek.",
+        en: "A condition already is true or false, so you can return it directly. The parentheses matter: without them, a true withAdult would let a child who is too short pass.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "canRide(130, 14, false)", expected: "true" },
+          { call: "canRide(130, 8, false)", expected: "false" },
+          { call: "canRide(110, 8, true)", expected: "false", hidden: true },
+          { call: "canRide(120, 12, false)", expected: "true", hidden: true },
+          { call: "canRide(125, 9, true)", expected: "true", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-function-1-count-divisors",
+      prompt: {
+        id: "Tulis method countDivisors(n) yang mengembalikan banyaknya angka dari 1 sampai n yang habis membagi n. n adalah bilangan bulat dari 0 sampai 1000. Untuk n = 0 hasilnya 0.",
+        en: "Write the method countDivisors(n), which returns how many numbers from 1 to n divide n without a remainder. n is a whole number from 0 to 1000. For n = 0 the result is 0.",
+      },
+      starter: `int countDivisors(int n) {
+    return 0;
+}`,
+      solution: `int countDivisors(int n) {
+    int count = 0;
+    for (int i = 1; i <= n; i++) {
+        if (n % i == 0) {
+            count++;
+        }
+    }
+    return count;
+}`,
+      explanation: {
+        id: "Variabel count dibuat di dalam method, ditambah di dalam loop, lalu di-return setelah loop selesai. Jika return ditaruh di dalam loop, method berhenti pada putaran pertama yang mencapainya.",
+        en: "The variable count is created inside the method, raised in the loop and returned after the loop ends. If the return is inside the loop, the method stops in the first round that reaches it.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "countDivisors(6)", expected: "4" },
+          { call: "countDivisors(7)", expected: "2" },
+          { call: "countDivisors(0)", expected: "0", hidden: true },
+          { call: "countDivisors(1)", expected: "1", hidden: true },
+          { call: "countDivisors(36)", expected: "9", hidden: true },
         ],
       },
     },

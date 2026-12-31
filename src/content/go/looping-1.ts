@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "looping-1" };
 const predict = {
@@ -288,6 +289,321 @@ func main() {
           { line: 10, visit: 1, variables: ["i", "a", "b"] },
           { line: 10, visit: 3, variables: ["i", "a", "b"] },
           { line: 12, visit: 1, variables: ["a", "b"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-looping-1-equal-bounds",
+      prompt: predict,
+      ...varying(
+        [17],
+        (int) => [int(1, 30)],
+        ([a]) => ({
+          explanation: {
+            id: `Loop pertama memeriksa ${a} < ${a}, yang langsung salah, jadi isinya tidak pernah berjalan. Loop kedua memeriksa ${a} <= ${a}, yang benar satu kali. Kondisi selalu diperiksa sebelum putaran pertama.`,
+            en: `The first loop checks ${a} < ${a}, which is false at once, so its body never runs. The second loop checks ${a} <= ${a}, which is true one time. The condition is always checked before the first turn.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	fmt.Println("Start")
+	for i := ${a}; i < ${a}; i++ {
+		fmt.Println("First", i)
+	}
+	for j := ${a}; j <= ${a}; j++ {
+		fmt.Println("Second", j)
+	}
+	fmt.Println("Done")
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-1-loops-in-a-row",
+      prompt: predict,
+      ...varying(
+        [4, 3],
+        (int) => [int(0, 5), int(2, 9)],
+        ([start, add]) => ({
+          explanation: {
+            id: `Loop pertama selesai dulu: ${add} ditambahkan tiga kali sehingga total ${start + 3 * add}. Baru setelah itu loop kedua mengalikan total dengan 2 sebanyak dua kali menjadi ${4 * (start + 3 * add)}. Kedua loop berurutan, bukan satu di dalam yang lain.`,
+            en: `The first loop finishes first: ${add} is added three times, so total is ${start + 3 * add}. Only then does the second loop double total twice, which gives ${4 * (start + 3 * add)}. The loops run one after the other, not one inside the other.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	total := ${start}
+	for i := 0; i < 3; i++ {
+		total += ${add}
+	}
+	fmt.Println("Added", total)
+	for i := 0; i < 2; i++ {
+		total *= 2
+	}
+	fmt.Println("Doubled", total)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-1-moving-limit",
+      prompt: predict,
+      ...varying(
+        [3, 10],
+        (int) => [int(0, 3), int(7, 12)],
+        ([start, limit]) => {
+          const turns = Math.ceil((limit - start) / 2);
+          return {
+            explanation: {
+              id: `Pada bentuk tiga bagian, kondisi diperiksa ulang di setiap putaran dengan nilai limit yang terbaru. i naik 1 dan limit turun 1, jadi keduanya bertemu setelah ${turns} putaran, dengan limit ${limit - turns}. Kesalahan umum adalah mengira batasnya tetap ${limit}.`,
+              en: `In the form with three parts, the condition is checked again on every turn with the newest value of limit. i goes up by 1 and limit goes down by 1, so they meet after ${turns} turns, with limit at ${limit - turns}. The common mistake is to think the limit stays ${limit}.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	limit := ${limit}
+	for i := ${start}; i < limit; i++ {
+		limit--
+		fmt.Println(i, limit)
+	}
+	fmt.Println("End", limit)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-1-multiply-step",
+      prompt: fill,
+      ...varying(
+        [3, 2, 4],
+        (int) => [int(1, 3), int(2, 3), int(0, 9)],
+        ([first, factor, start]) => {
+          const values = [0, 1, 2, 3].map((p) => first * factor ** p);
+          const limit = values[3] + 1;
+          return {
+            explanation: {
+              id: `Update tidak harus menambah 1. Di sini i dikali ${factor}, jadi nilainya ${values.join(", ")}. Nilai berikutnya sudah tidak memenuhi i < ${limit}. total menjumlahkan nilai i tersebut ke ${start}.`,
+              en: `The update does not have to add 1. Here i is multiplied by ${factor}, so it takes ${values.join(", ")}. The next value no longer passes i < ${limit}. total adds those values of i to ${start}.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	total := ${start}
+	for i := ${first}; i < ${limit}; i *= ${factor} {
+		total += i
+	}
+	fmt.Println(total)
+}`,
+              checkpoints: [
+                { line: 8, visit: 2, variables: ["i", "total"] },
+                { line: 8, visit: 4, variables: ["i", "total"] },
+                { line: 10, visit: 1, variables: ["total"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-1-below-zero",
+      prompt: fill,
+      ...varying(
+        [6, 1],
+        (int) => [int(2, 7), int(0, 9)],
+        ([size, start]) => ({
+          explanation: {
+            id: `i bernilai ${size}, 0, lalu -${size}. Kondisi i >= -${size} masih benar untuk -${size}. Menambah bilangan negatif mengurangi total, sehingga total kembali ke ${start}.`,
+            en: `i is ${size}, 0 and then -${size}. The condition i >= -${size} is still true for -${size}. Adding a negative number lowers total, so total returns to ${start}.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	total := ${start}
+	for i := ${size}; i >= -${size}; i -= ${size} {
+		total += i
+	}
+	fmt.Println(total)
+}`,
+            checkpoints: [
+              { line: 8, visit: 1, variables: ["i", "total"] },
+              { line: 8, visit: 2, variables: ["i", "total"] },
+              { line: 8, visit: 3, variables: ["i", "total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-1-count-turns",
+      prompt: { id: "Berapa kali isi tiap loop berjalan?", en: "How many times does the body of each loop run?" },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	for a := 1; a <= 9; a += 4 {
+		fmt.Println(a)
+	}
+	for b := 12; b > 0; b -= 4 {
+		fmt.Println(b)
+	}
+}`,
+      choices: [
+        {
+          prompt: { id: "Loop a", en: "Loop a" },
+          options: [
+            { id: "2", en: "2" },
+            { id: "3", en: "3" },
+            { id: "9", en: "9" },
+          ],
+        },
+        {
+          prompt: { id: "Loop b", en: "Loop b" },
+          options: [
+            { id: "4", en: "4" },
+            { id: "12", en: "12" },
+            { id: "3", en: "3" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "a bernilai 1, 5, dan 9, jadi 3 kali karena 9 <= 9 benar. b bernilai 12, 8, dan 4. Nilai berikutnya 0, dan 0 > 0 salah, jadi 3 kali.",
+        en: "a is 1, 5 and 9, so 3 times, because 9 <= 9 is true. b is 12, 8 and 4. The next value is 0, and 0 > 0 is false, so 3 times.",
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "go-looping-1-check-and-update",
+      prompt: { id: "Perhatikan urutan bagian for, lalu jawab.", en: "Think about the order of the for parts, then answer." },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	for i := 3; i <= 5; i++ {
+		fmt.Println(i)
+	}
+}`,
+      choices: [
+        {
+          prompt: { id: "Berapa kali kondisi i <= 5 diperiksa?", en: "How many times is the condition i <= 5 checked?" },
+          options: [
+            { id: "3", en: "3" },
+            { id: "4", en: "4" },
+            { id: "5", en: "5" },
+          ],
+        },
+        {
+          prompt: { id: "Berapa kali i++ dijalankan?", en: "How many times does i++ run?" },
+          options: [
+            { id: "2", en: "2" },
+            { id: "4", en: "4" },
+            { id: "3", en: "3" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Isi berjalan untuk i = 3, 4, 5, jadi ada 3 putaran dan setiap putaran diakhiri satu i++. Kondisi diperiksa sebelum setiap putaran, ditambah satu pemeriksaan terakhir saat i = 6 yang hasilnya salah, jadi 4 kali.",
+        en: "The body runs for i = 3, 4, 5, so there are 3 turns and each one ends with one i++. The condition is checked before every turn, plus one last check at i = 6 that is false, so 4 times.",
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "go-looping-1-sum-squares",
+      prompt: {
+        id: "Lengkapi sumSquares(n) agar mengembalikan 1*1 + 2*2 + ... + n*n. n adalah bilangan bulat dari 0 sampai 100. Untuk n = 0, kembalikan 0.",
+        en: "Complete sumSquares(n) so it returns 1*1 + 2*2 + ... + n*n. n is a whole number from 0 to 100. Return 0 for n = 0.",
+      },
+      starter: `func sumSquares(n int) int {
+	return 0
+}`,
+      solution: `func sumSquares(n int) int {
+	total := 0
+	for i := 1; i <= n; i++ {
+		total += i * i
+	}
+	return total
+}`,
+      explanation: {
+        id: "Jalankan i dari 1 sampai n dan tambahkan i * i, bukan i. Bentuk range n memberi 0 sampai n - 1, jadi pakai bentuk tiga bagian. Untuk n = 0 loop tidak berjalan, sehingga hasilnya 0.",
+        en: "Run i from 1 to n and add i * i, not i. The form range n gives 0 to n - 1, so use the form with three parts. For n = 0 the loop does not run, so the result is 0.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "sumSquares(3)", expected: "14" },
+          { call: "sumSquares(1)", expected: "1" },
+          { call: "sumSquares(0)", expected: "0", hidden: true },
+          { call: "sumSquares(5)", expected: "55", hidden: true },
+          { call: "sumSquares(100)", expected: "338350", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-looping-1-fix-power",
+      prompt: {
+        id: "power(base, exp) harus mengembalikan base dikalikan sebanyak exp kali, dengan exp ≥ 0. Jika exp 0, hasilnya 1. Hasilnya selalu muat di int. Cari dan perbaiki bugnya.",
+        en: "power(base, exp) must return base multiplied exp times, with exp ≥ 0. When exp is 0, the result is 1. The result always fits in an int. Find and fix the bugs.",
+      },
+      starter: `func power(base int, exp int) int {
+	result := 0
+	for i := 0; i <= exp; i++ {
+		result *= base
+	}
+	return result
+}`,
+      solution: `func power(base int, exp int) int {
+	result := 1
+	for i := 0; i < exp; i++ {
+		result *= base
+	}
+	return result
+}`,
+      explanation: {
+        id: "Ada dua bug. Accumulator untuk perkalian harus mulai dari 1, karena 0 dikali apa pun tetap 0. Kondisi i <= exp memberi satu putaran lebih. Jadi harus i < exp.",
+        en: "There are two bugs. An accumulator for multiplication must start at 1, because 0 times anything stays 0. The condition i <= exp gives one turn too many, so it must be i < exp.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "power(2, 3)", expected: "8" },
+          { call: "power(3, 4)", expected: "81" },
+          { call: "power(5, 0)", expected: "1", hidden: true },
+          { call: "power(7, 1)", expected: "7", hidden: true },
+          { call: "power(-2, 3)", expected: "-8", hidden: true },
         ],
       },
     },

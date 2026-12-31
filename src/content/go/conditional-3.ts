@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "conditional-3" };
 const predict = {
@@ -339,6 +340,355 @@ func main() {
           { call: '[]int{shippingCost("B"), shippingCost("D")}', expected: "[]int{9, 35}", hidden: true },
           { call: '[]int{shippingCost("E"), shippingCost("")}', expected: "[]int{-1, -1}", hidden: true },
           { call: 'shippingCost("a")', expected: "-1", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-conditional-3-no-match",
+      prompt: predict,
+      ...varying(
+        6,
+        (int) => int(4, 40),
+        (status) => ({
+          explanation: {
+            id: `Tidak ada case yang bernilai ${status} dan tidak ada default, jadi switch tidak melakukan apa pun. Itu bukan error. label tetap "unset".`,
+            en: `No case has the value ${status} and there is no default, so the switch does nothing. That is not an error. label stays "unset".`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	status := ${status}
+	label := "unset"
+	switch status {
+	case 1:
+		label = "new"
+	case 2:
+		label = "sent"
+	case 3:
+		label = "done"
+	}
+	fmt.Println(label, status)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-conditional-3-remainder",
+      prompt: predict,
+      ...varying(
+        11,
+        (int) => int(3, 40),
+        (q) => {
+          const id = 3 * q + 2;
+          return {
+            explanation: {
+              id: `Perintah singkat mengisi rest dengan ${id} % 3 = 2, lalu switch membandingkan rest, bukan id. Jadi case 2 yang berjalan.`,
+              en: `The short statement sets rest to ${id} % 3 = 2, and then the switch compares rest, not id. So case 2 runs.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	id := ${id}
+	switch rest := id % 3; rest {
+	case 0:
+		fmt.Println("red team", id)
+	case 1:
+		fmt.Println("green team", id)
+	case 2:
+		fmt.Println("blue team", id)
+	default:
+		fmt.Println("no team", id)
+	}
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-conditional-3-default-fallthrough",
+      prompt: predict,
+      ...varying(
+        24,
+        (int) => int(10, 50),
+        (x) => ({
+          explanation: {
+            id: `Tidak ada case yang bernilai ${x}, jadi default berjalan walaupun letaknya di tengah. fallthrough di akhirnya menjalankan isi case 2 tanpa memeriksa nilainya. case 2 tidak punya fallthrough, jadi three tidak dicetak.`,
+            en: `No case has the value ${x}, so default runs even though it sits in the middle. The fallthrough at its end runs the body of case 2 without checking its value. case 2 has no fallthrough, so three is not printed.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	x := ${x}
+	switch x {
+	case 1:
+		fmt.Println("one")
+	default:
+		fmt.Println("other", x)
+		fallthrough
+	case 2:
+		fmt.Println("two")
+	case 3:
+		fmt.Println("three")
+	}
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-conditional-3-two-switches",
+      prompt: fill,
+      ...varying(
+        14,
+        (int) => int(1, 40),
+        (score) => ({
+          explanation: {
+            id: `switch pertama masuk di case 1: score menjadi ${score + 5} dan stage menjadi 2. switch kedua adalah pemeriksaan baru yang membaca stage sekarang, yaitu 2, sehingga score menjadi ${(score + 5) * 2}.`,
+            en: `The first switch enters case 1: score becomes ${score + 5} and stage becomes 2. The second switch is a new check that reads the current stage, 2, so score becomes ${(score + 5) * 2}.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	stage := 1
+	score := ${score}
+	switch stage {
+	case 1:
+		score = score + 5
+		stage = 2
+	case 2:
+		score = 0
+	}
+	switch stage {
+	case 1:
+		score = -1
+	case 2:
+		score = score * 2
+	}
+	fmt.Println(score)
+}`,
+            checkpoints: [
+              { line: 11, visit: 1, variables: ["score", "stage"] },
+              { line: 19, visit: 1, variables: ["score", "stage"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-conditional-3-into-default",
+      prompt: fill,
+      ...varying(
+        4,
+        (int) => int(1, 30),
+        (cost) => ({
+          explanation: {
+            id: `Program masuk di case "b" dan cost menjadi ${cost + 8}. fallthrough membawa eksekusi ke default walaupun sudah ada case yang cocok, sehingga cost menjadi ${(cost + 8) * 2}. Setelah switch, cost menjadi ${(cost + 8) * 2 - 1}.`,
+            en: `The program enters case "b" and cost becomes ${cost + 8}. The fallthrough carries execution into default even though a case matched, so cost becomes ${(cost + 8) * 2}. After the switch, cost becomes ${(cost + 8) * 2 - 1}.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	cost := ${cost}
+	kind := "b"
+	switch kind {
+	case "a":
+		cost = cost + 100
+	case "b":
+		cost = cost + 8
+		fallthrough
+	default:
+		cost = cost * 2
+	}
+	cost = cost - 1
+	fmt.Println(cost)
+}`,
+            checkpoints: [
+              { line: 12, visit: 1, variables: ["cost"] },
+              { line: 15, visit: 1, variables: ["cost"] },
+              { line: 17, visit: 1, variables: ["cost"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-conditional-3-default-first",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	floor := 3
+	switch floor {
+	default:
+		fmt.Println("Lobby")
+		fallthrough
+	case 3:
+		fmt.Println("Office")
+	}
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "Office", en: "Office" },
+            { id: "Lobby", en: "Lobby" },
+            { id: "Lobby, lalu Office", en: "Lobby, then Office" },
+            { id: "Office, lalu Lobby", en: "Office, then Lobby" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Semua case diperiksa dulu, walaupun default ditulis paling atas. case 3 cocok, jadi program masuk di situ. default tidak dijalankan, jadi fallthrough di dalamnya tidak berpengaruh.",
+        en: "All cases are checked first, even when default is written at the top. case 3 matches, so the program enters there. default does not run, so the fallthrough inside it has no effect.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "go-conditional-3-condition-order",
+      prompt: {
+        id: "n adalah int. Untuk nilai n yang mana kode ini mencetak big?",
+        en: "n is an int. For which value of n does this code print big?",
+      },
+      code: `package main
+
+import "fmt"
+
+func show(n int) {
+	switch {
+	case n%2 == 0:
+		fmt.Println("even")
+	case n > 10:
+		fmt.Println("big")
+	default:
+		fmt.Println("other")
+	}
+}
+
+func main() {
+	show(1)
+}`,
+      choices: [
+        {
+          prompt: { id: "Nilai n", en: "Value of n" },
+          options: [
+            { id: "14", en: "14" },
+            { id: "17", en: "17" },
+            { id: "6", en: "6" },
+            { id: "9", en: "9" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "big butuh kondisi pertama salah dan kondisi kedua benar: ganjil dan lebih dari 10, yaitu 17. 14 juga lebih dari 10, tetapi genap, jadi sudah diambil case pertama.",
+        en: "big needs the first condition false and the second true: odd and above 10, which is 17. 14 is also above 10, but it is even, so the first case takes it.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "go-conditional-3-days-in-month",
+      prompt: {
+        id: "Lengkapi daysInMonth(month) memakai switch. Bulan 2 menghasilkan 28. Bulan 4, 6, 9, dan 11 menghasilkan 30. Bulan lain dari 1 sampai 12 menghasilkan 31. Angka di luar 1 sampai 12 menghasilkan -1. month adalah int.",
+        en: "Complete daysInMonth(month) with a switch. Month 2 gives 28. Months 4, 6, 9 and 11 give 30. The other months from 1 to 12 give 31. A number outside 1 to 12 gives -1. month is an int.",
+      },
+      starter: `func daysInMonth(month int) int {
+	return 31
+}`,
+      solution: `func daysInMonth(month int) int {
+	switch month {
+	case 2:
+		return 28
+	case 4, 6, 9, 11:
+		return 30
+	case 1, 3, 5, 7, 8, 10, 12:
+		return 31
+	}
+	return -1
+}`,
+      explanation: {
+        id: "Gabungkan bulan yang hasilnya sama dengan koma. Bulan 31 hari perlu case sendiri, supaya angka yang tidak sah jatuh ke return -1 setelah switch.",
+        en: "Join months with the same result with commas. The 31 day months need their own case, so that invalid numbers reach the return -1 after the switch.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "daysInMonth(2)", expected: "28" },
+          { call: "daysInMonth(9)", expected: "30" },
+          { call: "[]int{daysInMonth(1), daysInMonth(7), daysInMonth(8), daysInMonth(12)}", expected: "[]int{31, 31, 31, 31}", hidden: true },
+          { call: "[]int{daysInMonth(4), daysInMonth(6), daysInMonth(11)}", expected: "[]int{30, 30, 30}", hidden: true },
+          { call: "[]int{daysInMonth(0), daysInMonth(13), daysInMonth(-2)}", expected: "[]int{-1, -1, -1}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-conditional-3-apply-command",
+      prompt: {
+        id: "Lengkapi applyCommand(command, count) memakai switch. \"add\" menghasilkan count + 1. \"sub\" menghasilkan count - 1, tetapi tidak boleh di bawah 0. \"double\" menghasilkan count * 2. \"reset\" menghasilkan 0. Perintah lain menghasilkan count tanpa perubahan. count adalah int 0 atau lebih.",
+        en: "Complete applyCommand(command, count) with a switch. \"add\" gives count + 1. \"sub\" gives count - 1, but never below 0. \"double\" gives count * 2. \"reset\" gives 0. Any other command gives count unchanged. count is an int, 0 or more.",
+      },
+      starter: `func applyCommand(command string, count int) int {
+	return count
+}`,
+      solution: `func applyCommand(command string, count int) int {
+	switch command {
+	case "add":
+		return count + 1
+	case "sub":
+		if count > 0 {
+			return count - 1
+		}
+		return 0
+	case "double":
+		return count * 2
+	case "reset":
+		return 0
+	}
+	return count
+}`,
+      explanation: {
+        id: "Satu case boleh berisi if. Di sini \"sub\" harus berhenti di 0. Perintah yang tidak dikenal tidak cocok dengan case mana pun, jadi sampai ke return count.",
+        en: "A case may contain an if. Here \"sub\" has to stop at 0. An unknown command matches no case, so it reaches return count.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "applyCommand(\"add\", 4)", expected: "5" },
+          { call: "applyCommand(\"double\", 6)", expected: "12" },
+          { call: "[]int{applyCommand(\"sub\", 3), applyCommand(\"sub\", 0)}", expected: "[]int{2, 0}", hidden: true },
+          { call: "applyCommand(\"reset\", 9)", expected: "0", hidden: true },
+          { call: "[]int{applyCommand(\"jump\", 7), applyCommand(\"ADD\", 7)}", expected: "[]int{7, 7}", hidden: true },
         ],
       },
     },

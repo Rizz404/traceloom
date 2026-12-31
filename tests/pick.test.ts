@@ -12,7 +12,7 @@ it("gives two fresh rounds, then marks repeats", async () => {
   const db = drizzle({ schema });
   await migrate(db, { migrationsFolder: "drizzle" });
   await db.insert(schema.user).values(["a", "b"].map((id) => ({ id, name: id, email: `${id}@example.com` })));
-  const pool = () => randomPool(questionsOf("looping-2"), { scope: "free" }, () => undefined);
+  const pool = () => randomPool(questionsOf("looping-2").slice(0, 6), { scope: "free" }, () => undefined);
   const play = async () => {
     const picked = pickQuestions(pool(), await playedRounds(db, "a"))!;
     const start = { mode: "continue" as const, level: "looping-2", ...picked };

@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "variables-2" };
 const predict = {
@@ -253,6 +254,265 @@ export const variables2: LevelContent = {
           { call: "average(6, 10)", expected: "8.0" },
           { call: "average(-3, 0)", expected: "-1.5", hidden: true },
           { call: "average(2147483647, 2147483647)", expected: "2147483647.0", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-variables-2-division-order",
+      prompt: predict,
+      ...varying(
+        [5, 2],
+        (int) => [int(2, 12), int(2, 3)],
+        ([q, r]) => {
+          const cookies = q * 4 + r;
+          return {
+            explanation: {
+              id: `Baris 3 membagi dua int lebih dulu: ${cookies} / 4 = ${q}, baru dikali 2 menjadi ${q * 2}. Baris 4 mengali dulu: ${cookies * 2} / 4 = ${q * 2 + 1}. Desimal yang sudah dibuang tidak bisa kembali.`,
+              en: `Line 3 divides two ints first: ${cookies} / 4 = ${q}, and only then multiplies by 2 into ${q * 2}. Line 4 multiplies first: ${cookies * 2} / 4 = ${q * 2 + 1}. Decimals that were dropped cannot come back.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+  int cookies = ${cookies};
+  IO.println(cookies / 4 * 2);
+  IO.println(cookies * 2 / 4);
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-variables-2-parse-types",
+      prompt: predict,
+      ...varying(
+        [6, 2],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, b]) => ({
+          explanation: {
+            id: `Dua int dari parseInt memberi ${a + b}. parseDouble memberi double, jadi double + int adalah ${a + b}.0. Di baris terakhir y masih String, sehingga ${a}.0 digabung dengan "${b}" menjadi ${a}.0${b}.`,
+            en: `Two ints from parseInt give ${a + b}. parseDouble gives a double, so double + int is ${a + b}.0. On the last line y is still a String, so ${a}.0 is joined with "${b}" into ${a}.0${b}.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+  String x = "${a}";
+  String y = "${b}";
+  IO.println(Integer.parseInt(x) + Integer.parseInt(y));
+  IO.println(Double.parseDouble(x) + Integer.parseInt(y));
+  IO.println(Double.parseDouble(x) + y);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-variables-2-char-position",
+      prompt: predict,
+      ...varying(
+        [3],
+        (int) => [int(2, 25)],
+        ([k]) => ({
+          explanation: {
+            id: `start + step adalah int ${65 + k}, dan cast ke char menjadikannya ${String.fromCharCode(65 + k)}. Di baris 5 teks kosong muncul lebih dulu, jadi A dan ${k} digabung menjadi A${k}. Di baris 6 penjumlahan terjadi sebelum teks muncul, jadi yang dicetak ${65 + k}.`,
+            en: `start + step is the int ${65 + k}, and the cast to char makes it ${String.fromCharCode(65 + k)}. On line 5 the empty text comes first, so A and ${k} are joined into A${k}. On line 6 the addition happens before the text appears, so ${65 + k} is printed.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+  char start = 'A';
+  int step = ${k};
+  IO.println((char) (start + step));
+  IO.println("" + start + step);
+  IO.println(start + step + "");
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-variables-2-type-changes-trace",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [6, 5],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, b]) => ({
+          explanation: {
+            id: `joined adalah teks "${a}${b}". parseInt mengubah kedua teks menjadi angka, jadi rest = ${a}${b} - ${a} = ${9 * a + b}. rest adalah int, tetapi second adalah String, jadi + menggabungkan menjadi "${9 * a + b}${b}".`,
+            en: `joined is the text "${a}${b}". parseInt turns both texts into numbers, so rest = ${a}${b} - ${a} = ${9 * a + b}. rest is an int, but second is a String, so + joins into "${9 * a + b}${b}".`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+  String first = "${a}";
+  String second = "${b}";
+  String joined = first + second;
+  int rest = Integer.parseInt(joined) - Integer.parseInt(first);
+  String back = rest + second;
+}`,
+            checkpoints: [
+              { line: 4, visit: 1, variables: ["joined"] },
+              { line: 5, visit: 1, variables: ["rest"] },
+              { line: 6, visit: 1, variables: ["back"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-variables-2-wrap-trace",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Nilai int terbesar adalah 2147483647. Satu langkah di atasnya berputar ke -2147483648, lalu naik lagi dari situ.",
+        en: "Fill in the variables right after the given line has run. The largest int is 2147483647. One step above it wraps to -2147483648, and counting goes up from there.",
+      },
+      ...varying(
+        [2, 6],
+        (int) => [int(0, 4), int(5, 9)],
+        ([x, y]) => ({
+          explanation: {
+            id: `near adalah ${2147483647 - x}. Menambah ${y} melewati batas int: ${x} langkah sampai nilai terbesar, 1 langkah ke -2147483648, sisanya ${y - x - 1} langkah, jadi over = ${-2147483648 + y - x - 1}. Cast membuat near menjadi long sebelum ditambah, sehingga safe = ${2147483647 - x + y}.`,
+            en: `near is ${2147483647 - x}. Adding ${y} goes past the int limit: the number of steps up to the largest value is ${x}, 1 step goes to -2147483648, and the number of steps left is ${y - x - 1}, so over = ${-2147483648 + y - x - 1}. The cast turns near into a long before the addition, so safe = ${2147483647 - x + y}.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+  int max = 2147483647;
+  int near = max - ${x};
+  int over = near + ${y};
+  long safe = (long) near + ${y};
+}`,
+            checkpoints: [
+              { line: 3, visit: 1, variables: ["near"] },
+              { line: 4, visit: 1, variables: ["over"] },
+              { line: 5, visit: 1, variables: ["safe"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-variables-2-var-types",
+      prompt: { id: "Tipe apa yang dipilih compiler untuk tiap var?", en: "Which type does the compiler choose for each var?" },
+      code: `void main() {
+  var share = 10 / 2;
+  var exact = 10 / 2.0;
+  var code = 'x' + 1;
+  IO.println(share);
+  IO.println(exact);
+  IO.println(code);
+}`,
+      choices: [
+        {
+          prompt: { id: "exact", en: "exact" },
+          options: [
+            { id: "int", en: "int" },
+            { id: "double", en: "double" },
+            { id: "String", en: "String" },
+          ],
+        },
+        {
+          prompt: { id: "code", en: "code" },
+          options: [
+            { id: "char", en: "char" },
+            { id: "String", en: "String" },
+            { id: "int", en: "int" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "var mengambil tipe hasil bagian kanan. 10 / 2.0 punya satu double, jadi hasilnya double, walaupun nilainya bulat (5.0). char ditambah int menghasilkan int, yaitu 121, bukan huruf berikutnya. Sebagai pembanding, share adalah int karena kedua angkanya int.",
+        en: "var takes the type of the result on the right. 10 / 2.0 has one double, so the result is a double, even though the value is whole (5.0). A char plus an int gives an int, 121, not the next letter. For comparison, share is an int because both numbers are ints.",
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "java-variables-2-parse-failure",
+      prompt: { id: "Apa yang terjadi saat program ini dijalankan?", en: "What happens when this program runs?" },
+      code: `void main() {
+  IO.println(Integer.parseInt("12"));
+  IO.println(Integer.parseInt("7.0"));
+}`,
+      choices: [
+        {
+          prompt: { id: "Perilaku program", en: "Program behavior" },
+          options: [
+            { id: "Mencetak 12, lalu 7", en: "Prints 12, then 7" },
+            { id: "Mencetak 12, lalu 7.0", en: "Prints 12, then 7.0" },
+            { id: "Mencetak 12, lalu berhenti dengan error", en: "Prints 12, then stops with an error" },
+            { id: "Tidak bisa di-compile, jadi tidak mencetak apa pun", en: "Does not compile, so nothing is printed" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "parseInt hanya menerima teks bilangan bulat. \"7.0\" punya titik, jadi muncul NumberFormatException walaupun nilainya bulat. Isi teks baru diperiksa saat baris itu dijalankan, sehingga kodenya bisa di-compile dan 12 sudah tercetak.",
+        en: "parseInt accepts only text of a whole number. \"7.0\" has a point, so a NumberFormatException is thrown even though the value is whole. The content of a text is only checked when the line runs, so the code compiles and 12 is already printed.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "java-variables-2-receipt",
+      prompt: {
+        id: "price dan qty adalah teks berisi bilangan bulat 0 sampai 1000. receipt(price, qty) harus mengembalikan teks seperti \"3 x 5 = 15\", yaitu qty, price, lalu hasil kalinya. Kode ini menghasilkan total yang salah. Perbaiki.",
+        en: "price and qty are texts holding whole numbers from 0 to 1000. receipt(price, qty) must return a text like \"3 x 5 = 15\": qty, price, then their product. This code gives the wrong total. Fix it.",
+      },
+      starter: `String receipt(String price, String qty) {
+  return qty + " x " + price + " = " + qty + price;
+}`,
+      solution: `String receipt(String price, String qty) {
+  int total = Integer.parseInt(price) * Integer.parseInt(qty);
+  return qty + " x " + price + " = " + total;
+}`,
+      explanation: {
+        id: "Setelah String muncul, semua + berikutnya menggabungkan, jadi total tidak pernah dihitung. Ubah teks dengan parseInt, hitung total sebagai int, baru gabungkan.",
+        en: "Once a String appears, every later + joins, so the total is never computed. Convert the texts with parseInt, work out the total as an int, then join it.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: 'receipt("5", "3")', expected: '"3 x 5 = 15"' },
+          { call: 'receipt("10", "2")', expected: '"2 x 10 = 20"' },
+          { call: 'receipt("7", "0")', expected: '"0 x 7 = 0"', hidden: true },
+          { call: 'receipt("12", "12")', expected: '"12 x 12 = 144"', hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-variables-2-leftover",
+      prompt: {
+        id: "Tulis leftover(items, perBox): banyaknya barang yang tersisa setelah semua kotak yang penuh diisi. items adalah bilangan bulat 0 atau lebih, perBox 1 atau lebih. Contoh: 17 barang, kotak isi 5, sisanya 2.",
+        en: "Write leftover(items, perBox): the number of items left after all full boxes are filled. items is a whole number of 0 or more, perBox is 1 or more. Example: 17 items in boxes of 5 leaves 2.",
+      },
+      starter: `int leftover(int items, int perBox) {
+  return items / perBox;
+}`,
+      solution: `int leftover(int items, int perBox) {
+  int full = items / perBox;
+  return items - full * perBox;
+}`,
+      explanation: {
+        id: "Pembagian dua int memberi banyaknya kotak penuh, bukan sisanya. Kalikan dengan perBox untuk tahu berapa barang yang sudah masuk kotak, lalu kurangkan dari items.",
+        en: "Dividing two ints gives the number of full boxes, not the leftover. Multiply it by perBox to see how many items went into boxes, then subtract that from items.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "leftover(17, 5)", expected: "2" },
+          { call: "leftover(20, 4)", expected: "0" },
+          { call: "leftover(3, 8)", expected: "3", hidden: true },
+          { call: "leftover(0, 6)", expected: "0", hidden: true },
+          { call: "leftover(29, 10)", expected: "9", hidden: true },
         ],
       },
     },

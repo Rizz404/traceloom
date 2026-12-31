@@ -1,4 +1,5 @@
 import type { Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "function-1" };
 const predict = {
@@ -152,6 +153,262 @@ console.log(find(2));`,
         { call: "clamp(-3, 0, 10)", expected: "0", hidden: true },
         { call: "clamp(10, 1, 10)", expected: "10", hidden: true },
         { call: "clamp(0, -5, 5)", expected: "0", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "function-1-names-cross",
+    prompt: predict,
+    ...varying(
+      [15, 4],
+      (int) => [int(10, 20), int(1, 8)],
+      ([big, small]) => ({
+        explanation: {
+          id: `Argument masuk ke parameter sesuai posisi, bukan sesuai nama. Pada diff(second, first), parameter first menerima ${big} dan parameter second menerima ${small}, jadi hasilnya ${big - small}. Pemanggilan kedua kebalikannya: ${small - big}.`,
+          en: `Arguments go into parameters by position, not by name. In diff(second, first), the parameter first receives ${big} and the parameter second receives ${small}, so the result is ${big - small}. The second call is the other way round: ${small - big}.`,
+        },
+        task: {
+          type: "output",
+          code: `function diff(first: number, second: number): number {
+  return first - second;
+}
+const first = ${small};
+const second = ${big};
+console.log(diff(second, first));
+console.log(diff(first, second));`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "function-1-call-value",
+    prompt: predict,
+    ...varying(
+      [3, 4],
+      (int) => [int(2, 7), int(2, 7)],
+      ([a, b]) => ({
+        explanation: {
+          id: `Setiap pemanggilan berubah menjadi nilai return-nya. Baris pertama menjadi ${a * a} + ${b * b} * 2 = ${a * a + 2 * b * b}, karena perkalian dihitung dulu. square(${a} + ${b}) menerima satu angka, ${a + b}, sehingga hasilnya ${(a + b) ** 2}, bukan ${a * a + b * b}.`,
+          en: `Every call turns into its return value. The first line becomes ${a * a} + ${b * b} * 2 = ${a * a + 2 * b * b}, because multiplication comes first. square(${a} + ${b}) receives one number, ${a + b}, so the result is ${(a + b) ** 2}, not ${a * a + b * b}.`,
+        },
+        task: {
+          type: "output",
+          code: `function square(n: number): number {
+  return n * n;
+}
+console.log(square(${a}) + square(${b}) * 2);
+console.log(square(${a} + ${b}));`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "function-1-check-order",
+    prompt: predict,
+    ...varying(
+      [95, 7],
+      (int) => [int(90, 99), int(1, 9)],
+      ([high, low]) => ({
+        explanation: {
+          id: `Pemeriksaan berjalan dari atas, dan return pertama yang tercapai mengakhiri function. ${high} >= 10 sudah benar, jadi hasilnya bronze, dan cabang gold tidak pernah tercapai. ${low} tidak lolos pemeriksaan mana pun, sehingga hasilnya none.`,
+          en: `The checks run from the top, and the first return reached ends the function. ${high} >= 10 is already true, so the result is bronze, and the gold branch is never reached. ${low} passes no check, so the result is none.`,
+        },
+        task: {
+          type: "output",
+          code: `function tier(points: number): string {
+  if (points >= 10) return "bronze";
+  if (points >= 50) return "silver";
+  if (points >= 90) return "gold";
+  return "none";
+}
+console.log(tier(${high}));
+console.log(tier(${low}));`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "function-1-loop-calls",
+    prompt: fill,
+    ...varying(
+      [4, 2],
+      (int) => [int(2, 9), int(1, 5)],
+      ([price, fee]) => ({
+        explanation: {
+          id: `Setiap putaran memanggil cost dari awal dengan n yang baru. Hasilnya ${price + fee}, ${2 * price + fee}, lalu ${3 * price + fee}, sehingga total menjadi ${price + fee}, ${3 * price + 2 * fee}, lalu ${6 * price + 3 * fee}. fee ikut ditambahkan di setiap pemanggilan, bukan sekali saja.`,
+          en: `Every round calls cost anew with a new n. The results are ${price + fee}, ${2 * price + fee} and ${3 * price + fee}, so total becomes ${price + fee}, ${3 * price + 2 * fee} and then ${6 * price + 3 * fee}. The fee is added on every call, not just once.`,
+        },
+        task: {
+          type: "trace",
+          code: `function cost(n: number): number {
+  return n * ${price} + ${fee};
+}
+let total = 0;
+for (let i = 1; i <= 3; i++) {
+  const part = cost(i);
+  total += part;
+}
+console.log(total);`,
+          checkpoints: [
+            { line: 7, visit: 1, variables: ["i", "part", "total"] },
+            { line: 7, visit: 2, variables: ["i", "part", "total"] },
+            { line: 7, visit: 3, variables: ["i", "part", "total"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "function-1-argument-expressions",
+    prompt: fill,
+    ...varying(
+      [4, 3],
+      (int) => [int(2, 8), int(2, 5)],
+      ([side, k]) => ({
+        explanation: {
+          id: `Argument dihitung dulu, baru function berjalan. Pemanggilan pertama mengirim ${side + 1} dan ${side * k}, sehingga hasilnya ${(side + 1) * side * k}. Pemanggilan kedua mengirim ${(side + 1) * side * k} - ${side} = ${(side + 1) * side * k - side} dan 2. side sendiri tetap ${side}.`,
+          en: `The arguments are computed first, and only then the function runs. The first call passes ${side + 1} and ${side * k}, so the result is ${(side + 1) * side * k}. The second call passes ${(side + 1) * side * k} - ${side} = ${(side + 1) * side * k - side} and 2. side itself stays ${side}.`,
+        },
+        task: {
+          type: "trace",
+          code: `function area(width: number, height: number): number {
+  const result = width * height;
+  return result;
+}
+const side = ${side};
+const first = area(side + 1, side * ${k});
+const second = area(first - side, 2);
+console.log(first, second);`,
+          checkpoints: [
+            { line: 2, visit: 1, variables: ["width", "height", "result"] },
+            { line: 2, visit: 2, variables: ["width", "height", "result"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "function-1-no-path",
+    prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+    code: `function label(n: number) {
+  if (n > 0) {
+    return "plus";
+  } else if (n < 0) {
+    return "minus";
+  }
+}
+console.log(label(0));`,
+    choices: [
+      {
+        prompt: { id: "Output", en: "Output" },
+        options: [
+          { id: "plus", en: "plus" },
+          { id: "minus", en: "minus" },
+          { id: "undefined", en: "undefined" },
+          { id: "Tidak ada output sama sekali", en: "No output at all" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Untuk 0, kedua kondisi salah. Function sampai di akhir tanpa return, sehingga pemanggilan menghasilkan undefined. console.log tetap berjalan dan mencetaknya. Cabang else if bukan else, jadi tidak menangkap sisa kasus.",
+      en: "For 0, both conditions are false. The function reaches its end without a return, so the call gives undefined. console.log still runs and prints it. An else if is not an else, so it does not catch the remaining case.",
+    },
+    task: { type: "choice", answers: [2] },
+  },
+  {
+    ...base,
+    id: "function-1-call-count",
+    prompt: { id: "Berapa baris yang dicetak program ini?", en: "How many lines does this program print?" },
+    code: `function ping() {
+  console.log("ping");
+}
+function pong() {
+  console.log("pong");
+}
+for (let i = 0; i < 5; i++) {
+  if (i % 2 === 0) ping();
+}
+console.log("end");`,
+    choices: [
+      {
+        prompt: { id: "Banyak baris", en: "Number of lines" },
+        options: [
+          { id: "3", en: "3" },
+          { id: "4", en: "4" },
+          { id: "5", en: "5" },
+          { id: "6", en: "6" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "ping dipanggil saat i bernilai 0, 2, dan 4, jadi ada tiga baris ping, lalu satu baris end. pong hanya ditulis dan tidak pernah dipanggil, sehingga isinya tidak berjalan.",
+      en: "ping is called when i is 0, 2 and 4, so there are three ping lines, and then one end line. pong is only written and never called, so its body does not run.",
+    },
+    task: { type: "choice", answers: [1] },
+  },
+  {
+    ...base,
+    id: "function-1-can-ride",
+    prompt: {
+      id: "Tulis function canRide(height, age, withAdult). Kembalikan true jika height minimal 120 dan, selain itu, age minimal 12 atau withAdult bernilai true. Selain itu kembalikan false.",
+      en: "Write the function canRide(height, age, withAdult). Return true if height is at least 120 and, in addition, age is at least 12 or withAdult is true. Otherwise return false.",
+    },
+    starter: `function canRide(height: number, age: number, withAdult: boolean): boolean {
+
+}`,
+    solution: `function canRide(height: number, age: number, withAdult: boolean): boolean {
+  return height >= 120 && (age >= 12 || withAdult);
+}`,
+    explanation: {
+      id: "Sebuah kondisi sudah bernilai true atau false, jadi bisa langsung di-return. Tanda kurung penting: tanpa itu, withAdult true akan meloloskan anak yang terlalu pendek.",
+      en: "A condition already is true or false, so you can return it directly. The parentheses matter: without them, a true withAdult would let a child who is too short pass.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "canRide(130, 14, false)", expected: "true" },
+        { call: "canRide(130, 8, false)", expected: "false" },
+        { call: "canRide(110, 8, true)", expected: "false", hidden: true },
+        { call: "canRide(120, 12, false)", expected: "true", hidden: true },
+        { call: "canRide(125, 9, true)", expected: "true", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "function-1-count-divisors",
+    prompt: {
+      id: "Tulis function countDivisors(n) yang mengembalikan banyaknya angka dari 1 sampai n yang habis membagi n. n adalah bilangan bulat ≥ 0. Untuk n = 0 hasilnya 0.",
+      en: "Write the function countDivisors(n), which returns how many numbers from 1 to n divide n without a remainder. n is a whole number ≥ 0. For n = 0 the result is 0.",
+    },
+    starter: `function countDivisors(n: number): number {
+
+}`,
+    solution: `function countDivisors(n: number): number {
+  let count = 0;
+  for (let i = 1; i <= n; i++) {
+    if (n % i === 0) count++;
+  }
+  return count;
+}`,
+    explanation: {
+      id: "Variabel count dibuat di dalam function, ditambah di dalam loop, lalu di-return setelah loop selesai. Jika return ditaruh di dalam loop, function berhenti pada putaran pertama yang mencapainya.",
+      en: "The variable count is created inside the function, raised in the loop and returned after the loop ends. If the return is inside the loop, the function stops in the first round that reaches it.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "countDivisors(6)", expected: "4" },
+        { call: "countDivisors(7)", expected: "2" },
+        { call: "countDivisors(0)", expected: "0", hidden: true },
+        { call: "countDivisors(1)", expected: "1", hidden: true },
+        { call: "countDivisors(36)", expected: "9", hidden: true },
       ],
     },
   },

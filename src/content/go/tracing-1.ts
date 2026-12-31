@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "tracing-1" };
 const predict = {
@@ -306,6 +307,368 @@ func main() {
           { call: "finalScore(9, 0)", expected: "9", hidden: true },
           { call: "finalScore(31, 4)", expected: "62", hidden: true },
           { call: "finalScore(29, 5)", expected: "63", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-tracing-1-rotate",
+      prompt: predict,
+      ...varying(
+        [6, 2, 8],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Sisi kanan assignment dihitung semuanya dulu, baru diisi ke a, b, dan c. Putaran 1 menghasilkan ${b} ${c} ${a + 1}, putaran 2 menghasilkan ${c} ${a + 1} ${b + 2}, dan putaran 3 menghasilkan ${a + 1} ${b + 2} ${c + 3}.`,
+            en: `The whole right side of the assignment is computed first, and only then assigned to a, b and c. Round 1 gives ${b} ${c} ${a + 1}, round 2 gives ${c} ${a + 1} ${b + 2}, and round 3 gives ${a + 1} ${b + 2} ${c + 3}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	a, b, c := ${a}, ${b}, ${c}
+	for i := 1; i <= 3; i++ {
+		a, b, c = b, c, a+i
+		fmt.Println(a, b, c)
+	}
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-tracing-1-two-ifs",
+      prompt: predict,
+      ...varying(
+        [5, 1],
+        (int) => [int(1, 9), int(1, 3)],
+        ([q, j]) => {
+          const start = 4 * q + 2;
+          const add = 2 * j + 1;
+          const step = (x: number) => {
+            const half = x % 2 === 0 ? x / 2 : x;
+            return half % 2 === 1 ? half + add : half;
+          };
+          const one = step(start);
+          const two = step(one);
+          const three = step(two);
+          return {
+            explanation: {
+              id: `Ini dua if terpisah, jadi if kedua memeriksa x yang mungkin baru saja diubah. Di putaran 1, x menjadi ${2 * q + 1}, nilainya ganjil, sehingga langsung ditambah ${add} menjadi ${one}. Putaran berikutnya menghasilkan ${two}, lalu ${three}.`,
+              en: `These are two separate ifs, so the second one checks an x that may have just changed. In round 1, x becomes ${2 * q + 1}, which is odd, so ${add} is added right away, giving ${one}. The next rounds give ${two} and then ${three}.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	x := ${start}
+	for i := 1; i <= 3; i++ {
+		if x%2 == 0 {
+			x /= 2
+		}
+		if x%2 == 1 {
+			x += ${add}
+		}
+		fmt.Println(i, x)
+	}
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-tracing-1-row-reset",
+      prompt: predict,
+      ...varying(
+        [3, 5],
+        (int) => [int(3, 7), int(1, 6)],
+        ([n, k]) => {
+          const all = (n * (n + 1)) / 2;
+          const rows = [all * k, (all - 1) * k, (all - 3) * k];
+          return {
+            explanation: {
+              id: `row dibuat lagi dari 0 di setiap putaran luar, sedangkan total terus menumpuk. row bernilai ${rows[0]}, ${rows[1]}, lalu ${rows[2]}. Karena itu total menjadi ${rows[0]}, ${rows[0] + rows[1]}, lalu ${rows[0] + rows[1] + rows[2]}. Loop dalam mulai dari i, bukan dari 1.`,
+              en: `row is created again at 0 in every outer round, while total keeps adding up. row is ${rows[0]}, ${rows[1]} and then ${rows[2]}. So total becomes ${rows[0]}, ${rows[0] + rows[1]} and then ${rows[0] + rows[1] + rows[2]}. The inner loop starts at i, not at 1.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	total := 0
+	for i := 1; i <= 3; i++ {
+		row := 0
+		for j := i; j <= ${n}; j++ {
+			row += j * ${k}
+		}
+		total += row
+		fmt.Println(row, total)
+	}
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-tracing-1-reverse-digits",
+      prompt: fill,
+      ...varying(
+        [7, 4, 3],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `n % 10 mengambil digit terakhir, dan n /= 10 membuang digit itu karena pembagian int. digit bernilai ${c}, ${b}, lalu ${a}, sehingga result tumbuh menjadi ${c}, ${c * 10 + b}, lalu ${c * 100 + b * 10 + a}. result lama digeser dengan dikali 10 sebelum ditambah.`,
+            en: `n % 10 takes the last digit, and n /= 10 removes it because int division drops the rest. digit is ${c}, ${b} and then ${a}, so result grows to ${c}, ${c * 10 + b} and then ${c * 100 + b * 10 + a}. The old result is shifted by multiplying by 10 before adding.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	n := ${a * 100 + b * 10 + c}
+	result := 0
+	for n > 0 {
+		digit := n % 10
+		result = result*10 + digit
+		n /= 10
+	}
+	fmt.Println(result)
+}`,
+            checkpoints: [
+              { line: 11, visit: 1, variables: ["digit", "result", "n"] },
+              { line: 11, visit: 2, variables: ["digit", "result", "n"] },
+              { line: 11, visit: 3, variables: ["digit", "result", "n"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-tracing-1-best-so-far",
+      prompt: fill,
+      ...varying(
+        [2, 4],
+        (int) => [int(2, 6), int(0, 4)],
+        ([k, c]) => {
+          const values = [1, 2, 3, 4, 5, 6].map((i) => (i * k + c) % 7);
+          const at = (n: number) => values.indexOf(Math.max(...values.slice(0, n))) + 1;
+          return {
+            explanation: {
+              id: `v berturut-turut bernilai ${values.join(", ")}. best dan bestAt hanya berubah saat v lebih besar dari best. Setelah putaran 2, 4, dan 6, best adalah ${values[at(2) - 1]}, ${values[at(4) - 1]}, dan ${values[at(6) - 1]}, dengan bestAt ${at(2)}, ${at(4)}, dan ${at(6)}.`,
+              en: `v takes the values ${values.join(", ")}. best and bestAt only change when v is larger than best. After rounds 2, 4 and 6, best is ${values[at(2) - 1]}, ${values[at(4) - 1]} and ${values[at(6) - 1]}, with bestAt ${at(2)}, ${at(4)} and ${at(6)}.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	best := -1
+	bestAt := 0
+	checked := 0
+	for i := 1; i <= 6; i++ {
+		v := (i*${k} + ${c}) % 7
+		if v > best {
+			best = v
+			bestAt = i
+		}
+		checked++
+	}
+	fmt.Println(best, bestAt, checked)
+}`,
+              checkpoints: [
+                { line: 15, visit: 2, variables: ["v", "best", "bestAt"] },
+                { line: 15, visit: 4, variables: ["v", "best", "bestAt"] },
+                { line: 15, visit: 6, variables: ["v", "best", "bestAt"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-tracing-1-condition-checks",
+      prompt: {
+        id: "Telusuri loop ini sampai selesai.",
+        en: "Trace this loop until it ends.",
+      },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	x := 5
+	for x < 30 {
+		x += x - 3
+	}
+	fmt.Println(x)
+}`,
+      choices: [
+        {
+          prompt: { id: "Berapa kali kondisi x < 30 diperiksa?", en: "How many times is the condition x < 30 checked?" },
+          options: [
+            { id: "4", en: "4" },
+            { id: "5", en: "5" },
+            { id: "6", en: "6" },
+          ],
+        },
+        {
+          prompt: { id: "Apa yang dicetak?", en: "What is printed?" },
+          options: [
+            { id: "35", en: "35" },
+            { id: "19", en: "19" },
+            { id: "30", en: "30" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "x berubah dari 5 ke 7, 11, 19, lalu 35. Isi loop berjalan 4 kali, tetapi kondisi diperiksa 5 kali karena pemeriksaan terakhir yang bernilai false juga dihitung. Loop tidak berhenti tepat di 30.",
+        en: "x goes from 5 to 7, 11, 19 and then 35. The body runs 4 times, but the condition is checked 5 times, because the last check that is false counts too. The loop does not stop exactly at 30.",
+      },
+      task: { type: "choice", answers: [1, 0] },
+    },
+    {
+      ...base,
+      id: "go-tracing-1-counter-moved",
+      prompt: {
+        id: "Perhatikan bahwa isi loop juga mengubah i. Telusuri program ini.",
+        en: "Note that the loop body changes i too. Trace this program.",
+      },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	count := 0
+	i := 0
+	for i = 0; i < 10; i++ {
+		count++
+		if i%4 == 0 {
+			i++
+		}
+	}
+	fmt.Println(count, i)
+}`,
+      choices: [
+        {
+          prompt: { id: "count", en: "count" },
+          options: [
+            { id: "7", en: "7" },
+            { id: "10", en: "10" },
+            { id: "6", en: "6" },
+          ],
+        },
+        {
+          prompt: { id: "i setelah loop", en: "i after the loop" },
+          options: [
+            { id: "9", en: "9" },
+            { id: "11", en: "11" },
+            { id: "10", en: "10" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Putaran berjalan dengan i = 0, 2, 3, 4, 6, 7, dan 8, jadi count adalah 7. Pada i = 0, 4, dan 8, i++ di dalam isi loop ditambah lagi dengan i++ milik for. Pada i = 8, i menjadi 9 lalu 10.",
+        en: "The rounds run with i = 0, 2, 3, 4, 6, 7 and 8, so count is 7. At i = 0, 4 and 8, the i++ in the body comes on top of the i++ of the for. At i = 8, i becomes 9 and then 10.",
+      },
+      task: { type: "choice", answers: [0, 2] },
+    },
+    {
+      ...base,
+      id: "go-tracing-1-steps-to-zero",
+      prompt: {
+        id: "Tulis stepsToZero(n). Selama n lebih besar dari 0: jika n genap, bagi dua; jika ganjil, kurangi 1. Kembalikan banyaknya langkah. n adalah bilangan bulat dari 0 sampai 1000. Untuk n = 0 hasilnya 0.",
+        en: "Write stepsToZero(n). While n is larger than 0: if n is even, halve it; if it is odd, subtract 1. Return the number of steps. n is a whole number from 0 to 1000. For n = 0 the result is 0.",
+      },
+      starter: `func stepsToZero(n int) int {
+	return 0
+}`,
+      solution: `func stepsToZero(n int) int {
+	steps := 0
+	for n > 0 {
+		if n%2 == 0 {
+			n /= 2
+		} else {
+			n--
+		}
+		steps++
+	}
+	return steps
+}`,
+      explanation: {
+        id: "Setiap putaran melakukan tepat satu operasi, jadi pakai if dan else, lalu tambah steps sekali. Dua if terpisah bisa melakukan dua operasi tetapi hanya menghitung satu.",
+        en: "Every round does exactly one operation, so use if and else, then add to steps once. Two separate ifs could do two operations but count only one.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "stepsToZero(22)", expected: "7" },
+          { call: "stepsToZero(9)", expected: "5" },
+          { call: "stepsToZero(0)", expected: "0", hidden: true },
+          { call: "stepsToZero(1)", expected: "1", hidden: true },
+          { call: "stepsToZero(40)", expected: "7", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-tracing-1-fix-bounce",
+      prompt: {
+        id: "Sebuah bola mulai di posisi 0 dan bergerak 1 per langkah. Ia berbalik arah setiap kali sampai di limit atau kembali di 0. bounce(steps, limit) mengembalikan posisinya setelah steps langkah, dengan steps dari 0 sampai 1000 dan limit dari 1 sampai 1000. Kode ini salah. Telusuri, lalu perbaiki.",
+        en: "A ball starts at position 0 and moves 1 per step. It turns around every time it reaches limit or gets back to 0. bounce(steps, limit) returns its position after steps steps, with steps from 0 to 1000 and limit from 1 to 1000. This code is wrong. Trace it and fix it.",
+      },
+      starter: `func bounce(steps, limit int) int {
+	position := 0
+	direction := 1
+	for range steps {
+		position += direction
+		if position == limit {
+			direction = -direction
+		}
+	}
+	return position
+}`,
+      solution: `func bounce(steps, limit int) int {
+	position := 0
+	direction := 1
+	for range steps {
+		position += direction
+		if position == limit || position == 0 {
+			direction = -direction
+		}
+	}
+	return position
+}`,
+      explanation: {
+        id: "Kode awal hanya berbalik di limit, jadi setelah turun ia melewati 0 dan menjadi negatif. Kondisinya harus memeriksa kedua ujung. Kesalahan ini baru terlihat kalau langkahnya cukup banyak.",
+        en: "The starting code only turns at limit, so on the way down it passes 0 and becomes negative. The condition has to check both ends. This mistake only shows when there are enough steps.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "bounce(4, 6)", expected: "4" },
+          { call: "bounce(15, 6)", expected: "3" },
+          { call: "bounce(0, 6)", expected: "0", hidden: true },
+          { call: "bounce(12, 6)", expected: "0", hidden: true },
+          { call: "bounce(9, 1)", expected: "1", hidden: true },
         ],
       },
     },

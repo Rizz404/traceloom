@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "tracing-1" };
 const predict = {
@@ -270,6 +271,345 @@ void main() {
           { call: "finalScore(7, 0)", expected: "7", hidden: true },
           { call: "finalScore(15, 4)", expected: "32", hidden: true },
           { call: "finalScore(17, 3)", expected: "34", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-tracing-1-rotate",
+      prompt: predict,
+      ...varying(
+        [4, 9, 1],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `temp menyimpan a sebelum a ditimpa. Putaran 1 menghasilkan ${b} ${c} ${a + 1}, putaran 2 menghasilkan ${c} ${a + 1} ${b + 2}, dan putaran 3 menghasilkan ${a + 1} ${b + 2} ${c + 3}. Setiap baris assignment memakai nilai terbaru saat itu.`,
+            en: `temp keeps a before a is overwritten. Round 1 gives ${b} ${c} ${a + 1}, round 2 gives ${c} ${a + 1} ${b + 2}, and round 3 gives ${a + 1} ${b + 2} ${c + 3}. Every assignment line uses the latest values at that moment.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int a = ${a};
+    int b = ${b};
+    int c = ${c};
+    for (int i = 1; i <= 3; i++) {
+        int temp = a;
+        a = b;
+        b = c;
+        c = temp + i;
+        IO.println(a + " " + b + " " + c);
+    }
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-tracing-1-two-ifs",
+      prompt: predict,
+      ...varying(
+        [4, 3],
+        (int) => [int(1, 9), int(1, 3)],
+        ([q, j]) => {
+          const start = 4 * q + 2;
+          const add = 2 * j + 1;
+          const step = (x: number) => {
+            const half = x % 2 === 0 ? x / 2 : x;
+            return half % 2 === 1 ? half + add : half;
+          };
+          const one = step(start);
+          const two = step(one);
+          const three = step(two);
+          return {
+            explanation: {
+              id: `Ini dua if terpisah, jadi if kedua memeriksa x yang mungkin baru saja diubah. Di putaran 1, x menjadi ${2 * q + 1}, nilainya ganjil, sehingga langsung ditambah ${add} menjadi ${one}. Putaran berikutnya menghasilkan ${two}, lalu ${three}.`,
+              en: `These are two separate ifs, so the second one checks an x that may have just changed. In round 1, x becomes ${2 * q + 1}, which is odd, so ${add} is added right away, giving ${one}. The next rounds give ${two} and then ${three}.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    int x = ${start};
+    for (int i = 1; i <= 3; i++) {
+        if (x % 2 == 0) {
+            x = x / 2;
+        }
+        if (x % 2 == 1) {
+            x += ${add};
+        }
+        IO.println(i + " " + x);
+    }
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-tracing-1-row-reset",
+      prompt: predict,
+      ...varying(
+        [6, 2],
+        (int) => [int(3, 7), int(1, 6)],
+        ([n, k]) => {
+          const all = (n * (n + 1)) / 2;
+          const rows = [all * k, (all - 1) * k, (all - 3) * k];
+          return {
+            explanation: {
+              id: `row dibuat lagi dari 0 di setiap putaran luar, sedangkan total terus menumpuk. row bernilai ${rows[0]}, ${rows[1]}, lalu ${rows[2]}. Karena itu total menjadi ${rows[0]}, ${rows[0] + rows[1]}, lalu ${rows[0] + rows[1] + rows[2]}. Loop dalam mulai dari i, bukan dari 1.`,
+              en: `row is created again at 0 in every outer round, while total keeps adding up. row is ${rows[0]}, ${rows[1]} and then ${rows[2]}. So total becomes ${rows[0]}, ${rows[0] + rows[1]} and then ${rows[0] + rows[1] + rows[2]}. The inner loop starts at i, not at 1.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    int total = 0;
+    for (int i = 1; i <= 3; i++) {
+        int row = 0;
+        for (int j = i; j <= ${n}; j++) {
+            row += j * ${k};
+        }
+        total += row;
+        IO.println(row + " " + total);
+    }
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-tracing-1-reverse-digits",
+      prompt: fill,
+      ...varying(
+        [6, 3, 9],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `n % 10 mengambil digit terakhir, dan n /= 10 membuang digit itu karena pembagian int. digit bernilai ${c}, ${b}, lalu ${a}, sehingga result tumbuh menjadi ${c}, ${c * 10 + b}, lalu ${c * 100 + b * 10 + a}. result lama digeser dengan dikali 10 sebelum ditambah.`,
+            en: `n % 10 takes the last digit, and n /= 10 removes it because int division drops the rest. digit is ${c}, ${b} and then ${a}, so result grows to ${c}, ${c * 10 + b} and then ${c * 100 + b * 10 + a}. The old result is shifted by multiplying by 10 before adding.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    int n = ${a * 100 + b * 10 + c};
+    int result = 0;
+    while (n > 0) {
+        int digit = n % 10;
+        result = result * 10 + digit;
+        n /= 10;
+    }
+    IO.println(result);
+}`,
+            checkpoints: [
+              { line: 7, visit: 1, variables: ["digit", "result", "n"] },
+              { line: 7, visit: 2, variables: ["digit", "result", "n"] },
+              { line: 7, visit: 3, variables: ["digit", "result", "n"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-tracing-1-best-so-far",
+      prompt: fill,
+      ...varying(
+        [4, 3],
+        (int) => [int(2, 6), int(0, 4)],
+        ([k, c]) => {
+          const values = [1, 2, 3, 4, 5, 6].map((i) => (i * k + c) % 7);
+          const at = (n: number) => values.indexOf(Math.max(...values.slice(0, n))) + 1;
+          return {
+            explanation: {
+              id: `v berturut-turut bernilai ${values.join(", ")}. best dan bestAt hanya berubah saat v lebih besar dari best. Setelah putaran 2, 4, dan 6, best adalah ${values[at(2) - 1]}, ${values[at(4) - 1]}, dan ${values[at(6) - 1]}, dengan bestAt ${at(2)}, ${at(4)}, dan ${at(6)}.`,
+              en: `v takes the values ${values.join(", ")}. best and bestAt only change when v is larger than best. After rounds 2, 4 and 6, best is ${values[at(2) - 1]}, ${values[at(4) - 1]} and ${values[at(6) - 1]}, with bestAt ${at(2)}, ${at(4)} and ${at(6)}.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    int best = -1;
+    int bestAt = 0;
+    int checked = 0;
+    for (int i = 1; i <= 6; i++) {
+        int v = (i * ${k} + ${c}) % 7;
+        if (v > best) {
+            best = v;
+            bestAt = i;
+        }
+        checked++;
+    }
+    IO.println(best + " " + bestAt + " " + checked);
+}`,
+              checkpoints: [
+                { line: 11, visit: 2, variables: ["v", "best", "bestAt"] },
+                { line: 11, visit: 4, variables: ["v", "best", "bestAt"] },
+                { line: 11, visit: 6, variables: ["v", "best", "bestAt"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-tracing-1-condition-checks",
+      prompt: {
+        id: "Telusuri loop ini sampai selesai.",
+        en: "Trace this loop until it ends.",
+      },
+      code: `void main() {
+    int x = 100;
+    while (x > 5) {
+        x = x / 2 - 1;
+    }
+    IO.println(x);
+}`,
+      choices: [
+        {
+          prompt: { id: "Berapa kali kondisi x > 5 diperiksa?", en: "How many times is the condition x > 5 checked?" },
+          options: [
+            { id: "3", en: "3" },
+            { id: "4", en: "4" },
+            { id: "5", en: "5" },
+          ],
+        },
+        {
+          prompt: { id: "Apa yang dicetak?", en: "What is printed?" },
+          options: [
+            { id: "4", en: "4" },
+            { id: "5", en: "5" },
+            { id: "10", en: "10" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "x berubah dari 100 ke 49, 23, 10, lalu 4, karena pembagian int membuang bagian desimal. Isi loop berjalan 4 kali, tetapi kondisi diperiksa 5 kali karena pemeriksaan terakhir yang bernilai false juga dihitung.",
+        en: "x goes from 100 to 49, 23, 10 and then 4, because int division drops the decimal part. The body runs 4 times, but the condition is checked 5 times, because the last check that is false counts too.",
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "java-tracing-1-counter-moved",
+      prompt: {
+        id: "Perhatikan bahwa isi loop juga mengubah i. Telusuri program ini.",
+        en: "Note that the loop body changes i too. Trace this program.",
+      },
+      code: `void main() {
+    int count = 0;
+    int i;
+    for (i = 0; i < 8; i++) {
+        count++;
+        if (i % 5 == 0) {
+            i++;
+        }
+    }
+    IO.println(count + " " + i);
+}`,
+      choices: [
+        {
+          prompt: { id: "count", en: "count" },
+          options: [
+            { id: "8", en: "8" },
+            { id: "6", en: "6" },
+            { id: "5", en: "5" },
+          ],
+        },
+        {
+          prompt: { id: "i setelah loop", en: "i after the loop" },
+          options: [
+            { id: "7", en: "7" },
+            { id: "9", en: "9" },
+            { id: "8", en: "8" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Putaran berjalan dengan i = 0, 2, 3, 4, 5, dan 7, jadi count adalah 6. Pada i = 0 dan i = 5, i++ di dalam isi loop ditambah lagi dengan i++ milik for, sehingga 1 dan 6 terlewat. Loop berhenti saat i bernilai 8.",
+        en: "The rounds run with i = 0, 2, 3, 4, 5 and 7, so count is 6. At i = 0 and i = 5, the i++ in the body comes on top of the i++ of the for, so 1 and 6 are skipped. The loop stops when i is 8.",
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "java-tracing-1-steps-to-zero",
+      prompt: {
+        id: "Tulis stepsToZero(n). Selama n lebih besar dari 0: jika n genap, bagi dua; jika ganjil, kurangi 1. Kembalikan banyaknya langkah. n adalah bilangan bulat dari 0 sampai 1000. Untuk n = 0 hasilnya 0.",
+        en: "Write stepsToZero(n). While n is larger than 0: if n is even, halve it; if it is odd, subtract 1. Return the number of steps. n is a whole number from 0 to 1000. For n = 0 the result is 0.",
+      },
+      starter: `int stepsToZero(int n) {
+    return 0;
+}`,
+      solution: `int stepsToZero(int n) {
+    int steps = 0;
+    while (n > 0) {
+        if (n % 2 == 0) {
+            n /= 2;
+        } else {
+            n--;
+        }
+        steps++;
+    }
+    return steps;
+}`,
+      explanation: {
+        id: "Setiap putaran melakukan tepat satu operasi, jadi pakai if dan else, lalu tambah steps sekali. Dua if terpisah bisa melakukan dua operasi tetapi hanya menghitung satu.",
+        en: "Every round does exactly one operation, so use if and else, then add to steps once. Two separate ifs could do two operations but count only one.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "stepsToZero(18)", expected: "6" },
+          { call: "stepsToZero(5)", expected: "4" },
+          { call: "stepsToZero(0)", expected: "0", hidden: true },
+          { call: "stepsToZero(1)", expected: "1", hidden: true },
+          { call: "stepsToZero(50)", expected: "8", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-tracing-1-fix-bounce",
+      prompt: {
+        id: "Sebuah bola mulai di posisi 0 dan bergerak 1 per langkah. Ia berbalik arah setiap kali sampai di limit atau kembali di 0. bounce(steps, limit) mengembalikan posisinya setelah steps langkah, dengan steps dari 0 sampai 1000 dan limit dari 1 sampai 1000. Kode ini salah. Telusuri, lalu perbaiki.",
+        en: "A ball starts at position 0 and moves 1 per step. It turns around every time it reaches limit or gets back to 0. bounce(steps, limit) returns its position after steps steps, with steps from 0 to 1000 and limit from 1 to 1000. This code is wrong. Trace it and fix it.",
+      },
+      starter: `int bounce(int steps, int limit) {
+    int position = 0;
+    int direction = 1;
+    for (int i = 0; i < steps; i++) {
+        position += direction;
+        if (position == limit) {
+            direction = -direction;
+        }
+    }
+    return position;
+}`,
+      solution: `int bounce(int steps, int limit) {
+    int position = 0;
+    int direction = 1;
+    for (int i = 0; i < steps; i++) {
+        position += direction;
+        if (position == limit || position == 0) {
+            direction = -direction;
+        }
+    }
+    return position;
+}`,
+      explanation: {
+        id: "Kode awal hanya berbalik di limit, jadi setelah turun ia melewati 0 dan menjadi negatif. Kondisinya harus memeriksa kedua ujung. Kesalahan ini baru terlihat kalau langkahnya cukup banyak.",
+        en: "The starting code only turns at limit, so on the way down it passes 0 and becomes negative. The condition has to check both ends. This mistake only shows when there are enough steps.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "bounce(3, 5)", expected: "3" },
+          { call: "bounce(12, 5)", expected: "2" },
+          { call: "bounce(0, 5)", expected: "0", hidden: true },
+          { call: "bounce(10, 5)", expected: "0", hidden: true },
+          { call: "bounce(5, 1)", expected: "1", hidden: true },
         ],
       },
     },

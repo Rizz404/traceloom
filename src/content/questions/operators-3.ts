@@ -1,4 +1,5 @@
 import type { Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "operators-3" };
 const predict = {
@@ -140,6 +141,247 @@ console.log(flags & (1 << 3), (flags & (1 << 0)) !== 0);`,
         { call: "updateBits(5, 2, 0)", expected: "4", hidden: true },
         { call: "updateBits(2, 4, 5)", expected: "18", hidden: true },
         { call: "updateBits(0, 30, 0)", expected: "1073741824", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "operators-3-shift-order",
+    prompt: {
+      id: "Tulis semua output program, satu baris per console.log(). Catatan: + dan - dikerjakan sebelum << dan >>.",
+      en: "Write everything the program prints, one line per console.log(). Note: + and - run before << and >>.",
+    },
+    ...varying(
+      [3, 2],
+      (int) => [int(1, 9), int(2, 5)],
+      ([x, n]) => ({
+        explanation: {
+          id: `+ dan - dikerjakan sebelum <<. Jadi baris pertama adalah ${x} << ${n + 1} = ${x << (n + 1)}, sedangkan tanda kurung menggeser dulu: ${x << n} + 1 = ${(x << n) + 1}. (1 << ${n}) - 1 = ${(1 << n) - 1}, yaitu angka yang ${n} bit paling kanannya menyala.`,
+          en: `+ and - run before <<. So the first line is ${x} << ${n + 1} = ${x << (n + 1)}, while the parentheses shift first: ${x << n} + 1 = ${(x << n) + 1}. (1 << ${n}) - 1 = ${(1 << n) - 1}, a number whose ${n} far right bits are on.`,
+        },
+        task: {
+          type: "output",
+          code: `const x = ${x};
+const n = ${n};
+console.log(x << n + 1);
+console.log((x << n) + 1);
+console.log((1 << n) - 1);`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "operators-3-pack",
+    prompt: predict,
+    ...varying(
+      [5, 9],
+      (int) => [int(1, 15), int(1, 15)],
+      ([high, low]) => ({
+        explanation: {
+          id: `high << 4 memindahkan ${high} ke atas empat bit paling kanan, lalu | mengisi empat bit kosong itu dengan ${low}. Hasilnya ${high} * 16 + ${low} = ${high * 16 + low}. >> 4 mengambil kembali ${high}, dan & 0b1111 hanya menyisakan empat bit paling kanan, yaitu ${low}.`,
+          en: `high << 4 moves ${high} above the four far right bits, and | fills those four empty bits with ${low}. The result is ${high} * 16 + ${low} = ${high * 16 + low}. >> 4 gets ${high} back, and & 0b1111 keeps only the four far right bits, which is ${low}.`,
+        },
+        task: {
+          type: "output",
+          code: `const high = ${high};
+const low = ${low};
+const packed = (high << 4) | low;
+console.log(packed);
+console.log(packed >> 4);
+console.log(packed & 0b1111);`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "operators-3-cut-decimals",
+    prompt: predict,
+    ...varying(
+      [7, 28],
+      (int) => [int(1, 40), int(24, 30)],
+      ([a, s]) => ({
+        explanation: {
+          id: `Operator bitwise membuang bagian desimal lebih dulu, jadi ${a}.9 | 0 adalah ${a} dan -${a}.9 | 0 adalah -${a}: keduanya bergerak ke arah nol. -1 terdiri dari 32 bit bernilai 1. >>> ${s} mengisi 0 dari kiri dan menyisakan ${32 - s} bit, yaitu ${2 ** (32 - s) - 1}. >> ${s} mempertahankan tanda, sehingga tetap -1.`,
+          en: `A bitwise operator drops the decimal part first, so ${a}.9 | 0 is ${a} and -${a}.9 | 0 is -${a}: both move toward zero. -1 is 32 bits that are 1. >>> ${s} fills in 0 from the left and leaves ${32 - s} bits, which is ${2 ** (32 - s) - 1}. >> ${s} keeps the sign, so it stays -1.`,
+        },
+        task: {
+          type: "output",
+          code: `console.log(${a}.9 | 0);
+console.log(-${a}.9 | 0);
+console.log(-1 >>> ${s});
+console.log(-1 >> ${s});`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "operators-3-read-bits",
+    prompt: {
+      id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis angka dalam desimal.",
+      en: "Fill in the variables right after the given line has run. Write numbers in decimal.",
+    },
+    ...varying(
+      [13],
+      (int) => [int(8, 63)],
+      ([n]) => ({
+        explanation: {
+          id: `${n} dalam biner adalah ${n.toString(2)}. & 1 membaca bit paling kanan, dan >>= 1 membuang bit itu. Jadi first, second, dan third berisi bit 0, 1, dan 2: ${n & 1}, ${(n >> 1) & 1}, dan ${(n >> 2) & 1}. Digit biner terbaca dari kanan ke kiri.`,
+          en: `${n} in binary is ${n.toString(2)}. & 1 reads the far right bit, and >>= 1 drops that bit. So first, second and third hold bits 0, 1 and 2: ${n & 1}, ${(n >> 1) & 1} and ${(n >> 2) & 1}. Binary digits are read from right to left.`,
+        },
+        task: {
+          type: "trace",
+          code: `let n = ${n};
+const first = n & 1;
+n >>= 1;
+const second = n & 1;
+n >>= 1;
+const third = n & 1;`,
+          checkpoints: [
+            { line: 3, visit: 1, variables: ["first", "n"] },
+            { line: 5, visit: 1, variables: ["second", "n"] },
+            { line: 6, visit: 1, variables: ["third"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "operators-3-xor-cancel",
+    prompt: {
+      id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis angka dalam desimal.",
+      en: "Fill in the variables right after the given line has run. Write numbers in decimal.",
+    },
+    ...varying(
+      [9, 14],
+      (int) => {
+        const a = int(3, 20);
+        return [a, a + int(1, 12)];
+      },
+      ([a, b]) => ({
+        explanation: {
+          id: `Setelah dua baris, seen = ${a} ^ ${b} = ${a ^ b}. XOR dengan ${a} sekali lagi menghapus ${a}, karena angka yang di-XOR dengan dirinya sendiri menjadi 0. Yang tersisa ${b}. Urutannya tidak penting, jadi trik ini bisa menemukan angka yang tidak punya pasangan.`,
+          en: `After two lines, seen = ${a} ^ ${b} = ${a ^ b}. XOR with ${a} once more removes ${a}, because a number XORed with itself gives 0. ${b} is left. The order does not matter, so this trick can find the number that has no pair.`,
+        },
+        task: {
+          type: "trace",
+          code: `let seen = 0;
+seen ^= ${a};
+seen ^= ${b};
+seen ^= ${a};`,
+          checkpoints: [
+            { line: 2, visit: 1, variables: ["seen"] },
+            { line: 3, visit: 1, variables: ["seen"] },
+            { line: 4, visit: 1, variables: ["seen"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "operators-3-one-bit",
+    prompt: {
+      id: "n adalah bilangan bulat dari 1 sampai 1000. Kondisi mana yang bernilai true tepat saat hanya satu bit pada n yang menyala (1, 2, 4, 8, dan seterusnya)?",
+      en: "n is a whole number from 1 to 1000. Which condition is true exactly when only one bit of n is on (1, 2, 4, 8 and so on)?",
+    },
+    choices: [
+      {
+        prompt: { id: "Kondisi", en: "Condition" },
+        options: [
+          { id: "(n & 1) === 0", en: "(n & 1) === 0" },
+          { id: "(n & (n + 1)) === 0", en: "(n & (n + 1)) === 0" },
+          { id: "(n & (n - 1)) === 0", en: "(n & (n - 1)) === 0" },
+          { id: "n % 2 === 0", en: "n % 2 === 0" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "n - 1 membalik bit menyala paling kanan dan semua bit di kanannya, jadi n & (n - 1) mematikan bit itu. Hasilnya 0 hanya jika tidak ada bit lain. Memeriksa genap salah, karena 6 genap tetapi punya dua bit, dan 1 ganjil tetapi punya satu bit.",
+      en: "n - 1 flips the lowest bit that is on and every bit to its right, so n & (n - 1) turns that bit off. The result is 0 only if there is no other bit. Checking for even is wrong, because 6 is even but has two bits, and 1 is odd but has one bit.",
+    },
+    task: { type: "choice", answers: [2] },
+  },
+  {
+    ...base,
+    id: "operators-3-high-bit",
+    prompt: {
+      id: "x adalah bilangan bulat 32 bit apa saja, i dari 0 sampai 31, dan mask = 1 << i. Kondisi mana yang benar untuk memeriksa apakah bit i menyala, untuk semua x dan i?",
+      en: "x is any 32-bit whole number, i is from 0 to 31 and mask = 1 << i. Which condition correctly tests whether bit i is on, for every x and i?",
+    },
+    choices: [
+      {
+        prompt: { id: "Kondisi", en: "Condition" },
+        options: [
+          { id: "(x & mask) > 0", en: "(x & mask) > 0" },
+          { id: "(x & mask) !== 0", en: "(x & mask) !== 0" },
+          { id: "(x & mask) === 1", en: "(x & mask) === 1" },
+          { id: "(x | mask) !== 0", en: "(x | mask) !== 0" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Bit 31 adalah tanda, jadi 1 << 31 bernilai negatif dan > 0 gagal di bit itu. === 1 hanya benar untuk bit 0, karena hasil AND adalah nilai bitnya. x | mask selalu punya bit i yang menyala, sehingga tidak memeriksa apa pun.",
+      en: "Bit 31 is the sign, so 1 << 31 is negative and > 0 fails for that bit. === 1 is right only for bit 0, because the AND gives the value of the bit. x | mask always has bit i on, so it tests nothing.",
+    },
+    task: { type: "choice", answers: [1] },
+  },
+  {
+    ...base,
+    id: "operators-3-count-ones",
+    prompt: {
+      id: "Tulis countOnes(n) yang mengembalikan banyaknya bit yang menyala pada n. n adalah bilangan bulat dari 0 sampai 15, jadi paling banyak ada 4 bit. Contoh: 13 adalah 1101, hasilnya 3. Tidak perlu loop.",
+      en: "Write countOnes(n), which returns how many bits of n are on. n is a whole number from 0 to 15, so there are at most 4 bits. For example, 13 is 1101, so the result is 3. No loop is needed.",
+    },
+    starter: `function countOnes(n: number): number {
+  return n & 1;
+}`,
+    solution: `function countOnes(n: number): number {
+  return (n & 1) + ((n >> 1) & 1) + ((n >> 2) & 1) + ((n >> 3) & 1);
+}`,
+    explanation: {
+      id: "n >> i memindahkan bit i ke posisi paling kanan, lalu & 1 membacanya sebagai 0 atau 1. Jumlahkan keempatnya. Tanda kurung wajib, karena + dikerjakan sebelum >> dan &.",
+      en: "n >> i moves bit i to the far right, and & 1 reads it as 0 or 1. Add the four of them. The parentheses are required, because + runs before >> and &.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "countOnes(13)", expected: "3" },
+        { call: "countOnes(8)", expected: "1" },
+        { call: "countOnes(0)", expected: "0", hidden: true },
+        { call: "countOnes(15)", expected: "4", hidden: true },
+        { call: "countOnes(6)", expected: "2", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "operators-3-has-all",
+    prompt: {
+      id: "hasAll(flags, required) harus mengembalikan true hanya jika semua bit yang menyala di required juga menyala di flags. Jika required 0, hasilnya true. Kedua angka dari 0 sampai 1000. Kode ini salah. Perbaiki.",
+      en: "hasAll(flags, required) must return true only when every bit that is on in required is also on in flags. When required is 0, the result is true. Both numbers are from 0 to 1000. This code is wrong. Fix it.",
+    },
+    starter: `function hasAll(flags: number, required: number): boolean {
+  return (flags & required) !== 0;
+}`,
+    solution: `function hasAll(flags: number, required: number): boolean {
+  return (flags & required) === required;
+}`,
+    explanation: {
+      id: "flags & required menyisakan bit yang ada di keduanya. !== 0 sudah true walaupun hanya satu bit yang cocok. Semua bit ada hanya jika hasilnya sama persis dengan required.",
+      en: "flags & required keeps the bits that are in both. !== 0 is already true when only one bit matches. Every bit is there only when the result is exactly required.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "hasAll(7, 5)", expected: "true" },
+        { call: "hasAll(4, 5)", expected: "false" },
+        { call: "hasAll(5, 5)", expected: "true", hidden: true },
+        { call: "hasAll(0, 0)", expected: "true", hidden: true },
+        { call: "hasAll(10, 5)", expected: "false", hidden: true },
       ],
     },
   },

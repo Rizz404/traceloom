@@ -11,7 +11,7 @@ import { type Answer, grade } from "@/grading";
 import { mistakesInGo, runInGo } from "./engine/go/go";
 import { runInJava } from "./engine/java/java";
 import { printed, runInPython } from "./engine/python/python";
-import { withVariants } from "./variants";
+import { questionCount, withVariants } from "./variants";
 
 type Real = { output: string; error: string | null };
 
@@ -62,7 +62,7 @@ function realGo(programs: string[]): Real[] {
 it("offers only languages that have every level", () => {
   for (const language of contentLanguages)
     for (const { id } of levels)
-      if (typescript.some((q) => q.level === id)) expect(questionsOf(id, language), `${language} ${id}`).toHaveLength(6);
+      if (typescript.some((q) => q.level === id)) expect(questionsOf(id, language), `${language} ${id}`).toHaveLength(questionCount(id));
 });
 
 describe.each(Object.entries(languages))("%s", (name, { files, index, real, called }) => {
@@ -90,10 +90,10 @@ describe.each(Object.entries(languages))("%s", (name, { files, index, real, call
   });
 
   describe.each(found)("%s", (path, { lesson, questions }) => {
-    it("is one level with two full rounds and a mix of question types", () => {
+    it("is one level with all its questions and a mix of question types", () => {
       expect(path.endsWith(`/${lesson.level}.ts`)).toBe(true);
       expect(levels.map((l) => l.id)).toContain(lesson.level);
-      expect(questions).toHaveLength(6);
+      expect(questions).toHaveLength(questionCount(lesson.level));
       for (const q of questions) {
         expect(q.level).toBe(lesson.level);
         expect(q.id.startsWith(`${language}-${lesson.level}-`)).toBe(true);

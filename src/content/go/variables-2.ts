@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "variables-2" };
 const predict = {
@@ -312,6 +313,300 @@ func main() {
           { call: "average(6, 12)", expected: "9.0" },
           { call: "average(-3, 0)", expected: "-1.5", hidden: true },
           { call: "average(1000000, 999999)", expected: "999999.5", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-variables-2-division-order",
+      prompt: predict,
+      ...varying(
+        [6, 3],
+        (int) => [int(2, 12), int(2, 3)],
+        ([q, r]) => {
+          const cookies = q * 4 + r;
+          return {
+            explanation: {
+              id: `Baris 7 membagi dua int lebih dulu: ${cookies} / 4 = ${q}, baru dikali 2 menjadi ${q * 2}. Baris 8 mengali dulu: ${cookies * 2} / 4 = ${q * 2 + 1}. Desimal yang sudah dibuang tidak bisa kembali.`,
+              en: `Line 7 divides two ints first: ${cookies} / 4 = ${q}, and only then multiplies by 2 into ${q * 2}. Line 8 multiplies first: ${cookies * 2} / 4 = ${q * 2 + 1}. Decimals that were dropped cannot come back.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	cookies := ${cookies}
+	fmt.Println(cookies / 4 * 2)
+	fmt.Println(cookies * 2 / 4)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-variables-2-atoi-error",
+      prompt: predict,
+      ...varying(
+        [7, 3],
+        (int) => [int(2, 9), int(1, 9)],
+        ([a, bonus]) => ({
+          explanation: {
+            id: `"${a}.5" bukan bilangan bulat, jadi Atoi memberi angka 0 dan error yang terisi. n+bonus adalah ${bonus}, dan err != nil bernilai true. Program tidak berhenti. Konversi kedua berhasil: ${a} + ${bonus} = ${a + bonus}, dan error nil dicetak sebagai <nil>.`,
+            en: `"${a}.5" is not a whole number, so Atoi gives the number 0 and a filled error. n+bonus is ${bonus}, and err != nil is true. The program does not stop. The second conversion works: ${a} + ${bonus} = ${a + bonus}, and the nil error is printed as <nil>.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import (
+	"fmt"
+	"strconv"
+)
+
+func main() {
+	bonus := ${bonus}
+	n, err := strconv.Atoi("${a}.5")
+	fmt.Println(n+bonus, err != nil)
+	m, err := strconv.Atoi("${a}")
+	fmt.Println(m+bonus, err)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-variables-2-int-copy",
+      prompt: predict,
+      ...varying(
+        [6],
+        (int) => [int(1, 30)],
+        ([a]) => ({
+          explanation: {
+            id: `int(price) membuat angka baru ${a} dan tidak mengubah price. whole*2 adalah ${2 * a}. price*2 memakai float64 asli: ${2 * a + 1}.5. Di baris terakhir perkalian selesai lebih dulu, baru int membuang .5, hasilnya ${2 * a + 1}.`,
+            en: `int(price) creates a new number ${a} and does not change price. whole*2 is ${2 * a}. price*2 uses the original float64: ${2 * a + 1}.5. On the last line the multiplication finishes first, then int drops the .5, giving ${2 * a + 1}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	price := ${a}.75
+	whole := int(price)
+	fmt.Println(whole * 2)
+	fmt.Println(price * 2)
+	fmt.Println(int(price * 2))
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-variables-2-type-changes-trace",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [5, 7],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, b]) => ({
+          explanation: {
+            id: `joined adalah teks "${a}${b}". Atoi mengubah teks menjadi int, jadi rest = ${a}${b} - ${a} = ${9 * a + b}. Itoa mengubah rest menjadi teks lagi, sehingga + menggabungkan menjadi "${9 * a + b}${b}".`,
+            en: `joined is the text "${a}${b}". Atoi turns text into an int, so rest = ${a}${b} - ${a} = ${9 * a + b}. Itoa turns rest into text again, so + joins into "${9 * a + b}${b}".`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import (
+	"fmt"
+	"strconv"
+)
+
+func main() {
+	first := "${a}"
+	second := "${b}"
+	joined := first + second
+	whole, _ := strconv.Atoi(joined)
+	digit, _ := strconv.Atoi(first)
+	rest := whole - digit
+	back := strconv.Itoa(rest) + second
+	fmt.Println(back)
+}`,
+            checkpoints: [
+              { line: 11, visit: 1, variables: ["joined"] },
+              { line: 14, visit: 1, variables: ["rest"] },
+              { line: 15, visit: 1, variables: ["back"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-variables-2-wrap-trace",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Nilai int8 terbesar adalah 127. Satu langkah di atasnya berputar ke -128, lalu naik lagi dari situ.",
+        en: "Fill in the variables right after the given line has run. The largest int8 is 127. One step above it wraps to -128, and counting goes up from there.",
+      },
+      ...varying(
+        [3, 7],
+        (int) => [int(0, 4), int(5, 9)],
+        ([x, y]) => ({
+          explanation: {
+            id: `near adalah ${127 - x}. Menambah ${y} melewati batas int8: ${x} langkah sampai 127, 1 langkah ke -128, sisanya ${y - x - 1} langkah, jadi over = ${-128 + y - x - 1}. Di baris 8 near diubah ke int sebelum ditambah, sehingga wide = ${127 - x + y}.`,
+            en: `near is ${127 - x}. Adding ${y} goes past the int8 limit: the number of steps up to 127 is ${x}, 1 step goes to -128, and the number of steps left is ${y - x - 1}, so over = ${-128 + y - x - 1}. On line 8 near is converted to int before the addition, so wide = ${127 - x + y}.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	var near int8 = ${127 - x}
+	over := near + ${y}
+	wide := int(near) + ${y}
+	fmt.Println(over, wide)
+}`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["near"] },
+              { line: 7, visit: 1, variables: ["over"] },
+              { line: 8, visit: 1, variables: ["wide"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-variables-2-mixed-types",
+      prompt: {
+        id: "count := 3 dan price := 1.5 sudah ada. Baris mana yang diterima compiler? Anggap total dipakai sesudahnya.",
+        en: "count := 3 and price := 1.5 already exist. Which line does the compiler accept? Assume total is used afterwards.",
+      },
+      choices: [
+        {
+          prompt: { id: "Diterima", en: "Accepted" },
+          options: [
+            { id: "total := price * count", en: "total := price * count" },
+            { id: "total := count + 1.5", en: "total := count + 1.5" },
+            { id: "total := price * float64(count)", en: "total := price * float64(count)" },
+            { id: 'total := "3" + count', en: 'total := "3" + count' },
+          ],
+        },
+      ],
+      explanation: {
+        id: "int dan float64 tidak bisa dicampur, jadi count harus ditulis float64(count). count + 1.5 ditolak karena 1.5 harus menyesuaikan diri menjadi int dan desimalnya akan hilang. string dan int juga tidak bisa digabung.",
+        en: "int and float64 cannot be mixed, so count has to be written as float64(count). count + 1.5 is rejected because 1.5 would have to adapt to int and lose its decimals. A string and an int cannot be joined either.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "go-variables-2-inferred-types",
+      prompt: { id: "Tipe apa yang dipilih Go untuk a dan b?", en: "Which type does Go choose for a and b?" },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	a := 7 / 2.0
+	b := 'a' + 1
+	fmt.Println(a, b)
+}`,
+      choices: [
+        {
+          prompt: { id: "a", en: "a" },
+          options: [
+            { id: "int", en: "int" },
+            { id: "float64", en: "float64" },
+            { id: "string", en: "string" },
+          ],
+        },
+        {
+          prompt: { id: "b", en: "b" },
+          options: [
+            { id: "string", en: "string" },
+            { id: "int32 (rune)", en: "int32 (rune)" },
+            { id: "int", en: "int" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Salah satu angka di 7 / 2.0 punya titik desimal, jadi a adalah float64 berisi 3.5. 'a' adalah rune, dan rune ditambah angka yang ditulis langsung tetap rune, nama lain int32. Jadi b berisi 98, bukan huruf b sebagai teks.",
+        en: "One number in 7 / 2.0 has a decimal point, so a is a float64 holding 3.5. 'a' is a rune, and a rune plus a number written directly stays a rune, another name for int32. So b holds 98, not the letter b as text.",
+      },
+      task: { type: "choice", answers: [1, 1] },
+    },
+    {
+      ...base,
+      id: "go-variables-2-receipt",
+      prompt: {
+        id: "price dan qty adalah teks berisi bilangan bulat 0 atau lebih. receipt(price, qty) harus mengembalikan teks seperti \"3 x 5 = 15\", yaitu qty, price, lalu hasil kalinya. Kode ini menghasilkan total yang salah. Perbaiki.",
+        en: "price and qty are texts holding whole numbers of 0 or more. receipt(price, qty) must return a text like \"3 x 5 = 15\": qty, price, then their product. This code gives the wrong total. Fix it.",
+      },
+      starter: `import "strconv"
+
+func receipt(price, qty string) string {
+	total, _ := strconv.Atoi(qty + price)
+	return qty + " x " + price + " = " + strconv.Itoa(total)
+}`,
+      solution: `import "strconv"
+
+func receipt(price, qty string) string {
+	each, _ := strconv.Atoi(price)
+	count, _ := strconv.Atoi(qty)
+	return qty + " x " + price + " = " + strconv.Itoa(each*count)
+}`,
+      explanation: {
+        id: "qty + price menggabungkan dua teks sebelum Atoi bekerja, jadi \"3\" dan \"5\" menjadi 35, bukan 15. Ubah keduanya dengan Atoi lebih dulu, kalikan sebagai int, lalu ubah hasilnya kembali menjadi teks dengan Itoa. Error boleh dibuang di sini karena teksnya pasti bilangan bulat.",
+        en: "qty + price joins two texts before Atoi runs, so \"3\" and \"5\" become 35, not 15. Convert each with Atoi first, multiply them as ints, then turn the result back into text with Itoa. The error may be thrown away here because the texts are surely whole numbers.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: 'receipt("5", "3")', expected: '"3 x 5 = 15"' },
+          { call: 'receipt("10", "2")', expected: '"2 x 10 = 20"' },
+          { call: 'receipt("7", "0")', expected: '"0 x 7 = 0"', hidden: true },
+          { call: 'receipt("12", "12")', expected: '"12 x 12 = 144"', hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-variables-2-leftover",
+      prompt: {
+        id: "Tulis leftover(items, perBox): banyaknya barang yang tersisa setelah semua kotak yang penuh diisi. items adalah bilangan bulat 0 atau lebih, perBox 1 atau lebih. Contoh: 17 barang, kotak isi 5, sisanya 2.",
+        en: "Write leftover(items, perBox): the number of items left after all full boxes are filled. items is a whole number of 0 or more, perBox is 1 or more. Example: 17 items in boxes of 5 leaves 2.",
+      },
+      starter: `func leftover(items, perBox int) int {
+	return items / perBox
+}`,
+      solution: `func leftover(items, perBox int) int {
+	full := items / perBox
+	return items - full*perBox
+}`,
+      explanation: {
+        id: "Pembagian dua int memberi banyaknya kotak penuh, bukan sisanya. Kalikan dengan perBox untuk tahu berapa barang yang sudah masuk kotak, lalu kurangkan dari items.",
+        en: "Dividing two ints gives the number of full boxes, not the leftover. Multiply it by perBox to see how many items went into boxes, then subtract that from items.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "leftover(17, 5)", expected: "2" },
+          { call: "leftover(20, 4)", expected: "0" },
+          { call: "leftover(3, 8)", expected: "3", hidden: true },
+          { call: "leftover(0, 6)", expected: "0", hidden: true },
+          { call: "leftover(29, 10)", expected: "9", hidden: true },
         ],
       },
     },

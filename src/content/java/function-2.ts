@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "function-2" };
 const predict = {
@@ -276,6 +277,299 @@ int addEvens(int n) {
           { call: "List.of(addEvens(3), addEvens(3))", expected: "List.of(12, 12)" },
           { call: "addEvens(0)", expected: "0", hidden: true },
           { call: "List.of(addEvens(4), addEvens(1), addEvens(0))", expected: "List.of(20, 2, 0)", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-function-2-swap",
+      prompt: predict,
+      ...varying(
+        [4, 3],
+        (int) => [int(1, 9), int(1, 9)],
+        ([x, gap]) => ({
+          explanation: {
+            id: `swap hanya menukar kedua parameternya, yang berisi salinan nilai. Di dalam method hasilnya ${x + gap} dan ${x}, tetapi variabel di main tetap ${x} dan ${x + gap}. Nama yang sama tidak membuat keduanya terhubung.`,
+            en: `swap only exchanges its two parameters, which hold copies of the values. Inside the method they are ${x + gap} and ${x}, but the variables in main are still ${x} and ${x + gap}. Equal names do not link them.`,
+          },
+          task: {
+            type: "output",
+            code: `void swap(int a, int b) {
+    int temp = a;
+    a = b;
+    b = temp;
+    IO.println("inside " + a + " " + b);
+}
+void main() {
+    int a = ${x};
+    int b = ${x + gap};
+    swap(a, b);
+    IO.println("outside " + a + " " + b);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-function-2-read-at-call",
+      prompt: predict,
+      ...varying(
+        [5, 4, 1],
+        (int) => [int(2, 9), int(2, 9), int(1, 5)],
+        ([rate, hours, extra]) => ({
+          explanation: {
+            id: `bill membaca field rate saat ia dipanggil. Pemanggilan pertama memakai ${rate}, hasilnya ${hours * rate}. Setelah rate menjadi ${rate + extra}, pemanggilan baru menghasilkan ${hours * (rate + extra)}. before adalah salinan hasil lama, jadi tidak ikut berubah.`,
+            en: `bill reads the field rate when it is called. The first call uses ${rate} and gives ${hours * rate}. After rate becomes ${rate + extra}, a new call gives ${hours * (rate + extra)}. before is a copy of the old result, so it does not change.`,
+          },
+          task: {
+            type: "output",
+            code: `int rate = ${rate};
+int bill(int hours) {
+    return hours * rate;
+}
+void main() {
+    int before = bill(${hours});
+    rate += ${extra};
+    IO.println(before);
+    IO.println(bill(${hours}));
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-function-2-element-or-array",
+      prompt: predict,
+      ...varying(
+        [6, 2, 12],
+        (int) => [int(1, 9), int(1, 9), int(2, 20)],
+        ([first, second, add]) => ({
+          explanation: {
+            id: `nums[0] adalah sebuah int, jadi bumpValue hanya menerima salinannya dan nums tetap berisi ${first}. bumpFirst menerima referensi array, sehingga list[0] yang diubah adalah nums[0] juga. Nilainya menjadi ${first + add}.`,
+            en: `nums[0] is an int, so bumpValue only receives a copy of it and nums still holds ${first}. bumpFirst receives the reference of the array, so the list[0] it changes is nums[0] too. It becomes ${first + add}.`,
+          },
+          task: {
+            type: "output",
+            code: `void bumpValue(int value) {
+    value += ${add};
+}
+void bumpFirst(int[] list) {
+    list[0] += ${add};
+}
+void main() {
+    int[] nums = {${first}, ${second}};
+    bumpValue(nums[0]);
+    IO.println(nums[0]);
+    bumpFirst(nums);
+    IO.println(nums[0]);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-function-2-same-name-trace",
+      prompt: fill,
+      ...varying(
+        [8, 3],
+        (int) => [int(2, 9), int(1, 9)],
+        ([start, extra]) => ({
+          explanation: {
+            id: `Di baris 3, total adalah parameter, dan nilainya menjadi ${start * 4}. Field total masih ${start} saat before dibuat. Baru baris 9 yang mengubah field, menjadi ${start * 4 + extra}. kept tetap ${start * 4}.`,
+            en: `On line 3, total is the parameter, and it becomes ${start * 4}. The field total is still ${start} when before is created. Only line 9 changes the field, to ${start * 4 + extra}. kept stays ${start * 4}.`,
+          },
+          task: {
+            type: "trace",
+            code: `int total = ${start};
+int grow(int total) {
+    total = total * 4;
+    return total;
+}
+void main() {
+    int kept = grow(total);
+    int before = total;
+    total = kept + ${extra};
+    IO.println(total + " " + before);
+}`,
+            checkpoints: [
+              { line: 3, visit: 1, variables: ["total"] },
+              { line: 8, visit: 1, variables: ["total", "kept", "before"] },
+              { line: 9, visit: 1, variables: ["total", "kept"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-function-2-fresh-local",
+      prompt: fill,
+      ...varying(
+        [6, 2],
+        (int) => [int(2, 9), int(2, 9)],
+        ([x, y]) => ({
+          explanation: {
+            id: `sum dibuat baru di setiap pemanggilan, jadi pemanggilan kedua mulai dari 0 lagi dan baris 4 memberinya ${y}, bukan ${2 * x + y}. calls adalah field, sehingga nilainya terus bertambah.`,
+            en: `sum is created anew on every call, so the second call starts at 0 again and line 4 gives it ${y}, not ${2 * x + y}. calls is a field, so it keeps growing.`,
+          },
+          task: {
+            type: "trace",
+            code: `int calls = 0;
+int addTwice(int x) {
+    int sum = 0;
+    sum += x;
+    sum += x;
+    calls++;
+    return sum;
+}
+void main() {
+    int first = addTwice(${x});
+    int second = addTwice(${y});
+    IO.println(calls + " " + first + " " + second);
+}`,
+            checkpoints: [
+              { line: 4, visit: 1, variables: ["sum", "calls"] },
+              { line: 4, visit: 2, variables: ["sum", "calls"] },
+              { line: 6, visit: 2, variables: ["sum", "calls"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-function-2-field-defaults",
+      prompt: { id: "Field di program ini tidak diberi nilai. Apa outputnya?", en: "The fields in this program get no value. What is the output?" },
+      code: `int count;
+boolean ready;
+String owner;
+void main() {
+    IO.println(count + " " + ready + " " + owner);
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "Tidak bisa di-compile karena variabel belum diisi", en: "It does not compile because the variables have no value" },
+            { id: "0 false null", en: "0 false null" },
+            { id: "0 true null", en: "0 true null" },
+            { id: "null null null", en: "null null null" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Field yang tidak diberi nilai otomatis bernilai 0 untuk int, false untuk boolean, dan null untuk String. Aturan wajib diisi dulu hanya berlaku untuk variabel lokal.",
+        en: "A field without a value automatically gets 0 for an int, false for a boolean and null for a String. The rule that a value is required first only applies to local variables.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "java-function-2-declare-or-assign",
+      prompt: {
+        id: "Perhatikan mana yang dibuat baru dan mana yang hanya diisi di dalam pick. Berapa nilai field setelah pick() selesai?",
+        en: "Look at which name is created anew and which is only assigned inside pick. What are the fields after pick() ends?",
+      },
+      code: `int apples = 5;
+int pears = 5;
+void pick() {
+    int apples = 12;
+    apples--;
+    pears = apples;
+}
+void main() {
+    pick();
+    IO.println(apples + " " + pears);
+}`,
+      choices: [
+        {
+          prompt: { id: "apples", en: "apples" },
+          options: [
+            { id: "5", en: "5" },
+            { id: "11", en: "11" },
+            { id: "4", en: "4" },
+          ],
+        },
+        {
+          prompt: { id: "pears", en: "pears" },
+          options: [
+            { id: "5", en: "5" },
+            { id: "12", en: "12" },
+            { id: "11", en: "11" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "int apples membuat variabel lokal, jadi apples-- mengurangi yang lokal menjadi 11 dan field apples tetap 5. pears tidak dibuat di dalam pick, sehingga yang diisi adalah field, dengan nilai 11.",
+        en: "int apples creates a local variable, so apples-- lowers the local one to 11 and the field apples stays 5. pears is not created inside pick, so the field is assigned, and it gets 11.",
+      },
+      task: { type: "choice", answers: [0, 2] },
+    },
+    {
+      ...base,
+      id: "java-function-2-keep-score",
+      prompt: {
+        id: "addPoints(points) harus menambahkan points ke field score dan mengembalikan totalnya. Sekarang setiap pemanggilan mulai dari 0 lagi. Perbaiki. points adalah bilangan bulat dari 0 sampai 1000.",
+        en: "addPoints(points) must add points to the field score and return the total. Right now every call starts at 0 again. Fix it. points is a whole number from 0 to 1000.",
+      },
+      starter: `int score = 0;
+int addPoints(int points) {
+    int score = 0;
+    score += points;
+    return score;
+}`,
+      solution: `int score = 0;
+int addPoints(int points) {
+    score += points;
+    return score;
+}`,
+      explanation: {
+        id: "int score di dalam method membuat variabel lokal yang menutupi field dan hilang setiap kali method selesai. Tanpa baris itu, field yang diubah, sehingga totalnya bertahan.",
+        en: "An int score inside the method creates a local variable that hides the field and is gone each time the method ends. Without that line, the field is what changes, so the total stays.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "addPoints(5)", expected: "5" },
+          { call: "List.of(addPoints(5), addPoints(3))", expected: "List.of(5, 8)" },
+          { call: "List.of(addPoints(2), addPoints(0), addPoints(4))", expected: "List.of(2, 2, 6)", hidden: true },
+          { call: "addPoints(7) + score", expected: "14", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-function-2-highest",
+      prompt: {
+        id: "Tulis highest(n) yang mengembalikan angka terbesar di antara semua angka yang sudah pernah dikirim, termasuk n. Semua angka adalah bilangan bulat dari 0 sampai 1000. Simpan yang terbesar di field best.",
+        en: "Write highest(n), which returns the largest of all numbers passed so far, including n. All numbers are whole numbers from 0 to 1000. Keep the largest one in the field best.",
+      },
+      starter: `int best = 0;
+int highest(int n) {
+    return n;
+}`,
+      solution: `int best = 0;
+int highest(int n) {
+    if (n > best) {
+        best = n;
+    }
+    return best;
+}`,
+      explanation: {
+        id: "best harus berupa field agar nilainya bertahan di antara pemanggilan. Ia hanya diganti jika n lebih besar, lalu selalu best yang dikembalikan, bukan n.",
+        en: "best has to be a field so that its value stays between calls. It is only replaced when n is larger, and the method always returns best, not n.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "highest(7)", expected: "7" },
+          { call: "List.of(highest(3), highest(9), highest(4))", expected: "List.of(3, 9, 9)" },
+          { call: "highest(0)", expected: "0", hidden: true },
+          { call: "List.of(highest(8), highest(8), highest(2))", expected: "List.of(8, 8, 8)", hidden: true },
+          { call: "List.of(highest(1), highest(0), highest(6))", expected: "List.of(1, 1, 6)", hidden: true },
         ],
       },
     },

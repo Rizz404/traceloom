@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "looping-4" };
 const predict = {
@@ -296,6 +297,353 @@ func main() {
           { line: 12, visit: 1, variables: ["i", "row", "total"] },
           { line: 12, visit: 2, variables: ["i", "row", "total"] },
           { line: 12, visit: 3, variables: ["i", "row", "total"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-looping-4-inner-break",
+      prompt: predict,
+      ...varying(
+        [3, 2, 7],
+        (int) => [int(2, 3), int(2, 4), int(5, 8)],
+        ([rows, stop, cols]) => ({
+          explanation: {
+            id: `break tanpa label hanya menghentikan loop dalam saat j bernilai ${stop}. Baris Next dan loop luar tetap berjalan, jadi i tetap sampai ${rows}. Pada setiap baris, j mulai lagi dari 1.`,
+            en: `A break without a label only stops the inner loop when j is ${stop}. The Next line and the outer loop still run, so i still reaches ${rows}. On every row, j starts at 1 again.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	for i := 1; i <= ${rows}; i++ {
+		for j := 1; j <= ${cols}; j++ {
+			if j == ${stop} {
+				break
+			}
+			fmt.Println(i, j)
+		}
+		fmt.Println("Next", i)
+	}
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-4-descending-rows",
+      prompt: {
+        id: "fmt.Sprint mengubah angka menjadi teks. Tulis semua output program, satu baris per fmt.Println().",
+        en: "fmt.Sprint turns a number into text. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [4, 6],
+        (int) => [int(3, 5), int(2, 9)],
+        ([rows, factor]) => ({
+          explanation: {
+            id: `Loop dalam menghitung turun dari i ke 1, jadi angka terbesar ditulis lebih dulu. Setiap angka adalah j dikali ${factor}. line dibuat baru di setiap baris.`,
+            en: `The inner loop counts down from i to 1, so the largest number is written first. Each number is j times ${factor}. line is new on every row.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	for i := 1; i <= ${rows}; i++ {
+		line := ""
+		for j := i; j >= 1; j-- {
+			line += fmt.Sprint(j*${factor}) + ";"
+		}
+		fmt.Println(line)
+	}
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-4-empty-inner",
+      prompt: predict,
+      ...varying(
+        [11, 3],
+        (int) => [int(1, 15), int(2, 3)],
+        ([start, size]) => {
+          const last = start + size - 1;
+          return {
+            explanation: {
+              id: `b selalu mulai dari a + 1. Saat a bernilai ${last}, b mulai dari ${last + 1}, sehingga loop dalam berjalan nol kali. Baris Done tetap dijalankan untuk a tersebut.`,
+              en: `b always starts at a + 1. When a is ${last}, b starts at ${last + 1}, so the inner loop runs zero times. The Done line still runs for that a.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	for a := ${start}; a <= ${last}; a++ {
+		for b := a + 1; b <= ${last}; b++ {
+			fmt.Println(a, b)
+		}
+		fmt.Println("Done", a)
+	}
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-4-inner-continue",
+      prompt: fill,
+      ...varying(
+        [4, 2],
+        (int) => [int(3, 4), int(0, 20)],
+        ([size, start]) => ({
+          explanation: {
+            id: `continue tanpa label hanya melewati satu putaran dalam, yaitu saat i sama dengan j. Loop dalam lalu lanjut ke j berikutnya. Kunjungan ke-${size} sudah berada di i = 2 dengan j = 1, karena j = 1 hanya dilewati saat i = 1.`,
+            en: `A continue without a label only skips one inner turn, the one where i equals j. The inner loop then goes on with the next j. Visit ${size} is already at i = 2 with j = 1, because j = 1 is only skipped when i is 1.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	total := ${start}
+	for i := 1; i <= ${size}; i++ {
+		for j := 1; j <= ${size}; j++ {
+			if i == j {
+				continue
+			}
+			total += j
+		}
+	}
+	fmt.Println(total)
+}`,
+            checkpoints: [1, size - 1, size].map((visit) => ({ line: 12, visit, variables: ["i", "j", "total"] })),
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-4-best-difference",
+      prompt: fill,
+      ...varying(
+        [4, 8, 2, 7],
+        (int) => [int(1, 9), int(1, 9), int(1, 9), int(1, 9)],
+        (xs) => {
+          const best = Math.max(0, ...xs.flatMap((x, i) => xs.slice(i + 1).map((y) => y - x)));
+          return {
+            explanation: {
+              id: `Pasangan index diperiksa berurutan: (0,1), (0,2), (0,3), lalu (1,2), (1,3), (2,3). Jadi pada kunjungan ke-4, i sudah 1. best tidak diulang untuk tiap i, dan nilai akhirnya ${best}.`,
+              en: `The index pairs are checked in order: (0,1), (0,2), (0,3), then (1,2), (1,3), (2,3). So on the 4th visit, i is already 1. best is not restarted for each i, and it ends at ${best}.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	xs := []int{${xs.join(", ")}}
+	best := 0
+	seen := 0
+	for i := 0; i < len(xs); i++ {
+		for j := i + 1; j < len(xs); j++ {
+			if xs[j]-xs[i] > best {
+				best = xs[j] - xs[i]
+			}
+			seen++
+		}
+	}
+	fmt.Println(best, seen)
+}`,
+              checkpoints: [2, 4, 6].map((visit) => ({ line: 14, visit, variables: ["i", "j", "best"] })),
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-4-break-or-label",
+      prompt: {
+        id: "Bandingkan break biasa dengan break berlabel. Berapa nilai a dan b yang dicetak?",
+        en: "Compare a plain break with a labeled break. What values of a and b are printed?",
+      },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	a := 0
+	for i := 0; i < 3; i++ {
+		for j := 0; j < 5; j++ {
+			if j == 3 {
+				break
+			}
+			a++
+		}
+	}
+	b := 0
+outer:
+	for i := 0; i < 3; i++ {
+		for j := 0; j < 5; j++ {
+			if j == 3 {
+				break outer
+			}
+			b++
+		}
+	}
+	fmt.Println(a, b)
+}`,
+      choices: [
+        {
+          prompt: { id: "Nilai a", en: "Value of a" },
+          options: [
+            { id: "9", en: "9" },
+            { id: "3", en: "3" },
+            { id: "13", en: "13" },
+          ],
+        },
+        {
+          prompt: { id: "Nilai b", en: "Value of b" },
+          options: [
+            { id: "9", en: "9" },
+            { id: "13", en: "13" },
+            { id: "3", en: "3" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Dengan break biasa, setiap putaran luar menambah a tiga kali, jadi 3 x 3 = 9. break outer menghentikan kedua loop saat j pertama kali bernilai 3, jadi b hanya 3.",
+        en: "With a plain break, every outer turn adds to a three times, so 3 x 3 = 9. break outer stops both loops the first time j is 3, so b is only 3.",
+      },
+      task: { type: "choice", answers: [0, 2] },
+    },
+    {
+      ...base,
+      id: "go-looping-4-counter-outside",
+      prompt: { id: "Perhatikan di mana j dibuat. Apa yang dicetak?", en: "Look at where j is created. What is printed?" },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	count := 0
+	j := 0
+	for i := 0; i < 4; i++ {
+		for j < 6 {
+			count++
+			j++
+		}
+	}
+	fmt.Println(count)
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "24", en: "24" },
+            { id: "9", en: "9" },
+            { id: "4", en: "4" },
+            { id: "6", en: "6" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "j dibuat sekali dan tidak pernah diisi 0 lagi. Setelah putaran luar pertama j bernilai 6, sehingga loop dalam tidak berjalan lagi. count tetap 6, bukan 24.",
+        en: "j is created once and never set back to 0. After the first outer turn j is 6, so the inner loop does not run again. count stays 6, not 24.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "go-looping-4-has-pair",
+      prompt: {
+        id: "Lengkapi hasPair(xs, target) agar mengembalikan true jika ada dua elemen di posisi berbeda yang jumlahnya target, dan false jika tidak ada. Satu elemen tidak boleh dipakai dua kali. Slice bisa kosong. Setiap angka dan target berada antara -1000 dan 1000.",
+        en: "Complete hasPair(xs, target) so it returns true if two elements at different positions add up to target, and false if not. One element may not be used twice. The slice may be empty. Every number and target are between -1000 and 1000.",
+      },
+      starter: `func hasPair(xs []int, target int) bool {
+	return false
+}`,
+      solution: `func hasPair(xs []int, target int) bool {
+	for i := 0; i < len(xs); i++ {
+		for j := i + 1; j < len(xs); j++ {
+			if xs[i]+xs[j] == target {
+				return true
+			}
+		}
+	}
+	return false
+}`,
+      explanation: {
+        id: "j mulai dari i + 1, sehingga sebuah elemen tidak berpasangan dengan dirinya sendiri. return true keluar dari kedua loop sekaligus. return false baru boleh dijalankan setelah semua pasangan diperiksa.",
+        en: "j starts at i + 1, so an element is not paired with itself. return true leaves both loops at once. return false may only run after every pair has been checked.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "hasPair([]int{2, 7, 11}, 9)", expected: "true" },
+          { call: "hasPair([]int{4, 1, 3}, 8)", expected: "false" },
+          { call: "hasPair([]int{}, 0)", expected: "false", hidden: true },
+          { call: "hasPair([]int{5, 5}, 10)", expected: "true", hidden: true },
+          { call: "hasPair([]int{1, 8, 2, 6}, 8)", expected: "true", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-looping-4-fix-factorials",
+      prompt: {
+        id: "sumFactorials(n) harus mengembalikan 1! + 2! + ... + n!, dengan i! = 1 × 2 × ... × i. n adalah bilangan bulat dari 0 sampai 8, dan hasil untuk 0 adalah 0. Cari dan perbaiki bugnya.",
+        en: "sumFactorials(n) must return 1! + 2! + ... + n!, where i! = 1 × 2 × ... × i. n is a whole number from 0 to 8, and the result for 0 is 0. Find and fix the bug.",
+      },
+      starter: `func sumFactorials(n int) int {
+	total := 0
+	product := 1
+	for i := 1; i <= n; i++ {
+		for j := 1; j <= i; j++ {
+			product *= j
+		}
+		total += product
+	}
+	return total
+}`,
+      solution: `func sumFactorials(n int) int {
+	total := 0
+	for i := 1; i <= n; i++ {
+		product := 1
+		for j := 1; j <= i; j++ {
+			product *= j
+		}
+		total += product
+	}
+	return total
+}`,
+      explanation: {
+        id: "Setiap i! harus dihitung dari 1 lagi. Karena product dibuat di luar loop luar, hasil i sebelumnya terbawa. Pindahkan product := 1 ke dalam loop luar.",
+        en: "Every i! must be computed from 1 again. Because product is created outside the outer loop, the result of the previous i carries over. Move product := 1 inside the outer loop.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "sumFactorials(3)", expected: "9" },
+          { call: "sumFactorials(4)", expected: "33" },
+          { call: "sumFactorials(0)", expected: "0", hidden: true },
+          { call: "sumFactorials(1)", expected: "1", hidden: true },
+          { call: "sumFactorials(6)", expected: "873", hidden: true },
         ],
       },
     },

@@ -1,4 +1,5 @@
 import type { Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "looping-1" };
 const predict = {
@@ -149,6 +150,281 @@ console.log(a, b);`,
         { line: 5, visit: 1, variables: ["i", "a", "b"] },
         { line: 5, visit: 3, variables: ["i", "a", "b"] },
         { line: 7, visit: 1, variables: ["a", "b"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "looping-1-equal-bounds",
+    prompt: predict,
+    ...varying(
+      [5],
+      (int) => [int(1, 30)],
+      ([a]) => ({
+        explanation: {
+          id: `Loop pertama memeriksa ${a} < ${a}, yang langsung salah, jadi isinya tidak pernah berjalan. Loop kedua memeriksa ${a} <= ${a}, yang benar satu kali. Kondisi selalu diperiksa sebelum putaran pertama.`,
+          en: `The first loop checks ${a} < ${a}, which is false at once, so its body never runs. The second loop checks ${a} <= ${a}, which is true one time. The condition is always checked before the first turn.`,
+        },
+        task: {
+          type: "output",
+          code: `console.log("Start");
+for (let i = ${a}; i < ${a}; i++) {
+  console.log("First", i);
+}
+for (let j = ${a}; j <= ${a}; j++) {
+  console.log("Second", j);
+}
+console.log("Done");`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "looping-1-loops-in-a-row",
+    prompt: predict,
+    ...varying(
+      [1, 4],
+      (int) => [int(0, 5), int(2, 9)],
+      ([start, add]) => ({
+        explanation: {
+          id: `Loop pertama selesai dulu: ${add} ditambahkan tiga kali sehingga total ${start + 3 * add}. Baru setelah itu loop kedua mengalikan total dengan 2 sebanyak dua kali menjadi ${4 * (start + 3 * add)}. Kedua loop berurutan, bukan satu di dalam yang lain.`,
+          en: `The first loop finishes first: ${add} is added three times, so total is ${start + 3 * add}. Only then does the second loop double total twice, which gives ${4 * (start + 3 * add)}. The loops run one after the other, not one inside the other.`,
+        },
+        task: {
+          type: "output",
+          code: `let total = ${start};
+for (let i = 0; i < 3; i++) {
+  total += ${add};
+}
+console.log("Added", total);
+for (let i = 0; i < 2; i++) {
+  total *= 2;
+}
+console.log("Doubled", total);`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "looping-1-moving-limit",
+    prompt: predict,
+    ...varying(
+      [1, 8],
+      (int) => [int(0, 3), int(7, 12)],
+      ([start, limit]) => {
+        const turns = Math.ceil((limit - start) / 2);
+        return {
+          explanation: {
+            id: `Kondisi diperiksa ulang di setiap putaran dengan nilai limit yang terbaru. i naik 1 dan limit turun 1, jadi keduanya bertemu setelah ${turns} putaran, dengan limit ${limit - turns}. Kesalahan umum adalah mengira batasnya tetap ${limit}.`,
+            en: `The condition is checked again on every turn with the newest value of limit. i goes up by 1 and limit goes down by 1, so they meet after ${turns} turns, with limit at ${limit - turns}. The common mistake is to think the limit stays ${limit}.`,
+          },
+          task: {
+            type: "output",
+            code: `let limit = ${limit};
+for (let i = ${start}; i < limit; i++) {
+  limit--;
+  console.log(i, limit);
+}
+console.log("End", limit);`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "looping-1-multiply-step",
+    prompt: fill,
+    ...varying(
+      [1, 2, 0],
+      (int) => [int(1, 3), int(2, 3), int(0, 9)],
+      ([first, factor, start]) => {
+        const values = [0, 1, 2, 3].map((p) => first * factor ** p);
+        const limit = values[3] + 1;
+        return {
+          explanation: {
+            id: `Update tidak harus menambah 1. Di sini i dikali ${factor}, jadi nilainya ${values.join(", ")}. Nilai berikutnya sudah tidak memenuhi i < ${limit}. total menjumlahkan nilai i tersebut ke ${start}.`,
+            en: `The update does not have to add 1. Here i is multiplied by ${factor}, so it takes ${values.join(", ")}. The next value no longer passes i < ${limit}. total adds those values of i to ${start}.`,
+          },
+          task: {
+            type: "trace",
+            code: `let total = ${start};
+for (let i = ${first}; i < ${limit}; i *= ${factor}) {
+  total += i;
+}
+console.log(total);`,
+            checkpoints: [
+              { line: 3, visit: 2, variables: ["i", "total"] },
+              { line: 3, visit: 4, variables: ["i", "total"] },
+              { line: 5, visit: 1, variables: ["total"] },
+            ],
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "looping-1-below-zero",
+    prompt: fill,
+    ...varying(
+      [3, 5],
+      (int) => [int(2, 7), int(0, 9)],
+      ([size, start]) => ({
+        explanation: {
+          id: `i bernilai ${size}, 0, lalu -${size}. Kondisi i >= -${size} masih benar untuk -${size}. Menambah bilangan negatif mengurangi total, sehingga total kembali ke ${start}.`,
+          en: `i is ${size}, 0 and then -${size}. The condition i >= -${size} is still true for -${size}. Adding a negative number lowers total, so total returns to ${start}.`,
+        },
+        task: {
+          type: "trace",
+          code: `let total = ${start};
+for (let i = ${size}; i >= -${size}; i -= ${size}) {
+  total += i;
+}
+console.log(total);`,
+          checkpoints: [
+            { line: 3, visit: 1, variables: ["i", "total"] },
+            { line: 3, visit: 2, variables: ["i", "total"] },
+            { line: 3, visit: 3, variables: ["i", "total"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "looping-1-count-turns",
+    prompt: { id: "Berapa kali isi tiap loop berjalan?", en: "How many times does the body of each loop run?" },
+    code: `for (let a = 2; a <= 11; a += 3) {
+  console.log(a);
+}
+for (let b = 10; b > 1; b -= 3) {
+  console.log(b);
+}`,
+    choices: [
+      {
+        prompt: { id: "Loop a", en: "Loop a" },
+        options: [
+          { id: "3", en: "3" },
+          { id: "4", en: "4" },
+          { id: "9", en: "9" },
+          { id: "10", en: "10" },
+        ],
+      },
+      {
+        prompt: { id: "Loop b", en: "Loop b" },
+        options: [
+          { id: "3", en: "3" },
+          { id: "4", en: "4" },
+          { id: "9", en: "9" },
+          { id: "10", en: "10" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "a bernilai 2, 5, 8, dan 11, jadi 4 kali karena 11 <= 11 benar. b bernilai 10, 7, dan 4. Nilai berikutnya 1, dan 1 > 1 salah, jadi 3 kali. Hitung nilainya satu per satu, jangan hanya mengurangkan batas dengan nilai awal.",
+      en: "a is 2, 5, 8 and 11, so 4 times, because 11 <= 11 is true. b is 10, 7 and 4. The next value is 1, and 1 > 1 is false, so 3 times. List the values one by one instead of only subtracting the start from the limit.",
+    },
+    task: { type: "choice", answers: [1, 0] },
+  },
+  {
+    ...base,
+    id: "looping-1-check-and-update",
+    prompt: { id: "Perhatikan urutan bagian for, lalu jawab.", en: "Think about the order of the for parts, then answer." },
+    code: `for (let i = 2; i < 6; i++) {
+  console.log(i);
+}`,
+    choices: [
+      {
+        prompt: { id: "Berapa kali kondisi i < 6 diperiksa?", en: "How many times is the condition i < 6 checked?" },
+        options: [
+          { id: "4", en: "4" },
+          { id: "6", en: "6" },
+          { id: "5", en: "5" },
+        ],
+      },
+      {
+        prompt: { id: "Berapa kali i++ dijalankan?", en: "How many times does i++ run?" },
+        options: [
+          { id: "4", en: "4" },
+          { id: "3", en: "3" },
+          { id: "5", en: "5" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Isi berjalan untuk i = 2, 3, 4, 5, jadi ada 4 putaran dan setiap putaran diakhiri satu i++. Kondisi diperiksa sebelum setiap putaran, ditambah satu pemeriksaan terakhir saat i = 6 yang hasilnya salah, jadi 5 kali.",
+      en: "The body runs for i = 2, 3, 4, 5, so there are 4 turns and each one ends with one i++. The condition is checked before every turn, plus one last check at i = 6 that is false, so 5 times.",
+    },
+    task: { type: "choice", answers: [2, 0] },
+  },
+  {
+    ...base,
+    id: "looping-1-sum-squares",
+    prompt: {
+      id: "Lengkapi sumSquares(n) agar mengembalikan 1*1 + 2*2 + ... + n*n. n adalah bilangan bulat dari 0 sampai 100. Untuk n = 0, kembalikan 0.",
+      en: "Complete sumSquares(n) so it returns 1*1 + 2*2 + ... + n*n. n is a whole number from 0 to 100. Return 0 for n = 0.",
+    },
+    starter: `function sumSquares(n: number): number {
+
+}`,
+    solution: `function sumSquares(n: number): number {
+  let total = 0;
+  for (let i = 1; i <= n; i++) {
+    total += i * i;
+  }
+  return total;
+}`,
+    explanation: {
+      id: "Jalankan i dari 1 sampai n dan tambahkan i * i, bukan i. total dibuat sebelum loop dan dikembalikan sesudahnya. Untuk n = 0 loop tidak berjalan, sehingga hasilnya 0.",
+      en: "Run i from 1 to n and add i * i, not i. total is created before the loop and returned after it. For n = 0 the loop does not run, so the result is 0.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "sumSquares(3)", expected: "14" },
+        { call: "sumSquares(1)", expected: "1" },
+        { call: "sumSquares(0)", expected: "0", hidden: true },
+        { call: "sumSquares(5)", expected: "55", hidden: true },
+        { call: "sumSquares(10)", expected: "385", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "looping-1-fix-power",
+    prompt: {
+      id: "power(base, exp) harus mengembalikan base dikalikan sebanyak exp kali, dengan exp ≥ 0. Jika exp 0, hasilnya 1. Cari dan perbaiki bugnya.",
+      en: "power(base, exp) must return base multiplied exp times, with exp ≥ 0. When exp is 0, the result is 1. Find and fix the bugs.",
+    },
+    starter: `function power(base: number, exp: number): number {
+  let result = 0;
+  for (let i = 0; i <= exp; i++) {
+    result *= base;
+  }
+  return result;
+}`,
+    solution: `function power(base: number, exp: number): number {
+  let result = 1;
+  for (let i = 0; i < exp; i++) {
+    result *= base;
+  }
+  return result;
+}`,
+    explanation: {
+      id: "Ada dua bug. Accumulator untuk perkalian harus mulai dari 1, karena 0 dikali apa pun tetap 0. Kondisi i <= exp memberi satu putaran lebih, jadi harus i < exp.",
+      en: "There are two bugs. An accumulator for multiplication must start at 1, because 0 times anything stays 0. The condition i <= exp gives one turn too many, so it must be i < exp.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "power(2, 3)", expected: "8" },
+        { call: "power(3, 4)", expected: "81" },
+        { call: "power(5, 0)", expected: "1", hidden: true },
+        { call: "power(7, 1)", expected: "7", hidden: true },
+        { call: "power(-2, 3)", expected: "-8", hidden: true },
       ],
     },
   },

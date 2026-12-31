@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "looping-2" };
 const predict = {
@@ -242,6 +243,282 @@ while i < 4:
           { call: "count_digits(40213)", expected: "5" },
           { call: "count_digits(0)", expected: "1", hidden: true },
           { call: "count_digits(1000)", expected: "4", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-looping-2-change-then-print",
+      prompt: predict,
+      ...varying(
+        [2, 5, 16],
+        (int) => [int(0, 4), int(3, 6), int(12, 20)],
+        ([start, step, limit]) => {
+          const last = start + Math.ceil((limit - start) / step) * step;
+          return {
+            explanation: {
+              id: `n diubah dulu baru dicetak, jadi ${start} tidak pernah muncul dan angka pertama adalah ${start + step}. Angka ${last} sudah tidak kurang dari ${limit}, tetapi tetap dicetak karena kondisi baru diperiksa sesudahnya.`,
+              en: `n is changed first and printed after, so ${start} never appears and the first number is ${start + step}. ${last} is no longer below ${limit}, but it is still printed because the condition is only checked afterwards.`,
+            },
+            task: {
+              type: "output",
+              code: `n = ${start}
+while n < ${limit}:
+    n += ${step}
+    print(n)
+print("End", n)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-looping-2-around-break",
+      prompt: predict,
+      ...varying(
+        [2, 3],
+        (int) => [int(0, 9), int(2, 4)],
+        ([start, turns]) => {
+          const stop = start + turns;
+          return {
+            explanation: {
+              id: `Saat n bernilai ${stop}, print Before masih dijalankan karena ada di atas break. print After ada di bawahnya, jadi After ${stop} tidak pernah dicetak.`,
+              en: `When n is ${stop}, the Before print still runs because it is above the break. The After print is below it, so After ${stop} is never printed.`,
+            },
+            task: {
+              type: "output",
+              code: `n = ${start}
+while True:
+    n += 1
+    print("Before", n)
+    if n == ${stop}:
+        break
+    print("After", n)
+print("End", n)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-looping-2-halving",
+      prompt: predict,
+      ...varying(
+        [53],
+        (int) => [int(20, 120)],
+        ([start]) => {
+          const values: number[] = [];
+          for (let n = start; n > 1; ) values.push((n = Math.trunc(n / 2)));
+          return {
+            explanation: {
+              id: `n //= 2 membagi n dengan 2 lalu membuang sisanya, sehingga nilainya ${values.join(", ")}. Saat n menjadi 1, kondisi n > 1 salah. Jadi ada ${values.length} putaran.`,
+              en: `n //= 2 halves n and drops the remainder, so it takes ${values.join(", ")}. When n becomes 1, the condition n > 1 is false. So there are ${values.length} turns.`,
+            },
+            task: {
+              type: "output",
+              code: `n = ${start}
+steps = 0
+while n > 1:
+    n //= 2
+    steps += 1
+    print(n)
+print("Steps", steps)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-looping-2-skip-even",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [4, 6],
+        (int) => [int(0, 9), int(5, 8)],
+        ([start, limit]) => ({
+          explanation: {
+            id: `i dinaikkan sebelum continue, jadi loop tetap maju. Untuk i genap, total tidak berubah. Yang ditambahkan ke ${start} hanya angka ganjil sampai ${limit}.`,
+            en: `i is raised before the continue, so the loop still moves on. For an even i, total does not change. Only the odd numbers up to ${limit} are added to ${start}.`,
+          },
+          task: {
+            type: "trace",
+            code: `total = ${start}
+i = 0
+while i < ${limit}:
+    i += 1
+    if i % 2 == 0:
+        continue
+    total += i
+print(total)`,
+            checkpoints: [
+              { line: 7, visit: 2, variables: ["i", "total"] },
+              { line: 6, visit: 2, variables: ["i", "total"] },
+              { line: 7, visit: 3, variables: ["i", "total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-looping-2-moving-together",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [1, 19],
+        (int) => [int(0, 5), int(14, 24)],
+        ([low, high]) => {
+          const turns = Math.ceil((high - low) / 5);
+          return {
+            explanation: {
+              id: `Kondisi membandingkan dua variabel yang sama-sama berubah. Jaraknya berkurang 5 setiap putaran, dari ${high - low}, sehingga loop berhenti setelah ${turns} putaran dengan low ${low + 3 * turns} dan high ${high - 2 * turns}.`,
+              en: `The condition compares two variables that both change. The gap shrinks by 5 on every turn, starting at ${high - low}, so the loop stops after ${turns} turns with low at ${low + 3 * turns} and high at ${high - 2 * turns}.`,
+            },
+            task: {
+              type: "trace",
+              code: `low = ${low}
+high = ${high}
+while low < high:
+    low += 3
+    high -= 2
+print(low, high)`,
+              checkpoints: [
+                { line: 5, visit: 1, variables: ["low", "high"] },
+                { line: 5, visit: 2, variables: ["low", "high"] },
+                { line: 6, visit: 1, variables: ["low", "high"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-looping-2-jumps-over",
+      prompt: { id: "Apa yang terjadi saat program ini dijalankan?", en: "What happens when this program runs?" },
+      code: `n = 0
+while n != 10:
+    n += 3
+print("Done", n)`,
+      choices: [
+        {
+          prompt: { id: "Perilaku program", en: "Program behavior" },
+          options: [
+            { id: "Mencetak Done 9", en: "Prints Done 9" },
+            { id: "Tidak pernah selesai dan tidak mencetak apa pun", en: "Never ends and prints nothing" },
+            { id: "Mencetak Done 12", en: "Prints Done 12" },
+            { id: "Mencetak Done 10", en: "Prints Done 10" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "n bernilai 0, 3, 6, 9, 12, dan seterusnya. Angka 10 terlewati, jadi n != 10 selalu benar. Kondisi n < 10 akan menghentikan loop ini.",
+        en: "n takes 0, 3, 6, 9, 12 and so on. 10 is jumped over, so n != 10 is always true. The condition n < 10 would stop this loop.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "python-looping-2-which-else",
+      prompt: { id: "Perhatikan else milik loop. Apa yang dicetak?", en: "Look at the else of each loop. What is printed?" },
+      code: `for a in range(2, 9, 2):
+    if a == 4:
+        continue
+else:
+    print("A")
+for b in range(1, 6):
+    if b == 3:
+        break
+else:
+    print("B")`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "Hanya B", en: "Only B" },
+            { id: "A lalu B", en: "A and then B" },
+            { id: "Hanya A", en: "Only A" },
+            { id: "Tidak ada yang dicetak", en: "Nothing is printed" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "else dilewati hanya kalau loopnya berhenti karena break. Loop pertama hanya memakai continue, jadi A dicetak. Loop kedua berhenti dengan break saat b bernilai 3, jadi B tidak dicetak.",
+        en: "The else is skipped only when its loop stops because of break. The first loop only uses continue, so A is printed. The second loop stops with break when b is 3, so B is not printed.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-looping-2-days-to-save",
+      prompt: {
+        id: "Kamu menabung 1 pada hari pertama, 2 pada hari kedua, 3 pada hari ketiga, dan seterusnya. Tulis days_to_save(goal) yang mengembalikan banyaknya hari sampai total tabungan minimal goal. goal adalah bilangan bulat ≥ 0. Untuk goal 0, kembalikan 0.",
+        en: "You save 1 on the first day, 2 on the second day, 3 on the third day, and so on. Write days_to_save(goal), which returns how many days it takes until the total savings are at least goal. goal is a whole number ≥ 0. Return 0 for goal 0.",
+      },
+      starter: `def days_to_save(goal):
+    pass`,
+      solution: `def days_to_save(goal):
+    day = 0
+    total = 0
+    while total < goal:
+        day += 1
+        total += day
+    return day`,
+      explanation: {
+        id: "Banyaknya putaran belum diketahui, jadi while cocok. Ulangi selama total < goal. Karena kondisi diperiksa dulu, goal 0 langsung menghasilkan 0.",
+        en: "The number of turns is not known in advance, so while fits. Repeat while total < goal. The condition is checked first, so a goal of 0 gives 0 at once.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "days_to_save(10)", expected: "4" },
+          { call: "days_to_save(11)", expected: "5" },
+          { call: "days_to_save(0)", expected: "0", hidden: true },
+          { call: "days_to_save(1)", expected: "1", hidden: true },
+          { call: "days_to_save(100)", expected: "14", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-looping-2-stop-at-zero",
+      prompt: {
+        id: "xs adalah list, yaitu daftar angka, dan for x in xs membacanya satu per satu. sum_before_zero harus menjumlahkan angka sampai bertemu 0 pertama. Angka setelah 0 itu tidak dihitung. Jika tidak ada 0, semua dijumlahkan. List kosong menghasilkan 0. Perbaiki.",
+        en: "xs is a list, which is a series of numbers, and for x in xs reads them one by one. sum_before_zero must add the numbers up to the first 0. Numbers after that 0 do not count. Without a 0, all are added. An empty list gives 0. Fix it.",
+      },
+      starter: `def sum_before_zero(xs):
+    total = 0
+    for x in xs:
+        if x == 0:
+            continue
+        total += x
+    return total`,
+      solution: `def sum_before_zero(xs):
+    total = 0
+    for x in xs:
+        if x == 0:
+            break
+        total += x
+    return total`,
+      explanation: {
+        id: "continue hanya melewati angka 0 itu, lalu loop tetap membaca angka sesudahnya. break menghentikan loop, sehingga sisanya tidak pernah dibaca.",
+        en: "continue only skips that 0, and the loop still reads the numbers after it. break stops the loop, so the rest is never read.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "sum_before_zero([3, 4, 0, 5])", expected: "7" },
+          { call: "sum_before_zero([2, 5])", expected: "7" },
+          { call: "sum_before_zero([])", expected: "0", hidden: true },
+          { call: "sum_before_zero([0, 8])", expected: "0", hidden: true },
+          { call: "sum_before_zero([-2, 6, 0, 0, 1])", expected: "4", hidden: true },
         ],
       },
     },

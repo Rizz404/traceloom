@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "variables-3" };
 const predict = {
@@ -327,6 +328,346 @@ func main() {
           { line: 9, visit: 1, variables: ["y"] },
           { line: 11, visit: 1, variables: ["x", "y"] },
           { line: 14, visit: 1, variables: ["x", "y"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-variables-3-fresh-local",
+      prompt: predict,
+      ...varying(
+        [8],
+        (int) => [int(2, 30)],
+        ([a]) => ({
+          explanation: {
+            id: `count adalah variabel di dalam add, jadi setiap panggilan mulai lagi dari ${a} dan menjadi ${a + 1}. total adalah variabel package, jadi nilainya bertahan: ${a + 1} setelah panggilan pertama, lalu ${2 * a + 2}. Kesalahan umum adalah mengira count melanjutkan dari panggilan sebelumnya.`,
+            en: `count is a variable inside add, so each call starts again from ${a} and it becomes ${a + 1}. total is a package variable, so its value survives: ${a + 1} after the first call, then ${2 * a + 2}. The common mistake is to think that count continues from the call before.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+var total = 0
+
+func add() {
+	count := ${a}
+	count = count + 1
+	total = total + count
+	fmt.Println(count, total)
+}
+
+func main() {
+	add()
+	add()
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-variables-3-read-at-call",
+      prompt: predict,
+      ...varying(
+        [4, 3, 2],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([a, up, more]) => {
+          const b = a + up;
+          const c = b + more;
+          return {
+            explanation: {
+              id: `Isi function baru berjalan saat dipanggil, dan rate dibaca pada saat itu. Panggilan pertama melihat ${b}, jadi mencetak ${b * 2}. Panggilan kedua melihat ${c}, jadi ${c * 2}. Nilai awal ${a} sudah ditimpa sebelum show pernah dipanggil.`,
+              en: `The body of a function runs only when it is called, and rate is read at that moment. The first call sees ${b}, so it prints ${b * 2}. The second call sees ${c}, so ${c * 2}. The first value ${a} is overwritten before show is ever called.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+var rate = ${a}
+
+func show() {
+	fmt.Println(rate * 2)
+}
+
+func main() {
+	rate = ${b}
+	show()
+	rate = ${c}
+	show()
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-variables-3-caller-locals",
+      prompt: predict,
+      ...varying(
+        [7, 16],
+        (int) => [int(1, 9), int(10, 19)],
+        ([a, b]) => ({
+          explanation: {
+            id: `n di outer milik outer saja. inner tidak punya n sendiri, jadi ia memakai variabel package, bukan variabel milik function yang memanggilnya, dan mencetak ${a}. Setelah itu outer mencetak n miliknya, ${b}.`,
+            en: `The n in outer belongs to outer only. inner has no n of its own, so it uses the package variable, not a variable of the function that called it, and prints ${a}. After that outer prints its own n, ${b}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+var n = ${a}
+
+func inner() {
+	fmt.Println(n)
+}
+
+func outer() {
+	n := ${b}
+	inner()
+	fmt.Println(n)
+}
+
+func main() {
+	outer()
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-variables-3-function-swap",
+      prompt: fill,
+      ...varying(
+        [6, 2],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, gap]) => {
+          const b = a + gap;
+          return {
+            explanation: {
+              id: `temp hanya ada di dalam swap, sedangkan a dan b adalah variabel package. Pertukarannya tetap berlaku setelah swap selesai: a = ${b} dan b = ${a}. Lalu a menjadi ${b + 1}.`,
+              en: `temp exists only inside swap, while a and b are package variables. The swap stays after swap ends: a = ${b} and b = ${a}. Then a becomes ${b + 1}.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+var a = ${a}
+var b = ${b}
+
+func swap() {
+	temp := a
+	a = b
+	b = temp
+}
+
+func main() {
+	swap()
+	a = a + 1
+	fmt.Println(a, b)
+}`,
+              checkpoints: [
+                { line: 11, visit: 1, variables: ["temp", "a", "b"] },
+                { line: 16, visit: 1, variables: ["a", "b"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-variables-3-two-calls",
+      prompt: fill,
+      ...varying(
+        [5],
+        (int) => [int(2, 30)],
+        ([r]) => ({
+          explanation: {
+            id: `Panggilan pertama: amount = 0 + ${r} = ${r}, lalu total menjadi ${2 * r}. Panggilan kedua membuat amount baru dari total yang sekarang: ${2 * r} + ${r} = ${3 * r}, lalu total menjadi ${6 * r}. total bertahan antar panggilan, amount tidak.`,
+            en: `First call: amount = 0 + ${r} = ${r}, then total becomes ${2 * r}. The second call creates a new amount from the current total: ${2 * r} + ${r} = ${3 * r}, then total becomes ${6 * r}. total survives between calls, amount does not.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+const rate = ${r}
+
+var total = 0
+
+func add() {
+	amount := total + rate
+	total = amount * 2
+}
+
+func main() {
+	add()
+	add()
+	fmt.Println(total)
+}`,
+            checkpoints: [
+              { line: 10, visit: 1, variables: ["amount", "total"] },
+              { line: 10, visit: 2, variables: ["amount", "total"] },
+              { line: 11, visit: 2, variables: ["total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-variables-3-allowed-lines",
+      prompt: {
+        id: "Satu baris akan ditaruh di tempat komentar. Baris mana yang membuat compiler menolak program ini?",
+        en: "One line will be put where the comment is. Which line makes the compiler reject this program?",
+      },
+      code: `package main
+
+import "fmt"
+
+const maxSize = 5
+
+func main() {
+	// baris baru / new line
+	fmt.Println(maxSize)
+}`,
+      choices: [
+        {
+          prompt: { id: "Baris yang ditolak", en: "Rejected line" },
+          options: [
+            { id: "maxSize := 9", en: "maxSize := 9" },
+            { id: "var maxSize int = 9", en: "var maxSize int = 9" },
+            { id: "maxSize = 9", en: "maxSize = 9" },
+            { id: "fmt.Println(maxSize + 1)", en: "fmt.Println(maxSize + 1)" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "maxSize = 9 mencoba mengisi ulang konstanta, jadi ditolak. maxSize := 9 dan var maxSize int = 9 membuat variabel baru yang menutupi konstanta, dan variabel itu dipakai oleh Println di bawahnya. Println(maxSize + 1) hanya membaca.",
+        en: "maxSize = 9 tries to assign the constant again, so it is rejected. maxSize := 9 and var maxSize int = 9 create a new variable that hides the constant, and the Println below uses it. Println(maxSize + 1) only reads.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "go-variables-3-after-the-block",
+      prompt: {
+        id: "Program ini mencetak 5. Apa yang terjadi kalau `fmt.Println(bonus)` ditambahkan setelah baris 9?",
+        en: "This program prints 5. What happens if you add `fmt.Println(bonus)` after line 9?",
+      },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	{
+		bonus := 5
+		fmt.Println(bonus)
+	}
+}`,
+      choices: [
+        {
+          prompt: { id: "Perilaku program", en: "Program behavior" },
+          options: [
+            { id: "Mencetak 5, lalu 5", en: "Prints 5, then 5" },
+            { id: "Mencetak 5, lalu 0", en: "Prints 5, then 0" },
+            { id: "Mencetak 5, lalu berhenti dengan error", en: "Prints 5, then stops with an error" },
+            { id: "Tidak bisa di-compile, jadi tidak mencetak apa pun", en: "Does not compile, so nothing is printed" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "bonus hanya ada di dalam block. Di baris tambahan itu tidak ada variabel bernama bonus, dan compiler menemukannya sebelum program berjalan. Karena itu fmt.Println di baris 8 pun tidak pernah berjalan.",
+        en: "bonus exists only inside the block. On the added line there is no variable called bonus, and the compiler finds this before the program runs. That is why even the fmt.Println on line 8 never runs.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "go-variables-3-spend",
+      prompt: {
+        id: "spend(cost) harus mengurangi variabel package balance. balanceAfter memanggil spend dua kali, lalu mengembalikan balance. Sekarang balance tidak pernah berubah. Perbaiki spend. balance boleh menjadi negatif, dan cost bisa 0.",
+        en: "spend(cost) must lower the package variable balance. balanceAfter calls spend twice and then returns balance. Right now balance never changes. Fix spend. balance may become negative, and cost can be 0.",
+      },
+      starter: `var balance = 100
+
+func spend(cost int) {
+	balance := balance
+	balance = balance - cost
+}
+
+func balanceAfter(first, second int) int {
+	spend(first)
+	spend(second)
+	return balance
+}`,
+      solution: `var balance = 100
+
+func spend(cost int) {
+	balance = balance - cost
+}
+
+func balanceAfter(first, second int) int {
+	spend(first)
+	spend(second)
+	return balance
+}`,
+      explanation: {
+        id: "balance := balance membuat variabel baru di dalam spend, berisi salinan nilai package. Pengurangan hanya mengenai salinan itu, yang hilang saat function selesai. Hapus baris := supaya = mengubah variabel package.",
+        en: "balance := balance creates a new variable inside spend, holding a copy of the package value. The subtraction only hits that copy, which is gone when the function ends. Remove the := line so that = changes the package variable.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "balanceAfter(10, 20)", expected: "70" },
+          { call: "balanceAfter(5, 5)", expected: "90" },
+          { call: "balanceAfter(0, 0)", expected: "100", hidden: true },
+          { call: "balanceAfter(60, 50)", expected: "-10", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-variables-3-preview",
+      prompt: {
+        id: "preview(extra) harus mengembalikan total + extra tanpa mengubah variabel package total. extra bisa 0 atau negatif. Kode ini ikut mengubah total. Perbaiki. Test seperti preview(5)*1000 + total memeriksa hasil dan total sekaligus.",
+        en: "preview(extra) must return total + extra without changing the package variable total. extra can be 0 or negative. This code changes total as well. Fix it. A test such as preview(5)*1000 + total checks the result and total at once.",
+      },
+      starter: `var total = 10
+
+func preview(extra int) int {
+	total = total + extra
+	return total
+}`,
+      solution: `var total = 10
+
+func preview(extra int) int {
+	next := total + extra
+	return next
+}`,
+      explanation: {
+        id: "total = ... mengubah variabel package, dan perubahan itu tetap ada setelah function selesai. Simpan hasilnya di variabel baru dengan :=, atau langsung return total + extra.",
+        en: "total = ... changes the package variable, and that change stays after the function ends. Store the result in a new variable with :=, or return total + extra directly.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "preview(5)*1000 + total", expected: "15010" },
+          { call: "preview(3) + preview(4)", expected: "27" },
+          { call: "preview(0)", expected: "10", hidden: true },
+          { call: "preview(-10)*1000 + total", expected: "10", hidden: true },
+          { call: "preview(90)*1000 + total", expected: "100010", hidden: true },
         ],
       },
     },

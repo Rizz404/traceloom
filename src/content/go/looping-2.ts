@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "looping-2" };
 const predict = {
@@ -303,6 +304,341 @@ func main() {
           { call: "countDigits(0)", expected: "1", hidden: true },
           { call: "countDigits(1000)", expected: "4", hidden: true },
           { call: "countDigits(9223372036854775807)", expected: "19", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-looping-2-change-then-print",
+      prompt: predict,
+      ...varying(
+        [4, 3, 14],
+        (int) => [int(0, 4), int(3, 6), int(12, 20)],
+        ([start, step, limit]) => {
+          const last = start + Math.ceil((limit - start) / step) * step;
+          return {
+            explanation: {
+              id: `n diubah dulu baru dicetak, jadi ${start} tidak pernah muncul dan angka pertama adalah ${start + step}. Angka ${last} sudah tidak kurang dari ${limit}, tetapi tetap dicetak karena kondisi baru diperiksa sesudahnya.`,
+              en: `n is changed first and printed after, so ${start} never appears and the first number is ${start + step}. ${last} is no longer below ${limit}, but it is still printed because the condition is only checked afterwards.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	n := ${start}
+	for n < ${limit} {
+		n += ${step}
+		fmt.Println(n)
+	}
+	fmt.Println("End", n)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-2-around-break",
+      prompt: predict,
+      ...varying(
+        [4, 3],
+        (int) => [int(0, 9), int(2, 4)],
+        ([start, turns]) => {
+          const stop = start + turns;
+          return {
+            explanation: {
+              id: `Saat n bernilai ${stop}, baris Before masih dijalankan karena ada di atas break. Baris After ada di bawahnya, jadi After ${stop} tidak pernah dicetak.`,
+              en: `When n is ${stop}, the Before line still runs because it is above the break. The After line is below it, so After ${stop} is never printed.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	n := ${start}
+	for {
+		n++
+		fmt.Println("Before", n)
+		if n == ${stop} {
+			break
+		}
+		fmt.Println("After", n)
+	}
+	fmt.Println("End", n)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-2-halving",
+      prompt: predict,
+      ...varying(
+        [77],
+        (int) => [int(20, 120)],
+        ([start]) => {
+          const values: number[] = [];
+          for (let n = start; n > 1; ) values.push((n = Math.trunc(n / 2)));
+          return {
+            explanation: {
+              id: `n bertipe int, jadi n /= 2 membuang sisa pembagian: ${values.join(", ")}. Saat n menjadi 1, kondisi n > 1 salah. Jadi ada ${values.length} putaran.`,
+              en: `n is an int, so n /= 2 drops the remainder: ${values.join(", ")}. When n becomes 1, the condition n > 1 is false. So there are ${values.length} turns.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	n := ${start}
+	steps := 0
+	for n > 1 {
+		n /= 2
+		steps++
+		fmt.Println(n)
+	}
+	fmt.Println("Steps", steps)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-2-skip-even",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [3, 6],
+        (int) => [int(0, 9), int(5, 8)],
+        ([start, limit]) => ({
+          explanation: {
+            id: `i dinaikkan sebelum continue, jadi loop tetap maju. Untuk i genap, total tidak berubah. Yang ditambahkan ke ${start} hanya angka ganjil sampai ${limit}.`,
+            en: `i is raised before the continue, so the loop still moves on. For an even i, total does not change. Only the odd numbers up to ${limit} are added to ${start}.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	total := ${start}
+	i := 0
+	for i < ${limit} {
+		i++
+		if i%2 == 0 {
+			continue
+		}
+		total += i
+	}
+	fmt.Println(total)
+}`,
+            checkpoints: [
+              { line: 13, visit: 2, variables: ["i", "total"] },
+              { line: 11, visit: 2, variables: ["i", "total"] },
+              { line: 13, visit: 3, variables: ["i", "total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-2-moving-together",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [4, 23],
+        (int) => [int(0, 5), int(14, 24)],
+        ([low, high]) => {
+          const turns = Math.ceil((high - low) / 5);
+          return {
+            explanation: {
+              id: `Kondisi membandingkan dua variabel yang sama-sama berubah. Jaraknya berkurang 5 setiap putaran, dari ${high - low}, sehingga loop berhenti setelah ${turns} putaran dengan low ${low + 3 * turns} dan high ${high - 2 * turns}.`,
+              en: `The condition compares two variables that both change. The gap shrinks by 5 on every turn, starting at ${high - low}, so the loop stops after ${turns} turns with low at ${low + 3 * turns} and high at ${high - 2 * turns}.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	low := ${low}
+	high := ${high}
+	for low < high {
+		low += 3
+		high -= 2
+	}
+	fmt.Println(low, high)
+}`,
+              checkpoints: [
+                { line: 10, visit: 1, variables: ["low", "high"] },
+                { line: 10, visit: 2, variables: ["low", "high"] },
+                { line: 12, visit: 1, variables: ["low", "high"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-looping-2-jumps-over",
+      prompt: { id: "Apa yang terjadi saat program ini dijalankan?", en: "What happens when this program runs?" },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	n := 5
+	for n != 12 {
+		n += 2
+	}
+	fmt.Println("Done", n)
+}`,
+      choices: [
+        {
+          prompt: { id: "Perilaku program", en: "Program behavior" },
+          options: [
+            { id: "Tidak pernah selesai dan tidak mencetak apa pun", en: "Never ends and prints nothing" },
+            { id: "Mencetak Done 11", en: "Prints Done 11" },
+            { id: "Mencetak Done 13", en: "Prints Done 13" },
+            { id: "Mencetak Done 12", en: "Prints Done 12" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "n hanya bernilai ganjil, bahkan setelah melewati batas int. Angka 12 tidak pernah tercapai, jadi n != 12 selalu benar. Kondisi n < 12 akan menghentikan loop ini.",
+        en: "n only takes odd values, even after it passes the limit of int. 12 is never reached, so n != 12 is always true. The condition n < 12 would stop this loop.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "go-looping-2-two-exits",
+      prompt: { id: "Loop ini punya dua cara untuk berhenti. Apa yang dicetak?", en: "This loop has two ways to stop. What does it print?" },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	coins := 22
+	tickets := 0
+	for coins >= 4 {
+		coins -= 4
+		tickets++
+		if tickets == 3 {
+			break
+		}
+	}
+	fmt.Println(tickets, coins)
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "5 2", en: "5 2" },
+            { id: "3 10", en: "3 10" },
+            { id: "3 2", en: "3 2" },
+            { id: "2 14", en: "2 14" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Tiket ketiga membuat break berjalan saat coins masih 10, padahal kondisi coins >= 4 masih benar. Jawaban 5 2 muncul kalau break diabaikan.",
+        en: "The third ticket runs break while coins is still 10, although the condition coins >= 4 is still true. You get 5 2 if you ignore the break.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "go-looping-2-days-to-save",
+      prompt: {
+        id: "Kamu menabung 1 pada hari pertama, 2 pada hari kedua, 3 pada hari ketiga, dan seterusnya. Tulis daysToSave(goal) yang mengembalikan banyaknya hari sampai total tabungan minimal goal. goal adalah bilangan bulat dari 0 sampai 100000. Untuk goal 0, kembalikan 0.",
+        en: "You save 1 on the first day, 2 on the second day, 3 on the third day, and so on. Write daysToSave(goal), which returns how many days it takes until the total savings are at least goal. goal is a whole number from 0 to 100000. Return 0 for goal 0.",
+      },
+      starter: `func daysToSave(goal int) int {
+	return 0
+}`,
+      solution: `func daysToSave(goal int) int {
+	day := 0
+	total := 0
+	for total < goal {
+		day++
+		total += day
+	}
+	return day
+}`,
+      explanation: {
+        id: "Banyaknya putaran belum diketahui, jadi for dengan kondisi saja cocok. Ulangi selama total < goal. Karena kondisi diperiksa dulu, goal 0 langsung menghasilkan 0.",
+        en: "The number of turns is not known in advance, so a for with only a condition fits. Repeat while total < goal. The condition is checked first, so a goal of 0 gives 0 at once.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "daysToSave(10)", expected: "4" },
+          { call: "daysToSave(11)", expected: "5" },
+          { call: "daysToSave(0)", expected: "0", hidden: true },
+          { call: "daysToSave(1)", expected: "1", hidden: true },
+          { call: "daysToSave(100)", expected: "14", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-looping-2-stop-at-zero",
+      prompt: {
+        id: "xs adalah slice, yaitu daftar angka, dan for _, x := range xs membacanya satu per satu. sumBeforeZero harus menjumlahkan angka sampai bertemu 0 pertama. Angka setelah 0 itu tidak dihitung. Jika tidak ada 0, semua dijumlahkan. Slice kosong menghasilkan 0. Perbaiki.",
+        en: "xs is a slice, which is a list of numbers, and for _, x := range xs reads them one by one. sumBeforeZero must add the numbers up to the first 0. Numbers after that 0 do not count. Without a 0, all are added. An empty slice gives 0. Fix it.",
+      },
+      starter: `func sumBeforeZero(xs []int) int {
+	total := 0
+	for _, x := range xs {
+		if x == 0 {
+			continue
+		}
+		total += x
+	}
+	return total
+}`,
+      solution: `func sumBeforeZero(xs []int) int {
+	total := 0
+	for _, x := range xs {
+		if x == 0 {
+			break
+		}
+		total += x
+	}
+	return total
+}`,
+      explanation: {
+        id: "continue hanya melewati angka 0 itu, lalu loop tetap membaca angka sesudahnya. break menghentikan loop, sehingga sisanya tidak pernah dibaca.",
+        en: "continue only skips that 0, and the loop still reads the numbers after it. break stops the loop, so the rest is never read.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "sumBeforeZero([]int{3, 4, 0, 5})", expected: "7" },
+          { call: "sumBeforeZero([]int{2, 5})", expected: "7" },
+          { call: "sumBeforeZero([]int{})", expected: "0", hidden: true },
+          { call: "sumBeforeZero([]int{0, 8})", expected: "0", hidden: true },
+          { call: "sumBeforeZero([]int{-2, 6, 0, 0, 1})", expected: "4", hidden: true },
         ],
       },
     },

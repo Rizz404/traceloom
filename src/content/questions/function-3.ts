@@ -1,4 +1,5 @@
 import type { Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "function-3" };
 const predict = {
@@ -185,6 +186,319 @@ function sumEvenSquares(n: number): number {
         { call: "sumEvenSquares(0)", expected: "0", hidden: true },
         { call: "sumEvenSquares(1)", expected: "0", hidden: true },
         { call: "sumEvenSquares(6)", expected: "56", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "function-3-order-matters",
+    prompt: predict,
+    ...varying(
+      [5, 3, 2],
+      (int) => [int(2, 9), int(1, 9), int(2, 5)],
+      ([x, k, m]) => ({
+        explanation: {
+          id: `Yang paling dalam berjalan dulu. add(times(${x})) menghitung ${x} * ${m} = ${x * m}, lalu menambah ${k} menjadi ${x * m + k}. times(add(${x})) menambah dulu menjadi ${x + k}, lalu dikali ${m} menjadi ${(x + k) * m}. Urutan penggabungan mengubah hasil.`,
+          en: `The innermost call runs first. add(times(${x})) works out ${x} * ${m} = ${x * m}, then adds ${k} to get ${x * m + k}. times(add(${x})) adds first to get ${x + k}, then multiplies by ${m} to get ${(x + k) * m}. The order of joining changes the result.`,
+        },
+        task: {
+          type: "output",
+          code: `function add(n: number): number {
+  return n + ${k};
+}
+function times(n: number): number {
+  return n * ${m};
+}
+console.log(add(times(${x})));
+console.log(times(add(${x})));`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "function-3-loop-interleave",
+    prompt: predict,
+    ...varying(
+      [2, 4],
+      (int) => [int(1, 6), int(2, 9)],
+      ([start, size]) => ({
+        explanation: {
+          id: `Di setiap putaran, make selesai dulu baru serve berjalan. Jadi barisnya bergantian: make ${start}, serve ${start * size}, make ${start + 1}, serve ${(start + 1) * size}. Kesalahan umum adalah mencetak semua make dulu, baru semua serve.`,
+          en: `In every round, make finishes before serve runs. So the lines take turns: make ${start}, serve ${start * size}, make ${start + 1}, serve ${(start + 1) * size}. The common mistake is to print every make first and every serve after that.`,
+        },
+        task: {
+          type: "output",
+          code: `function make(n: number): number {
+  console.log("make", n);
+  return n * ${size};
+}
+function serve(plate: number) {
+  console.log("serve", plate);
+}
+for (let i = ${start}; i <= ${start + 1}; i++) {
+  serve(make(i));
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "function-3-skipped-call",
+    prompt: predict,
+    ...varying(
+      [3, 25, 10],
+      (int) => [int(1, 9), int(20, 29), int(10, 19)],
+      ([low, high, limit]) => ({
+        explanation: {
+          id: `&& berhenti jika sisi kiri false, jadi check("B") tidak pernah dipanggil. || berhenti jika sisi kiri true, jadi check("D") juga dilewati. Pada baris terakhir, ${high} > ${limit} bernilai true, sehingga && harus memanggil sisi kanan, yang menghasilkan false.`,
+          en: `&& stops when the left side is false, so check("B") is never called. || stops when the left side is true, so check("D") is skipped too. On the last line, ${high} > ${limit} is true, so && has to call the right side, which gives false.`,
+        },
+        task: {
+          type: "output",
+          code: `function check(name: string, n: number): boolean {
+  console.log(name);
+  return n > ${limit};
+}
+console.log(check("A", ${low}) && check("B", ${high}));
+console.log(check("C", ${high}) || check("D", ${low}));
+console.log(check("E", ${high}) && check("F", ${low}));`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "function-3-three-levels",
+    prompt: fill,
+    ...varying(
+      [4, 5],
+      (int) => [int(1, 6), int(1, 9)],
+      ([x, k]) => ({
+        explanation: {
+          id: `outer mengirim ${x + 1} ke middle, dan middle mengirim ${(x + 1) * 2} ke inner. Baris 2 berjalan lebih dulu dengan hasil ${(x + 1) * 2 + k}. middle lalu menghitung ${((x + 1) * 2 + k) * 3}, dan outer menghitung ${((x + 1) * 2 + k) * 3 - x}. Setiap frame punya n dan out sendiri.`,
+          en: `outer passes ${x + 1} to middle, and middle passes ${(x + 1) * 2} to inner. Line 2 runs first and gives ${(x + 1) * 2 + k}. middle then computes ${((x + 1) * 2 + k) * 3}, and outer computes ${((x + 1) * 2 + k) * 3 - x}. Every frame has its own n and out.`,
+        },
+        task: {
+          type: "trace",
+          code: `function inner(n: number): number {
+  const out = n + ${k};
+  return out;
+}
+function middle(n: number): number {
+  const got = inner(n * 2);
+  const out = got * 3;
+  return out;
+}
+function outer(n: number): number {
+  const got = middle(n + 1);
+  const out = got - n;
+  return out;
+}
+console.log(outer(${x}));`,
+          checkpoints: [
+            { line: 2, visit: 1, variables: ["n", "out"] },
+            { line: 7, visit: 1, variables: ["n", "got", "out"] },
+            { line: 12, visit: 1, variables: ["n", "got", "out"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "function-3-feed-back",
+    prompt: fill,
+    ...varying(
+      [2, 1],
+      (int) => [int(1, 5), int(1, 5)],
+      ([s, k]) => {
+        const one = s * 2 + k;
+        const two = one * 2 + k;
+        const three = two * 2 + k;
+        return {
+          explanation: {
+            id: `Hasil dua function di satu putaran menjadi input putaran berikutnya. x berubah dari ${s} menjadi ${one}, lalu ${two}, lalu ${three}. Setiap putaran memakai x terbaru, bukan x awal.`,
+            en: `The result of the two functions in one round becomes the input of the next round. x goes from ${s} to ${one}, then ${two}, then ${three}. Every round uses the latest x, not the first one.`,
+          },
+          task: {
+            type: "trace",
+            code: `function double(n: number): number {
+  return n * 2;
+}
+function shift(n: number): number {
+  return n + ${k};
+}
+let x = ${s};
+for (let i = 1; i <= 3; i++) {
+  const d = double(x);
+  x = shift(d);
+  const seen = x;
+}
+console.log(x);`,
+            checkpoints: [
+              { line: 11, visit: 1, variables: ["i", "d", "x"] },
+              { line: 11, visit: 2, variables: ["i", "d", "x"] },
+              { line: 11, visit: 3, variables: ["i", "d", "x"] },
+            ],
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "function-3-finished-frame",
+    prompt: {
+      id: "Saat baris 2 dijalankan, function mana yang ada di call stack? Urutkan dari paling bawah ke paling atas.",
+      en: "When line 2 runs, which functions are on the call stack? Order them from bottom to top.",
+    },
+    code: `function log() {
+  console.log("saved");
+}
+function load() {}
+function save() {
+  log();
+}
+function run() {
+  load();
+  save();
+}
+run();`,
+    choices: [
+      {
+        prompt: { id: "Isi stack, bawah ke atas", en: "Stack contents, bottom to top" },
+        options: [
+          { id: "run, load, save, log", en: "run, load, save, log" },
+          { id: "log, save, run", en: "log, save, run" },
+          { id: "save, log", en: "save, log" },
+          { id: "run, save, log", en: "run, save, log" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "load sudah selesai sebelum save dipanggil, jadi frame-nya sudah dibuang. run masih menunggu save, dan save menunggu log.",
+      en: "load has finished before save is called, so its frame is already removed. run is still waiting for save, and save is waiting for log.",
+    },
+    task: { type: "choice", answers: [3] },
+  },
+  {
+    ...base,
+    id: "function-3-max-depth",
+    prompt: {
+      id: "Paling banyak berapa frame function yang ada di call stack pada saat yang sama? Hitung hanya pay, pack, dan order.",
+      en: "What is the largest number of function frames on the call stack at the same time? Count only pay, pack and order.",
+    },
+    code: `function pay() {}
+function pack() {
+  pay();
+}
+function order() {
+  pack();
+  pay();
+}
+order();
+pack();`,
+    choices: [
+      {
+        prompt: { id: "Frame terbanyak", en: "Largest number of frames" },
+        options: [
+          { id: "3", en: "3" },
+          { id: "6", en: "6" },
+          { id: "4", en: "4" },
+          { id: "2", en: "2" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Saat paling dalam, stack berisi order, pack, pay. Total ada 6 pemanggilan, tetapi frame dibuang begitu function selesai, sehingga tidak menumpuk semuanya.",
+      en: "At its deepest, the stack holds order, pack, pay. There are 6 calls in total, but a frame is removed as soon as its function ends, so they do not all pile up.",
+    },
+    task: { type: "choice", answers: [0] },
+  },
+  {
+    ...base,
+    id: "function-3-fix-order",
+    prompt: {
+      id: "Harga akhir dihitung begini: diskon dulu, baru ongkos kirim ditambahkan. discount dan addFee sudah benar, tetapi checkout salah. Perbaiki. price adalah bilangan bulat ≥ 0.",
+      en: "The final price is computed like this: the discount first, and then the delivery fee is added. discount and addFee are correct, but checkout is wrong. Fix it. price is a whole number ≥ 0.",
+    },
+    starter: `function discount(price: number): number {
+  if (price >= 100) return price - 20;
+  return price;
+}
+function addFee(price: number): number {
+  return price + 15;
+}
+function checkout(price: number): number {
+  return discount(addFee(price));
+}`,
+    solution: `function discount(price: number): number {
+  if (price >= 100) return price - 20;
+  return price;
+}
+function addFee(price: number): number {
+  return price + 15;
+}
+function checkout(price: number): number {
+  return addFee(discount(price));
+}`,
+    explanation: {
+      id: "Function yang paling dalam berjalan dulu. discount(addFee(price)) menambah ongkos lebih dulu, sehingga harga 90 menjadi 105 dan ikut mendapat diskon. Yang benar adalah addFee(discount(price)).",
+      en: "The innermost function runs first. discount(addFee(price)) adds the fee first, so a price of 90 becomes 105 and wrongly gets the discount. The correct form is addFee(discount(price)).",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "checkout(90)", expected: "105" },
+        { call: "checkout(120)", expected: "115" },
+        { call: "checkout(85)", expected: "100", hidden: true },
+        { call: "checkout(100)", expected: "95", hidden: true },
+        { call: "checkout(0)", expected: "15", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "function-3-count-primes",
+    prompt: {
+      id: "Tulis dua function. isPrime(n) mengembalikan true jika n bilangan prima, yaitu lebih besar dari 1 dan hanya habis dibagi 1 dan n. countPrimes(n) mengembalikan banyaknya bilangan prima dari 1 sampai n, dengan memanggil isPrime. n adalah bilangan bulat dari 0 sampai 1000.",
+      en: "Write two functions. isPrime(n) returns true if n is a prime, which means larger than 1 and only divisible by 1 and n. countPrimes(n) returns how many primes there are from 1 to n, by calling isPrime. n is a whole number from 0 to 1000.",
+    },
+    starter: `function isPrime(n: number): boolean {
+  return false;
+}
+function countPrimes(n: number): number {
+  return 0;
+}`,
+    solution: `function isPrime(n: number): boolean {
+  if (n < 2) return false;
+  for (let d = 2; d < n; d++) {
+    if (n % d === 0) return false;
+  }
+  return true;
+}
+function countPrimes(n: number): number {
+  let count = 0;
+  for (let i = 1; i <= n; i++) {
+    if (isPrime(i)) count++;
+  }
+  return count;
+}`,
+    explanation: {
+      id: "isPrime keluar dengan false begitu menemukan pembagi, dan baru mengembalikan true setelah loop selesai. countPrimes tidak perlu tahu cara memeriksanya, cukup memakai hasil isPrime.",
+      en: "isPrime leaves with false as soon as it finds a divisor, and returns true only after the loop ends. countPrimes does not need to know how the check works, it just uses the result of isPrime.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "countPrimes(10)", expected: "4" },
+        { call: "isPrime(7)", expected: "true" },
+        { call: "isPrime(1)", expected: "false", hidden: true },
+        { call: "isPrime(9)", expected: "false", hidden: true },
+        { call: "countPrimes(0)", expected: "0", hidden: true },
+        { call: "countPrimes(2)", expected: "1", hidden: true },
       ],
     },
   },

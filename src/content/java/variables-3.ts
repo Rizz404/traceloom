@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "variables-3" };
 const predict = {
@@ -277,6 +278,314 @@ void main() {
           { line: 5, visit: 1, variables: ["y"] },
           { line: 7, visit: 1, variables: ["x", "y"] },
           { line: 13, visit: 1, variables: ["x", "y"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-variables-3-fresh-local",
+      prompt: predict,
+      ...varying(
+        [6],
+        (int) => [int(2, 30)],
+        ([a]) => ({
+          explanation: {
+            id: `count adalah local, jadi setiap panggilan mulai lagi dari ${a} dan menjadi ${a + 1}. total adalah field, jadi nilainya bertahan: ${a + 1} setelah panggilan pertama, lalu ${2 * a + 2}. Kesalahan umum adalah mengira count melanjutkan dari panggilan sebelumnya.`,
+            en: `count is local, so each call starts again from ${a} and it becomes ${a + 1}. total is a field, so its value survives: ${a + 1} after the first call, then ${2 * a + 2}. The common mistake is to think that count continues from the call before.`,
+          },
+          task: {
+            type: "output",
+            code: `int total = 0;
+
+void add() {
+  int count = ${a};
+  count = count + 1;
+  total = total + count;
+  IO.println(count + " " + total);
+}
+
+void main() {
+  add();
+  add();
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-variables-3-read-at-call",
+      prompt: predict,
+      ...varying(
+        [3, 2, 5],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([a, up, more]) => {
+          const b = a + up;
+          const c = b + more;
+          return {
+            explanation: {
+              id: `Isi method baru berjalan saat dipanggil, dan field rate dibaca pada saat itu. Panggilan pertama melihat ${b}, jadi mencetak ${b * 2}. Panggilan kedua melihat ${c}, jadi ${c * 2}. Nilai awal ${a} sudah ditimpa sebelum show pernah dipanggil.`,
+              en: `The body of a method runs only when it is called, and the field rate is read at that moment. The first call sees ${b}, so it prints ${b * 2}. The second call sees ${c}, so ${c * 2}. The first value ${a} is overwritten before show is ever called.`,
+            },
+            task: {
+              type: "output",
+              code: `int rate = ${a};
+
+void show() {
+  IO.println(rate * 2);
+}
+
+void main() {
+  rate = ${b};
+  show();
+  rate = ${c};
+  show();
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-variables-3-caller-locals",
+      prompt: predict,
+      ...varying(
+        [5, 12],
+        (int) => [int(1, 9), int(10, 19)],
+        ([a, b]) => ({
+          explanation: {
+            id: `n di outer adalah local milik outer saja. inner tidak punya n sendiri, jadi ia memakai field, bukan variabel milik method yang memanggilnya, dan mencetak ${a}. Setelah itu outer mencetak n miliknya, ${b}.`,
+            en: `The n in outer is local to outer only. inner has no n of its own, so it uses the field, not a variable of the method that called it, and prints ${a}. After that outer prints its own n, ${b}.`,
+          },
+          task: {
+            type: "output",
+            code: `int n = ${a};
+
+void inner() {
+  IO.println(n);
+}
+
+void outer() {
+  int n = ${b};
+  inner();
+  IO.println(n);
+}
+
+void main() {
+  outer();
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-variables-3-method-swap",
+      prompt: fill,
+      ...varying(
+        [2, 7],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, gap]) => {
+          const b = a + gap;
+          return {
+            explanation: {
+              id: `temp adalah local, sedangkan a dan b adalah field. Pertukarannya tetap berlaku setelah swap selesai: a = ${b} dan b = ${a}. Lalu a menjadi ${b + 1}.`,
+              en: `temp is local, while a and b are fields. The swap stays after swap ends: a = ${b} and b = ${a}. Then a becomes ${b + 1}.`,
+            },
+            task: {
+              type: "trace",
+              code: `int a = ${a};
+int b = ${b};
+
+void swap() {
+  int temp = a;
+  a = b;
+  b = temp;
+}
+
+void main() {
+  swap();
+  a = a + 1;
+}`,
+              checkpoints: [
+                { line: 7, visit: 1, variables: ["temp", "a", "b"] },
+                { line: 12, visit: 1, variables: ["a", "b"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-variables-3-two-calls",
+      prompt: fill,
+      ...varying(
+        [4],
+        (int) => [int(2, 30)],
+        ([r]) => ({
+          explanation: {
+            id: `Panggilan pertama: amount = 0 + ${r} = ${r}, lalu total menjadi ${2 * r}. Panggilan kedua membuat amount baru dari total yang sekarang: ${2 * r} + ${r} = ${3 * r}, lalu total menjadi ${6 * r}. total bertahan antar panggilan, amount tidak.`,
+            en: `First call: amount = 0 + ${r} = ${r}, then total becomes ${2 * r}. The second call creates a new amount from the current total: ${2 * r} + ${r} = ${3 * r}, then total becomes ${6 * r}. total survives between calls, amount does not.`,
+          },
+          task: {
+            type: "trace",
+            code: `final int RATE = ${r};
+int total = 0;
+
+void add() {
+  int amount = total + RATE;
+  total = amount * 2;
+}
+
+void main() {
+  add();
+  add();
+}`,
+            checkpoints: [
+              { line: 5, visit: 1, variables: ["amount", "total"] },
+              { line: 5, visit: 2, variables: ["amount", "total"] },
+              { line: 6, visit: 2, variables: ["total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-variables-3-allowed-lines",
+      prompt: {
+        id: "Satu baris akan ditaruh di tempat komentar. Baris mana yang membuat compiler menolak program ini?",
+        en: "One line will be put where the comment is. Which line makes the compiler reject this program?",
+      },
+      code: `final int MAX = 5;
+
+void main() {
+  // baris baru / new line
+  IO.println(MAX);
+}`,
+      choices: [
+        {
+          prompt: { id: "Baris yang ditolak", en: "Rejected line" },
+          options: [
+            { id: "int MAX = 9;", en: "int MAX = 9;" },
+            { id: "MAX = 9;", en: "MAX = 9;" },
+            { id: "int copy = MAX + 1;", en: "int copy = MAX + 1;" },
+            { id: "final int MAX = 9;", en: "final int MAX = 9;" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "MAX = 9 tanpa tipe mengisi ulang field final, jadi ditolak. int MAX = 9 dan final int MAX = 9 membuat variabel local baru yang menutupi field, dan itu boleh. copy hanya membaca MAX.",
+        en: "MAX = 9 without a type assigns the final field again, so it is rejected. int MAX = 9 and final int MAX = 9 create a new local variable that hides the field, which is allowed. copy only reads MAX.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "java-variables-3-after-the-block",
+      prompt: {
+        id: "Program ini mencetak 5. Apa yang terjadi kalau `IO.println(bonus);` ditambahkan setelah baris 5?",
+        en: "This program prints 5. What happens if you add `IO.println(bonus);` after line 5?",
+      },
+      code: `void main() {
+  {
+    int bonus = 5;
+    IO.println(bonus);
+  }
+}`,
+      choices: [
+        {
+          prompt: { id: "Perilaku program", en: "Program behavior" },
+          options: [
+            { id: "Mencetak 5, lalu 5", en: "Prints 5, then 5" },
+            { id: "Mencetak 5, lalu 0", en: "Prints 5, then 0" },
+            { id: "Mencetak 5, lalu berhenti dengan error", en: "Prints 5, then stops with an error" },
+            { id: "Tidak bisa di-compile, jadi tidak mencetak apa pun", en: "Does not compile, so nothing is printed" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "bonus hanya ada di dalam block. Di baris tambahan itu tidak ada variabel bernama bonus, dan compiler menemukannya sebelum program berjalan. Karena itu IO.println di baris 4 pun tidak pernah berjalan.",
+        en: "bonus exists only inside the block. On the added line there is no variable called bonus, and the compiler finds this before the program runs. That is why even the IO.println on line 4 never runs.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "java-variables-3-spend",
+      prompt: {
+        id: "spend(cost) harus mengurangi field balance. balanceAfter memanggil spend dua kali, lalu mengembalikan balance. Sekarang balance tidak pernah berubah. Perbaiki spend. balance boleh menjadi negatif, dan cost bisa 0.",
+        en: "spend(cost) must lower the field balance. balanceAfter calls spend twice and then returns balance. Right now balance never changes. Fix spend. balance may become negative, and cost can be 0.",
+      },
+      starter: `int balance = 100;
+
+void spend(int cost) {
+  int balance = 100 - cost;
+}
+
+int balanceAfter(int first, int second) {
+  spend(first);
+  spend(second);
+  return balance;
+}`,
+      solution: `int balance = 100;
+
+void spend(int cost) {
+  balance = balance - cost;
+}
+
+int balanceAfter(int first, int second) {
+  spend(first);
+  spend(second);
+  return balance;
+}`,
+      explanation: {
+        id: "int balance di dalam spend membuat variabel local yang menutupi field dan hilang saat method selesai. Tanpa int, assignment mengubah field. Ruas kanan juga harus membaca balance, bukan angka 100, supaya pengurangan kedua memakai hasil yang pertama.",
+        en: "int balance inside spend creates a local variable that hides the field and is gone when the method ends. Without int, the assignment changes the field. The right side must also read balance, not the number 100, so that the second spend uses the result of the first.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "balanceAfter(10, 20)", expected: "70" },
+          { call: "balanceAfter(5, 5)", expected: "90" },
+          { call: "balanceAfter(0, 0)", expected: "100", hidden: true },
+          { call: "balanceAfter(60, 50)", expected: "-10", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-variables-3-preview",
+      prompt: {
+        id: "preview(extra) harus mengembalikan total + extra tanpa mengubah field total. extra bisa 0 atau negatif. Kode ini ikut mengubah total. Perbaiki. Test seperti preview(5) * 1000 + total memeriksa hasil dan total sekaligus.",
+        en: "preview(extra) must return total + extra without changing the field total. extra can be 0 or negative. This code changes total as well. Fix it. A test such as preview(5) * 1000 + total checks the result and total at once.",
+      },
+      starter: `int total = 10;
+
+int preview(int extra) {
+  total = total + extra;
+  return total;
+}`,
+      solution: `int total = 10;
+
+int preview(int extra) {
+  int next = total + extra;
+  return next;
+}`,
+      explanation: {
+        id: "total = ... tanpa tipe mengubah field, dan perubahan itu tetap ada setelah method selesai. Simpan hasilnya di variabel local baru, atau langsung return total + extra.",
+        en: "total = ... without a type changes the field, and that change stays after the method ends. Store the result in a new local variable, or return total + extra directly.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "preview(5) * 1000 + total", expected: "15010" },
+          { call: "preview(3) + preview(4)", expected: "27" },
+          { call: "preview(0)", expected: "10", hidden: true },
+          { call: "preview(-10) * 1000 + total", expected: "10", hidden: true },
+          { call: "preview(90) * 1000 + total", expected: "100010", hidden: true },
         ],
       },
     },

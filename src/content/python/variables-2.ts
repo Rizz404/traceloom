@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "variables-2" };
 const predict = {
@@ -207,6 +208,246 @@ print(int(size) * 2)`,
           { call: 'sum_text("20", "5")', expected: "25.0" },
           { call: 'sum_text("2.5", "0.5")', expected: "3.0", hidden: true },
           { call: 'sum_text("-6", "1.5")', expected: "-4.5", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-variables-2-floor-order",
+      prompt: predict,
+      ...varying(
+        [4, 3],
+        (int) => [int(2, 12), int(2, 3)],
+        ([q, r]) => {
+          const cookies = q * 4 + r;
+          return {
+            explanation: {
+              id: `Baris 2 membulatkan ${cookies} // 4 ke bawah lebih dulu menjadi ${q}, baru dikali 2 menjadi ${q * 2}. Baris 3 mengali dulu: ${cookies * 2} // 4 = ${q * 2 + 1}. Bagian yang sudah dibuang tidak bisa kembali.`,
+              en: `Line 2 first rounds ${cookies} // 4 down to ${q}, and only then multiplies by 2 into ${q * 2}. Line 3 multiplies first: ${cookies * 2} // 4 = ${q * 2 + 1}. A part that was dropped cannot come back.`,
+            },
+            task: {
+              type: "output",
+              code: `cookies = ${cookies}
+print(cookies // 4 * 2)
+print(cookies * 2 // 4)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-variables-2-str-of-result",
+      prompt: predict,
+      ...varying(
+        [6, 3],
+        (int) => [int(2, 12), int(2, 5)],
+        ([q, per]) => ({
+          explanation: {
+            id: `// pada dua int memberi int ${q}, jadi str menghasilkan "${q}". / selalu memberi float ${q}.0, jadi str menghasilkan "${q}.0". Setelah menjadi teks, + "0" hanya menempelkan karakter 0.`,
+            en: `// on two ints gives the int ${q}, so str gives "${q}". / always gives the float ${q}.0, so str gives "${q}.0". Once it is text, + "0" only attaches the character 0.`,
+          },
+          task: {
+            type: "output",
+            code: `total = ${q * per}
+per_box = ${per}
+print(str(total // per_box) + "0")
+print(str(total / per_box) + "0")`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-variables-2-store-conversion",
+      prompt: predict,
+      ...varying(
+        [8],
+        (int) => [int(2, 30)],
+        ([a]) => ({
+          explanation: {
+            id: `int(raw) membuat angka baru dan tidak mengubah raw, jadi baris 2 mencetak ${a + 1} tetapi baris 3 masih mengulang teks menjadi ${a}${a}. Baris 4 menyimpan hasil konversi ke raw, sehingga baris 5 menghitung ${a} * 2 = ${a * 2}.`,
+            en: `int(raw) creates a new number and does not change raw, so line 2 prints ${a + 1} but line 3 still repeats the text into ${a}${a}. Line 4 stores the converted value in raw, so line 5 calculates ${a} * 2 = ${a * 2}.`,
+          },
+          task: {
+            type: "output",
+            code: `raw = "${a}"
+print(int(raw) + 1)
+print(raw * 2)
+raw = int(raw)
+print(raw * 2)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-variables-2-type-changes-trace",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [7, 4],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, b]) => ({
+          explanation: {
+            id: `joined adalah teks "${a}${b}". int mengubah kedua teks menjadi angka, jadi rest = ${a}${b} - ${a} = ${9 * a + b}. str mengubah rest menjadi teks lagi, sehingga + menggabungkan menjadi "${9 * a + b}${b}".`,
+            en: `joined is the text "${a}${b}". int turns both texts into numbers, so rest = ${a}${b} - ${a} = ${9 * a + b}. str turns rest into text again, so + joins into "${9 * a + b}${b}".`,
+          },
+          task: {
+            type: "trace",
+            code: `first = "${a}"
+second = "${b}"
+joined = first + second
+rest = int(joined) - int(first)
+back = str(rest) + second`,
+            checkpoints: [
+              { line: 3, visit: 1, variables: ["joined"] },
+              { line: 4, visit: 1, variables: ["rest"] },
+              { line: 5, visit: 1, variables: ["back"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-variables-2-int-or-float-trace",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis float dengan titiknya, misalnya 3.0.",
+        en: "Fill in the variables right after the given line has run. Write a float with its point, for example 3.0.",
+      },
+      ...varying(
+        [4],
+        (int) => [int(2, 30)],
+        ([k]) => ({
+          explanation: {
+            id: `/ memberi float ${k}.5, dan ${k}.5 * 2 tetap float, yaitu ${2 * k + 1}.0, bukan ${2 * k + 1}. // pada dua int memberi int ${k}. Ditambah 1.0, hasilnya float ${k + 1}.0.`,
+            en: `/ gives the float ${k}.5, and ${k}.5 * 2 is still a float, ${2 * k + 1}.0, not ${2 * k + 1}. // on two ints gives the int ${k}. Adding 1.0 gives the float ${k + 1}.0.`,
+          },
+          task: {
+            type: "trace",
+            code: `price = ${2 * k + 1}
+half = price / 2
+back = half * 2
+down = price // 2
+mixed = down + 1.0`,
+            checkpoints: [
+              { line: 2, visit: 1, variables: ["half"] },
+              { line: 3, visit: 1, variables: ["back"] },
+              { line: 5, visit: 1, variables: ["down", "mixed"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-variables-2-bool-text",
+      prompt: { id: "Apa output tiap baris print?", en: "What does each print line show?" },
+      code: `count = "0"
+note = ""
+print(bool(count))
+print(bool(note))`,
+      choices: [
+        {
+          prompt: { id: "Baris 3", en: "Line 3" },
+          options: [
+            { id: "False", en: "False" },
+            { id: "True", en: "True" },
+            { id: "0", en: "0" },
+          ],
+        },
+        {
+          prompt: { id: "Baris 4", en: "Line 4" },
+          options: [
+            { id: "True", en: "True" },
+            { id: "False", en: "False" },
+            { id: "Berhenti dengan error", en: "Stops with an error" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "bool tidak membaca arti teks. \"0\" adalah teks yang tidak kosong, jadi True, walaupun isinya angka nol. Teks kosong adalah False, dan itu bukan error.",
+        en: "bool does not read the meaning of a text. \"0\" is a text that is not empty, so it is True, even though it holds the digit zero. The empty text is False, and it is not an error.",
+      },
+      task: { type: "choice", answers: [1, 1] },
+    },
+    {
+      ...base,
+      id: "python-variables-2-which-line-fails",
+      prompt: {
+        id: "Empat baris ini dijalankan secara terpisah. Mana yang menghentikan program dengan error?",
+        en: "These four lines are run separately. Which one stops the program with an error?",
+      },
+      choices: [
+        {
+          prompt: { id: "Baris yang error", en: "Line with the error" },
+          options: [
+            { id: 'print("3" * 2)', en: 'print("3" * 2)' },
+            { id: 'print("3" + 2)', en: 'print("3" + 2)' },
+            { id: 'print(int("3") + 2.5)', en: 'print(int("3") + 2.5)' },
+            { id: 'print("3" + str(2))', en: 'print("3" + str(2))' },
+          ],
+        },
+      ],
+      explanation: {
+        id: "+ tidak mau menebak antara teks dan angka, jadi \"3\" + 2 menimbulkan TypeError. Teks dikali int boleh dan mencetak 33. int ditambah float mencetak 5.5, dan dua teks digabung menjadi 32.",
+        en: "+ refuses to guess between text and number, so \"3\" + 2 raises a TypeError. Text times an int is allowed and prints 33. An int plus a float prints 5.5, and two texts join into 32.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "python-variables-2-receipt",
+      prompt: {
+        id: "price dan qty adalah teks berisi bilangan bulat 0 atau lebih. receipt(price, qty) harus mengembalikan teks seperti \"3 x 5 = 15\", yaitu qty, price, lalu hasil kalinya. Kode ini menghasilkan total yang salah. Perbaiki.",
+        en: "price and qty are texts holding whole numbers of 0 or more. receipt(price, qty) must return a text like \"3 x 5 = 15\": qty, price, then their product. This code gives the wrong total. Fix it.",
+      },
+      starter: `def receipt(price, qty):
+    return qty + " x " + price + " = " + qty + price`,
+      solution: `def receipt(price, qty):
+    total = int(price) * int(qty)
+    return qty + " x " + price + " = " + str(total)`,
+      explanation: {
+        id: "+ pada teks hanya menggabungkan, jadi total tidak pernah dihitung. Ubah ke int untuk menghitung, lalu ubah hasilnya kembali ke teks dengan str sebelum digabung.",
+        en: "+ on text only joins, so the total is never computed. Convert to int to calculate, then turn the result back into text with str before joining.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: 'receipt("5", "3")', expected: '"3 x 5 = 15"' },
+          { call: 'receipt("10", "2")', expected: '"2 x 10 = 20"' },
+          { call: 'receipt("7", "0")', expected: '"0 x 7 = 0"', hidden: true },
+          { call: 'receipt("12", "12")', expected: '"12 x 12 = 144"', hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-variables-2-leftover",
+      prompt: {
+        id: "Tulis leftover(items, per_box): banyaknya barang yang tersisa setelah semua kotak yang penuh diisi. items adalah bilangan bulat 0 atau lebih, per_box 1 atau lebih. Contoh: 17 barang, kotak isi 5, sisanya 2.",
+        en: "Write leftover(items, per_box): the number of items left after all full boxes are filled. items is a whole number of 0 or more, per_box is 1 or more. Example: 17 items in boxes of 5 leaves 2.",
+      },
+      starter: `def leftover(items, per_box):
+    return items // per_box`,
+      solution: `def leftover(items, per_box):
+    full = items // per_box
+    return items - full * per_box`,
+      explanation: {
+        id: "// memberi banyaknya kotak penuh, bukan sisanya. Kalikan dengan per_box untuk tahu berapa barang yang sudah masuk kotak, lalu kurangkan dari items.",
+        en: "// gives the number of full boxes, not the leftover. Multiply it by per_box to see how many items went into boxes, then subtract that from items.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "leftover(17, 5)", expected: "2" },
+          { call: "leftover(20, 4)", expected: "0" },
+          { call: "leftover(3, 8)", expected: "3", hidden: true },
+          { call: "leftover(0, 6)", expected: "0", hidden: true },
+          { call: "leftover(29, 10)", expected: "9", hidden: true },
         ],
       },
     },

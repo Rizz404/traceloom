@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "operators-2" };
 const predict = {
@@ -219,6 +220,238 @@ stock = stock or 5`,
           { call: "free_delivery(50, False, False)", expected: "True", hidden: true },
           { call: "free_delivery(49, False, False)", expected: "False", hidden: true },
           { call: "[free_delivery(10, True, False), free_delivery(10, True, True)]", expected: "[True, False]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-operators-2-truthiness",
+      prompt: predict,
+      explanation: {
+        id: "not memberi False untuk nilai truthy dan True untuk nilai falsy. Teks \"0\" tidak kosong dan list [0] punya satu isi, jadi keduanya truthy. 0.0 dan None falsy. Kesalahan umum adalah melihat isi \"0\" atau [0] sebagai nol.",
+        en: "not gives False for a truthy value and True for a falsy one. The text \"0\" is not empty and the list [0] has one item, so both are truthy. 0.0 and None are falsy. A common mistake is to read \"0\" or [0] as zero.",
+      },
+      task: {
+        type: "output",
+        code: `print(not "0")
+print(not [0])
+print(not 0.0)
+print(not None)
+print(not not "False")`,
+      },
+    },
+    {
+      ...base,
+      id: "python-operators-2-operand-chain",
+      prompt: predict,
+      ...varying(
+        [4, 12, 21],
+        (int) => [int(1, 9), int(10, 19), int(20, 29)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `and dikerjakan sebelum or. Baris pertama: ${a} and ${b} memberi ${b}, yang truthy, jadi hasilnya ${b}. Di baris kedua dan ketiga hasil and adalah 0, jadi or memberi ${c}. Di baris terakhir ${a} sudah truthy, jadi ${b} and ${c} tidak dijalankan.`,
+            en: `and runs before or. First line: ${a} and ${b} gives ${b}, which is truthy, so the result is ${b}. On the second and third lines and gives 0, so or gives ${c}. On the last line ${a} is already truthy, so ${b} and ${c} does not run.`,
+          },
+          task: {
+            type: "output",
+            code: `a = ${a}
+b = ${b}
+c = ${c}
+print(a and b or c)
+print(0 and b or c)
+print(a and 0 or c)
+print(a or b and c)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-operators-2-chain",
+      prompt: predict,
+      ...varying(
+        [10, 6],
+        (int) => [int(1, 40), int(2, 20)],
+        ([low, width]) => ({
+          explanation: {
+            id: `value dan high sama-sama ${low + width}. Perbandingan berantai berarti beberapa perbandingan yang digabung dengan and. < tidak menerima angka yang sama, <= menerimanya. Di baris ketiga high == value benar, tetapi value == low salah. Di baris terakhir low < high benar, tetapi high != value salah.`,
+            en: `value and high are both ${low + width}. A chained comparison is several comparisons joined with and. < does not accept an equal number, <= does. On the third line high == value is true, but value == low is false. On the last line low < high is true, but high != value is false.`,
+          },
+          task: {
+            type: "output",
+            code: `low = ${low}
+high = ${low + width}
+value = high
+print(low < value < high)
+print(low < value <= high)
+print(high == value == low)
+print(low < high != value)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-operators-2-stored-result",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [6, 8],
+        (int) => {
+          const x = int(1, 9);
+          return [x, 10 - x + int(0, 9)];
+        },
+        ([x, step]) => ({
+          explanation: {
+            id: `big dihitung saat x masih ${x}, jadi nilainya False dan tetap False walaupun x kemudian menjadi ${x + step}. both butuh keduanya True, jadi False. either cukup satu, dan x >= 10 sekarang benar. Kesalahan umum adalah mengira big ikut berubah.`,
+            en: `big is computed while x is still ${x}, so it is False and stays False even when x becomes ${x + step}. both needs the two to be True, so it is False. either needs only one, and x >= 10 is now true. A common mistake is to think big changes too.`,
+          },
+          task: {
+            type: "trace",
+            code: `x = ${x}
+big = x >= 10
+x += ${step}
+both = big and x >= 10
+either = big or x >= 10`,
+            checkpoints: [
+              { line: 2, visit: 1, variables: ["big"] },
+              { line: 4, visit: 1, variables: ["x", "big", "both"] },
+              { line: 5, visit: 1, variables: ["either"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-operators-2-exactly-one",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [18],
+        (int) => [6 * int(1, 30)],
+        ([n]) => ({
+          explanation: {
+            id: `${n} habis dibagi 2 dan 3, jadi even dan third True. (even or third) benar, tetapi not (even and third) salah, sehingga first False. ${n + 3} hanya habis dibagi 3, jadi kedua perbandingan berbeda dan != memberi True. Tanda kurungnya perlu supaya tidak menjadi perbandingan berantai.`,
+            en: `${n} divides by both 2 and 3, so even and third are True. (even or third) is true, but not (even and third) is false, so first is False. ${n + 3} divides by 3 only, so the two comparisons differ and != gives True. The parentheses are needed so that it does not become a chained comparison.`,
+          },
+          task: {
+            type: "trace",
+            code: `n = ${n}
+even = n % 2 == 0
+third = n % 3 == 0
+first = (even or third) and not (even and third)
+n += 3
+second = (n % 2 == 0) != (n % 3 == 0)`,
+            checkpoints: [
+              { line: 4, visit: 1, variables: ["even", "third", "first"] },
+              { line: 6, visit: 1, variables: ["n", "second"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-operators-2-opposite",
+      prompt: {
+        id: "Kondisi age >= 13 and age <= 19 memeriksa apakah seseorang remaja. Kondisi mana yang bernilai True tepat saat ia bukan remaja?",
+        en: "The condition age >= 13 and age <= 19 checks whether someone is a teenager. Which condition is True exactly when the person is not a teenager?",
+      },
+      choices: [
+        {
+          prompt: { id: "Kondisi", en: "Condition" },
+          options: [
+            { id: "age < 13 and age > 19", en: "age < 13 and age > 19" },
+            { id: "not age >= 13 and age <= 19", en: "not age >= 13 and age <= 19" },
+            { id: "age <= 13 or age >= 19", en: "age <= 13 or age >= 19" },
+            { id: "age < 13 or age > 19", en: "age < 13 or age > 19" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Saat membalik kondisi, and berubah menjadi or dan tiap perbandingan dibalik: >= menjadi <, dan <= menjadi >. not tanpa tanda kurung hanya membalik perbandingan pertama, karena not dikerjakan sebelum and.",
+        en: "When you flip a condition, and becomes or and every comparison is flipped: >= becomes <, and <= becomes >. not without parentheses flips only the first comparison, because not runs before and.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "python-operators-2-implies",
+      prompt: {
+        id: "Kapan not paid or sent bernilai False?",
+        en: "When is not paid or sent False?",
+      },
+      choices: [
+        {
+          prompt: { id: "Nilai paid dan sent", en: "Values of paid and sent" },
+          options: [
+            { id: "paid False, sent False", en: "paid False, sent False" },
+            { id: "paid False, sent True", en: "paid False, sent True" },
+            { id: "paid True, sent False", en: "paid True, sent False" },
+            { id: "paid True, sent True", en: "paid True, sent True" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "or bernilai False hanya jika kedua sisi salah. not paid salah berarti paid True, dan sisi kanan salah berarti sent False. not hanya berlaku untuk paid, bukan untuk seluruh ekspresi.",
+        en: "or is False only when both sides are false. not paid is false when paid is True, and the right side is false when sent is False. not applies only to paid, not to the whole expression.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-operators-2-leap-year",
+      prompt: {
+        id: "Tulis is_leap_year(year) yang mengembalikan True jika year tahun kabisat. Tahun kabisat habis dibagi 4. Tetapi tahun yang habis dibagi 100 bukan kabisat, kecuali habis dibagi 400. year adalah bilangan bulat 1 atau lebih.",
+        en: "Write is_leap_year(year), which returns True when year is a leap year. A leap year divides by 4. But a year that divides by 100 is not a leap year, unless it divides by 400. year is a whole number, 1 or more.",
+      },
+      starter: `def is_leap_year(year):
+    return year % 4 == 0`,
+      solution: `def is_leap_year(year):
+    return year % 400 == 0 or (year % 4 == 0 and year % 100 != 0)`,
+      explanation: {
+        id: "Ada dua jalan menjadi kabisat: habis dibagi 400, atau habis dibagi 4 tetapi tidak habis dibagi 100. Kesalahan umum adalah hanya memeriksa % 4, sehingga 1900 ikut dianggap kabisat.",
+        en: "There are two ways to be a leap year: divide by 400, or divide by 4 but not by 100. A common mistake is to check only % 4, which also accepts 1900.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "is_leap_year(2024)", expected: "True" },
+          { call: "is_leap_year(1900)", expected: "False" },
+          { call: "is_leap_year(2000)", expected: "True", hidden: true },
+          { call: "is_leap_year(2023)", expected: "False", hidden: true },
+          { call: "is_leap_year(2100)", expected: "False", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-operators-2-majority",
+      prompt: {
+        id: "Tulis majority(a, b, c) yang mengembalikan True jika minimal dua dari tiga nilai boolean itu True. Selain itu False.",
+        en: "Write majority(a, b, c), which returns True when at least two of the three boolean values are True. Otherwise it returns False.",
+      },
+      starter: `def majority(a, b, c):
+    return a and b`,
+      solution: `def majority(a, b, c):
+    return (a and b) or (a and c) or (b and c)`,
+      explanation: {
+        id: "Ada tiga pasangan yang mungkin, dan cukup satu pasangan yang keduanya True. Hubungkan pasangan dengan or. Memeriksa a and b saja melewatkan pasangan yang memakai c.",
+        en: "There are three possible pairs, and one pair with both True is enough. Join the pairs with or. Checking only a and b misses the pairs that use c.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "majority(True, True, False)", expected: "True" },
+          { call: "majority(True, False, False)", expected: "False" },
+          { call: "majority(True, False, True)", expected: "True", hidden: true },
+          { call: "majority(False, True, True)", expected: "True", hidden: true },
+          { call: "majority(False, False, False)", expected: "False", hidden: true },
         ],
       },
     },

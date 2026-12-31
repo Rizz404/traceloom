@@ -1,4 +1,5 @@
 import type { Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "variables-3" };
 const predict = {
@@ -161,6 +162,285 @@ x = x + 1;`,
         { line: 4, visit: 1, variables: ["y"] },
         { line: 6, visit: 1, variables: ["x", "y"] },
         { line: 9, visit: 1, variables: ["x", "y"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "variables-3-sibling-blocks",
+    prompt: predict,
+    ...varying(
+      [5, 3, 4],
+      (int) => [int(1, 9), int(1, 9), int(1, 9)],
+      ([a, b, c]) => ({
+        explanation: {
+          id: `Kedua block punya part masing-masing. Block pertama menambahkan ${b} ke total luar, jadi total menjadi ${a + b}. part itu hilang saat blocknya selesai. Block kedua membuat part baru berisi ${c}, yang menjadi ${c * 2} tanpa mengubah total.`,
+          en: `Each block has its own part. The first block adds ${b} to the outer total, so total becomes ${a + b}. That part is gone when its block ends. The second block creates a new part with ${c}, which becomes ${c * 2} without changing total.`,
+        },
+        task: {
+          type: "output",
+          code: `let total = ${a};
+{
+  let part = ${b};
+  total = total + part;
+}
+{
+  let part = ${c};
+  part = part * 2;
+  console.log(total, part);
+}
+console.log(total);`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "variables-3-nearest-box",
+    prompt: predict,
+    ...varying(
+      [1, 10, 5],
+      (int) => [int(1, 9), int(10, 19), int(1, 9)],
+      ([a, b, c]) => ({
+        explanation: {
+          id: `n = n + ${c} tidak punya let, jadi mengubah kotak terdekat saat mencari ke luar, yaitu n milik block tengah, bukan n paling luar. n tengah menjadi ${b + c}. n paling luar tetap ${a}.`,
+          en: `n = n + ${c} has no let, so it changes the nearest box found looking outward: the n of the middle block, not the outermost n. The middle n becomes ${b + c}. The outermost n stays ${a}.`,
+        },
+        task: {
+          type: "output",
+          code: `let n = ${a};
+{
+  let n = ${b};
+  {
+    n = n + ${c};
+  }
+  console.log(n);
+}
+console.log(n);`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "variables-3-result-escapes",
+    prompt: predict,
+    ...varying(
+      [20, 7],
+      (int) => [int(20, 30), int(2, 9)],
+      ([a, b]) => ({
+        explanation: {
+          id: `Di dalam block, price berarti price baru, yaitu ${b}. doubled tidak dideklarasikan ulang, jadi hasil ${b * 2} disimpan di kotak luar dan tetap ada setelah block selesai. price luar masih ${a}.`,
+          en: `Inside the block, price means the new price, ${b}. doubled is not declared again, so the result ${b * 2} is stored in the outer box and stays after the block ends. The outer price is still ${a}.`,
+        },
+        task: {
+          type: "output",
+          code: `let price = ${a};
+let doubled = price;
+{
+  let price = ${b};
+  doubled = price * 2;
+}
+console.log(price, doubled);`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "variables-3-block-swap",
+    prompt: fill,
+    ...varying(
+      [3, 4],
+      (int) => [int(1, 9), int(1, 9)],
+      ([a, gap]) => {
+        const b = a + gap;
+        return {
+          explanation: {
+            id: `temp hanya hidup di dalam block, tetapi a dan b adalah kotak luar. Pertukarannya tetap berlaku setelah block selesai: a = ${b} dan b = ${a}. Lalu a menjadi ${b + 1}.`,
+            en: `temp lives only inside the block, but a and b are outer boxes. The swap stays after the block ends: a = ${b} and b = ${a}. Then a becomes ${b + 1}.`,
+          },
+          task: {
+            type: "trace",
+            code: `let a = ${a};
+let b = ${b};
+{
+  const temp = a;
+  a = b;
+  b = temp;
+}
+a = a + 1;`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["temp", "a", "b"] },
+              { line: 8, visit: 1, variables: ["a", "b"] },
+            ],
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "variables-3-inner-const",
+    prompt: fill,
+    ...varying(
+      [3, 4],
+      (int) => [int(2, 9), int(2, 9)],
+      ([a, b]) => ({
+        explanation: {
+          id: `Di block terdalam, base adalah const baru berisi total + 1 = ${a * b + 1}, jadi result = ${a * b + 1} + ${b} = ${a * b + 1 + b}. Setelah block itu selesai, base berarti base luar, yaitu ${a}. Hasil akhirnya ${a * b + 1 + b + a}. Membuat const dengan nama sama di block dalam boleh, karena itu kotak lain.`,
+          en: `In the innermost block, base is a new const holding total + 1 = ${a * b + 1}, so result = ${a * b + 1} + ${b} = ${a * b + 1 + b}. After that block ends, base means the outer base, ${a}. The final result is ${a * b + 1 + b + a}. A const with the same name in an inner block is allowed, because it is another box.`,
+        },
+        task: {
+          type: "trace",
+          code: `const base = ${a};
+const rate = ${b};
+let result = 0;
+{
+  const total = base * rate;
+  {
+    const base = total + 1;
+    result = base + rate;
+  }
+  result = result + base;
+}`,
+          checkpoints: [
+            { line: 8, visit: 1, variables: ["base", "result"] },
+            { line: 10, visit: 1, variables: ["base", "result"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "variables-3-allowed-lines",
+    prompt: {
+      id: "Satu baris akan ditaruh di tempat komentar. Baris mana yang menimbulkan error?",
+      en: "One line will be put where the comment is. Which line causes an error?",
+    },
+    code: `const max = 5;
+{
+  // baris baru / new line
+}
+console.log(max);`,
+    choices: [
+      {
+        prompt: { id: "Baris yang error", en: "Line with the error" },
+        options: [
+          { id: "const max = 9;", en: "const max = 9;" },
+          { id: "let max = 9;", en: "let max = 9;" },
+          { id: "max = 9;", en: "max = 9;" },
+          { id: "const copy = max + 1;", en: "const copy = max + 1;" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "max = 9 tanpa let atau const mengisi ulang const luar, jadi muncul TypeError. const max dan let max membuat kotak baru di dalam block, dan itu boleh. copy hanya membaca max.",
+      en: "max = 9 without let or const assigns the outer const again, so a TypeError is thrown. const max and let max create a new box inside the block, which is allowed. copy only reads max.",
+    },
+    task: { type: "choice", answers: [2] },
+  },
+  {
+    ...base,
+    id: "variables-3-after-the-block",
+    prompt: happens,
+    code: `{
+  let bonus = 5;
+  console.log(bonus);
+}
+console.log(bonus);`,
+    choices: [
+      {
+        prompt: behavior,
+        options: [
+          { id: "Mencetak 5, lalu 5", en: "Prints 5, then 5" },
+          { id: "Mencetak 5, lalu undefined", en: "Prints 5, then undefined" },
+          { id: "Mencetak 5, lalu berhenti dengan error", en: "Prints 5, then stops with an error" },
+          { id: "Error sebelum mencetak apa pun", en: "Fails before printing anything" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "bonus hanya ada di dalam block. Di baris 5 tidak ada lagi variabel bernama bonus, sehingga muncul ReferenceError, bukan undefined. Baris 3 sudah mencetak 5 sebelumnya.",
+      en: "bonus exists only inside the block. On line 5 there is no variable called bonus any more, so a ReferenceError is thrown, not undefined. Line 3 has already printed 5 before that.",
+    },
+    task: { type: "choice", answers: [2] },
+  },
+  {
+    ...base,
+    id: "variables-3-spend",
+    prompt: {
+      id: "spend(cost) harus mengurangi variabel balance yang ada di luar. balanceAfter memanggil spend dua kali, lalu mengembalikan balance. Sekarang balance tidak pernah berubah. Perbaiki spend. balance boleh menjadi negatif, dan cost bisa 0.",
+      en: "spend(cost) must lower the balance variable outside. balanceAfter calls spend twice and then returns balance. Right now balance never changes. Fix spend. balance may become negative, and cost can be 0.",
+    },
+    starter: `let balance = 100;
+
+function spend(cost: number) {
+  let balance = 100 - cost;
+}
+
+function balanceAfter(first: number, second: number): number {
+  spend(first);
+  spend(second);
+  return balance;
+}`,
+    solution: `let balance = 100;
+
+function spend(cost: number) {
+  balance = balance - cost;
+}
+
+function balanceAfter(first: number, second: number): number {
+  spend(first);
+  spend(second);
+  return balance;
+}`,
+    explanation: {
+      id: "let balance di dalam spend membuat kotak baru yang hilang saat function selesai. Tanpa let, assignment mengubah balance luar. Ruas kanan juga harus membaca balance, bukan angka 100, supaya pengurangan kedua memakai hasil yang pertama.",
+      en: "let balance inside spend creates a new box that is gone when the function ends. Without let, the assignment changes the outer balance. The right side must also read balance, not the number 100, so that the second spend uses the result of the first.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "balanceAfter(10, 20)", expected: "70" },
+        { call: "balanceAfter(5, 5)", expected: "90" },
+        { call: "balanceAfter(0, 0)", expected: "100", hidden: true },
+        { call: "balanceAfter(60, 50)", expected: "-10", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "variables-3-preview",
+    prompt: {
+      id: "preview(extra) harus mengembalikan total + extra tanpa mengubah variabel total di luar. extra bisa 0 atau negatif. Kode ini ikut mengubah total. Perbaiki. Test seperti preview(5) * 1000 + total memeriksa hasil dan total sekaligus.",
+      en: "preview(extra) must return total + extra without changing the total variable outside. extra can be 0 or negative. This code changes total as well. Fix it. A test such as preview(5) * 1000 + total checks the result and total at once.",
+    },
+    starter: `let total = 10;
+
+function preview(extra: number): number {
+  total = total + extra;
+  return total;
+}`,
+    solution: `let total = 10;
+
+function preview(extra: number): number {
+  const next = total + extra;
+  return next;
+}`,
+    explanation: {
+      id: "total = ... tanpa let atau const mengubah kotak luar, dan perubahan itu tetap ada setelah function selesai. Simpan hasilnya di variabel baru di dalam function, atau langsung return total + extra.",
+      en: "total = ... without let or const changes the outer box, and that change stays after the function ends. Store the result in a new variable inside the function, or return total + extra directly.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "preview(5) * 1000 + total", expected: "15010" },
+        { call: "preview(3) + preview(4)", expected: "27" },
+        { call: "preview(0)", expected: "10", hidden: true },
+        { call: "preview(-10) * 1000 + total", expected: "10", hidden: true },
+        { call: "preview(90) * 1000 + total", expected: "100010", hidden: true },
       ],
     },
   },

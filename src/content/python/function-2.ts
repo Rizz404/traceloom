@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "function-2" };
 const predict = {
@@ -238,6 +239,266 @@ def add_squares(n):
           { call: "[add_squares(3), add_squares(3)]", expected: "[14, 14]" },
           { call: "add_squares(0)", expected: "0", hidden: true },
           { call: "[add_squares(4), add_squares(1), add_squares(0)]", expected: "[30, 1, 0]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-function-2-swap",
+      prompt: predict,
+      ...varying(
+        [2, 6],
+        (int) => [int(1, 9), int(1, 9)],
+        ([x, gap]) => ({
+          explanation: {
+            id: `swap hanya menukar label parameternya. Di dalam function hasilnya ${x + gap} dan ${x}, tetapi label milik pemanggil tidak ikut pindah, sehingga tetap ${x} dan ${x + gap}. Nama yang sama tidak membuat keduanya terhubung.`,
+            en: `swap only moves the labels of its parameters. Inside the function they are ${x + gap} and ${x}, but the caller's labels do not move, so they are still ${x} and ${x + gap}. Equal names do not link them.`,
+          },
+          task: {
+            type: "output",
+            code: `def swap(a, b):
+    a, b = b, a
+    print("inside", a, b)
+a = ${x}
+b = ${x + gap}
+swap(a, b)
+print("outside", a, b)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-function-2-read-at-call",
+      prompt: predict,
+      ...varying(
+        [6, 2, 3],
+        (int) => [int(2, 9), int(2, 9), int(1, 5)],
+        ([rate, hours, extra]) => ({
+          explanation: {
+            id: `bill membaca rate saat ia dipanggil, bukan saat def dijalankan. Pemanggilan pertama memakai ${rate}, hasilnya ${hours * rate}. Setelah rate menjadi ${rate + extra}, pemanggilan baru menghasilkan ${hours * (rate + extra)}. before tidak ikut berubah.`,
+            en: `bill reads rate when it is called, not when the def runs. The first call uses ${rate} and gives ${hours * rate}. After rate becomes ${rate + extra}, a new call gives ${hours * (rate + extra)}. before does not change with it.`,
+          },
+          task: {
+            type: "output",
+            code: `rate = ${rate}
+def bill(hours):
+    return hours * rate
+before = bill(${hours})
+rate += ${extra}
+print(before)
+print(bill(${hours}))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-function-2-plus-equals",
+      prompt: {
+        id: "Pada list, items += [x] menambah x ke list yang sama. items + [x] membuat list baru. Tulis semua output program.",
+        en: "For a list, items += [x] adds x to the same list. items + [x] creates a new list. Write everything the program prints.",
+      },
+      ...varying(
+        [1, 5, 8],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([start, x, y]) => ({
+          explanation: {
+            id: `grow memakai +=, jadi list milik first sendiri yang bertambah menjadi [${start}, ${x}]. copy_grow mengisi items dengan list baru, sehingga hanya labelnya yang pindah dan second tetap [${start}].`,
+            en: `grow uses +=, so the list of first itself grows to [${start}, ${x}]. copy_grow assigns a new list to items, so only that label moves and second stays [${start}].`,
+          },
+          task: {
+            type: "output",
+            code: `def grow(items):
+    items += [${x}]
+def copy_grow(items):
+    items = items + [${y}]
+first = [${start}]
+second = [${start}]
+grow(first)
+copy_grow(second)
+print(first)
+print(second)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-function-2-same-name-trace",
+      prompt: fill,
+      ...varying(
+        [7, 2],
+        (int) => [int(2, 9), int(1, 9)],
+        ([start, extra]) => ({
+          explanation: {
+            id: `Di baris 3, total adalah parameter, dan nilainya menjadi ${start * 3}. total di luar masih ${start} saat before dibuat. Baru baris 7 yang mengubah variabel luar, menjadi ${start * 3 + extra}. kept tetap ${start * 3}.`,
+            en: `On line 3, total is the parameter, and it becomes ${start * 3}. The outer total is still ${start} when before is created. Only line 7 changes the outer variable, to ${start * 3 + extra}. kept stays ${start * 3}.`,
+          },
+          task: {
+            type: "trace",
+            code: `total = ${start}
+def grow(total):
+    total = total * 3
+    return total
+kept = grow(total)
+before = total
+total = kept + ${extra}
+print(total, before)`,
+            checkpoints: [
+              { line: 3, visit: 1, variables: ["total"] },
+              { line: 6, visit: 1, variables: ["total", "kept", "before"] },
+              { line: 7, visit: 1, variables: ["total", "kept"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-function-2-fresh-local",
+      prompt: fill,
+      ...varying(
+        [5, 3],
+        (int) => [int(2, 9), int(2, 9)],
+        ([x, y]) => ({
+          explanation: {
+            id: `total_points dibuat baru di setiap pemanggilan, jadi pemanggilan kedua mulai dari 0 lagi dan baris 5 memberinya ${y}, bukan ${2 * x + y}. calls ada di luar function, sehingga nilainya terus bertambah.`,
+            en: `total_points is created anew on every call, so the second call starts at 0 again and line 5 gives it ${y}, not ${2 * x + y}. calls lives outside the function, so it keeps growing.`,
+          },
+          task: {
+            type: "trace",
+            code: `calls = 0
+def add_twice(x):
+    global calls
+    total_points = 0
+    total_points += x
+    total_points += x
+    calls += 1
+    return total_points
+first = add_twice(${x})
+second = add_twice(${y})
+print(calls, first, second)`,
+            checkpoints: [
+              { line: 5, visit: 1, variables: ["total_points", "calls"] },
+              { line: 5, visit: 2, variables: ["total_points", "calls"] },
+              { line: 7, visit: 2, variables: ["total_points", "calls"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-function-2-local-outside",
+      prompt: { id: "Apa yang terjadi saat program ini dijalankan?", en: "What happens when this program runs?" },
+      code: `def reveal():
+    secret = 5
+    return secret * 2
+print(reveal())
+print(secret)`,
+      choices: [
+        {
+          prompt: { id: "Hasil", en: "Result" },
+          options: [
+            { id: "Mencetak 10, lalu 5", en: "It prints 10, then 5" },
+            { id: "Mencetak 10, lalu berhenti dengan NameError", en: "It prints 10, then stops with a NameError" },
+            { id: "Mencetak 10, lalu None", en: "It prints 10, then None" },
+            { id: "Mencetak 10, lalu 10", en: "It prints 10, then 10" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "secret hanya ada di dalam reveal, dan hilang saat function selesai. Di luar, nama itu tidak dikenal, sehingga baris terakhir menimbulkan NameError. Yang keluar dari function hanya nilai return.",
+        en: "secret only exists inside reveal and is gone when the function ends. Outside, the name is unknown, so the last line gives a NameError. Only the return value comes out of the function.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "python-function-2-default-once",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `step = 5
+def jump(position, size=step):
+    return position + size
+step = 100
+print(jump(1))`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "101", en: "101" },
+            { id: "105", en: "105" },
+            { id: "6", en: "6" },
+            { id: "Error karena step diisi dua kali", en: "An error because step is assigned twice" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Nilai default dihitung sekali, saat baris def dijalankan. Saat itu step bernilai 5, jadi size selalu 5 jika tidak dikirim. Mengganti step sesudahnya tidak mengubah default.",
+        en: "A default value is computed once, when the def line runs. At that moment step is 5, so size is always 5 when it is not passed. Changing step afterwards does not change the default.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-function-2-keep-score",
+      prompt: {
+        id: "add_points(points) harus menambahkan points ke score di luar function dan mengembalikan totalnya. Sekarang setiap pemanggilan mulai dari 0 lagi. Perbaiki. points adalah bilangan bulat ≥ 0.",
+        en: "add_points(points) must add points to the score outside the function and return the total. Right now every call starts at 0 again. Fix it. points is a whole number ≥ 0.",
+      },
+      starter: `score = 0
+def add_points(points):
+    score = 0
+    score += points
+    return score`,
+      solution: `score = 0
+def add_points(points):
+    global score
+    score += points
+    return score`,
+      explanation: {
+        id: "score = 0 di dalam function membuat variabel lokal baru di setiap pemanggilan. Hapus baris itu dan tulis global score, agar yang diubah adalah variabel luar. Menghapusnya tanpa global menimbulkan UnboundLocalError.",
+        en: "score = 0 inside the function creates a new local variable on every call. Remove that line and write global score, so the outer variable is changed. Removing it without global gives an UnboundLocalError.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "add_points(5)", expected: "5" },
+          { call: "[add_points(5), add_points(3)]", expected: "[5, 8]" },
+          { call: "[add_points(2), add_points(0), add_points(4)]", expected: "[2, 2, 6]", hidden: true },
+          { call: "[add_points(7), score]", expected: "[7, 7]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-function-2-lowest",
+      prompt: {
+        id: "Tulis lowest(price) yang mengembalikan harga terkecil di antara semua harga yang sudah pernah dikirim, termasuk price. Harga adalah bilangan bulat ≥ 0. Simpan yang terkecil di variabel best di luar function. best mulai dari None, artinya belum ada harga.",
+        en: "Write lowest(price), which returns the smallest of all prices passed so far, including price. Prices are whole numbers ≥ 0. Keep the smallest one in the variable best outside the function. best starts as None, which means there is no price yet.",
+      },
+      starter: `best = None
+def lowest(price):
+    return price`,
+      solution: `best = None
+def lowest(price):
+    global best
+    if best is None or price < best:
+        best = price
+    return best`,
+      explanation: {
+        id: "best harus berada di luar function agar bertahan di antara pemanggilan, dan global diperlukan karena best diisi ulang. Periksa None lebih dulu. Pakai is None, bukan not best, karena harga 0 juga dianggap False.",
+        en: "best has to live outside the function so that it stays between calls, and global is needed because best is assigned. Check for None first. Check with is None instead of not best, because a price of 0 also counts as False.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "lowest(7)", expected: "7" },
+          { call: "[lowest(8), lowest(3), lowest(5)]", expected: "[8, 3, 3]" },
+          { call: "[lowest(0), lowest(4)]", expected: "[0, 0]", hidden: true },
+          { call: "[lowest(2), lowest(2), lowest(9)]", expected: "[2, 2, 2]", hidden: true },
+          { call: "[lowest(6), lowest(9), lowest(1)]", expected: "[6, 6, 1]", hidden: true },
         ],
       },
     },

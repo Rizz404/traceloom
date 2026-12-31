@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "looping-3" };
 const predict = {
@@ -273,6 +274,345 @@ export const looping3: LevelContent = {
         en: "best holds an index, not a value. Index 1 holds 9 and becomes best. At index 3, 9 > 9 is false, so best stays 1. With >=, the result would be 3 9.",
       },
       task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "java-looping-3-positions",
+      prompt: predict,
+      ...varying(
+        [2, 1, 12, 9, 27],
+        (int) => [int(0, 4), int(1, 4), int(11, 30), int(1, 9), int(11, 30)],
+        ([at, gap, high, low, other]) => {
+          const values = [low, 10, low, 10, low];
+          values[at] = high;
+          values[(at + gap) % 5] = other;
+          const [first, second] = [at, (at + gap) % 5].sort((a, b) => a - b);
+          const tens = values.includes(10);
+          return {
+            explanation: {
+              id: `picked menyimpan index, bukan nilai, jadi yang masuk adalah ${first} dan ${second}.${tens ? " Angka 10 tidak lolos karena 10 > 10 salah." : ""} Kesalahan umum adalah menulis nilainya, yaitu ${values[first]} dan ${values[second]}.`,
+              en: `picked stores indexes, not values, so it gets ${first} and ${second}.${tens ? " The number 10 does not pass, because 10 > 10 is false." : ""} The common mistake is to write the values, ${values[first]} and ${values[second]}.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    int[] xs = {${values.join(", ")}};
+    List<Integer> picked = new ArrayList<>();
+    for (int i = 0; i < xs.length; i++) {
+        if (xs[i] > 10) {
+            picked.add(i);
+        }
+    }
+    IO.println(picked);
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-looping-3-new-record",
+      prompt: predict,
+      ...varying(
+        [6, 2, 2, 5],
+        (int) => [int(3, 9), int(1, 2), int(1, 5), int(1, 5)],
+        ([a, down, up, more]) => {
+          const b = a + up;
+          const c = b + more;
+          return {
+            explanation: {
+              id: `Baris dicetak hanya saat nilainya lebih besar dari semua nilai sebelumnya, yaitu di index 0, 2, dan 4. Nilai ${b} yang kedua tidak dicetak, karena ${b} > ${b} salah.`,
+              en: `A line is printed only when the value is greater than every value before it, which happens at index 0, 2 and 4. The second ${b} is not printed, because ${b} > ${b} is false.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    int[] xs = {${a}, ${a - down}, ${b}, ${b}, ${c}};
+    int best = 0;
+    for (int i = 0; i < xs.length; i++) {
+        if (xs[i] > best) {
+            best = xs[i];
+            IO.println(i + " " + best);
+        }
+    }
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-looping-3-loop-copy",
+      prompt: {
+        id: "Arrays.toString(xs) mengubah isi array menjadi teks. Tulis semua output program, satu baris per IO.println().",
+        en: "Arrays.toString(xs) turns the contents of the array into text. Write everything the program prints, one line per IO.println().",
+      },
+      ...varying(
+        [3, 7, 2],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `x adalah salinan nilai elemen. Mengalikan x dengan 10 tidak mengubah xs, jadi xs tetap berisi ${a}, ${b}, ${c}. total menjumlahkan x yang sudah dikali, yaitu ${(a + b + c) * 10}.`,
+            en: `x is a copy of the element's value. Multiplying x by 10 does not change xs, so xs still holds ${a}, ${b}, ${c}. total adds the multiplied x, which gives ${(a + b + c) * 10}.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int[] xs = {${a}, ${b}, ${c}};
+    int total = 0;
+    for (int x : xs) {
+        x *= 10;
+        total += x;
+    }
+    IO.println(Arrays.toString(xs));
+    IO.println(total);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-looping-3-second-largest",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [11, 8, 1, 5, 6],
+        (int) => [int(10, 19), int(5, 9), int(1, 4), int(1, 9), int(1, 9)],
+        ([a, up, between, low, more]) => {
+          const b = a + up;
+          const c = a + between;
+          const e = b + more;
+          return {
+            explanation: {
+              id: `first menyimpan nilai terbesar dan second terbesar kedua. Saat juara berganti, juara lama turun menjadi second. ${c} tidak mengalahkan ${b}, tetapi mengalahkan ${a}, jadi hanya second yang berubah. Di akhir, ${e} membuat ${b} turun menjadi second.`,
+              en: `first holds the largest value and second the second largest. When there is a new winner, the old one moves down to second. ${c} does not beat ${b}, but it beats ${a}, so only second changes. At the end, ${e} moves ${b} down to second.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    int[] xs = {${a}, ${b}, ${c}, ${low}, ${e}};
+    int first = 0;
+    int second = 0;
+    int checked = 0;
+    for (int x : xs) {
+        if (x > first) {
+            second = first;
+            first = x;
+        } else if (x > second) {
+            second = x;
+        }
+        checked++;
+    }
+    IO.println(second);
+}`,
+              checkpoints: [
+                { line: 13, visit: 2, variables: ["first", "second"] },
+                { line: 13, visit: 3, variables: ["first", "second"] },
+                { line: 13, visit: 5, variables: ["first", "second"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-looping-3-streak",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [2, 4, 68, 52],
+        (int) => [int(2, 3), int(1, 4), int(60, 99), int(10, 59)],
+        ([before, after, pass, fail]) => {
+          const scores = [...Array<number>(before).fill(pass), fail, ...Array<number>(after).fill(pass)];
+          return {
+            explanation: {
+              id: `current menghitung nilai lulus yang berurutan dan kembali ke 0 saat bertemu ${fail}. best tidak ikut kembali ke 0. Ia menyimpan rentetan terpanjang, yaitu ${Math.max(before, after)}, sedangkan current berakhir di ${after}.`,
+              en: `current counts passing scores in a row and goes back to 0 at ${fail}. best does not go back to 0. It keeps the longest run, ${Math.max(before, after)}, while current ends at ${after}.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    int[] scores = {${scores.join(", ")}};
+    int current = 0;
+    int best = 0;
+    int checked = 0;
+    for (int s : scores) {
+        if (s >= 60) {
+            current++;
+        } else {
+            current = 0;
+        }
+        if (current > best) {
+            best = current;
+        }
+        checked++;
+    }
+    IO.println(best);
+}`,
+              checkpoints: [before, before + 1, scores.length].map((visit) => ({ line: 15, visit, variables: ["current", "best"] })),
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-looping-3-else-if-extremes",
+      prompt: { id: "Apa yang dicetak program ini?", en: "What does this program print?" },
+      code: `void main() {
+    int[] xs = {7, 4, 3};
+    int smallest = Integer.MAX_VALUE;
+    int largest = Integer.MIN_VALUE;
+    for (int x : xs) {
+        if (x < smallest) {
+            smallest = x;
+        } else if (x > largest) {
+            largest = x;
+        }
+    }
+    IO.println(smallest + " " + largest);
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "3 7", en: "3 7" },
+            { id: "3 4", en: "3 4" },
+            { id: "7 3", en: "7 3" },
+            { id: "3 -2147483648", en: "3 -2147483648" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Datanya terus turun, jadi setiap elemen lolos kondisi pertama dan else if tidak pernah diperiksa. smallest menjadi 3, tetapi largest tetap Integer.MIN_VALUE, bukan 7. Pakai dua if yang terpisah.",
+        en: "The values keep going down, so every element passes the first condition and the else if is never checked. smallest becomes 3, but largest stays Integer.MIN_VALUE, not 7. Use two separate if statements.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "java-looping-3-nothing-passes",
+      prompt: { id: "Apa yang dicetak program ini?", en: "What does this program print?" },
+      code: `void main() {
+    int[] xs = {2, 7, 5};
+    int count = 0;
+    int smallest = Integer.MAX_VALUE;
+    for (int x : xs) {
+        if (x <= 10) {
+            continue;
+        }
+        count++;
+        if (x < smallest) {
+            smallest = x;
+        }
+    }
+    IO.println(count + " " + smallest);
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "0 2147483647", en: "0 2147483647" },
+            { id: "0 2", en: "0 2" },
+            { id: "0 0", en: "0 0" },
+            { id: "3 2", en: "3 2" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Tidak ada angka yang lebih besar dari 10, jadi continue selalu berjalan. count tetap 0 dan smallest tetap Integer.MAX_VALUE, nilai awalnya. Array yang tidak kosong pun bisa tidak punya elemen yang lolos.",
+        en: "No number is greater than 10, so continue always runs. count stays 0 and smallest stays Integer.MAX_VALUE, its starting value. An array that is not empty can still have no element that passes.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "java-looping-3-highest-rise",
+      prompt: {
+        id: "Lengkapi highestRise(xs) agar mengembalikan kenaikan terbesar dari satu angka ke angka tepat sesudahnya di xs. Jika tidak pernah naik, atau angkanya kurang dari dua, kembalikan 0. Setiap angka berada antara -1000 dan 1000.",
+        en: "Complete highestRise(xs) so it returns the biggest rise from one number to the number right after it in xs. Return 0 when the numbers never go up, or when there are fewer than two. Every number is between -1000 and 1000.",
+      },
+      starter: `int highestRise(int[] xs) {
+    return 0;
+}`,
+      solution: `int highestRise(int[] xs) {
+    int best = 0;
+    for (int i = 1; i < xs.length; i++) {
+        int rise = xs[i] - xs[i - 1];
+        if (rise > best) {
+            best = rise;
+        }
+    }
+    return best;
+}`,
+      explanation: {
+        id: "Mulai dari index 1 dan bandingkan setiap angka dengan angka sebelumnya. best mulai dari 0, sehingga penurunan tidak pernah menggantikannya. Mengurangkan nilai terkecil dari nilai terbesar salah, karena urutannya penting.",
+        en: "Start at index 1 and compare each number with the one before it. best starts at 0, so a drop never replaces it. Subtracting the smallest value from the largest is wrong, because the order matters.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "highestRise(new int[]{3, 8, 6, 14})", expected: "8" },
+          { call: "highestRise(new int[]{20, 1, 4})", expected: "3" },
+          { call: "highestRise(new int[]{9, 7, 4})", expected: "0", hidden: true },
+          { call: "highestRise(new int[]{})", expected: "0", hidden: true },
+          { call: "highestRise(new int[]{5})", expected: "0", hidden: true },
+          { call: "highestRise(new int[]{-10, -2, -1})", expected: "8", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-looping-3-fix-average",
+      prompt: {
+        id: "passingAverage harus mengembalikan rata-rata nilai yang lulus, yaitu nilai minimal 60, tanpa angka di belakang koma. Pembagian dua int membuang angka di belakang koma. Jika tidak ada yang lulus, kembalikan 0. Semua nilai berada antara 0 dan 100. Cari dan perbaiki bugnya.",
+        en: "passingAverage must return the average of the passing scores, those of at least 60, without digits after the decimal point. Dividing two int values drops those digits. Return 0 when no score passes. All scores are between 0 and 100. Find and fix the bug.",
+      },
+      starter: `int passingAverage(int[] xs) {
+    int total = 0;
+    for (int x : xs) {
+        if (x >= 60) {
+            total += x;
+        }
+    }
+    return total / xs.length;
+}`,
+      solution: `int passingAverage(int[] xs) {
+    int total = 0;
+    int count = 0;
+    for (int x : xs) {
+        if (x >= 60) {
+            total += x;
+            count++;
+        }
+    }
+    if (count == 0) {
+        return 0;
+    }
+    return total / count;
+}`,
+      explanation: {
+        id: "total hanya berisi nilai yang lulus, jadi pembaginya harus banyaknya nilai yang lulus, bukan xs.length. Hitung dengan count di dalam if, dan tangani count 0 supaya tidak membagi dengan nol.",
+        en: "total holds only the passing scores, so it must be divided by how many passed, not by xs.length. Count them inside the if, and handle a count of 0 so that you never divide by zero.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "passingAverage(new int[]{70, 40, 90})", expected: "80" },
+          { call: "passingAverage(new int[]{60, 61})", expected: "60" },
+          { call: "passingAverage(new int[]{})", expected: "0", hidden: true },
+          { call: "passingAverage(new int[]{10, 20})", expected: "0", hidden: true },
+          { call: "passingAverage(new int[]{100, 0, 0})", expected: "100", hidden: true },
+        ],
+      },
     },
   ],
 };

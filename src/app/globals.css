@@ -363,6 +363,9 @@ main select { max-width: 100%; }
 textarea { display: block; width: 100%; resize: vertical; line-height: 1.6; }
 .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; font-weight: 600; }
 .field > * { font-weight: 400; width: 100%; min-width: 0; }
+.language { max-width: 14rem; margin-top: 1rem; }
+/* The list of options opens in the dark scheme too, because its text is light. */
+.language select { color-scheme: dark; background: var(--deep); }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; align-items: end; }
 .fields input, .fields select { height: 2.9rem; }
 .quiet + .fields { margin-top: 1.25rem; }

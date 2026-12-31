@@ -1,6 +1,6 @@
 {
   "meta": {
-    "description": "Learn DSA with TypeScript and see the first step where your trace differs from what the code really does."
+    "description": "Learn DSA with TypeScript or Python, and see the first step where your trace differs from what the code really does."
   },
   "nav": {
     "label": "Main",
@@ -89,7 +89,8 @@
     "skip": "Skip",
     "lesson": "Theory",
     "imported": "Before TraceLoom",
-    "contents": "In this lesson"
+    "contents": "In this lesson",
+    "language": "Programming language"
   },
   "round": {
     "title": "Practice round",
@@ -458,7 +459,7 @@
     },
     "whoTitle": "Who it is for",
     "who": "For you if you are new to DSA, often get lost in loops and recursion, or are preparing for a technical interview.",
-    "content": "There are {phases} phases and {levels} levels, from variables to interview simulation. Every level is open.",
+    "content": "There are {phases} phases and {levels} levels, from variables to interview simulation, in {languages}. Every level is open.",
     "toRoadmap": "See the roadmap",
     "save": "Save your progress and continue on another device",
     "sort": {

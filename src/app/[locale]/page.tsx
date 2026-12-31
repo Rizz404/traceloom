@@ -1,8 +1,9 @@
 import { hasLocale } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { run, stateAt } from "@/engine";
 import { linePath } from "@/engine/path";
+import { contentLanguages, languageNames } from "@/content/languages";
 import { levels, phases } from "@/content/roadmap";
 import { Link, redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
@@ -38,7 +39,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   if (await currentUser()) return redirect({ href: "/dashboard", locale });
-  const [t, roadmap, demo] = await Promise.all([getTranslations("home"), getTranslations("roadmap"), getTranslations("demo")]);
+  const [t, roadmap, demo, format] = await Promise.all([
+    getTranslations("home"),
+    getTranslations("roadmap"),
+    getTranslations("demo"),
+    getFormatter(),
+  ]);
+  const languages = format.list(contentLanguages.map((l) => languageNames[l]), { type: "disjunction" });
   const art = {
     read: <p>{[5, 2, 4].map((n) => <i key={n}>{n}</i>)} xs[1] = 2</p>,
     guess: <><p>total += i;</p><p>total = <i className="guess">?</i></p></>,
@@ -89,7 +96,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <div>
             <p className="prose">{t("who")}</p>
             <p className="prose">
-              {t("content", { phases: phases.length, levels: levels.length })} <Link href="/roadmap">{t("toRoadmap")}</Link>
+              {t("content", { phases: phases.length, levels: levels.length, languages })} <Link href="/roadmap">{t("toRoadmap")}</Link>
             </p>
           </div>
         </div>

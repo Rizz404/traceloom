@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { CodeStepper } from "@/components/code-stepper";
+import { LanguageSelect } from "@/components/language-select";
 import { Prose } from "@/components/prose";
 import { filled, ScoreBlocks } from "@/components/score-blocks";
 import { questionsOf } from "@/content";
@@ -61,6 +62,10 @@ export default async function LevelPage({ params }: Props) {
         </p>
         <h1>{level.title[locale]}</h1>
         <p>{t("intro")}</p>
+        <label className="field language">
+          {t("language")}
+          <LanguageSelect language={language} />
+        </label>
         {start}
       </div>
 

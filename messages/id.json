@@ -1,6 +1,6 @@
 {
   "meta": {
-    "description": "Belajar DSA dengan TypeScript dan lihat langkah pertama tempat penelusuranmu berbeda dari eksekusi kode."
+    "description": "Belajar DSA dengan TypeScript atau Python, dan lihat langkah pertama tempat penelusuranmu berbeda dari eksekusi kode."
   },
   "nav": {
     "label": "Utama",
@@ -89,7 +89,8 @@
     "skip": "Lewati",
     "lesson": "Teori",
     "imported": "Sebelum TraceLoom",
-    "contents": "Isi teori"
+    "contents": "Isi teori",
+    "language": "Bahasa pemrograman"
   },
   "round": {
     "title": "Putaran latihan",
@@ -458,7 +459,7 @@
     },
     "whoTitle": "Cocok untuk siapa",
     "who": "Untuk kamu yang baru belajar DSA, sering bingung mengikuti loop dan rekursi, atau sedang menyiapkan interview teknis.",
-    "content": "Ada {phases} fase dan {levels} level, dari variabel sampai simulasi interview. Semua level terbuka.",
+    "content": "Ada {phases} fase dan {levels} level, dari variabel sampai simulasi interview, dengan pilihan {languages}. Semua level terbuka.",
     "toRoadmap": "Lihat roadmap",
     "save": "Simpan progresmu dan lanjutkan di perangkat lain",
     "sort": {

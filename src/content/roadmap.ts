@@ -39,7 +39,7 @@ const phase = (number: number, id: string, en: string, topics: Topic[]): Phase =
 export const phases: Phase[] = [
   phase(1, "Dasar pemrograman", "Programming fundamentals", [
     topic("variables", "Variables & Data Types", [
-      "Declaration & Assignment",
+      "Variables & Assignment",
       "Type Conversion & Inference",
       "Scope, Shadowing & Constants",
     ]),
@@ -51,11 +51,11 @@ export const phases: Phase[] = [
     topic("conditional", "Conditional", [
       "If, Else If & Else",
       "Nested Conditional & Complex Conditions",
-      "Switch Statement",
+      "Switch & Match",
     ]),
     topic("looping", "Looping", [
       "For Loop & Iteration",
-      "While, Do-While, Break & Continue",
+      "While Loop, Break & Continue",
       "Filtering, Counting, Min & Max",
       "Nested Loop",
     ]),

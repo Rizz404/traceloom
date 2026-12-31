@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "binary-search-1" };
 
@@ -326,6 +327,390 @@ func main() {
             expected: "5819700",
             hidden: true,
           },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-binary-search-1-given-range",
+      prompt: {
+        id: "search() hanya mencari di rentang indeks first sampai last. Tulis semua output program, satu baris per fmt.Println().",
+        en: "search() looks only in the index range first to last. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [2, 6, 3, 4, 2, 5, 3, 4],
+        (int) => [int(1, 9), int(2, 6), int(2, 6), int(2, 6), int(2, 6), int(2, 6), int(2, 6), int(1, 5)],
+        ([start, a, b, c, d, e, f, k]) => {
+          const xs = [a, b, c, d, e, f].reduce((list, gap) => [...list, list[list.length - 1] + gap], [start]);
+          return {
+            explanation: {
+              id: `${xs[k]} ada di indeks ${k}. Ia ditemukan hanya kalau indeks ${k} ada di dalam rentang. Rentang ${k} sampai ${k} berisi satu elemen dan tetap diperiksa, karena first dan last sama-sama termasuk. Rentang yang berhenti di ${k - 1} atau mulai di ${k + 1} menghasilkan -1.`,
+              en: `${xs[k]} is at index ${k}. It is found only when index ${k} is inside the range. The range ${k} to ${k} holds one element and is still checked, because first and last are both included. A range that stops at ${k - 1} or starts at ${k + 1} gives -1.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func search(xs []int, target, first, last int) int {
+	low, high := first, last
+	for low <= high {
+		mid := low + (high-low)/2
+		if xs[mid] == target {
+			return mid
+		}
+		if xs[mid] < target {
+			low = mid + 1
+		} else {
+			high = mid - 1
+		}
+	}
+	return -1
+}
+
+func main() {
+	xs := []int{${xs.join(", ")}}
+	fmt.Println(search(xs, ${xs[k]}, 0, ${k - 1}))
+	fmt.Println(search(xs, ${xs[k]}, ${k}, ${k}))
+	fmt.Println(search(xs, ${xs[k]}, ${k + 1}, 6))
+	fmt.Println(search(xs, ${xs[k]}, 0, 6))
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-binary-search-1-crossed",
+      prompt: {
+        id: "Target tidak ada di xs. Tulis semua output program, satu baris per fmt.Println().",
+        en: "The target is not in xs. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [8, 2, 3, 6, 4, 2, 5, 2],
+        (int) => [int(1, 9), int(2, 6), int(2, 6), int(2, 6), int(2, 6), int(2, 6), int(2, 6), int(0, 5)],
+        ([start, a, b, c, d, e, f, k]) => {
+          const xs = [a, b, c, d, e, f].reduce((list, gap) => [...list, list[list.length - 1] + gap], [start]);
+          const target = xs[k] + 1;
+          return {
+            explanation: {
+              id: `${target} seharusnya berada di antara ${xs[k]} (indeks ${k}) dan ${xs[k + 1]} (indeks ${k + 1}). Loop baru berhenti saat low melewati high, jadi low = ${k + 1} dan high = ${k}. Banyak orang mengira low dan high berhenti di angka yang sama.`,
+              en: `${target} would belong between ${xs[k]} (index ${k}) and ${xs[k + 1]} (index ${k + 1}). The loop stops only when low passes high, so low = ${k + 1} and high = ${k}. Many people expect low and high to stop at the same number.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	xs := []int{${xs.join(", ")}}
+	target := ${target}
+	low, high := 0, len(xs)-1
+	for low <= high {
+		mid := low + (high-low)/2
+		if xs[mid] == target {
+			break
+		}
+		if xs[mid] < target {
+			low = mid + 1
+		} else {
+			high = mid - 1
+		}
+	}
+	fmt.Println(low)
+	fmt.Println(high)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-binary-search-1-strict",
+      prompt: {
+        id: "Perhatikan kondisi loop: low < high, bukan low <= high. Tulis semua output program, satu baris per fmt.Println().",
+        en: "Note the loop condition: low < high, not low <= high. Write everything the program prints, one line per fmt.Println().",
+      },
+      explanation: {
+        id: "26 cocok pada mid = 2, dan 8 cocok pada mid = 0. Untuk 14 dan 41, low dan high bertemu tepat di indeks target, lalu loop berhenti sebelum memeriksanya, jadi hasilnya -1. Dengan low <= high keduanya ditemukan.",
+        en: "26 matches at mid = 2, and 8 matches at mid = 0. For 14 and 41, low and high meet exactly at the index of the target, and the loop stops before checking it, so the result is -1. With low <= high both are found.",
+      },
+      task: {
+        type: "output",
+        code: `package main
+
+import "fmt"
+
+func search(xs []int, target int) int {
+	low, high := 0, len(xs)-1
+	for low < high {
+		mid := low + (high-low)/2
+		if xs[mid] == target {
+			return mid
+		}
+		if xs[mid] < target {
+			low = mid + 1
+		} else {
+			high = mid - 1
+		}
+	}
+	return -1
+}
+
+func main() {
+	xs := []int{8, 14, 26, 31, 41}
+	fmt.Println(search(xs, 26))
+	fmt.Println(search(xs, 8))
+	fmt.Println(search(xs, 14))
+	fmt.Println(search(xs, 41))
+}`,
+      },
+    },
+    {
+      ...base,
+      id: "go-binary-search-1-words",
+      prompt: {
+        id: "Binary search juga bisa dipakai pada string yang urut abjad: < berarti lebih dulu di abjad. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Binary search also works on strings in alphabetical order: < means earlier in the alphabet. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [4, 1],
+        (int) => [int(0, 9), int(0, 3)],
+        ([offset, half]) => {
+          const words = "amber black blue brown coral gold gray green ivory lime navy pink red teal violet white".split(" ").slice(offset, offset + 7);
+          const at = half * 2;
+          const second = at < 3 ? 1 : 5;
+          return {
+            explanation: {
+              id: `Target "${words[at]}". mid = 3 berisi "${words[3]}", jadi ${at < 3 ? "high = 2" : "low = 4"}. Lalu mid = ${second} berisi "${words[second]}", dan terakhir mid = ${at}. Yang penting datanya urut, tidak harus berupa angka.`,
+              en: `The target is "${words[at]}". mid = 3 holds "${words[3]}", so ${at < 3 ? "high = 2" : "low = 4"}. Then mid = ${second} holds "${words[second]}", and last mid = ${at}. What matters is that the data is sorted, not that it is numbers.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	xs := []string{${words.map((w) => `"${w}"`).join(", ")}}
+	target := "${words[at]}"
+	low, high := 0, len(xs)-1
+	for low <= high {
+		mid := low + (high-low)/2
+		if xs[mid] == target {
+			break
+		}
+		if xs[mid] < target {
+			low = mid + 1
+		} else {
+			high = mid - 1
+		}
+	}
+	fmt.Println(target)
+}`,
+              checkpoints: [
+                { line: 10, visit: 1, variables: ["mid", "low", "high"] },
+                { line: 10, visit: 2, variables: ["mid", "low", "high"] },
+                { line: 10, visit: 3, variables: ["mid", "low", "high"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-binary-search-1-guess",
+      prompt: {
+        id: "Komputer menebak angka rahasia antara 1 dan 1000. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "The computer guesses a secret number between 1 and 1000. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [642],
+        (int) => [int(630, 740)],
+        ([secret]) => ({
+          explanation: {
+            id: `Tebakan pertama 500 terlalu kecil, jadi low = 501. Tebakan kedua 750 lebih besar dari ${secret}, jadi high = 749. Tebakan ketiga 625 terlalu kecil. Rentangnya 1 sampai 1000, jadi tidak perlu slice sama sekali.`,
+            en: `The first guess 500 is too small, so low = 501. The second guess 750 is larger than ${secret}, so high = 749. The third guess 625 is too small. The range is 1 to 1000, so no slice is needed at all.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	secret := ${secret}
+	low, high := 1, 1000
+	tries := 0
+	for low <= high {
+		mid := low + (high-low)/2
+		tries++
+		if mid == secret {
+			break
+		}
+		if mid < secret {
+			low = mid + 1
+		} else {
+			high = mid - 1
+		}
+	}
+	fmt.Println(tries)
+}`,
+            checkpoints: [
+              { line: 11, visit: 1, variables: ["mid", "tries"] },
+              { line: 11, visit: 2, variables: ["mid", "low", "high", "tries"] },
+              { line: 11, visit: 3, variables: ["mid", "low", "high", "tries"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-binary-search-1-grow",
+      prompt: {
+        id: "Pada slice urut berisi 200 nilai, binary search memeriksa paling banyak 8 elemen. Paling banyak berapa elemen diperiksa jika isinya 6400 nilai?",
+        en: "On a sorted slice of 200 values, binary search checks at most 8 elements. At most how many does it check when there are 6400 values?",
+      },
+      choices: [
+        {
+          prompt: { id: "Pemeriksaan terbanyak", en: "Most checks" },
+          options: [
+            { id: "256", en: "256" },
+            { id: "13", en: "13" },
+            { id: "40", en: "40" },
+            { id: "9", en: "9" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "6400 adalah 200 yang digandakan lima kali. Setiap penggandaan hanya menambah satu pemeriksaan, karena satu pemeriksaan membuang separuh. Jadi 8 + 5 = 13. Jawaban 256 muncul kalau biayanya dikira naik sebanding dengan jumlah data.",
+        en: "6400 is 200 doubled five times. Each doubling adds only one check, because one check throws away half. So 8 + 5 = 13. The answer 256 comes from thinking the cost grows in step with the data.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "go-binary-search-1-duplicates",
+      prompt: {
+        id: "Binary search biasa (berhenti begitu cocok, mid = low + (high-low)/2) mencari 6 di []int{2, 6, 6, 6, 6, 6, 9}. Indeks berapa yang dikembalikan?",
+        en: "A plain binary search (it stops on the first match, mid = low + (high-low)/2) looks for 6 in []int{2, 6, 6, 6, 6, 6, 9}. Which index does it return?",
+      },
+      choices: [
+        {
+          prompt: { id: "Indeks yang dikembalikan", en: "Returned index" },
+          options: [
+            { id: "1", en: "1" },
+            { id: "5", en: "5" },
+            { id: "-1", en: "-1" },
+            { id: "3", en: "3" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "mid pertama 6/2 = 3 sudah bernilai 6, jadi pencarian langsung berhenti. Ia tidak mencari kemunculan pertama (indeks 1) atau terakhir (indeks 5). Nilai ganda membuat hasilnya tergantung posisi mid.",
+        en: "The first mid, 6/2 = 3, already holds 6, so the search stops at once. It does not look for the first appearance (index 1) or the last one (index 5). With repeated values the result depends on where mid lands.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "go-binary-search-1-count-checks",
+      prompt: {
+        id: "xs urut naik tanpa nilai ganda. Tulis countChecks(xs, target) yang mengembalikan berapa elemen diperiksa binary search (mid dibulatkan ke bawah, berhenti saat cocok). Target yang tidak ada tetap dihitung pemeriksaannya. Untuk slice kosong hasilnya 0.",
+        en: "xs is sorted in ascending order with no repeated values. Write countChecks(xs, target), which returns how many elements binary search checks (mid rounded down, stop on a match). Checks are counted for a missing target too. For an empty slice the result is 0.",
+      },
+      starter: `func countChecks(xs []int, target int) int {
+	return 0
+}`,
+      solution: `func countChecks(xs []int, target int) int {
+	low, high := 0, len(xs)-1
+	checks := 0
+	for low <= high {
+		mid := low + (high-low)/2
+		checks++
+		if xs[mid] == target {
+			break
+		}
+		if xs[mid] < target {
+			low = mid + 1
+		} else {
+			high = mid - 1
+		}
+	}
+	return checks
+}`,
+      explanation: {
+        id: "Tambah penghitung tepat saat elemen mid diperiksa, sebelum ada kemungkinan keluar dari loop. Kalau ditambah setelah pengecekan cocok, pemeriksaan yang berhasil tidak terhitung.",
+        en: "Add to the counter right when the mid element is checked, before there is any way to leave the loop. If you add after the match test, the successful check is not counted.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "countChecks([]int{3, 6, 9, 12, 15, 18, 21}, 12)", expected: "1" },
+          { call: "countChecks([]int{3, 6, 9, 12, 15, 18, 21}, 3)", expected: "3" },
+          { call: "countChecks([]int{}, 4)", expected: "0", hidden: true },
+          { call: "countChecks([]int{7}, 7)", expected: "1", hidden: true },
+          { call: "countChecks([]int{3, 6, 9, 12, 15, 18, 21}, 10)", expected: "3", hidden: true },
+          { call: "countChecks([]int{21, 22, 23, 24, 25, 26, 27, 28}, 28)", expected: "4", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-binary-search-1-fix-mid",
+      prompt: {
+        id: "find(xs, target) seharusnya mengembalikan indeks target di slice urut naik, atau -1 jika tidak ada. Untuk sebagian target loop-nya tidak pernah selesai. Cari dan perbaiki bug-nya.",
+        en: "find(xs, target) should return the index of target in an ascending slice, or -1 if it is missing. For some targets the loop never ends. Find and fix the bug.",
+      },
+      starter: `func find(xs []int, target int) int {
+	low, high := 0, len(xs)-1
+	for low <= high {
+		mid := (high - low) / 2
+		if xs[mid] == target {
+			return mid
+		}
+		if xs[mid] < target {
+			low = mid + 1
+		} else {
+			high = mid - 1
+		}
+	}
+	return -1
+}`,
+      solution: `func find(xs []int, target int) int {
+	low, high := 0, len(xs)-1
+	for low <= high {
+		mid := low + (high-low)/2
+		if xs[mid] == target {
+			return mid
+		}
+		if xs[mid] < target {
+			low = mid + 1
+		} else {
+			high = mid - 1
+		}
+	}
+	return -1
+}`,
+      explanation: {
+        id: "(high - low) / 2 hanyalah setengah panjang rentang, bukan posisi tengahnya. Harus ditambah low. Selama low = 0 keduanya sama, jadi bug baru muncul setelah low bergerak.",
+        en: "(high - low) / 2 is only half the length of the range, not its middle position. low has to be added. While low = 0 the two are the same, so the bug shows only after low moves.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "find([]int{5, 10, 15, 20, 25}, 25)", expected: "4" },
+          { call: "find([]int{5, 10, 15, 20, 25}, 5)", expected: "0" },
+          { call: "find([]int{}, 1)", expected: "-1", hidden: true },
+          { call: "find([]int{5, 10, 15, 20, 25}, 20)", expected: "3", hidden: true },
+          { call: "find([]int{5, 10, 15, 20, 25}, 26)", expected: "-1", hidden: true },
+          { call: "find([]int{9}, 9)", expected: "0", hidden: true },
         ],
       },
     },

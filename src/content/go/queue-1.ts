@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "queue-1" };
 const predict = {
@@ -296,6 +297,394 @@ func main() {
 	}
 	fmt.Println(head, len(queue))
 }`,
+      },
+    },
+    {
+      ...base,
+      id: "go-queue-1-queue-vs-stack",
+      prompt: predict,
+      ...varying(
+        [2, 4, 8, 10],
+        (int) => [int(1, 3), int(4, 6), int(7, 9), int(10, 12)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `Queue diambil dari depan, stack dari belakang. Baris output pertama adalah ${a} dan ${c}. Setelah ${d} masuk ke keduanya, queue memberi yang tertua berikutnya, ${b}, sedangkan stack memberi yang terbaru, ${d}.`,
+            en: `The queue is taken from the front, the stack from the back. The first output line is ${a} and ${c}. After ${d} goes into both, the queue gives the next oldest, ${b}, while the stack gives the newest, ${d}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	queue := []int{${a}, ${b}, ${c}}
+	stack := []int{${a}, ${b}, ${c}}
+	fmt.Println(queue[0], stack[len(stack)-1])
+	queue = queue[1:]
+	stack = stack[:len(stack)-1]
+	queue = append(queue, ${d})
+	stack = append(stack, ${d})
+	fmt.Println(queue[0], stack[len(stack)-1])
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-queue-1-serve-events",
+      prompt: {
+        id: "0 berarti layani satu orang, angka lain berarti orang dengan nomor itu datang. Tulis semua output program, satu baris per fmt.Println().",
+        en: "0 means serve one person, any other number means the person with that number arrives. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [2, 5, 7],
+        (int) => [int(1, 3), int(4, 6), int(7, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `${a} datang lalu dilayani. Permintaan layani berikutnya menemukan queue kosong, jadi tercetak idle, dan permintaan itu tidak disimpan. ${b} dan ${c} datang, lalu ${b} dilayani karena datang lebih dulu. Satu orang masih menunggu.`,
+            en: `${a} arrives and is served. The next serve request finds the queue empty, so idle is printed and that request is not kept. ${b} and ${c} arrive, then ${b} is served because it came first. One person is still waiting.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	queue := []int{}
+	for _, event := range []int{${a}, 0, 0, ${b}, ${c}, 0} {
+		if event != 0 {
+			queue = append(queue, event)
+		} else if len(queue) > 0 {
+			fmt.Println("serve", queue[0])
+			queue = queue[1:]
+		} else {
+			fmt.Println("idle")
+		}
+	}
+	fmt.Println("waiting", len(queue))
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-queue-1-rounds",
+      prompt: {
+        id: "`for range size` mengulang isinya sebanyak `size` kali tanpa variabel loop. Tulis semua output program, satu baris per fmt.Println().",
+        en: "`for range size` repeats its body `size` times without a loop variable. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [3, 1, 4],
+        (int) => [int(3, 5), int(1, 2), int(2, 5)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `\`size\` dibaca sebelum loop dalam, jadi satu putaran hanya memproses item yang sudah antre saat putaran dimulai. Item yang ditambahkan menunggu putaran berikutnya. Item bernilai x ikut dalam x putaran, sehingga ada ${Math.max(a, b, c)} putaran.`,
+            en: `\`size\` is read before the inner loop, so one round handles only the items already waiting when it starts. Added items wait for the next round. An item with value x takes part in x rounds, so there are ${Math.max(a, b, c)} rounds.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	queue := []int{${a}, ${b}, ${c}}
+	round := 0
+	for len(queue) > 0 {
+		round++
+		size := len(queue)
+		for range size {
+			x := queue[0]
+			queue = queue[1:]
+			if x > 1 {
+				queue = append(queue, x-1)
+			}
+		}
+		fmt.Println(round, size)
+	}
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-queue-1-trace-merge",
+      prompt: {
+        id: "Dua queue yang terurut digabung dengan selalu mengambil elemen depan yang lebih kecil. `i` dan `j` adalah index head. Isi nilainya setelah baris yang diminta selesai dijalankan.",
+        en: "Two sorted queues are merged by always taking the smaller front element. `i` and `j` are head indexes. Fill them in right after the given line has run.",
+      },
+      ...varying(
+        [2, 6, 7, 12],
+        (int) => [int(1, 3), int(4, 6), int(7, 9), int(10, 12)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `Setiap putaran hanya satu head yang maju. Urutan yang diambil ${a} (kiri), ${b} (kanan), lalu ${c} (kiri). Queue kiri habis sehingga loop berhenti, dan ${d} belum dipindahkan ke \`out\`.`,
+            en: `Only one head moves on each turn. The values are taken in the order ${a} (left), ${b} (right), then ${c} (left). The left queue is empty, so the loop stops and ${d} has not been moved to \`out\`.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	left := []int{${a}, ${c}}
+	right := []int{${b}, ${d}}
+	out := []int{}
+	i := 0
+	j := 0
+	for i < len(left) && j < len(right) {
+		if left[i] < right[j] {
+			out = append(out, left[i])
+			i++
+		} else {
+			out = append(out, right[j])
+			j++
+		}
+		last := out[len(out)-1]
+		fmt.Println(last)
+	}
+}`,
+            checkpoints: [
+              { line: 19, visit: 1, variables: ["i", "j", "last"] },
+              { line: 19, visit: 2, variables: ["i", "j", "last"] },
+              { line: 19, visit: 3, variables: ["i", "j", "last"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-queue-1-trace-pass-turn",
+      prompt: {
+        id: "Giliran dioper dua kali (yang depan pindah ke belakang), lalu yang berada di depan keluar. `for range 2` mengulang isinya dua kali tanpa variabel loop. Isi nilai variabel setelah baris yang diminta selesai dijalankan. Tulis slice seperti `[1 2 3]`.",
+        en: "The turn is passed twice (the front one moves to the back), then whoever is in front leaves. `for range 2` repeats its body twice without a loop variable. Fill in the variables right after the given line has run. Write a slice like `[1 2 3]`.",
+      },
+      ...varying(
+        [2, 4, 9, 11],
+        (int) => [int(1, 3), int(4, 6), int(7, 9), int(10, 12)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `Dua kali oper membuat urutan menjadi ${c}, ${d}, ${a}, ${b}, lalu ${c} keluar. Putaran kedua mulai dari ${d}, bukan dari ${a}: urutannya ${b}, ${d}, ${a}, dan ${b} keluar. Putaran ketiga mengeluarkan ${d}.`,
+            en: `Passing twice gives the order ${c}, ${d}, ${a}, ${b}, then ${c} leaves. The second round starts from ${d}, not from ${a}: the order becomes ${b}, ${d}, ${a}, and ${b} leaves. The third round removes ${d}.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	queue := []int{${a}, ${b}, ${c}, ${d}}
+	for len(queue) > 1 {
+		for range 2 {
+			front := queue[0]
+			queue = append(queue[1:], front)
+		}
+		out := queue[0]
+		queue = queue[1:]
+		fmt.Println("out", out)
+	}
+}`,
+            checkpoints: [
+              { line: 14, visit: 1, variables: ["out", "queue"] },
+              { line: 14, visit: 2, variables: ["out", "queue"] },
+              { line: 14, visit: 3, variables: ["out", "queue"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-queue-1-head-counts",
+      prompt: {
+        id: "Queue ini memakai index `head`. Tentukan tiga nilai setelah program selesai.",
+        en: "This queue uses a `head` index. Work out three values after the program ends.",
+      },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	queue := []int{5, 10}
+	head := 0
+	head++
+	queue = append(queue, 15)
+	head++
+	queue = append(queue, 20)
+	fmt.Println(queue[head], len(queue), len(queue)-head)
+}`,
+      choices: [
+        {
+          prompt: { id: "`queue[head]`", en: "`queue[head]`" },
+          options: [
+            { id: "5", en: "5" },
+            { id: "10", en: "10" },
+            { id: "15", en: "15" },
+            { id: "20", en: "20" },
+          ],
+        },
+        {
+          prompt: { id: "`len(queue)`", en: "`len(queue)`" },
+          options: [
+            { id: "4", en: "4" },
+            { id: "3", en: "3" },
+            { id: "2", en: "2" },
+          ],
+        },
+        {
+          prompt: { id: "Banyaknya elemen yang masih menunggu", en: "Number of elements still waiting" },
+          options: [
+            { id: "4", en: "4" },
+            { id: "3", en: "3" },
+            { id: "2", en: "2" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Dua kali `head++` melewati 5 dan 10, jadi elemen depan adalah 15. Slice tidak pernah dipotong, sehingga `len` bernilai 4. Yang menunggu adalah `len(queue) - head`, yaitu 2.",
+        en: "Two `head++` steps pass 5 and 10, so the front element is 15. The slice is never cut, so `len` is 4. The number waiting is `len(queue) - head`, which is 2.",
+      },
+      task: { type: "choice", answers: [2, 0, 2] },
+    },
+    {
+      ...base,
+      id: "go-queue-1-two-stacks",
+      prompt: {
+        id: "Program ini membuat queue dari dua stack. `take` juga mengembalikan kedua slice. Apa yang dicetak?",
+        en: "This program builds a queue from two stacks. `take` also returns both slices. What does it print?",
+      },
+      code: `package main
+
+import "fmt"
+
+func take(inbox, outbox []int) (int, []int, []int) {
+	if len(outbox) == 0 {
+		for len(inbox) > 0 {
+			outbox = append(outbox, inbox[len(inbox)-1])
+			inbox = inbox[:len(inbox)-1]
+		}
+	}
+	last := len(outbox) - 1
+	return outbox[last], inbox, outbox[:last]
+}
+
+func main() {
+	x, inbox, outbox := take([]int{1, 2}, []int{})
+	fmt.Println(x)
+	inbox = append(inbox, 3)
+	x, inbox, outbox = take(inbox, outbox)
+	fmt.Println(x)
+}`,
+      choices: [
+        {
+          prompt: { id: "Output, satu nilai per baris", en: "Output, one value per line" },
+          options: [
+            { id: "2, 1", en: "2, 1" },
+            { id: "1, 3", en: "1, 3" },
+            { id: "1, 2", en: "1, 2" },
+            { id: "2, 3", en: "2, 3" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Memindahkan `inbox` ke `outbox` membalik urutan, sehingga 1 ada di puncak. 3 masuk ke `inbox` dan harus menunggu, karena `outbox` masih berisi 2. Jadi urutannya 1, lalu 2: tetap first in, first out.",
+        en: "Moving `inbox` into `outbox` reverses the order, so 1 is on top. 3 goes into `inbox` and has to wait, because `outbox` still holds 2. So the order is 1 and then 2: still first in, first out.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "go-queue-1-recent-counts",
+      prompt: {
+        id: "`times` berisi waktu permintaan yang terurut naik (boleh sama). Lengkapi `recentCounts(times, window)`: untuk setiap waktu `t`, hitung berapa permintaan sampai saat itu (termasuk dirinya) yang waktunya minimal `t - window`. Kembalikan semua hitungan sebagai slice. `window` minimal 0, dan `times` boleh kosong.",
+        en: "`times` holds request times in ascending order (repeats allowed). Complete `recentCounts(times, window)`: for every time `t`, count the requests so far (including itself) whose time is at least `t - window`. Return all counts as a slice. `window` is at least 0, and `times` may be empty.",
+      },
+      starter: `func recentCounts(times []int, window int) []int {
+	return []int{}
+}`,
+      solution: `func recentCounts(times []int, window int) []int {
+	queue := []int{}
+	counts := []int{}
+	for _, t := range times {
+		queue = append(queue, t)
+		for queue[0] < t-window {
+			queue = queue[1:]
+		}
+		counts = append(counts, len(queue))
+	}
+	return counts
+}`,
+      explanation: {
+        id: "Waktu yang datang lebih dulu juga kedaluwarsa lebih dulu, jadi cukup buang dari depan queue selama terlalu lama. Panjang yang tersisa adalah jawabannya. Waktu tepat `t - window` masih dihitung.",
+        en: "Times that arrive first also expire first, so it is enough to drop from the front while they are too old. The length that remains is the answer. A time of exactly `t - window` still counts.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "recentCounts([]int{1, 2, 5, 6}, 3)", expected: "[]int{1, 2, 2, 2}" },
+          { call: "recentCounts([]int{10, 20, 30}, 5)", expected: "[]int{1, 1, 1}" },
+          { call: "recentCounts([]int{}, 3)", expected: "[]int{}", hidden: true },
+          { call: "recentCounts([]int{4, 4, 4}, 0)", expected: "[]int{1, 2, 3}", hidden: true },
+          { call: "recentCounts([]int{1, 4}, 3)", expected: "[]int{1, 2}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-queue-1-halving-bug",
+      prompt: {
+        id: "`processOrder(jobs)` memproses angka positif sebagai queue. Setiap angka yang diproses dicatat. Jika lebih dari 1, setengahnya (dibulatkan ke bawah) antre lagi di belakang. Function mengembalikan catatan itu, dan `jobs` kosong menghasilkan slice kosong. Kode ini salah. Temukan dan perbaiki.",
+        en: "`processOrder(jobs)` handles positive numbers as a queue. Every number handled is recorded. If it is greater than 1, half of it (rounded down) queues again at the back. The function returns that record, and empty `jobs` give an empty slice. This code is wrong. Find the bug and fix it.",
+      },
+      starter: `func processOrder(jobs []int) []int {
+	queue := make([]int, len(jobs))
+	copy(queue, jobs)
+	done := []int{}
+	for i := 0; i < len(queue); i++ {
+		job := queue[0]
+		queue = queue[1:]
+		done = append(done, job)
+		if job > 1 {
+			queue = append(queue, job/2)
+		}
+	}
+	return done
+}`,
+      solution: `func processOrder(jobs []int) []int {
+	queue := make([]int, len(jobs))
+	copy(queue, jobs)
+	done := []int{}
+	for len(queue) > 0 {
+		job := queue[0]
+		queue = queue[1:]
+		done = append(done, job)
+		if job > 1 {
+			queue = append(queue, job/2)
+		}
+	}
+	return done
+}`,
+      explanation: {
+        id: "`i` naik sementara `queue[1:]` memendekkan queue, jadi loop berhenti saat masih ada yang menunggu. Untuk mengosongkan queue, pakai kondisi `len(queue) > 0`.",
+        en: "`i` goes up while `queue[1:]` makes the queue shorter, so the loop stops while items are still waiting. To empty a queue, use the condition `len(queue) > 0`.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "processOrder([]int{4, 1})", expected: "[]int{4, 1, 2, 1}" },
+          { call: "processOrder([]int{1, 1, 1})", expected: "[]int{1, 1, 1}" },
+          { call: "processOrder([]int{})", expected: "[]int{}", hidden: true },
+          { call: "processOrder([]int{5})", expected: "[]int{5, 2, 1}", hidden: true },
+          { call: "processOrder([]int{2, 3})", expected: "[]int{2, 3, 1, 1}", hidden: true },
+        ],
       },
     },
   ],

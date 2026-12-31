@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "quick-sort-2" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
@@ -347,6 +348,365 @@ func main() {
         en: "On a sorted slice the middle element is the median or right next to it, so both sides are balanced. A fixed pivot rule only moves the worst case to other inputs. A random pivot makes the worst case very unlikely, not impossible.",
       },
       task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "go-quick-sort-2-ranges",
+      prompt: {
+        id: "Setiap pemanggilan mencetak low dan high sebelum memeriksa base case. Tulis semua output program, satu baris per fmt.Println().",
+        en: "Every call prints low and high before it checks the base case. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [16, 5, 11, 6],
+        (int) => [int(16, 19), int(1, 5), int(11, 15), int(6, 10)],
+        ([p, q, r, s]) => ({
+          explanation: {
+            id: `Pivot pertama ${s} berakhir di index 1. Sisi kiri 0..0 hanya satu elemen. Sisi kanan 2..3 dipartisi dengan pivot ${p}, yang berakhir di index 3, lalu memanggil 2..2 dan 4..3. Rentang dengan low > high kosong dan juga berhenti di base case.`,
+            en: `The first pivot ${s} ends at index 1. The left side 0..0 holds one element. The right side 2..3 is partitioned with pivot ${p}, which ends at index 3, and then 2..2 and 4..3 are called. A range with low > high is empty and also stops at the base case.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+${partition}
+
+func quickSort(a []int, low, high int) {
+	fmt.Println(low, high)
+	if low >= high {
+		return
+	}
+	p := partition(a, low, high)
+	quickSort(a, low, p-1)
+	quickSort(a, p+1, high)
+}
+
+func main() {
+	quickSort([]int{${p}, ${q}, ${r}, ${s}}, 0, 3)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-quick-sort-2-groups",
+      prompt: {
+        id: "Setiap pemanggilan yang membagi mencetak pivot, lalu banyak elemen di left, same, dan right. Tulis semua output program, satu baris per fmt.Println().",
+        en: "Every call that splits prints the pivot, then the number of elements in left, same and right. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [5, 3, 9],
+        (int) => [int(4, 6), int(1, 3), int(7, 9)],
+        ([mid, low, high]) => ({
+          explanation: {
+            id: `Pivot ${mid} mendapat dua elemen di left, dua di same, dan satu di right. Lalu left [${low} ${low}] dikerjakan: keduanya masuk same. Right hanya berisi ${high}, jadi langsung base case dan tidak mencetak.`,
+            en: `Pivot ${mid} gets two elements in left, two in same and one in right. Then left [${low} ${low}] is handled: both go into same. Right holds only ${high}, so it is a base case at once and prints nothing.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func quickSort(items []int) []int {
+	if len(items) <= 1 {
+		return items
+	}
+	pivot := items[0]
+	var left, same, right []int
+	for _, x := range items {
+		if x < pivot {
+			left = append(left, x)
+		} else if x > pivot {
+			right = append(right, x)
+		} else {
+			same = append(same, x)
+		}
+	}
+	fmt.Println(pivot, len(left), len(same), len(right))
+	result := append(quickSort(left), same...)
+	return append(result, quickSort(right)...)
+}
+
+func main() {
+	fmt.Println(quickSort([]int{${mid}, ${low}, ${high}, ${mid}, ${low}}))
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-quick-sort-2-depth",
+      prompt: {
+        id: "depth adalah dalamnya pemanggilan sekarang, deepest yang paling dalam sejauh ini. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "depth is how deep the current call is, deepest the deepest so far. Fill in the variables right after the given line has run.",
+      },
+      explanation: {
+        id: "Inputnya sudah terurut, jadi pivot terakhir selalu terbesar. Tiap level hanya berkurang satu elemen: 0..3, 0..2, 0..1, 0..0, sedalam 4. Sesudah kembali, pemanggilan lain lebih dangkal, tetapi deepest tetap 4. Untuk n elemen terurut, kedalamannya n.",
+        en: "The input is already sorted, so the last pivot is always the largest. Each level loses only one element: 0..3, 0..2, 0..1, 0..0, which is 4 deep. The later calls are shallower, but deepest stays 4. For n sorted elements the depth is n.",
+      },
+      task: {
+        type: "trace",
+        code: `package main
+
+${partition}
+
+var deepest = 0
+
+func quickSort(a []int, low, high, depth int) {
+	deepest = max(deepest, depth)
+	if low >= high {
+		return
+	}
+	p := partition(a, low, high)
+	quickSort(a, low, p-1, depth+1)
+	quickSort(a, p+1, high, depth+1)
+}
+
+func main() {
+	quickSort([]int{10, 20, 30, 40}, 0, 3, 1)
+}`,
+        checkpoints: [
+          { line: 19, visit: 3, variables: ["low", "high", "deepest"] },
+          { line: 19, visit: 5, variables: ["low", "high", "deepest"] },
+          { line: 19, visit: 7, variables: ["low", "high", "deepest"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-quick-sort-2-comparisons",
+      prompt: {
+        id: "Satu partition pada bagian low..high melakukan high - low perbandingan. comparisons menjumlahkannya. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "One partition of the part low..high makes high - low comparisons. comparisons adds them up. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [18, 31, 24, 67, 70, 55, 49],
+        (int) => [int(10, 19), int(30, 39), int(20, 29), int(60, 69), int(70, 79), int(50, 59), int(40, 49)],
+        (v) => ({
+          explanation: {
+            id: `Pivot ${v[6]} membagi 7 elemen menjadi 3 dan 3. Pivot di tiap sisi juga nilai tengah. Totalnya hanya 6 + 2 + 2 = 10 perbandingan. Slice terurut dengan 7 elemen butuh 21.`,
+            en: `Pivot ${v[6]} splits 7 elements into 3 and 3. The pivot of each side is its middle value too. The total is only 6 + 2 + 2 = 10 comparisons. A sorted slice of 7 elements needs 21.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+${partition}
+
+var comparisons = 0
+
+func quickSort(a []int, low, high int) {
+	if low >= high {
+		return
+	}
+	comparisons += high - low
+	p := partition(a, low, high)
+	quickSort(a, low, p-1)
+	quickSort(a, p+1, high)
+}
+
+func main() {
+	quickSort([]int{${v.join(", ")}}, 0, 6)
+}`,
+            checkpoints: [
+              { line: 22, visit: 1, variables: ["low", "high", "comparisons"] },
+              { line: 22, visit: 2, variables: ["low", "high", "comparisons"] },
+              { line: 22, visit: 3, variables: ["low", "high", "comparisons"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-quick-sort-2-equal-values",
+      prompt: {
+        id: "groups memakai tiga kelompok, dan nilai yang sama dengan pivot tidak diurutkan lagi. Semua n nilai sama. Hitung hanya pemanggilan fmt.Println() saat work(n) dipanggil sekali. Berapa jumlahnya untuk n = 9, apa rumus tepatnya untuk n ≥ 1, dan bagaimana pertumbuhannya?",
+        en: "groups uses three groups, and values equal to the pivot are not sorted again. All n values are equal. Count only the fmt.Println() calls when work(n) is called once. How many are there for n = 9, what is the exact formula for n ≥ 1, and how does it grow?",
+      },
+      explanation: {
+        id: "Pemanggilan pertama melihat n elemen. Tidak ada yang lebih kecil atau lebih besar, jadi left dan right kosong dan langsung berhenti. Totalnya n. Partition Lomuto pada input yang sama butuh n(n - 1) / 2 perbandingan.",
+        en: "The first call looks at n elements. None is smaller or larger, so left and right are empty and stop at once. The total is n. A Lomuto partition sort on the same input needs n(n - 1) / 2 comparisons.",
+      },
+      task: {
+        type: "complexity",
+        code: `func groups(items []int) {
+	if len(items) == 0 {
+		return
+	}
+	pivot := items[0]
+	var left, right []int
+	for _, x := range items {
+		fmt.Println("look", x)
+		if x < pivot {
+			left = append(left, x)
+		} else if x > pivot {
+			right = append(right, x)
+		}
+	}
+	groups(left)
+	groups(right)
+}
+
+func work(n int) {
+	items := make([]int, n)
+	for k := range n {
+		items[k] = 7
+	}
+	groups(items)
+}`,
+        call: "work(n)",
+        n: 9,
+        formula: "n",
+        growth: "linear",
+      },
+    },
+    {
+      ...base,
+      id: "go-quick-sort-2-keeps-pivot",
+      prompt: {
+        id: "Rekursi kiri di kode ini memakai high = p, bukan p-1. partition adalah Lomuto dengan pivot terakhir. Apa yang terjadi saat quickSort([]int{5, 7}, 0, 1) dipanggil?",
+        en: "The left recursion in this code uses high = p instead of p-1. partition is Lomuto with the last pivot. What happens when quickSort([]int{5, 7}, 0, 1) is called?",
+      },
+      code: `package main
+
+${partition}
+
+func quickSort(a []int, low, high int) {
+	if low >= high {
+		return
+	}
+	p := partition(a, low, high)
+	quickSort(a, low, p)
+	quickSort(a, p+1, high)
+}
+
+func main() {
+	quickSort([]int{5, 7}, 0, 1)
+}`,
+      choices: [
+        {
+          prompt: { id: "Yang terjadi", en: "What happens" },
+          options: [
+            { id: "Selesai, dengan slice [5 7]", en: "It finishes with the slice [5 7]" },
+            { id: "Selesai, dengan slice [7 5]", en: "It finishes with the slice [7 5]" },
+            { id: "Rekursi tidak berhenti sampai stack overflow", en: "The recursion never stops until the stack overflows" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "7 adalah nilai terbesar, jadi partition mengembalikan p = 1, sama dengan high. quickSort(a, 0, p) adalah pemanggilan yang persis sama lagi. Bagian harus mengecil di setiap level, karena itu pivot tidak boleh ikut.",
+        en: "7 is the largest value, so partition returns p = 1, which equals high. quickSort(a, 0, p) is exactly the same call again. The part must shrink on every level, so the pivot must be left out.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "go-quick-sort-2-stability",
+      prompt: {
+        id: "Quick sort di tempat (Lomuto, pivot terakhir) mengurutkan data berdasarkan nilai: Maya 9, Nino 9, Oki 4, Putri 4. Perbandingannya hanya memakai nilai dengan <. Bagaimana urutan nama di hasil akhir?",
+        en: "The in-place quick sort (Lomuto, last pivot) orders records by score: Maya 9, Nino 9, Oki 4, Putri 4. It compares only the scores, with <. What is the order of the names at the end?",
+      },
+      choices: [
+        {
+          prompt: { id: "Urutan akhir", en: "Final order" },
+          options: options("Oki, Putri, Maya, Nino", "Putri, Oki, Maya, Nino", "Putri, Oki, Nino, Maya"),
+        },
+      ],
+      explanation: {
+        id: "Partition pertama memakai Putri sebagai pivot dan menukarnya dengan Maya, sehingga Putri melompati Oki. Oki tidak pernah kembali ke depan Putri. Maya dan Nino kebetulan kembali ke urutan asal. Jadi versi di tempat tidak stable.",
+        en: "The first partition uses Putri as the pivot and swaps it with Maya, so Putri jumps over Oki. Oki never gets back in front of Putri. Maya and Nino happen to return to their first order. So the in-place version is not stable.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "go-quick-sort-2-in-place",
+      prompt: {
+        id: "partition sudah jadi. Lengkapi quickSort(a, low, high) agar mengurutkan naik bagian a dari index low sampai high, di tempat, lalu mengembalikan a. Elemen di luar bagian itu tidak boleh berubah. Jika low >= high, jangan ubah apa pun. a berisi paling banyak 100 elemen.",
+        en: "partition is ready. Complete quickSort(a, low, high) so that it sorts the part of a from index low to high in ascending order, in place, and returns a. Elements outside that part must not change. If low >= high, change nothing. a has at most 100 elements.",
+      },
+      starter: `${partition}
+
+func quickSort(a []int, low, high int) []int {
+	return a
+}`,
+      solution: `${partition}
+
+func quickSort(a []int, low, high int) []int {
+	if low >= high {
+		return a
+	}
+	p := partition(a, low, high)
+	quickSort(a, low, p-1)
+	quickSort(a, p+1, high)
+	return a
+}`,
+      explanation: {
+        id: "Cek base case dulu. Sesudah partition, pivot di index p sudah benar, jadi rekursi hanya untuk low..p-1 dan p+1..high. Pakai low dan high, bukan 0 dan len(a)-1, supaya bagian lain tidak tersentuh.",
+        en: "Check the base case first. After partition the pivot at index p is in place, so recurse only on low..p-1 and p+1..high. Use low and high, not 0 and len(a)-1, so the rest is not touched.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "quickSort([]int{3, 4, 1, 2}, 0, 3)", expected: "[]int{1, 2, 3, 4}" },
+          { call: "quickSort([]int{6, 4, 2, 1}, 1, 2)", expected: "[]int{6, 2, 4, 1}" },
+          { call: "len(quickSort([]int{}, 0, -1))", expected: "0", hidden: true },
+          { call: "quickSort([]int{3}, 0, 0)", expected: "[]int{3}", hidden: true },
+          { call: "quickSort([]int{5, -2, 5, 0, -2}, 0, 4)", expected: "[]int{-2, -2, 0, 5, 5}", hidden: true },
+          { call: "quickSort([]int{7, 1, 8, 6, 2}, 2, 4)", expected: "[]int{7, 1, 2, 6, 8}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-quick-sort-2-kth-smallest",
+      prompt: {
+        id: "partition sudah jadi. Lengkapi kthSmallest(items, k) yang mengembalikan nilai yang akan ada di index k jika items diurutkan naik, tanpa mengubah items. Sesudah partition, cukup lanjutkan ke sisi yang memuat index k. items tidak kosong, berisi paling banyak 100 elemen, dan 0 <= k < len(items). append([]int{}, items...) membuat salinan.",
+        en: "partition is ready. Complete kthSmallest(items, k), which returns the value that would be at index k if items were sorted in ascending order, without changing items. After a partition, only continue on the side that holds index k. items is not empty, has at most 100 elements, and 0 <= k < len(items). append([]int{}, items...) makes a copy.",
+      },
+      starter: `${partition}
+
+func kthSmallest(items []int, k int) int {
+	return items[k]
+}`,
+      solution: `${partition}
+
+func kthSmallest(items []int, k int) int {
+	a := append([]int{}, items...)
+	low, high := 0, len(a)-1
+	for low < high {
+		p := partition(a, low, high)
+		if p == k {
+			return a[p]
+		}
+		if k < p {
+			high = p - 1
+		} else {
+			low = p + 1
+		}
+	}
+	return a[k]
+}`,
+      explanation: {
+        id: "Pivot di index p sudah berada di posisi akhirnya. Jika p = k, itu jawabannya. Jika k lebih kecil dari p, jawabannya di kiri, selain itu di kanan. Sisi yang lain tidak perlu diurutkan. Kerjakan pada salinan supaya items tidak berubah.",
+        en: "The pivot at index p is in its final position. If p = k, it is the answer. If k is smaller than p, the answer is on the left, otherwise on the right. The other side never needs sorting. Work on a copy so items does not change.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "kthSmallest([]int{10, 5, 9, 7}, 0)", expected: "5" },
+          { call: "kthSmallest([]int{4, 8, 2, 9, 6}, 2)", expected: "6" },
+          { call: "kthSmallest([]int{3}, 0)", expected: "3", hidden: true },
+          { call: "kthSmallest([]int{8, 8, 4, 8}, 3)", expected: "8", hidden: true },
+          { call: "kthSmallest([]int{-5, 11, -6, 0}, 1)", expected: "-5", hidden: true },
+          { call: "func() string { a := []int{6, 3, 5}; v := kthSmallest(a, 1); return fmt.Sprint(v, a) }()", expected: `"5 [6 3 5]"`, hidden: true },
+        ],
+      },
     },
   ],
 };

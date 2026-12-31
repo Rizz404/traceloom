@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "merge-sort-2" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
@@ -280,6 +281,359 @@ func main() {
         en: "There are about log n levels and each level handles n elements, whatever the input order is. The result slices still in use along one recursion path have sizes of about n, n/2, n/4 and so on, so the total stays O(n).",
       },
       task: { type: "choice", answers: [1, 1, 0] },
+    },
+    {
+      ...base,
+      id: "go-merge-sort-2-merge-order",
+      prompt: {
+        id: "Program ini mencetak hasil setiap merge. Tulis semua output program, satu baris per fmt.Println().",
+        en: "This program prints the result of every merge. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [8, 2, 10, 5, 4],
+        (int) => [int(8, 9), int(1, 2), int(10, 12), int(5, 7), int(3, 4)],
+        ([p, q, r, s, t]) => ({
+          explanation: {
+            id: `mid = 2, jadi kiri [${p} ${q}] selesai dulu. Kanan [${r} ${s} ${t}] dibagi menjadi [${r}] dan [${s} ${t}], sehingga ${s} dan ${t} digabung sebelum ${r} ikut. Merge seluruh slice terjadi paling akhir.`,
+            en: `mid = 2, so the left side [${p} ${q}] is finished first. The right side [${r} ${s} ${t}] splits into [${r}] and [${s} ${t}], so ${s} and ${t} are merged before ${r} joins them. The merge of the whole slice comes last.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+${merge}
+
+func mergeSort(items []int) []int {
+	if len(items) <= 1 {
+		return items
+	}
+	mid := len(items) / 2
+	result := merge(mergeSort(items[:mid]), mergeSort(items[mid:]))
+	fmt.Println(result)
+	return result
+}
+
+func main() {
+	mergeSort([]int{${p}, ${q}, ${r}, ${s}, ${t}})
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-merge-sort-2-ignored-return",
+      prompt: {
+        id: "Perhatikan apa yang dilakukan dengan nilai kembalian mergeSort. Tulis semua output program, satu baris per fmt.Println().",
+        en: "Look at what happens to the return value of mergeSort. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [9, 2, 6, 11],
+        (int) => [int(7, 9), int(1, 3), int(4, 6), int(10, 12)],
+        ([p, q, r, s]) => ({
+          explanation: {
+            id: `Untuk 2 elemen atau lebih, mergeSort mengembalikan slice baru dan tidak mengubah items. Pemanggilan pertama membuang hasilnya, jadi baris output pertama masih [${p} ${q} ${r} ${s}]. Hasil urut harus disimpan, seperti pada sorted.`,
+            en: `For 2 or more elements, mergeSort returns a new slice and does not change items. The first call throws its result away, so the first output line is still [${p} ${q} ${r} ${s}]. The sorted result has to be stored, as with sorted.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+${merge}
+
+func mergeSort(items []int) []int {
+	if len(items) <= 1 {
+		return items
+	}
+	mid := len(items) / 2
+	return merge(mergeSort(items[:mid]), mergeSort(items[mid:]))
+}
+
+func main() {
+	items := []int{${p}, ${q}, ${r}, ${s}}
+	mergeSort(items)
+	fmt.Println(items)
+	sorted := mergeSort(items)
+	fmt.Println(sorted)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-merge-sort-2-sizes",
+      prompt: {
+        id: "sizes mencatat panjang hasil setiap merge. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2 3].",
+        en: "sizes records the length of the result of every merge. Fill in the variables right after the given line has run. Write a slice like [1 2 3].",
+      },
+      ...varying(
+        [16, 5, 45, 32, 27],
+        (int) => [int(11, 19), int(1, 9), int(41, 49), int(31, 39), int(21, 29)],
+        ([p, q, r, s, t]) => ({
+          explanation: {
+            id: "Panjang hasil merge adalah 2, 2, 3, lalu 5. Jumlahnya 12, jauh lebih dari 5, karena setiap elemen ikut digabung lagi di tiap level. Itu sebabnya total kerjanya n log n, bukan n.",
+            en: "The merge results have lengths 2, 2, 3 and then 5. The total is 12, far more than 5, because every element is merged again on each level. That is why the total work is n log n, not n.",
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+${merge}
+
+var sizes = []int{}
+
+func mergeSort(items []int) []int {
+	if len(items) <= 1 {
+		return items
+	}
+	mid := len(items) / 2
+	result := merge(mergeSort(items[:mid]), mergeSort(items[mid:]))
+	sizes = append(sizes, len(result))
+	return result
+}
+
+func main() {
+	mergeSort([]int{${p}, ${q}, ${r}, ${s}, ${t}})
+}`,
+            checkpoints: [
+              { line: 27, visit: 2, variables: ["result", "sizes"] },
+              { line: 27, visit: 3, variables: ["result", "sizes"] },
+              { line: 27, visit: 4, variables: ["result", "sizes"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-merge-sort-2-call-stack",
+      prompt: {
+        id: "waiting menyimpan panjang slice dari setiap pemanggilan yang belum selesai: diisi saat masuk, dibuang saat selesai. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2 3].",
+        en: "waiting holds the slice length of every call that is not finished yet: added on entry, removed on exit. Fill in the variables right after the given line has run. Write a slice like [1 2 3].",
+      },
+      explanation: {
+        id: "Pemanggil menunggu di stack sampai yang dipanggil selesai. Pada kunjungan ke-5, seluruh sisi kiri sudah selesai dan dibuang, jadi hanya 5 dan 3 yang ada. Isi terdalam muncul di sisi kanan, dengan 4 pemanggilan sekaligus.",
+        en: "A caller waits on the stack until the called one finishes. At visit 5 the whole left side is done and removed, so only 5 and 3 are there. The deepest point is on the right side, with 4 calls at once.",
+      },
+      task: {
+        type: "trace",
+        code: `package main
+
+${merge}
+
+var waiting = []int{}
+
+func mergeSort(items []int) []int {
+	waiting = append(waiting, len(items))
+	result := items
+	if len(items) > 1 {
+		mid := len(items) / 2
+		result = merge(mergeSort(items[:mid]), mergeSort(items[mid:]))
+	}
+	waiting = waiting[:len(waiting)-1]
+	return result
+}
+
+func main() {
+	mergeSort([]int{7, 2, 8, 4, 6})
+}`,
+        checkpoints: [
+          { line: 22, visit: 3, variables: ["waiting"] },
+          { line: 22, visit: 5, variables: ["waiting"] },
+          { line: 22, visit: 8, variables: ["waiting"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-merge-sort-2-base-zero",
+      prompt: {
+        id: "Base case di kode ini hanya memeriksa slice kosong. Apa yang terjadi saat mergeSort([]int{3, 1}) dipanggil? Anggap merge sudah benar.",
+        en: "The base case in this code only checks for an empty slice. What happens when mergeSort([]int{3, 1}) is called? Assume merge is correct.",
+      },
+      code: `package main
+
+${merge}
+
+func mergeSort(items []int) []int {
+	if len(items) == 0 {
+		return items
+	}
+	mid := len(items) / 2
+	left := mergeSort(items[:mid])
+	right := mergeSort(items[mid:])
+	return merge(left, right)
+}
+
+func main() {
+	mergeSort([]int{3, 1})
+}`,
+      choices: [
+        {
+          prompt: { id: "Yang terjadi", en: "What happens" },
+          options: [
+            { id: "Mengembalikan [1 3]", en: "It returns [1 3]" },
+            {
+              id: "Pemanggilan tidak berhenti sampai stack overflow",
+              en: "The calls never stop until the stack overflows",
+            },
+            { id: "Mengembalikan [3 1] tanpa perubahan", en: "It returns [3 1] unchanged" },
+            { id: "Mengembalikan slice kosong", en: "It returns an empty slice" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Untuk satu elemen, mid = 0. Bagian kiri kosong, tetapi bagian kanan adalah slice satu elemen yang sama lagi. Masalahnya tidak mengecil, sehingga rekursi tidak pernah selesai. Base case harus mencakup panjang 1.",
+        en: "For one element, mid = 0. The left part is empty, but the right part is the same one-element slice again. The problem does not shrink, so the recursion never ends. The base case must include length 1.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "go-merge-sort-2-call-count",
+      prompt: {
+        id: "work(n) membagi seperti merge sort dan mencetak sekali di awal setiap pemanggilan. Hitung hanya pemanggilan fmt.Println(). Berapa jumlahnya untuk n = 9, apa rumus tepatnya untuk n ≥ 1, dan bagaimana pertumbuhannya?",
+        en: "work(n) splits like merge sort and prints once at the start of every call. Count only the fmt.Println() calls. How many are there for n = 9, what is the exact formula for n ≥ 1, and how does it grow?",
+      },
+      explanation: {
+        id: "Ada n pemanggilan base case, satu per elemen, ditambah n - 1 pemanggilan yang membagi. Totalnya 2n - 1. Kesalahan umum adalah lupa menghitung base case.",
+        en: "There are n base case calls, one per element, plus n - 1 calls that split. The total is 2n - 1. A common mistake is to forget the base cases.",
+      },
+      task: {
+        type: "complexity",
+        code: `func work(n int) {
+	fmt.Println("sort", n)
+	if n <= 1 {
+		return
+	}
+	mid := n / 2
+	work(mid)
+	work(n - mid)
+}`,
+        call: "work(n)",
+        n: 9,
+        formula: "2n-1",
+        growth: "linear",
+      },
+    },
+    {
+      ...base,
+      id: "go-merge-sort-2-descending",
+      prompt: {
+        id: "Tulis sortDescending(items) yang mengembalikan slice terurut menurun dengan merge sort, tanpa mengubah items. Kamu juga perlu menulis langkah merge-nya sendiri. Slice boleh kosong, berisi duplikat, atau angka negatif, dan berisi paling banyak 1000 elemen.",
+        en: "Write sortDescending(items), which returns a slice in descending order using merge sort, without changing items. You also write the merge step yourself. The slice may be empty or contain duplicates or negative numbers, and has at most 1000 elements.",
+      },
+      starter: `func sortDescending(items []int) []int {
+	return items
+}`,
+      solution: `func sortDescending(items []int) []int {
+	if len(items) <= 1 {
+		return items
+	}
+	mid := len(items) / 2
+	a := sortDescending(items[:mid])
+	b := sortDescending(items[mid:])
+	out := []int{}
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		if a[i] >= b[j] {
+			out = append(out, a[i])
+			i++
+		} else {
+			out = append(out, b[j])
+			j++
+		}
+	}
+	out = append(out, a[i:]...)
+	return append(out, b[j:]...)
+}`,
+      explanation: {
+        id: "Pembagiannya sama. Hanya perbandingan di merge yang dibalik: elemen terdepan yang lebih besar diambil dulu. Kedua setengah juga harus sudah menurun, dan rekursi menjaminnya.",
+        en: "The splitting is the same. Only the comparison in the merge is turned around: the larger front element is taken first. Both halves must be descending too, and the recursion makes sure of that.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "sortDescending([]int{5, 8, 7, 3})", expected: "[]int{8, 7, 5, 3}" },
+          { call: "sortDescending([]int{1, 6, 4})", expected: "[]int{6, 4, 1}" },
+          { call: "len(sortDescending([]int{}))", expected: "0", hidden: true },
+          { call: "sortDescending([]int{9})", expected: "[]int{9}", hidden: true },
+          { call: "sortDescending([]int{-4, 7, -4, 13, 7})", expected: "[]int{13, 7, 7, -4, -4}", hidden: true },
+          { call: "func() string { a := []int{2, 5}; sorted := sortDescending(a); return fmt.Sprint(sorted, a) }()", expected: `"[5 2] [2 5]"`, hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-merge-sort-2-fix-lost-element",
+      prompt: {
+        id: "mergeSort(items) harus mengembalikan slice terurut naik berisi semua elemen. Slice boleh kosong atau berisi duplikat, dan berisi paling banyak 1000 elemen. merge sudah benar, tetapi elemen hilang. Perbaiki mergeSort.",
+        en: "mergeSort(items) must return an ascending slice with all elements. The slice may be empty or contain duplicates, and has at most 1000 elements. merge is correct, but elements get lost. Fix mergeSort.",
+      },
+      starter: `${merge}
+
+func mergeSort(items []int) []int {
+	if len(items) <= 1 {
+		return items
+	}
+	mid := len(items) / 2
+	left := mergeSort(items[:mid])
+	right := mergeSort(items[mid+1:])
+	return merge(left, right)
+}`,
+      solution: `${merge}
+
+func mergeSort(items []int) []int {
+	if len(items) <= 1 {
+		return items
+	}
+	mid := len(items) / 2
+	left := mergeSort(items[:mid])
+	right := mergeSort(items[mid:])
+	return merge(left, right)
+}`,
+      explanation: {
+        id: "items[:mid] berhenti sebelum index mid, jadi bagian kanan harus mulai dari mid. Dengan mid+1, elemen di mid tidak masuk ke bagian mana pun. Itu terjadi di setiap level rekursi.",
+        en: "items[:mid] stops before index mid, so the right part has to start at mid. With mid+1, the element at mid is in neither part. This happens on every level of the recursion.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "mergeSort([]int{6, 3, 5, 4})", expected: "[]int{3, 4, 5, 6}" },
+          { call: "mergeSort([]int{8, 2})", expected: "[]int{2, 8}" },
+          { call: "len(mergeSort([]int{}))", expected: "0", hidden: true },
+          { call: "mergeSort([]int{3})", expected: "[]int{3}", hidden: true },
+          { call: "mergeSort([]int{5, 5, 1, 5, 1})", expected: "[]int{1, 1, 5, 5, 5}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-merge-sort-2-levels",
+      prompt: {
+        id: "Merge sort mengurutkan 128 elemen. Sebuah level berisi semua merge yang menghasilkan bagian berukuran sama.",
+        en: "Merge sort sorts 128 elements. One level holds all merges that produce parts of the same size.",
+      },
+      choices: [
+        { prompt: { id: "Banyak level merge", en: "Number of merge levels" }, options: options("7", "64", "127") },
+        {
+          prompt: {
+            id: "Elemen yang ditulis semua merge pada satu level",
+            en: "Elements written by all merges on one level",
+          },
+          options: options("64", "2", "128"),
+        },
+      ],
+      explanation: {
+        id: "Ukuran bagian naik 2, 4, 8, sampai 128, jadi ada 7 level. Di tiap level setiap elemen ditulis tepat sekali, yaitu 128. Totalnya 7 × 128 = 896, sesuai n log n. Angka 127 adalah banyaknya merge, bukan level.",
+        en: "The part sizes grow 2, 4, 8, up to 128, so there are 7 levels. On each level every element is written exactly once, which is 128. The total is 7 × 128 = 896, matching n log n. 127 is the number of merges, not of levels.",
+      },
+      task: { type: "choice", answers: [0, 2] },
     },
   ],
 };

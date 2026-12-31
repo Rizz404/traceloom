@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "bubble-sort-1" };
 const predict = {
@@ -288,6 +289,361 @@ When you trace by hand, write the array after every swap, not only at the end of
           { call: `Optional.of(new int[]{8}).map(a -> bubblePass(a) + " " + Arrays.toString(a)).get()`, expected: `"0 [8]"`, hidden: true },
           { call: `Optional.of(new int[]{3, 3, 1}).map(a -> bubblePass(a) + " " + Arrays.toString(a)).get()`, expected: `"1 [3, 1, 3]"`, hidden: true },
           { call: `Optional.of(new int[]{-2, -6, -4}).map(a -> bubblePass(a) + " " + Arrays.toString(a)).get()`, expected: `"2 [-6, -4, -2]"`, hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-bubble-sort-1-pairs",
+      prompt: {
+        id: "Program mencetak setiap pasangan tepat sebelum membandingkannya. Tulis semua output program, satu baris per IO.println().",
+        en: "The program prints every pair right before comparing it. Write everything it prints, one line per IO.println().",
+      },
+      ...varying(
+        [4, 2, 3, 1],
+        (int) => [int(1, 9), int(1, 5), int(1, 5), int(1, 5)],
+        ([w, gap1, gap2, gap3]) => {
+          const x = w + gap1;
+          const y = x + gap2;
+          const z = y + gap3;
+          return {
+            explanation: {
+              id: `Pasangan diambil dari isi array saat itu, bukan isi awal. Setelah ${z} ditukar, ia ikut dibandingkan lagi di langkah berikutnya. Pass pertama punya 3 pasangan, lalu 2, lalu 1, karena end mengecil.`,
+              en: `Each pair comes from the array as it is at that moment, not as it started. After ${z} is swapped it is compared again in the next step. The first pass has 3 pairs, then 2, then 1, because end shrinks.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    int[] a = {${x}, ${z}, ${w}, ${y}};
+    for (int end = a.length - 1; end > 0; end--) {
+        for (int i = 0; i < end; i++) {
+            IO.println(a[i] + " " + a[i + 1]);
+            if (a[i] > a[i + 1]) {
+                int temp = a[i];
+                a[i] = a[i + 1];
+                a[i + 1] = temp;
+            }
+        }
+    }
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-bubble-sort-1-equal-swaps",
+      prompt: {
+        id: "Perhatikan bahwa pass ini memakai >=. Tulis semua output program, satu baris per IO.println().",
+        en: "Note that this pass uses >=. Write everything the program prints, one line per IO.println().",
+      },
+      ...varying(
+        [4, 2, 3],
+        (int) => [int(1, 9), int(1, 5), int(1, 5)],
+        ([small, gap1, gap2]) => {
+          const middle = small + gap1;
+          const large = middle + gap2;
+          return {
+            explanation: {
+              id: `Dengan >=, dua angka ${middle} yang sama juga ditukar. Isinya tidak berubah, tetapi swaps bertambah. Lalu ${middle} ditukar dengan ${small}, jadi totalnya 2. Dengan > hanya ada 1 swap.`,
+              en: `With >=, the two equal ${middle} values are swapped too. The contents do not change, but swaps goes up. Then ${middle} swaps with ${small}, so the total is 2. With > there is only 1 swap.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    int[] a = {${middle}, ${middle}, ${small}, ${large}};
+    int swaps = 0;
+    for (int i = 0; i < a.length - 1; i++) {
+        if (a[i] >= a[i + 1]) {
+            int temp = a[i];
+            a[i] = a[i + 1];
+            a[i + 1] = temp;
+            swaps++;
+        }
+    }
+    IO.println(swaps);
+    IO.println(Arrays.toString(a));
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-bubble-sort-1-descending",
+      prompt: {
+        id: "Perhatikan tanda < pada perbandingan. Tulis semua output program, satu baris per IO.println().",
+        en: "Note the < in the comparison. Write everything the program prints, one line per IO.println().",
+      },
+      ...varying(
+        [4, 2, 3, 1],
+        (int) => [int(1, 9), int(1, 5), int(1, 5), int(1, 5)],
+        ([w, gap1, gap2, gap3]) => {
+          const x = w + gap1;
+          const y = x + gap2;
+          const z = y + gap3;
+          return {
+            explanation: {
+              id: `Dengan <, pasangan ditukar kalau yang kiri lebih kecil, jadi urutannya menurun. Yang terbawa ke ujung kanan sekarang nilai terkecil: ${w} di pass pertama, lalu ${x} di pass kedua.`,
+              en: `With <, a pair is swapped when the left one is smaller, so the order is descending. The value carried to the right end is now the smallest: ${w} in the first pass, then ${x} in the second.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    int[] a = {${x}, ${w}, ${z}, ${y}};
+    for (int pass = 0; pass < 2; pass++) {
+        for (int i = 0; i < a.length - 1; i++) {
+            if (a[i] < a[i + 1]) {
+                int temp = a[i];
+                a[i] = a[i + 1];
+                a[i + 1] = temp;
+            }
+        }
+        IO.println(Arrays.toString(a));
+    }
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-bubble-sort-1-names",
+      prompt: {
+        id: "Nama ikut ditukar bersama nilainya. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [\"x\", \"y\"].",
+        en: "Each name is swapped together with its score. Fill in the variables right after the given line has run. Write an array like [\"x\", \"y\"].",
+      },
+      ...varying(
+        [6, 2],
+        (int) => [int(1, 9), int(1, 5)],
+        ([small, gap]) => {
+          const big = small + gap;
+          return {
+            explanation: {
+              id: `Gilang dan Hana sama-sama ${big}. Perbandingan > tidak menukar nilai yang sama, jadi Gilang tetap di depan Hana. Hanya Iwan (${small}) yang melewati mereka satu per satu. Hasil akhirnya Iwan, Gilang, Hana.`,
+              en: `Gilang and Hana both have ${big}. The > comparison does not swap equal values, so Gilang stays before Hana. Only Iwan (${small}) passes them one by one. The final order is Iwan, Gilang, Hana.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    int[] scores = {${big}, ${big}, ${small}};
+    String[] names = {"Gilang", "Hana", "Iwan"};
+    for (int end = scores.length - 1; end > 0; end--) {
+        for (int i = 0; i < end; i++) {
+            if (scores[i] > scores[i + 1]) {
+                int score = scores[i];
+                scores[i] = scores[i + 1];
+                scores[i + 1] = score;
+                String name = names[i];
+                names[i] = names[i + 1];
+                names[i + 1] = name;
+            }
+        }
+    }
+}`,
+              checkpoints: [
+                { line: 12, visit: 1, variables: ["scores", "names"] },
+                { line: 12, visit: 2, variables: ["scores", "names"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-bubble-sort-1-mid-swap",
+      prompt: {
+        id: "Perhatikan isi array di tengah-tengah sebuah swap. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2, 3].",
+        en: "Look at the array in the middle of a swap. Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
+      },
+      ...varying(
+        [4, 2, 1],
+        (int) => [int(1, 9), int(1, 5), int(1, 5)],
+        ([small, gap1, gap2]) => {
+          const middle = small + gap1;
+          const large = middle + gap2;
+          return {
+            explanation: {
+              id: `Setelah a[i] = a[i + 1], nilai yang sama muncul dua kali dan ${large} hanya ada di temp. Baris berikutnya mengembalikannya ke array. Tanpa temp, ${large} akan hilang.`,
+              en: `After a[i] = a[i + 1], the same value appears twice and ${large} lives only in temp. The next line puts it back into the array. Without temp, ${large} would be lost.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    int[] a = {${large}, ${small}, ${middle}};
+    for (int i = 0; i < a.length - 1; i++) {
+        if (a[i] > a[i + 1]) {
+            int temp = a[i];
+            a[i] = a[i + 1];
+            a[i + 1] = temp;
+        }
+    }
+}`,
+              checkpoints: [
+                { line: 6, visit: 1, variables: ["a", "temp"] },
+                { line: 6, visit: 2, variables: ["a", "temp"] },
+                { line: 7, visit: 2, variables: ["a"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-bubble-sort-1-most-passes",
+      prompt: {
+        id: "Bubble sort menaik berjalan dari kiri ke kanan. Array mana yang butuh paling banyak pass yang berisi swap?",
+        en: "An ascending bubble sort runs from left to right. Which array needs the most passes that contain a swap?",
+      },
+      choices: [
+        {
+          prompt: { id: "Array", en: "Array" },
+          options: [
+            { id: "{6, 3, 4, 5}", en: "{6, 3, 4, 5}" },
+            { id: "{4, 3, 6, 5}", en: "{4, 3, 6, 5}" },
+            { id: "{3, 5, 4, 6}", en: "{3, 5, 4, 6}" },
+            { id: "{4, 5, 6, 3}", en: "{4, 5, 6, 3}" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Nilai besar bisa berjalan jauh ke kanan dalam satu pass, jadi {6, 3, 4, 5} selesai dalam satu pass. Nilai kecil hanya maju satu langkah ke kiri per pass, sehingga 3 di ujung kanan {4, 5, 6, 3} butuh 3 pass.",
+        en: "A large value can travel far to the right in one pass, so {6, 3, 4, 5} is done in one pass. A small value moves only one step left per pass, so the 3 at the right end of {4, 5, 6, 3} needs 3 passes.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "java-bubble-sort-1-total-swaps",
+      prompt: {
+        id: "Berapa total swap yang dilakukan bubble sort menaik sampai array terurut?",
+        en: "How many swaps does an ascending bubble sort make in total until the array is sorted?",
+      },
+      choices: [
+        {
+          prompt: { id: "Untuk {7, 9, 2, 8, 4}", en: "For {7, 9, 2, 8, 4}" },
+          options: [
+            { id: "4", en: "4" },
+            { id: "6", en: "6" },
+            { id: "10", en: "10" },
+          ],
+        },
+        {
+          prompt: { id: "Untuk {7, 6, 5, 4, 3, 2, 1}", en: "For {7, 6, 5, 4, 3, 2, 1}" },
+          options: [
+            { id: "7", en: "7" },
+            { id: "42", en: "42" },
+            { id: "21", en: "21" },
+            { id: "6", en: "6" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Setiap swap membetulkan tepat satu pasangan yang urutannya salah. {7, 9, 2, 8, 4} punya 6 pasangan seperti itu. Pada array terbalik berisi 7 nilai, semua 21 pasangan salah urut.",
+        en: "Every swap fixes exactly one pair that is in the wrong order. {7, 9, 2, 8, 4} has 6 such pairs. In a reversed array of 7 values, all 21 pairs are in the wrong order.",
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "java-bubble-sort-1-count-passes",
+      prompt: {
+        id: "Tulis sortCountingPasses(values) yang mengurutkan array itu menaik dengan bubble sort, langsung di tempat. Ulangi pass sampai satu pass tidak menukar apa pun, lalu kembalikan banyaknya pass, termasuk pass terakhir itu. Array kosong atau satu elemen menghasilkan 1.",
+        en: "Write sortCountingPasses(values), which sorts the array in ascending order with bubble sort, in place. Repeat passes until one pass swaps nothing, then return the number of passes, including that last one. An empty array or a single element gives 1.",
+      },
+      starter: `int sortCountingPasses(int[] values) {
+    return 0;
+}`,
+      solution: `int sortCountingPasses(int[] values) {
+    int passes = 0;
+    boolean swapped = true;
+    while (swapped) {
+        swapped = false;
+        passes++;
+        for (int i = 0; i < values.length - 1; i++) {
+            if (values[i] > values[i + 1]) {
+                int temp = values[i];
+                values[i] = values[i + 1];
+                values[i + 1] = temp;
+                swapped = true;
+            }
+        }
+    }
+    return passes;
+}`,
+      explanation: {
+        id: "Atur swapped ke false dan tambah penghitung di awal setiap pass. Dengan begitu pass terakhir yang hanya memeriksa ikut terhitung.",
+        en: "Set swapped to false and add to the counter at the start of every pass. That way the last pass, which only checks, is counted too.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: `Optional.of(new int[]{8, 4, 6}).map(a -> sortCountingPasses(a) + " " + Arrays.toString(a)).get()`, expected: `"2 [4, 6, 8]"` },
+          { call: `Optional.of(new int[]{4, 6, 8}).map(a -> sortCountingPasses(a) + " " + Arrays.toString(a)).get()`, expected: `"1 [4, 6, 8]"` },
+          { call: `Optional.of(new int[]{}).map(a -> sortCountingPasses(a) + " " + Arrays.toString(a)).get()`, expected: `"1 []"`, hidden: true },
+          { call: `Optional.of(new int[]{7, 5, 3}).map(a -> sortCountingPasses(a) + " " + Arrays.toString(a)).get()`, expected: `"3 [3, 5, 7]"`, hidden: true },
+          { call: `Optional.of(new int[]{5, 6, 7, 2}).map(a -> sortCountingPasses(a) + " " + Arrays.toString(a)).get()`, expected: `"4 [2, 5, 6, 7]"`, hidden: true },
+          { call: `Optional.of(new int[]{9, 9}).map(a -> sortCountingPasses(a) + " " + Arrays.toString(a)).get()`, expected: `"1 [9, 9]"`, hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-bubble-sort-1-fix-flag",
+      prompt: {
+        id: "bubbleSort(values) seharusnya mengembalikan array yang terurut menaik, tetapi untuk sebagian input hasilnya belum urut. Cari dan perbaiki bug-nya.",
+        en: "bubbleSort(values) should return the array sorted in ascending order, but for some inputs the result is not sorted. Find and fix the bug.",
+      },
+      starter: `int[] bubbleSort(int[] values) {
+    boolean swapped = true;
+    while (swapped) {
+        swapped = false;
+        for (int i = 0; i < values.length - 1; i++) {
+            if (values[i] > values[i + 1]) {
+                int temp = values[i];
+                values[i] = values[i + 1];
+                values[i + 1] = temp;
+                swapped = true;
+            } else {
+                swapped = false;
+            }
+        }
+    }
+    return values;
+}`,
+      solution: `int[] bubbleSort(int[] values) {
+    boolean swapped = true;
+    while (swapped) {
+        swapped = false;
+        for (int i = 0; i < values.length - 1; i++) {
+            if (values[i] > values[i + 1]) {
+                int temp = values[i];
+                values[i] = values[i + 1];
+                values[i + 1] = temp;
+                swapped = true;
+            }
+        }
+    }
+    return values;
+}`,
+      explanation: {
+        id: "Cabang else menghapus catatan swap yang terjadi lebih awal di pass yang sama. swapped hanya boleh diatur ke false sekali, di awal pass.",
+        en: "The else branch erases the record of an earlier swap in the same pass. swapped may be set to false only once, at the start of the pass.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "Arrays.toString(bubbleSort(new int[]{8, 6, 4, 9}))", expected: `"[4, 6, 8, 9]"` },
+          { call: "Arrays.toString(bubbleSort(new int[]{7, 3, 5}))", expected: `"[3, 5, 7]"` },
+          { call: "Arrays.toString(bubbleSort(new int[]{}))", expected: `"[]"`, hidden: true },
+          { call: "Arrays.toString(bubbleSort(new int[]{9, 7, 5, 3, 11}))", expected: `"[3, 5, 7, 9, 11]"`, hidden: true },
+          { call: "Arrays.toString(bubbleSort(new int[]{6, 6, 2, 8}))", expected: `"[2, 6, 6, 8]"`, hidden: true },
+          { call: "Arrays.toString(bubbleSort(new int[]{2}))", expected: `"[2]"`, hidden: true },
         ],
       },
     },

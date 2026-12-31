@@ -1,7 +1,17 @@
 import type { Growth } from "@/grading";
 import type { LevelContent, Localized, Question } from "../types";
+import { type Int, varying } from "../vary";
 
 const base = { version: 1, level: "time-complexity-1" };
+const growthOptions = [
+  { id: "Konstan", en: "Constant" },
+  { id: "Linear", en: "Linear" },
+  { id: "Kuadratik", en: "Quadratic" },
+];
+const varied = <T>(first: T, pick: (int: Int) => T, make: (values: T) => Question): Question => ({
+  ...make(first),
+  ...varying(first, pick, make),
+});
 
 function count(id: string, n: number, formula: string, growth: Growth, body: string, explanation: Localized): Question {
   return {
@@ -179,5 +189,239 @@ count += 1`,
         en: "The nested loops print n x n times. The done print is outside both loops, so it runs only once. The total is n² + 1, which is 17 for n = 4.",
       },
     ),
+    {
+      ...count("helper-lines", 5, "3n+1", "linear", "", {
+        id: "Setiap pemanggilan show mencetak 3 baris, dan show dipanggil n kali, jadi 3n. Ditambah print menu menjadi 3n + 1, yaitu 16 untuk n = 5. Kesalahan umum adalah menghitung satu pemanggilan show sebagai satu print.",
+        en: "Every call of show prints 3 lines, and show is called n times, so 3n. With the menu print it is 3n + 1, which is 16 for n = 5. A common mistake is to count one call of show as one print.",
+      }),
+      task: {
+        type: "complexity",
+        code: `def show(dish):
+    print("dish", dish)
+    print("price", dish * 2)
+    print("----")
+
+def work(n):
+    print("menu")
+    for i in range(n):
+        show(i)`,
+        call: "work(n)",
+        n: 5,
+        formula: "3n+1",
+        growth: "linear",
+      },
+    },
+    count(
+      "first-turn",
+      8,
+      "n+1",
+      "linear",
+      `    for i in range(n):
+        if i == 0:
+            print("start of list")
+        print(i)`,
+      {
+        id: "Print i berjalan n kali. Print start of list ada di dalam loop, tetapi kondisinya hanya benar saat i = 0, jadi hanya sekali. Totalnya n + 1, yaitu 9 untuk n = 8, bukan 2n.",
+        en: "The i print runs n times. The start of list print is inside the loop, but its condition is true only when i = 0, so it runs once. The total is n + 1, which is 9 for n = 8, not 2n.",
+      },
+    ),
+    varied(
+      [2, 4],
+      (int) => [int(2, 6), int(1, 5)],
+      ([each, tail]) =>
+        count(
+          "inclusive",
+          6,
+          `${each}(n+1)+${tail}`,
+          "linear",
+          `    for i in range(n + 1):
+        for j in range(${each}):
+            print(i, j)
+    for k in range(${tail}):
+        print("end", k)`,
+          {
+            id: `range(n + 1) memberi 0 sampai n, jadi loop luar berjalan n + 1 kali, bukan n. Tiap putaran mencetak ${each} baris. Banyaknya baris dari loop terakhir selalu ${tail}. Untuk n = 6 hasilnya ${each} x 7 + ${tail} = ${each * 7 + tail}.`,
+            en: `range(n + 1) gives 0 to n, so the outer loop runs n + 1 times, not n. Each turn prints ${each} lines. The number of lines from the last loop is always ${tail}. For n = 6 that is ${each} x 7 + ${tail} = ${each * 7 + tail}.`,
+          },
+        ),
+    ),
+    {
+      ...base,
+      id: "python-time-complexity-1-double-input",
+      prompt: {
+        id: "linear(n) dan square(n) memberi banyaknya pemanggilan print() dari dua program untuk input n. Tulis semua output program ini.",
+        en: "linear(n) and square(n) give the number of print() calls of two programs for the input n. Write everything this program prints.",
+      },
+      ...varying(
+        [12, 4],
+        (int) => [int(10, 40), int(1, 9)],
+        ([n, extra]) => ({
+          explanation: {
+            id: `Saat input menjadi dua kali lipat, dari ${n} ke ${2 * n}, hitungan linear naik dari ${5 * n + extra} ke ${10 * n + extra}, kira-kira dua kali. Hitungan kuadratik naik dari ${n * n} ke ${4 * n * n}, yaitu empat kali.`,
+            en: `When the input doubles, from ${n} to ${2 * n}, the linear count goes from ${5 * n + extra} to ${10 * n + extra}, about twice as much. The quadratic count goes from ${n * n} to ${4 * n * n}, which is four times as much.`,
+          },
+          task: {
+            type: "output",
+            code: `def linear(n):
+    return 5 * n + ${extra}
+
+def square(n):
+    return n * n
+
+print(linear(${n}), linear(${2 * n}))
+print(square(${n}), square(${2 * n}))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-time-complexity-1-empty-input",
+      prompt: { id: "Tulis semua output program.", en: "Write everything the program prints." },
+      ...varying(
+        [3, 4],
+        (int) => [int(2, 4), int(3, 15)],
+        ([n, step]) => ({
+          explanation: {
+            id: `range(1, 1) kosong, jadi work(0) tidak masuk ke loop. Print hello dan bye di luar loop tetap berjalan, sehingga n = 0 masih mencetak 2 baris. work(${n}) mencetak ${n + 2} baris.`,
+            en: `range(1, 1) is empty, so work(0) never enters the loop. The hello and bye prints outside the loop still run, so n = 0 still prints 2 lines. work(${n}) prints ${n + 2} lines.`,
+          },
+          task: {
+            type: "output",
+            code: `def work(n):
+    print("hello", n)
+    for i in range(1, n + 1):
+        print(i * ${step})
+    print("bye")
+
+work(0)
+work(${n})`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-time-complexity-1-row-counter",
+      prompt: {
+        id: "count mencatat banyaknya baris yang akan dicetak sebuah grid. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "count records how many lines a grid would print. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [5, 3],
+        (int) => [int(3, 10), int(1, 4)],
+        ([n, start]) => ({
+          explanation: {
+            id: `count mulai dari ${start}. Setiap baris grid menambah ${n} dari loop dalam dan 1 dari baris 6 program, jadi ${n + 1} per putaran luar. Kesalahan umum adalah lupa bahwa baris setelah loop dalam ikut berjalan di setiap putaran luar.`,
+            en: `count starts at ${start}. Every row of the grid adds ${n} from the inner loop and 1 from line 6 of the program, so ${n + 1} per outer turn. A common mistake is to forget that the line after the inner loop also runs on every outer turn.`,
+          },
+          task: {
+            type: "trace",
+            code: `n = ${n}
+count = ${start}
+for row in range(n):
+    for col in range(n):
+        count += 1
+    count += 1
+print(count)`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["row", "count"] },
+              { line: 6, visit: 2, variables: ["row", "count"] },
+              { line: 6, visit: 3, variables: ["row", "count"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-time-complexity-1-hidden-growth",
+      prompt: {
+        id: "Hitung hanya pemanggilan print(). Bagaimana jumlahnya tumbuh saat n membesar?",
+        en: "Count only the print() calls. How does the number grow as n gets bigger?",
+      },
+      code: `def fixed(n):
+    for i in range(500):
+        print(i)
+
+def line(n):
+    for j in range(n):
+        print(j)
+
+def repeat(n):
+    for i in range(n):
+        line(n)`,
+      choices: [
+        { prompt: { id: "fixed(n)", en: "fixed(n)" }, options: [growthOptions[2], growthOptions[1], growthOptions[0]] },
+        { prompt: { id: "repeat(n)", en: "repeat(n)" }, options: [growthOptions[2], growthOptions[1], growthOptions[0]] },
+      ],
+      explanation: {
+        id: "Banyaknya baris dari fixed selalu 500, berapa pun n, jadi konstan walaupun angkanya besar. repeat hanya punya satu loop, tetapi setiap putarannya memanggil line yang punya loop range(n). Jadi n x n, kuadratik.",
+        en: "The number of lines from fixed is always 500, whatever n is, so it is constant even though the number is large. repeat has only one loop, but every turn calls line, which has a range(n) loop. So n x n, quadratic.",
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "python-time-complexity-1-total-lines",
+      prompt: {
+        id: "Sebuah program mencetak dua baris judul. Lalu untuk setiap meja ia mencetak satu nomor meja dan satu baris per kursi. Di akhir ia mencetak satu baris penutup. Tulis total_lines(tables, chairs) yang mengembalikan banyaknya baris. tables dan chairs boleh 0.",
+        en: "A program prints two title lines. Then for every table it prints one table number and one line per chair. At the end it prints one closing line. Write total_lines(tables, chairs), which returns the number of lines. tables and chairs may be 0.",
+      },
+      starter: `def total_lines(tables, chairs):
+    pass`,
+      solution: `def total_lines(tables, chairs):
+    return tables * (chairs + 1) + 3`,
+      explanation: {
+        id: "Judul dan penutup berjalan sekali, jadi 3. Setiap meja memberi 1 + chairs baris. Totalnya tables * (chairs + 1) + 3. Kalau chairs = 0, nomor meja tetap dicetak.",
+        en: "The title and closing lines run once, so 3. Every table gives 1 + chairs lines. The total is tables * (chairs + 1) + 3. When chairs = 0, the table numbers are still printed.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "total_lines(3, 4)", expected: "18" },
+          { call: "total_lines(1, 1)", expected: "5" },
+          { call: "total_lines(0, 5)", expected: "3", hidden: true },
+          { call: "total_lines(4, 0)", expected: "7", hidden: true },
+          { call: "total_lines(10, 10)", expected: "113", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-time-complexity-1-fix-sequence",
+      prompt: {
+        id: "Sebuah program punya loop pertama yang mencetak 2 baris per putaran, sebanyak n putaran. Setelah loop itu selesai, loop kedua mencetak 1 baris per putaran, juga n putaran. Terakhir ada 2 baris. count_lines(n) harus mengembalikan banyaknya baris, tetapi kode ini salah. Perbaiki. n boleh 0.",
+        en: "A program has a first loop that prints 2 lines per turn, for n turns. After that loop has finished, a second loop prints 1 line per turn, also for n turns. Last there are 2 lines. count_lines(n) must return the number of lines, but this code is wrong. Fix it. n may be 0.",
+      },
+      starter: `def count_lines(n):
+    count = 0
+    for i in range(n):
+        count += 2
+        for j in range(n):
+            count += 1
+    return count + 2`,
+      solution: `def count_lines(n):
+    count = 0
+    for i in range(n):
+        count += 2
+    for j in range(n):
+        count += 1
+    return count + 2`,
+      explanation: {
+        id: "Indentasi membuat loop kedua berada di dalam loop pertama, sehingga ia berjalan lagi di setiap putaran. Loop yang berurutan dijumlahkan: 2n + n + 2 = 3n + 2.",
+        en: "The indentation puts the second loop inside the first one, so it runs again on every turn. Loops in sequence are added: 2n + n + 2 = 3n + 2.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "count_lines(3)", expected: "11" },
+          { call: "count_lines(5)", expected: "17" },
+          { call: "count_lines(0)", expected: "2", hidden: true },
+          { call: "count_lines(1)", expected: "5", hidden: true },
+          { call: "count_lines(10)", expected: "32", hidden: true },
+        ],
+      },
+    },
   ],
 };

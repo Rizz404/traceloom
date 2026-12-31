@@ -1,7 +1,12 @@
 import type { Growth } from "@/grading";
 import type { LevelContent, Localized, Question } from "../types";
+import { type Int, varying } from "../vary";
 
 const base = { version: 1, level: "time-complexity-2" };
+const varied = <T>(first: T, pick: (int: Int) => T, make: (values: T) => Question): Question => ({
+  ...make(first),
+  ...varying(first, pick, make),
+});
 
 function count(id: string, n: number, formula: string, growth: Growth, body: string, explanation: Localized): Question {
   return {
@@ -229,6 +234,278 @@ func main() {}`,
           { call: "halvings(1)", expected: "0", hidden: true },
           { call: "halvings(3)", expected: "1", hidden: true },
           { call: "halvings(1024)", expected: "10", hidden: true },
+        ],
+      },
+    },
+    count(
+      "pairs",
+      6,
+      "n(n-1)/2",
+      "quadratic",
+      `	for i := 0; i < n; i++ {
+		for j := i + 1; j < n; j++ {
+			fmt.Println(i, j)
+		}
+	}`,
+      {
+        id: "Loop dalam mulai dari i + 1, jadi berjalan n - 1 kali, lalu n - 2 kali, sampai 0 kali. Totalnya n(n-1)/2, yaitu 15 untuk n = 6. Saat i adalah angka terakhir, loop dalam tidak berjalan.",
+        en: "The inner loop starts at i + 1, so it runs n - 1 times, then n - 2 times, down to 0 times. The total is n(n-1)/2, which is 15 for n = 6. When i is the last number, the inner loop does not run.",
+      },
+    ),
+    count(
+      "doubling-outer",
+      9,
+      "n*(floor(log n)+1)",
+      "linearithmic",
+      `	for i := 1; i <= n; i *= 2 {
+		for j := 0; j < n; j++ {
+			fmt.Println(i, j)
+		}
+	}`,
+      {
+        id: "Loop luar menggandakan i, jadi berjalan floor(log n) + 1 kali: untuk n = 9, i bernilai 1, 2, 4, 8. Loop dalam selalu n kali. Hasilnya 4 x 9 = 36.",
+        en: "The outer loop doubles i, so it runs floor(log n) + 1 times: for n = 9, i is 1, 2, 4, 8. The inner loop always runs n times. That gives 4 x 9 = 36.",
+      },
+    ),
+    varied(
+      [2, 4],
+      (int) => [int(1, 5), int(2, 6)],
+      ([each, per]) =>
+        count(
+          "add-parts",
+          80,
+          `${each}n+${per}floor(log n)`,
+          "linear",
+          `	for i := 0; i < n; i++ {
+		for k := 0; k < ${each}; k++ {
+			fmt.Println("scan", i)
+		}
+	}
+	for x := n; x > 1; x /= 2 {
+		for k := 0; k < ${per}; k++ {
+			fmt.Println("half", x)
+		}
+	}`,
+          {
+            id: `Kedua bagian berurutan, jadi dijumlahkan, bukan dikalikan. Bagian pertama mencetak ${each} baris sebanyak n kali. Loop yang membagi dua berjalan 6 kali untuk n = 80 (80, 40, 20, 10, 5, 2) dan mencetak ${per} baris tiap kali. Totalnya ${each * 80 + per * 6}. Bagian linear yang menentukan pertumbuhannya.`,
+            en: `The two parts run one after the other, so they are added, not multiplied. The first part prints ${each} per turn for n turns. The halving loop runs 6 times for n = 80 (80, 40, 20, 10, 5, 2) and prints ${per} lines each time. The total is ${each * 80 + per * 6}. The linear part decides the growth.`,
+          },
+        ),
+    ),
+    {
+      ...base,
+      id: "go-time-complexity-2-round-up",
+      prompt: { id: "Tulis semua output program.", en: "Write everything the program prints." },
+      ...varying(
+        [3, 6],
+        (int) => [int(3, 6), int(3, 9)],
+        ([step, q]) => ({
+          explanation: {
+            id: `Untuk n = ${step * q}, i berhenti tepat sebelum n, jadi ${q} putaran. Satu angka lebih besar, n = ${step * q + 1}, sudah butuh satu putaran lagi: ${q + 1}. Untuk n = ${step * q + step} tetap ${q + 1}. Hasil bagi n dengan ${step} dibulatkan ke atas.`,
+            en: `For n = ${step * q}, i stops right before n, so there are ${q} turns. One more, n = ${step * q + 1}, already needs another turn: ${q + 1}. For n = ${step * q + step} it is still ${q + 1}. It is n divided by ${step}, rounded up.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func turns(n int) int {
+	count := 0
+	for i := 0; i < n; i += ${step} {
+		count++
+	}
+	return count
+}
+
+func main() {
+	fmt.Println(turns(${step * q}))
+	fmt.Println(turns(${step * q + 1}))
+	fmt.Println(turns(${step * q + step}))
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-time-complexity-2-thirds",
+      prompt: { id: "Tulis semua output program.", en: "Write everything the program prints." },
+      ...varying(
+        [175],
+        (int) => [int(40, 200)],
+        ([start]) => {
+          const values: number[] = [];
+          for (let x = start; x > 0; x = Math.floor(x / 3)) values.push(x);
+          return {
+            explanation: {
+              id: `Setiap putaran membagi x dengan 3, dan pembagian bilangan bulat membuang pecahan: ${values.join(", ")}, lalu 0 yang menghentikan loop. Hanya ${values.length} putaran. Membagi dengan angka tetap, bukan hanya 2, tetap logaritmik.`,
+              en: `Every turn divides x by 3, and integer division drops the fraction: ${values.join(", ")}, then 0, which stops the loop. Only ${values.length} turns. Dividing by any fixed number, not only 2, is still logarithmic.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	x := ${start}
+	for x > 0 {
+		fmt.Println(x)
+		x /= 3
+	}
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-time-complexity-2-shrinking",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [10],
+        (int) => [int(6, 30)],
+        ([a]) => ({
+          explanation: {
+            id: `Loop dalam berjalan i kali, dan i mengecil: ${a}, ${a - 1}, ${a - 2}. Jadi total bertambah makin sedikit: ${a}, ${2 * a - 1}, ${3 * a - 3}. Kesalahan umum adalah menambah ${a} di setiap putaran.`,
+            en: `The inner loop runs i times, and i shrinks: ${a}, ${a - 1}, ${a - 2}. So total grows by less each time: ${a}, ${2 * a - 1}, ${3 * a - 3}. A common mistake is to add ${a} on every turn.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	total := 0
+	rows := 0
+	for i := ${a}; i > 0; i-- {
+		for j := 0; j < i; j++ {
+			total++
+		}
+		rows++
+	}
+	fmt.Println(rows, total)
+}`,
+            checkpoints: [
+              { line: 12, visit: 1, variables: ["i", "total"] },
+              { line: 12, visit: 2, variables: ["i", "total"] },
+              { line: 12, visit: 3, variables: ["i", "total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-time-complexity-2-halving-rows",
+      prompt: {
+        id: "Hitung hanya pemanggilan fmt.Println() saat work(n) dipanggil sekali.",
+        en: "Count only the fmt.Println() calls when work(n) is called once.",
+      },
+      code: `package main
+
+import "fmt"
+
+func work(n int) {
+	for i := n; i > 0; i /= 2 {
+		for j := 0; j < i; j++ {
+			fmt.Println(i, j)
+		}
+	}
+}
+
+func main() {}`,
+      choices: [
+        {
+          prompt: { id: "Jumlah pemanggilan untuk n = 64", en: "Number of calls for n = 64" },
+          options: [
+            { id: "448", en: "448" },
+            { id: "127", en: "127" },
+            { id: "2080", en: "2080" },
+          ],
+        },
+        {
+          prompt: { id: "Pertumbuhan saat n membesar", en: "Growth as n gets bigger" },
+          options: [
+            { id: "Kuadratik", en: "Quadratic" },
+            { id: "n log n", en: "n log n" },
+            { id: "Linear", en: "Linear" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Baris-baris grid berisi 64, 32, 16, 8, 4, 2, 1 pemanggilan, jumlahnya 127. Untuk n apa pun, n + n/2 + n/4 + ... selalu kurang dari 2n, jadi linear. Mengalikan n dengan banyaknya putaran luar salah, karena loop dalam ikut mengecil.",
+        en: "The rows hold 64, 32, 16, 8, 4, 2, 1 calls, 127 in total. For any n, n + n/2 + n/4 + ... stays below 2n, so it is linear. Multiplying n by the number of outer turns is wrong, because the inner loop shrinks too.",
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "go-time-complexity-2-stair-lines",
+      prompt: {
+        id: "Sebuah program mencetak tangga kursi. Baris ke-i, untuk i dari 1 sampai n, punya i kursi dan mencetak satu baris per kursi. Setelah kursinya, setiap baris tangga mencetak satu baris pemisah. Tulis stairLines(n) yang mengembalikan banyaknya baris, untuk n dari 0 sampai 1000. Untuk n = 0 hasilnya 0.",
+        en: "A program prints a staircase of chairs. Row i, for i from 1 to n, has i chairs and prints one line per chair. After its chairs, every row of the staircase prints one separator line. Write stairLines(n), which returns the number of lines, for n from 0 to 1000. For n = 0 the result is 0.",
+      },
+      starter: `func stairLines(n int) int {
+	return 0
+}`,
+      solution: `func stairLines(n int) int {
+	return n*(n+1)/2 + n
+}`,
+      explanation: {
+        id: "Kursi memberi 1 + 2 + ... + n = n(n+1)/2 baris, bukan n x n, karena baris ke-i hanya punya i kursi. Baris pemisah berjalan sekali per baris tangga, jadi n lagi. Untuk n = 5 hasilnya 15 + 5 = 20. Loop yang menjumlahkan baris demi baris juga benar.",
+        en: "The chairs give 1 + 2 + ... + n = n(n+1)/2 lines, not n x n, because row i has only i chairs. The separator line runs once per row of the staircase, so n more. For n = 5 that is 15 + 5 = 20. A loop that adds row by row is also correct.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "stairLines(5)", expected: "20" },
+          { call: "stairLines(1)", expected: "2" },
+          { call: "stairLines(0)", expected: "0", hidden: true },
+          { call: "stairLines(9)", expected: "54", hidden: true },
+          { call: "stairLines(1000)", expected: "501500", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-time-complexity-2-fix-powers",
+      prompt: {
+        id: "powersUpTo(n) harus mengembalikan banyaknya angka 1, 2, 4, 8, ... yang tidak lebih besar dari n. n antara 0 dan 1000000. Untuk n = 0 hasilnya 0. Kode ini salah untuk sebagian n. Perbaiki.",
+        en: "powersUpTo(n) must return how many of the numbers 1, 2, 4, 8, ... are not larger than n. n is between 0 and 1000000. For n = 0 the result is 0. This code is wrong for some n. Fix it.",
+      },
+      starter: `func powersUpTo(n int) int {
+	count := 0
+	for i := 1; i < n; i *= 2 {
+		count++
+	}
+	return count
+}`,
+      solution: `func powersUpTo(n int) int {
+	count := 0
+	for i := 1; i <= n; i *= 2 {
+		count++
+	}
+	return count
+}`,
+      explanation: {
+        id: "Dengan i < n, angka yang tepat sama dengan n terlewat, misalnya 8 saat n = 8. Kondisinya harus i <= n. Untuk n ≥ 1 loop itu berjalan floor(log n) + 1 kali.",
+        en: "With i < n, a number equal to n is missed, such as 8 when n = 8. The condition must be i <= n. For n ≥ 1 that loop runs floor(log n) + 1 times.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "powersUpTo(32)", expected: "6" },
+          { call: "powersUpTo(40)", expected: "6" },
+          { call: "powersUpTo(1)", expected: "1", hidden: true },
+          { call: "powersUpTo(0)", expected: "0", hidden: true },
+          { call: "powersUpTo(2048)", expected: "12", hidden: true },
         ],
       },
     },

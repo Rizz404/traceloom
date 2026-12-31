@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "big-o-2" };
 const sizes = {
@@ -197,6 +198,296 @@ print(linear(20), quadratic(20))`,
         en: "The first part does 50n steps, which is O(n). The second part uses `in` on the list b m times, which is O(m²). They run in sequence so they add up, and neither can be dropped because n and m are independent.",
       },
       task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-big-o-2-two-sizes-output",
+      prompt: { id: "Tulis semua output program.", en: "Write everything the program prints." },
+      ...varying(
+        [400, 4],
+        (int) => [int(200, 900), int(2, 5)],
+        ([n, m]) => ({
+          explanation: {
+            id: `Tiap baris berisi n + m, n x m, lalu n x n. Di baris pertama, n x m = ${n * m} jauh lebih kecil daripada n² = ${n * n}. Di baris kedua ukurannya ditukar: n + m dan n x m tetap sama, tetapi n² tinggal ${m * m}. Jadi O(n × m) tidak boleh diganti O(n²).`,
+            en: `Each line holds n + m, n x m and then n x n. On the first output line, n x m = ${n * m} is far smaller than n² = ${n * n}. On the second the sizes are swapped: n + m and n x m stay the same, but n² is only ${m * m}. So O(n × m) must not be replaced by O(n²).`,
+          },
+          task: {
+            type: "output",
+            code: `def report(n, m):
+    print(n + m, n * m, n * n)
+
+report(${n}, ${m})
+report(${m}, ${n})`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-big-o-2-count-checks",
+      prompt: { id: "Tulis semua output program.", en: "Write everything the program prints." },
+      ...varying(
+        [3, 2, 0],
+        (int) => [int(1, 5), int(0, 3), int(0, 3)],
+        ([start, i, j]) => {
+          const b = [start, start + 3, start + 6, start + 9];
+          return {
+            explanation: {
+              id: `contains berhenti begitu nilainya ketemu. ${b[i]} ketemu pada perbandingan ke-${i + 1}. 0 tidak ada, jadi keempat elemen diperiksa dan checks menjadi ${i + 5}. ${b[j]} menambah ${j + 1} lagi, menjadi ${i + j + 6}. \`x in b\` bekerja seperti ini. Untuk n target dan m elemen di b, worst case-nya O(n × m), yaitu saat tidak ada target yang ada di b.`,
+              en: `contains stops as soon as the value is found. ${b[i]} is found at comparison number ${i + 1}. 0 is missing, so all four elements are checked and checks becomes ${i + 5}. ${b[j]} adds ${j + 1} more, giving ${i + j + 6}. \`x in b\` works like this. With n targets and m elements in b, the worst case is O(n × m), when none of the targets is in b.`,
+            },
+            task: {
+              type: "output",
+              code: `checks = 0
+
+def contains(items, target):
+    global checks
+    for item in items:
+        checks += 1
+        if item == target:
+            return True
+    return False
+
+b = [${b.join(", ")}]
+for x in [${b[i]}, 0, ${b[j]}]:
+    found = contains(b, x)
+    print(found, checks)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-big-o-2-growing-in",
+      prompt: {
+        id: "seen.append(x) menambahkan x di akhir list seen. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].",
+        en: "seen.append(x) adds x at the end of the list seen. Fill in the variables right after the given line has run. Write a list like [1, 2].",
+      },
+      ...varying(
+        [3, 6, 9],
+        (int) => [int(1, 3), int(4, 6), int(7, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `work menjumlahkan panjang seen sebelum tiap pencarian, yaitu batas atas perbandingan \`not in\`. Jadi work menjadi 0, lalu 1, 3, dan 5. ${a} yang kedua tidak ditambahkan lagi. Biaya \`not in\` mengikuti panjang list yang dicari. Kalau semua nilai berbeda, seen terus memanjang dan total kerjanya O(n²).`,
+            en: `work adds up the length of seen before each search, which is the most comparisons \`not in\` can make. So work becomes 0, then 1, 3 and 5. The second ${a} is not added again. The cost of \`not in\` follows the length of the list being searched. If all values differ, seen keeps growing and the total work is O(n²).`,
+          },
+          task: {
+            type: "trace",
+            code: `items = [${a}, ${b}, ${a}, ${c}]
+seen = []
+work = 0
+for x in items:
+    work += len(seen)
+    if x not in seen:
+        seen.append(x)
+print(work)`,
+            checkpoints: [
+              { line: 7, visit: 2, variables: ["seen", "work"] },
+              { line: 5, visit: 3, variables: ["x", "work"] },
+              { line: 7, visit: 3, variables: ["seen", "work"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-big-o-2-hidden-call",
+      prompt: {
+        id: "Hitung hanya pemanggilan print() saat work(n) dipanggil sekali. Berapa jumlahnya untuk n = 5, apa rumus tepatnya, dan bagaimana pertumbuhannya?",
+        en: "Count only the print() calls when work(n) is called once. How many are there for n = 5, what is the exact formula, and how does it grow?",
+      },
+      ...varying(
+        [4],
+        (int) => [int(1, 30)],
+        ([tail]) => ({
+          explanation: {
+            id: `work hanya terlihat punya satu loop atas n, tetapi setiap panggilan pairs(n) mencetak n x n baris. Loop di work mengalikannya menjadi n³, lalu loop terakhir menambah ${tail}. Totalnya n³ + ${tail}, yaitu ${125 + tail} untuk n = 5: O(n³).`,
+            en: `work seems to have only one loop over n, but each call to pairs(n) prints n x n lines. The loop in work multiplies that into n³, and the last loop adds ${tail}. The total is n³ + ${tail}, which is ${125 + tail} for n = 5: O(n³).`,
+          },
+          task: {
+            type: "complexity",
+            code: `def pairs(n):
+    for i in range(n):
+        for j in range(n):
+            print(i, j)
+
+def work(n):
+    for r in range(n):
+        pairs(n)
+    for k in range(${tail}):
+        print("end", k)`,
+            call: "work(n)",
+            n: 5,
+            formula: `n^3+${tail}`,
+            growth: "cubic",
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-big-o-2-slower-term",
+      prompt: {
+        id: "Hitung hanya pemanggilan print() saat work(n) dipanggil sekali. Berapa jumlahnya untuk n = 16, apa rumus tepatnya, dan bagaimana pertumbuhannya?",
+        en: "Count only the print() calls when work(n) is called once. How many are there for n = 16, what is the exact formula, and how does it grow?",
+      },
+      ...varying(
+        [7],
+        (int) => [int(2, 30)],
+        ([tail]) => ({
+          explanation: {
+            id: `Bagian pertama memberi n x floor(log n), bagian kedua n², dan loop terakhir ${tail}. Untuk n = 16 hasilnya 64 + 256 + ${tail} = ${320 + tail}. Suku n² tumbuh paling cepat, jadi n log n dan ${tail} dibuang: O(n²).`,
+            en: `The first part gives n x floor(log n), the second n², and the last loop ${tail}. For n = 16 that is 64 + 256 + ${tail} = ${320 + tail}. The n² term grows fastest, so n log n and ${tail} are dropped: O(n²).`,
+          },
+          task: {
+            type: "complexity",
+            code: `def work(n):
+    for i in range(n):
+        size = n
+        while size > 1:
+            print(size)
+            size //= 2
+    for i in range(n):
+        for j in range(n):
+            print(i, j)
+    for k in range(${tail}):
+        print("end", k)`,
+            call: "work(n)",
+            n: 16,
+            formula: `n*floor(log n)+n^2+${tail}`,
+            growth: "quadratic",
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-big-o-2-two-inner-loops",
+      prompt: {
+        id: "Hitung hanya pemanggilan print() saat work(n) dipanggil sekali. Berapa jumlahnya untuk n = 9, apa rumus tepatnya, dan bagaimana pertumbuhannya?",
+        en: "Count only the print() calls when work(n) is called once. How many are there for n = 9, what is the exact formula, and how does it grow?",
+      },
+      ...varying(
+        [5],
+        (int) => [int(1, 30)],
+        ([tail]) => ({
+          explanation: {
+            id: `Di dalam loop luar ada dua loop yang berurutan, jadi dijumlahkan dulu: n + n = 2n. Baru dikalikan n putaran luar: 2n². Ditambah ${tail}, hasilnya ${162 + tail} untuk n = 9. Itu O(n²), bukan O(n³), karena kedua loop dalam tidak saling bersarang.`,
+            en: `Inside the outer loop there are two loops in sequence, so add them first: n + n = 2n. Then multiply by the n outer turns: 2n². Adding ${tail} gives ${162 + tail} for n = 9. That is O(n²), not O(n³), because the two inner loops are not nested in each other.`,
+          },
+          task: {
+            type: "complexity",
+            code: `def work(n):
+    for i in range(n):
+        for j in range(n):
+            print("left", i, j)
+        for k in range(n):
+            print("right", i, k)
+    for t in range(${tail}):
+        print("end", t)`,
+            call: "work(n)",
+            n: 9,
+            formula: `2n^2+${tail}`,
+            growth: "quadratic",
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-big-o-2-fixed-size",
+      prompt: {
+        id: "a adalah list berisi n elemen. `in` pada list bisa memeriksa seluruh list. Pilih Big O waktu yang paling ketat untuk worst case tiap function.",
+        en: "a is a list of n elements. `in` on a list may check the whole list. Pick the tightest worst case time Big O for each function.",
+      },
+      code: `def small(a):
+    for x in a:
+        if x in [1, 2, 3]:
+            print(x)
+
+def digits(a):
+    for k in range(10):
+        if k in a:
+            print(k)
+
+def opposites(a):
+    for x in a:
+        if -x in a:
+            print(x)`,
+      choices: ["small", "digits", "opposites"].map((name) => ({
+        prompt: { id: name, en: name },
+        options: options("O(1)", "O(n)", "O(n²)"),
+      })),
+      explanation: {
+        id: "Biaya `in` mengikuti list yang dicari. Di small list itu selalu 3 elemen, jadi totalnya O(n). Di digits, `in` mencari di a tetapi hanya 10 kali: 10n, yaitu O(n). Di opposites, `in` atas a berjalan n kali: O(n²).",
+        en: "The cost of `in` follows the list being searched. In small that list always has 3 elements, so the total is O(n). In digits, `in` searches a but only 10 times: 10n, which is O(n). In opposites, `in` on a runs n times: O(n²).",
+      },
+      task: { type: "choice", answers: [1, 1, 2] },
+    },
+    {
+      ...base,
+      id: "python-big-o-2-move-out",
+      prompt: {
+        id: "a berisi n elemen dan b berisi m elemen. Keduanya list, n dan m tidak saling bergantung. Pilih Big O waktu yang paling ketat untuk tiap function. Anggap satu print() berbiaya O(1).",
+        en: "a has n elements and b has m elements. Both are lists, and n and m do not depend on each other. Pick the tightest time Big O for each function. Treat one print() as O(1).",
+      },
+      code: `def inside(a, b):
+    for x in a:
+        copy = b[:]
+        print(x, len(copy))
+
+def before(a, b):
+    copy = b[:]
+    for x in a:
+        print(x, len(copy))
+
+def ordered(a):
+    for x in sorted(a):
+        print(x)`,
+      choices: [
+        { prompt: { id: "inside", en: "inside" }, options: options("O(n)", "O(n + m)", "O(n × m)", "O(m)") },
+        { prompt: { id: "before", en: "before" }, options: options("O(n)", "O(n + m)", "O(n × m)", "O(m)") },
+        { prompt: { id: "ordered", en: "ordered" }, options: options("O(n)", "O(n log n)", "O(n²)", "O(n² log n)") },
+      ],
+      explanation: {
+        id: "Di inside, b disalin ulang pada setiap putaran: O(n × m). Di before, b disalin sekali lalu a dilewati: O(n + m). Di ordered, sorted(a) di baris `for` hanya dihitung sekali sebelum loop mulai, jadi O(n log n) ditambah O(n), yaitu O(n log n).",
+        en: "In inside, b is copied again in every turn: O(n × m). In before, b is copied once and then a is walked: O(n + m). In ordered, sorted(a) on the `for` line is computed only once before the loop starts, so O(n log n) plus O(n), which is O(n log n).",
+      },
+      task: { type: "choice", answers: [2, 1, 1] },
+    },
+    {
+      ...base,
+      id: "python-big-o-2-pair-sum",
+      prompt: {
+        id: "Tulis pair_sum(a, b) yang mengembalikan jumlah x * y untuk setiap x di a dan setiap y di b. Jika salah satu list kosong, kembalikan 0. Usahakan waktunya O(n + m), bukan O(n × m). Petunjuk: (1 + 2) * (3 + 4) sama dengan jumlah keempat hasil kalinya.",
+        en: "Write pair_sum(a, b), which returns the sum of x * y for every x in a and every y in b. If either list is empty, return 0. Aim for O(n + m) time, not O(n × m). Hint: (1 + 2) * (3 + 4) equals the sum of all four products.",
+      },
+      starter: `def pair_sum(a, b):
+    pass`,
+      solution: `def pair_sum(a, b):
+    sum_a = 0
+    for x in a:
+        sum_a += x
+    sum_b = 0
+    for y in b:
+        sum_b += y
+    return sum_a * sum_b`,
+      explanation: {
+        id: "Setiap x dikalikan dengan semua y, jadi hasilnya sama dengan jumlah a dikali jumlah b. Dua loop berurutan cukup: O(n + m). Loop bersarang juga benar hasilnya, tetapi O(n × m).",
+        en: "Every x is multiplied with every y, so the result equals the sum of a times the sum of b. Two loops in sequence are enough: O(n + m). Nested loops also give the right result, but cost O(n × m).",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "pair_sum([2, 3], [4, 5])", expected: "45" },
+          { call: "pair_sum([6], [2, 2, 2])", expected: "36" },
+          { call: "pair_sum([], [1, 2])", expected: "0", hidden: true },
+          { call: "pair_sum([-1, 1], [7, 8])", expected: "0", hidden: true },
+          { call: "pair_sum([3, 4], [-5])", expected: "-35", hidden: true },
+        ],
+      },
     },
   ],
 };

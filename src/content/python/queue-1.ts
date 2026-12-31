@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "queue-1" };
 const predict = {
@@ -232,6 +233,326 @@ while head < len(queue):
     if len(item) < 3:
         queue.append(item + "?")
 print(head, len(queue))`,
+      },
+    },
+    {
+      ...base,
+      id: "python-queue-1-queue-vs-stack",
+      prompt: predict,
+      ...varying(
+        [3, 4, 9, 10],
+        (int) => [int(1, 3), int(4, 6), int(7, 9), int(10, 12)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `\`popleft\` mengambil dari depan, \`pop\` dari belakang. Baris output pertama adalah ${a} dan ${c}. Setelah ${d} masuk ke keduanya, queue memberi yang tertua berikutnya, ${b}, sedangkan stack memberi yang terbaru, ${d}.`,
+            en: `\`popleft\` takes from the front, \`pop\` from the back. The first output line is ${a} and ${c}. After ${d} goes into both, the queue gives the next oldest, ${b}, while the stack gives the newest, ${d}.`,
+          },
+          task: {
+            type: "output",
+            code: `from collections import deque
+queue = deque([${a}, ${b}, ${c}])
+stack = [${a}, ${b}, ${c}]
+print(queue.popleft(), stack.pop())
+queue.append(${d})
+stack.append(${d})
+print(queue.popleft(), stack.pop())`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-queue-1-serve-events",
+      prompt: {
+        id: "0 berarti layani satu orang, angka lain berarti orang dengan nomor itu datang. Tulis semua output program, satu baris per print().",
+        en: "0 means serve one person, any other number means the person with that number arrives. Write everything the program prints, one line per print().",
+      },
+      ...varying(
+        [3, 5, 8],
+        (int) => [int(1, 3), int(4, 6), int(7, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `${a} datang lalu dilayani. Permintaan layani berikutnya menemukan queue kosong, jadi tercetak idle, dan permintaan itu tidak disimpan. ${b} dan ${c} datang, lalu ${b} dilayani karena datang lebih dulu. Satu orang masih menunggu.`,
+            en: `${a} arrives and is served. The next serve request finds the queue empty, so idle is printed and that request is not kept. ${b} and ${c} arrive, then ${b} is served because it came first. One person is still waiting.`,
+          },
+          task: {
+            type: "output",
+            code: `from collections import deque
+queue = deque()
+for event in [${a}, 0, 0, ${b}, ${c}, 0]:
+    if event != 0:
+        queue.append(event)
+    elif queue:
+        print("serve", queue.popleft())
+    else:
+        print("idle")
+print("waiting", len(queue))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-queue-1-rounds",
+      prompt: predict,
+      ...varying(
+        [4, 1, 2],
+        (int) => [int(3, 5), int(1, 2), int(2, 5)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `\`size\` dibaca sebelum loop dalam, jadi satu putaran hanya memproses item yang sudah antre saat putaran dimulai. Item yang ditambahkan menunggu putaran berikutnya. Item bernilai x ikut dalam x putaran, sehingga ada ${Math.max(a, b, c)} putaran.`,
+            en: `\`size\` is read before the inner loop, so one round handles only the items already waiting when it starts. Added items wait for the next round. An item with value x takes part in x rounds, so there are ${Math.max(a, b, c)} rounds.`,
+          },
+          task: {
+            type: "output",
+            code: `from collections import deque
+queue = deque([${a}, ${b}, ${c}])
+round_number = 0
+while queue:
+    round_number += 1
+    size = len(queue)
+    for i in range(size):
+        x = queue.popleft()
+        if x > 1:
+            queue.append(x - 1)
+    print(round_number, size)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-queue-1-trace-merge",
+      prompt: {
+        id: "Dua queue yang terurut digabung dengan selalu mengambil elemen depan yang lebih kecil. `i` dan `j` adalah index head. Isi nilainya setelah baris yang diminta selesai dijalankan.",
+        en: "Two sorted queues are merged by always taking the smaller front element. `i` and `j` are head indexes. Fill them in right after the given line has run.",
+      },
+      ...varying(
+        [1, 4, 8, 12],
+        (int) => [int(1, 3), int(4, 6), int(7, 9), int(10, 12)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `Setiap putaran hanya satu head yang maju. Urutan yang diambil ${a} (kiri), ${b} (kanan), lalu ${c} (kiri). Queue kiri habis sehingga loop berhenti, dan ${d} belum dipindahkan ke \`out\`.`,
+            en: `Only one head moves on each turn. The values are taken in the order ${a} (left), ${b} (right), then ${c} (left). The left queue is empty, so the loop stops and ${d} has not been moved to \`out\`.`,
+          },
+          task: {
+            type: "trace",
+            code: `left = [${a}, ${c}]
+right = [${b}, ${d}]
+out = []
+i = 0
+j = 0
+while i < len(left) and j < len(right):
+    if left[i] < right[j]:
+        out.append(left[i])
+        i += 1
+    else:
+        out.append(right[j])
+        j += 1
+    last = out[-1]
+print(out)`,
+            checkpoints: [
+              { line: 13, visit: 1, variables: ["i", "j", "last"] },
+              { line: 13, visit: 2, variables: ["i", "j", "last"] },
+              { line: 13, visit: 3, variables: ["i", "j", "last"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-queue-1-trace-pass-turn",
+      prompt: {
+        id: "Giliran dioper dua kali (yang depan pindah ke belakang), lalu yang berada di depan keluar. `waiting` adalah salinan queue sebagai list. Isi nilai variabel setelah baris yang diminta selesai dijalankan. Tulis list seperti `[1, 2, 3]`.",
+        en: "The turn is passed twice (the front one moves to the back), then whoever is in front leaves. `waiting` is a copy of the queue as a list. Fill in the variables right after the given line has run. Write a list like `[1, 2, 3]`.",
+      },
+      ...varying(
+        [2, 5, 8, 11],
+        (int) => [int(1, 3), int(4, 6), int(7, 9), int(10, 12)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `Dua kali oper membuat urutan menjadi ${c}, ${d}, ${a}, ${b}, lalu ${c} keluar. Putaran kedua mulai dari ${d}, bukan dari ${a}: urutannya ${b}, ${d}, ${a}, dan ${b} keluar. Putaran ketiga mengeluarkan ${d}.`,
+            en: `Passing twice gives the order ${c}, ${d}, ${a}, ${b}, then ${c} leaves. The second round starts from ${d}, not from ${a}: the order becomes ${b}, ${d}, ${a}, and ${b} leaves. The third round removes ${d}.`,
+          },
+          task: {
+            type: "trace",
+            code: `from collections import deque
+queue = deque([${a}, ${b}, ${c}, ${d}])
+while len(queue) > 1:
+    for i in range(2):
+        queue.append(queue.popleft())
+    out = queue.popleft()
+    waiting = list(queue)
+    print("out", out)`,
+            checkpoints: [
+              { line: 8, visit: 1, variables: ["out", "waiting"] },
+              { line: 8, visit: 2, variables: ["out", "waiting"] },
+              { line: 8, visit: 3, variables: ["out", "waiting"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-queue-1-head-counts",
+      prompt: {
+        id: "Queue ini memakai index `head`. Tentukan tiga nilai setelah program selesai.",
+        en: "This queue uses a `head` index. Work out three values after the program ends.",
+      },
+      code: `queue = [3, 6]
+head = 0
+head += 1
+queue.append(9)
+head += 1
+queue.append(12)`,
+      choices: [
+        {
+          prompt: { id: "`queue[head]`", en: "`queue[head]`" },
+          options: [
+            { id: "3", en: "3" },
+            { id: "6", en: "6" },
+            { id: "9", en: "9" },
+            { id: "12", en: "12" },
+          ],
+        },
+        {
+          prompt: { id: "`len(queue)`", en: "`len(queue)`" },
+          options: [
+            { id: "4", en: "4" },
+            { id: "3", en: "3" },
+            { id: "2", en: "2" },
+          ],
+        },
+        {
+          prompt: { id: "Banyaknya elemen yang masih menunggu", en: "Number of elements still waiting" },
+          options: [
+            { id: "4", en: "4" },
+            { id: "3", en: "3" },
+            { id: "2", en: "2" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Dua kali `head += 1` melewati 3 dan 6, jadi elemen depan adalah 9. List tidak pernah dipotong, sehingga panjangnya 4. Yang menunggu adalah `len(queue) - head`, yaitu 2.",
+        en: "Two `head += 1` steps pass 3 and 6, so the front element is 9. The list is never cut, so its length is 4. The number waiting is `len(queue) - head`, which is 2.",
+      },
+      task: { type: "choice", answers: [2, 0, 2] },
+    },
+    {
+      ...base,
+      id: "python-queue-1-two-stacks",
+      prompt: {
+        id: "Program ini membuat queue dari dua stack. Apa yang dicetak?",
+        en: "This program builds a queue from two stacks. What does it print?",
+      },
+      code: `inbox = [1, 2]
+outbox = []
+
+def take():
+    if not outbox:
+        while inbox:
+            outbox.append(inbox.pop())
+    return outbox.pop()
+
+print(take())
+inbox.append(3)
+print(take())`,
+      choices: [
+        {
+          prompt: { id: "Output, satu nilai per baris", en: "Output, one value per line" },
+          options: [
+            { id: "2, 1", en: "2, 1" },
+            { id: "1, 3", en: "1, 3" },
+            { id: "1, 2", en: "1, 2" },
+            { id: "2, 3", en: "2, 3" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Memindahkan `inbox` ke `outbox` membalik urutan, sehingga 1 ada di puncak. 3 masuk ke `inbox` dan harus menunggu, karena `outbox` masih berisi 2. Jadi urutannya 1, lalu 2: tetap first in, first out.",
+        en: "Moving `inbox` into `outbox` reverses the order, so 1 is on top. 3 goes into `inbox` and has to wait, because `outbox` still holds 2. So the order is 1 and then 2: still first in, first out.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-queue-1-recent-counts",
+      prompt: {
+        id: "`times` berisi waktu permintaan yang terurut naik (boleh sama). Lengkapi `recent_counts(times, window)`: untuk setiap waktu `t`, hitung berapa permintaan sampai saat itu (termasuk dirinya) yang waktunya minimal `t - window`. Kembalikan semua hitungan sebagai list. `window` minimal 0, dan `times` boleh kosong.",
+        en: "`times` holds request times in ascending order (repeats allowed). Complete `recent_counts(times, window)`: for every time `t`, count the requests so far (including itself) whose time is at least `t - window`. Return all counts as a list. `window` is at least 0, and `times` may be empty.",
+      },
+      starter: `def recent_counts(times, window):
+    return []`,
+      solution: `from collections import deque
+
+def recent_counts(times, window):
+    queue = deque()
+    counts = []
+    for t in times:
+        queue.append(t)
+        while queue[0] < t - window:
+            queue.popleft()
+        counts.append(len(queue))
+    return counts`,
+      explanation: {
+        id: "Waktu yang datang lebih dulu juga kedaluwarsa lebih dulu, jadi cukup buang dari depan queue selama terlalu lama. Panjang yang tersisa adalah jawabannya. Waktu tepat `t - window` masih dihitung.",
+        en: "Times that arrive first also expire first, so it is enough to drop from the front while they are too old. The length that remains is the answer. A time of exactly `t - window` still counts.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "recent_counts([1, 2, 5, 6], 3)", expected: "[1, 2, 2, 2]" },
+          { call: "recent_counts([10, 20, 30], 5)", expected: "[1, 1, 1]" },
+          { call: "recent_counts([], 3)", expected: "[]", hidden: true },
+          { call: "recent_counts([4, 4, 4], 0)", expected: "[1, 2, 3]", hidden: true },
+          { call: "recent_counts([1, 4], 3)", expected: "[1, 2]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-queue-1-halving-bug",
+      prompt: {
+        id: "`process_order(jobs)` memproses angka positif sebagai queue. Setiap angka yang diproses dicatat. Jika lebih dari 1, setengahnya (dibulatkan ke bawah) antre lagi di belakang. Function mengembalikan catatan itu, dan `jobs` kosong menghasilkan list kosong. Kode ini salah. Temukan dan perbaiki.",
+        en: "`process_order(jobs)` handles positive numbers as a queue. Every number handled is recorded. If it is greater than 1, half of it (rounded down) queues again at the back. The function returns that record, and empty `jobs` give an empty list. This code is wrong. Find the bug and fix it.",
+      },
+      starter: `from collections import deque
+
+def process_order(jobs):
+    queue = deque(jobs)
+    done = []
+    for i in range(len(queue)):
+        job = queue.popleft()
+        done.append(job)
+        if job > 1:
+            queue.append(job // 2)
+    return done`,
+      solution: `from collections import deque
+
+def process_order(jobs):
+    queue = deque(jobs)
+    done = []
+    while queue:
+        job = queue.popleft()
+        done.append(job)
+        if job > 1:
+            queue.append(job // 2)
+    return done`,
+      explanation: {
+        id: "`range(len(queue))` dihitung sekali saat loop dimulai, jadi angka yang antre belakangan tidak pernah diproses. Pakai `while queue:` supaya panjangnya diperiksa lagi setiap putaran.",
+        en: "`range(len(queue))` is worked out once when the loop starts, so numbers queued later are never handled. Use `while queue:` so that the queue is checked again on every turn.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "process_order([4, 1])", expected: "[4, 1, 2, 1]" },
+          { call: "process_order([1, 1, 1])", expected: "[1, 1, 1]" },
+          { call: "process_order([])", expected: "[]", hidden: true },
+          { call: "process_order([5])", expected: "[5, 2, 1]", hidden: true },
+          { call: "process_order([2, 3])", expected: "[2, 3, 1, 1]", hidden: true },
+        ],
       },
     },
   ],

@@ -1,6 +1,8 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "quick-sort-1" };
+const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
 const partition = `func partition(a []int) int {
 	high := len(a) - 1
 	pivot := a[high]
@@ -287,6 +289,319 @@ func main() {
         en: "The pivot 10 is the largest value, so the other four go left and the right side is empty. An already sorted slice gives the most unbalanced split for a last-element pivot.",
       },
       task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "go-quick-sort-1-smallest-pivot",
+      prompt: {
+        id: "Tulis semua output program, satu baris per fmt.Println().",
+        en: "Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [8, 6, 12, 1],
+        (int) => [int(8, 9), int(5, 7), int(10, 12), int(1, 4)],
+        ([p, q, r, s]) => ({
+          explanation: {
+            id: `Tidak ada elemen yang lebih kecil dari pivot ${s}, jadi loop tidak menukar apa pun dan i tetap 0. Penukaran terakhir menaruh pivot di index 0 dan memindahkan ${p} ke ujung. Elemen lain tidak bergeser.`,
+            en: `No element is smaller than the pivot ${s}, so the loop swaps nothing and i stays 0. The last swap puts the pivot at index 0 and moves ${p} to the end. The other elements do not shift.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+${partition}
+
+func main() {
+	items := []int{${p}, ${q}, ${r}, ${s}}
+	fmt.Println(partition(items))
+	fmt.Println(items)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-quick-sort-1-equal-to-pivot",
+      prompt: {
+        id: "Perhatikan nilai yang sama dengan pivot. Tulis semua output program, satu baris per fmt.Println().",
+        en: "Watch the values equal to the pivot. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [10, 4, 8],
+        (int) => [int(9, 12), int(1, 4), int(5, 8)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Kondisinya a[j] < pivot, jadi ${x} yang sama dengan pivot tidak dipindah ke kiri. Hanya ${y} dan ${z} yang lebih kecil, sehingga pivot berakhir di index 2 dan semua ${x} ada di posisi 2 sampai 4.`,
+            en: `The condition is a[j] < pivot, so a ${x} equal to the pivot is not moved left. Only ${y} and ${z} are smaller, so the pivot ends at index 2 and every ${x} is in positions 2 to 4.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+${partition}
+
+func main() {
+	items := []int{${x}, ${y}, ${x}, ${z}, ${x}}
+	fmt.Println(partition(items))
+	fmt.Println(items)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-quick-sort-1-lost-value",
+      prompt: {
+        id: "Penukaran di dalam loop ini ditulis sebagai dua assignment terpisah. Tulis semua output program, satu baris per fmt.Println().",
+        en: "The swap inside this loop is written as two separate assignments. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [8, 3, 6],
+        (int) => [int(7, 9), int(1, 3), int(4, 6)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Saat ${y} ditemukan, a[0] = a[1] menimpa ${x}. Baris berikutnya hanya menyalin ${y} kembali. ${x} hilang dan ${y} muncul dua kali. Tulis a[i], a[j] = a[j], a[i] supaya kedua nilai lama terbaca dulu.`,
+            en: `When ${y} is found, a[0] = a[1] overwrites ${x}. The next line only copies ${y} back. ${x} is lost and ${y} appears twice. Write a[i], a[j] = a[j], a[i] so both old values are read first.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{${x}, ${y}, ${z}}
+	pivot := a[2]
+	i := 0
+	for j := 0; j < 2; j++ {
+		if a[j] < pivot {
+			a[i] = a[j]
+			a[j] = a[i]
+			i++
+		}
+	}
+	a[2] = a[i]
+	a[i] = pivot
+	fmt.Println(a)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-quick-sort-1-self-swap",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2 3].",
+        en: "Fill in the variables right after the given line has run. Write a slice like [1 2 3].",
+      },
+      ...varying(
+        [27, 33, 78, 2, 56],
+        (int) => [int(20, 29), int(30, 39), int(70, 89), int(1, 9), int(50, 59)],
+        ([p, q, big, small, pivot]) => ({
+          explanation: {
+            id: `${p} dan ${q} lebih kecil dari pivot, dan saat itu i sama dengan j, jadi elemen ditukar dengan dirinya sendiri. Baru setelah ${big} dilewati, i tertinggal dari j dan ${small} benar-benar pindah.`,
+            en: `${p} and ${q} are smaller than the pivot, and at that time i equals j, so each element is swapped with itself. Only after ${big} is skipped does i fall behind j, and ${small} really moves.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+func main() {
+	a := []int{${p}, ${q}, ${big}, ${small}, ${pivot}}
+	pivot := a[4]
+	i := 0
+	for j := 0; j < 4; j++ {
+		if a[j] < pivot {
+			a[i], a[j] = a[j], a[i]
+			i++
+		}
+	}
+	a[i], a[4] = a[4], a[i]
+}`,
+            checkpoints: [
+              { line: 10, visit: 2, variables: ["a", "i", "j"] },
+              { line: 10, visit: 3, variables: ["a", "i", "j"] },
+              { line: 13, visit: 1, variables: ["a", "i"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-quick-sort-1-first-pivot",
+      prompt: {
+        id: "Kali ini pivot yang dipilih adalah elemen pertama. Ia ditukar dulu ke posisi terakhir, lalu loop Lomuto berjalan seperti biasa. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2 3].",
+        en: "This time the chosen pivot is the first element. It is first swapped into the last position, then the usual Lomuto loop runs. Fill in the variables right after the given line has run. Write a slice like [1 2 3].",
+      },
+      ...varying(
+        [58, 74, 11, 87, 45],
+        (int) => [int(50, 59), int(60, 79), int(10, 29), int(80, 99), int(30, 49)],
+        ([pivot, big, small, bigger, low]) => ({
+          explanation: {
+            id: `Penukaran pertama menaruh ${pivot} di ujung dan ${low} di depan. ${low} dan ${small} lebih kecil dari pivot. Setelah loop, ${pivot} ditukar ke index 2, menggantikan ${big} yang pindah ke ujung.`,
+            en: `The first swap puts ${pivot} at the end and ${low} in front. ${low} and ${small} are smaller than the pivot. After the loop, ${pivot} is swapped into index 2, replacing ${big}, which moves to the end.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+func main() {
+	a := []int{${pivot}, ${big}, ${small}, ${bigger}, ${low}}
+	pivot := a[0]
+	a[0], a[4] = a[4], a[0]
+	i := 0
+	for j := 0; j < 4; j++ {
+		if a[j] < pivot {
+			a[i], a[j] = a[j], a[i]
+			i++
+		}
+	}
+	a[i], a[4] = a[4], a[i]
+}`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["a"] },
+              { line: 11, visit: 2, variables: ["a", "i", "j"] },
+              { line: 14, visit: 1, variables: ["a", "i"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-quick-sort-1-possible-result",
+      prompt: {
+        id: "Slice berisi 12, 14, 16, 18, 20 diacak, dengan 16 di posisi terakhir. Setelah partition dengan pivot 16, slice mana yang mungkin menjadi hasilnya, dan index berapa yang dikembalikan?",
+        en: "A slice holding 12, 14, 16, 18, 20 is shuffled, with 16 in the last position. After partition with pivot 16, which slice can be the result, and which index is returned?",
+      },
+      choices: [
+        {
+          prompt: { id: "Hasil yang mungkin", en: "Possible result" },
+          options: options("[12 14 18 16 20]", "[16 14 12 20 18]", "[14 18 16 12 20]", "[14 12 16 20 18]"),
+        },
+        { prompt: { id: "Index yang dikembalikan", en: "Returned index" }, options: options("2", "4", "3") },
+      ],
+      explanation: {
+        id: "Hasil yang sah punya semua nilai lebih kecil di kiri 16 dan semua nilai lebih besar di kanannya. Urutan di dalam tiap sisi boleh acak. Ada dua nilai yang lebih kecil, jadi 16 berada di index 2.",
+        en: "A valid result has every smaller value left of 16 and every larger value right of it. The order inside each side may be anything. There are two smaller values, so 16 is at index 2.",
+      },
+      task: { type: "choice", answers: [3, 0] },
+    },
+    {
+      ...base,
+      id: "go-quick-sort-1-less-or-equal",
+      prompt: {
+        id: "partition dijalankan pada []int{9, 9, 9}. Index berapa yang dikembalikan untuk tiap kondisi di dalam loop?",
+        en: "partition runs on []int{9, 9, 9}. Which index is returned for each condition inside the loop?",
+      },
+      choices: [
+        { prompt: { id: "Dengan a[j] < pivot", en: "With a[j] < pivot" }, options: options("2", "1", "0") },
+        { prompt: { id: "Dengan a[j] <= pivot", en: "With a[j] <= pivot" }, options: options("2", "1", "0") },
+      ],
+      explanation: {
+        id: "Dengan <, tidak ada yang lolos sehingga i tetap 0. Dengan <=, kedua elemen sebelum pivot lolos sehingga i menjadi 2. Keduanya membuat salah satu sisi kosong, jadi banyak nilai sama membuat pembagian tidak seimbang.",
+        en: "With <, nothing passes, so i stays 0. With <=, both elements before the pivot pass, so i becomes 2. Both leave one side empty, so many equal values give an unbalanced split.",
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "go-quick-sort-1-move-smaller",
+      prompt: {
+        id: "Lengkapi moveSmaller(a, value). Pindahkan semua elemen yang lebih kecil dari value ke depan dengan cara Lomuto: i mulai dari 0, j memeriksa semua elemen, dan jika a[j] < value, tukar a[i] dengan a[j] lalu naikkan i. Kembalikan banyaknya elemen yang lebih kecil. value belum tentu ada di a. Untuk slice kosong, kembalikan 0.",
+        en: "Complete moveSmaller(a, value). Move every element smaller than value to the front the Lomuto way: i starts at 0, j checks all elements, and if a[j] < value, swap a[i] with a[j] and raise i. Return how many elements are smaller. value does not have to be in a. For an empty slice, return 0.",
+      },
+      starter: `func moveSmaller(a []int, value int) int {
+	return 0
+}`,
+      solution: `func moveSmaller(a []int, value int) int {
+	i := 0
+	for j := range a {
+		if a[j] < value {
+			a[i], a[j] = a[j], a[i]
+			i++
+		}
+	}
+	return i
+}`,
+      explanation: {
+        id: "Di sini patokannya bukan elemen slice, jadi loop memeriksa semua elemen dan tidak ada penukaran terakhir. Nilai akhir i sama dengan banyaknya elemen yang lebih kecil.",
+        en: "Here the reference is not an element of the slice, so the loop checks every element and there is no last swap. The final i equals the number of smaller elements.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "func() string { a := []int{9, 2, 8, 6}; n := moveSmaller(a, 7); return fmt.Sprint(n, a) }()", expected: `"2 [2 6 8 9]"` },
+          { call: "func() string { a := []int{4, 8, 1}; n := moveSmaller(a, 5); return fmt.Sprint(n, a) }()", expected: `"2 [4 1 8]"` },
+          { call: "func() string { a := []int{}; n := moveSmaller(a, 1); return fmt.Sprint(n, a) }()", expected: `"0 []"`, hidden: true },
+          { call: "func() string { a := []int{3, 5}; n := moveSmaller(a, 3); return fmt.Sprint(n, a) }()", expected: `"0 [3 5]"`, hidden: true },
+          { call: "func() string { a := []int{6, 1}; n := moveSmaller(a, 40); return fmt.Sprint(n, a) }()", expected: `"2 [6 1]"`, hidden: true },
+          { call: "func() string { a := []int{0, -9, 4, -1}; n := moveSmaller(a, 0); return fmt.Sprint(n, a) }()", expected: `"2 [-9 -1 4 0]"`, hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-quick-sort-1-fix-compare",
+      prompt: {
+        id: "partition(a) harus memakai skema Lomuto dengan elemen terakhir sebagai pivot, mengubah a di tempat, dan mengembalikan index pivot. Untuk slice kosong hasilnya -1. Kode ini kadang salah. Cari dan perbaiki bug-nya.",
+        en: "partition(a) must use the Lomuto scheme with the last element as the pivot, change a in place and return the pivot index. For an empty slice the result is -1. This code is sometimes wrong. Find and fix the bug.",
+      },
+      starter: `func partition(a []int) int {
+	if len(a) == 0 {
+		return -1
+	}
+	high := len(a) - 1
+	pivot := a[high]
+	i := 0
+	for j := 0; j < high; j++ {
+		if a[j] < a[i] {
+			a[i], a[j] = a[j], a[i]
+			i++
+		}
+	}
+	a[i], a[high] = pivot, a[i]
+	return i
+}`,
+      solution: `func partition(a []int) int {
+	if len(a) == 0 {
+		return -1
+	}
+	high := len(a) - 1
+	pivot := a[high]
+	i := 0
+	for j := 0; j < high; j++ {
+		if a[j] < pivot {
+			a[i], a[j] = a[j], a[i]
+			i++
+		}
+	}
+	a[i], a[high] = pivot, a[i]
+	return i
+}`,
+      explanation: {
+        id: "a[i] hanyalah tempat berikutnya untuk elemen kecil, bukan patokan. Nilainya berubah-ubah selama loop. Setiap elemen harus dibandingkan dengan pivot.",
+        en: "a[i] is only the next slot for a small element, not the reference. Its value changes during the loop. Every element has to be compared with pivot.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "func() string { a := []int{11, 9, 4, 7}; p := partition(a); return fmt.Sprint(p, a) }()", expected: `"1 [4 7 11 9]"` },
+          { call: "func() string { a := []int{6, 4, 1}; p := partition(a); return fmt.Sprint(p, a) }()", expected: `"0 [1 4 6]"` },
+          { call: "func() string { a := []int{}; p := partition(a); return fmt.Sprint(p, a) }()", expected: `"-1 []"`, hidden: true },
+          { call: "func() string { a := []int{2}; p := partition(a); return fmt.Sprint(p, a) }()", expected: `"0 [2]"`, hidden: true },
+          { call: "func() string { a := []int{4, 6, 8}; p := partition(a); return fmt.Sprint(p, a) }()", expected: `"2 [4 6 8]"`, hidden: true },
+          { call: "func() string { a := []int{7, 7, 3, 7}; p := partition(a); return fmt.Sprint(p, a) }()", expected: `"1 [3 7 7 7]"`, hidden: true },
+        ],
+      },
     },
   ],
 };

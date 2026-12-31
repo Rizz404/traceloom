@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "array-2" };
 const predict = {
@@ -272,6 +273,330 @@ func main() {
           { call: "removeNegatives([]int{0, -5, 0})", expected: "[]int{0, 0}", hidden: true },
           { call: "removeNegatives([]int{})", expected: "[]int{}", hidden: true },
           { call: "func() []int { xs := []int{-1, 6, 7}; removeNegatives(xs); return xs[:2] }()", expected: "[]int{6, 7}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-array-2-insert-middle",
+      prompt: {
+        id: "`slices.Insert(nums, i, x)` menyisipkan `x` di index `i` dan mengembalikan slice barunya. Tulis semua output program, satu baris per fmt.Println().",
+        en: "`slices.Insert(nums, i, x)` inserts `x` at index `i` and returns the new slice. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [2, 4, 7, 18, 26],
+        (int) => [int(1, 3), int(4, 6), int(7, 9), int(10, 19), int(20, 29)],
+        ([a, b, c, x, y]) => ({
+          explanation: {
+            id: `Menyisipkan ${x} di index 1 mendorong ${b} dan ${c} ke kanan, jadi index 2 sekarang berisi ${b}. Sisipan kedua memakai index 3 pada slice yang sudah berubah, sehingga ${y} masuk di antara ${b} dan ${c}.`,
+            en: `Inserting ${x} at index 1 pushes ${b} and ${c} to the right, so index 2 now holds ${b}. The second insert uses index 3 of the changed slice, so ${y} goes between ${b} and ${c}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import (
+	"fmt"
+	"slices"
+)
+
+func main() {
+	nums := []int{${a}, ${b}, ${c}}
+	nums = slices.Insert(nums, 1, ${x})
+	fmt.Println(nums)
+	fmt.Println(nums[2])
+	nums = slices.Insert(nums, 3, ${y})
+	fmt.Println(nums)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-array-2-rotate",
+      prompt: predict,
+      ...varying(
+        [3, 4, 7, 8, 3],
+        (int) => [int(1, 3), int(4, 5), int(6, 7), int(8, 9), int(1, 3)],
+        ([a, b, c, d, k]) => {
+          const start = [a, b, c, d];
+          const end = [...start.slice(k), ...start.slice(0, k)];
+          return {
+            explanation: {
+              id: `Setiap putaran mengambil elemen depan, memotongnya dari slice, lalu menambahkannya di belakang. Jumlah putarannya ${k}, jadi urutan akhirnya \`[${end.join(" ")}]\`. \`len\` tetap 4, hanya index tiap elemen yang berubah.`,
+              en: `Each round takes the front element, cuts it off the slice and appends it at the back. The number of rounds is ${k}, so the final order is \`[${end.join(" ")}]\`. The \`len\` stays 4, only the index of each element changes.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	line := []int{${a}, ${b}, ${c}, ${d}}
+	for i := 0; i < ${k}; i++ {
+		first := line[0]
+		line = append(line[1:], first)
+	}
+	fmt.Println(line)
+	fmt.Println(line[0])
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-array-2-rename",
+      prompt: {
+        id: "Array di balik slice dari `[]int{...}` tepat seukuran isinya, tanpa tempat kosong. Kalau array-nya sudah penuh, `append` membuat array baru dan menyalin isinya ke sana. Tulis semua output program, satu baris per fmt.Println().",
+        en: "The array behind a slice made with `[]int{...}` is exactly as long as its contents, with no free room. When the array is full, `append` makes a new array and copies the contents into it. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [2, 6, 14, 23, 35],
+        (int) => [int(1, 4), int(5, 9), int(10, 19), int(20, 29), int(30, 39)],
+        ([first, second, y, z, w]) => ({
+          explanation: {
+            id: `\`a[0] = ${y}\` mengubah array yang dipakai bersama, jadi \`b\` ikut melihatnya. Array itu sudah penuh, sehingga \`append\` membuat array baru untuk \`a\`. Setelah itu \`a[1] = ${w}\` tidak terlihat dari \`b\`, yang tetap berisi ${y} dan ${second}.`,
+            en: `\`a[0] = ${y}\` changes the shared array, so \`b\` sees it. That array is already full, so \`append\` makes a new array for \`a\`. After that, \`a[1] = ${w}\` is not visible through \`b\`, which still holds ${y} and ${second}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{${first}, ${second}}
+	b := a
+	a[0] = ${y}
+	a = append(a, ${z})
+	a[1] = ${w}
+	fmt.Println(a)
+	fmt.Println(b)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-array-2-move-back",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2 3].",
+        en: "Fill in the variables right after the given line has run. Write a slice like [1 2 3].",
+      },
+      ...varying(
+        [2, 4, 7],
+        (int) => [int(1, 3), int(4, 6), int(7, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Setiap putaran mengambil elemen terakhir dari \`source\`, memotongnya, lalu menambahkannya di akhir \`target\`. ${c} pindah pertama, lalu ${b}, lalu ${a}. Jadi urutan di \`target\` terbalik dan \`source\` menjadi kosong.`,
+            en: `Each round takes the last element of \`source\`, cuts it off and appends it to \`target\`. ${c} moves first, then ${b}, then ${a}. So \`target\` holds the reverse order and \`source\` ends up empty.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	source := []int{${a}, ${b}, ${c}}
+	target := []int{}
+	for len(source) > 0 {
+		last := source[len(source)-1]
+		source = source[:len(source)-1]
+		target = append(target, last)
+	}
+	fmt.Println(target)
+}`,
+            checkpoints: [
+              { line: 11, visit: 1, variables: ["source", "target"] },
+              { line: 11, visit: 2, variables: ["source", "target"] },
+              { line: 11, visit: 3, variables: ["source", "target"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-array-2-insert-loop",
+      prompt: {
+        id: "`slices.Insert(items, i, 0)` menyisipkan angka 0 di index `i`. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2 3].",
+        en: "`slices.Insert(items, i, 0)` inserts the number 0 at index `i`. Fill in the variables right after the given line has run. Write a slice like [1 2 3].",
+      },
+      ...varying(
+        [5, 17],
+        (int) => [int(5, 9), int(10, 19)],
+        ([p, q]) => ({
+          explanation: {
+            id: `Setelah 0 disisipkan, ${p} yang sama pindah ke index \`i+1\`. \`i++\` di dalam \`if\` melompati 0 itu, sehingga ${p} tidak diproses dua kali. Tanpa baris itu, loop akan terus menemukan ${p} yang sama dan tidak pernah berhenti.`,
+            en: `After the 0 is inserted, the same ${p} moves to index \`i+1\`. The \`i++\` inside the \`if\` steps over that 0, so ${p} is not handled twice. Without that line, the loop would keep finding the same ${p} and never stop.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import (
+	"fmt"
+	"slices"
+)
+
+func main() {
+	items := []int{${p}, ${q}, ${p}}
+	i := 0
+	for i < len(items) {
+		if items[i] == ${p} {
+			items = slices.Insert(items, i, 0)
+			i++
+		}
+		i++
+	}
+	fmt.Println(len(items))
+}`,
+            checkpoints: [
+              { line: 14, visit: 1, variables: ["i", "items"] },
+              { line: 12, visit: 2, variables: ["i", "items"] },
+              { line: 14, visit: 2, variables: ["i", "items"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-array-2-append-result",
+      prompt: { id: "Perhatikan apa yang terjadi dengan hasil `append`.", en: "Watch what happens to the result of `append`." },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	line := []int{4, 6}
+	more := append(line, 9)
+	fmt.Println(len(line), len(more))
+}`,
+      choices: [
+        {
+          prompt: { id: "Output program", en: "Program output" },
+          options: [
+            { id: "3 3", en: "3 3" },
+            { id: "2 3", en: "2 3" },
+            { id: "2 2", en: "2 2" },
+          ],
+        },
+        {
+          prompt: {
+            id: "Bagaimana kalau baris 7 hanya `append(line, 9)` dan baris 8 mencetak `len(line)`?",
+            en: "What if line 7 is only `append(line, 9)` and line 8 prints `len(line)`?",
+          },
+          options: [
+            { id: "Error kompilasi", en: "Compile error" },
+            { id: "Mencetak 2", en: "Prints 2" },
+            { id: "Mencetak 3", en: "Prints 3" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`append` tidak mengubah panjang `line`. Ia mengembalikan slice baru, yang di sini disimpan di `more`. Kalau hasilnya tidak dipakai sama sekali, Go menolak mengompilasi program.",
+        en: "`append` does not change the length of `line`. It returns a new slice, stored in `more` here. If the result is not used at all, Go refuses to compile the program.",
+      },
+      task: { type: "choice", answers: [1, 0] },
+    },
+    {
+      ...base,
+      id: "go-array-2-build-cost",
+      prompt: {
+        id: "Sebuah slice dibuat dari kosong dengan memasukkan n angka satu per satu. n sangat besar. Pilih biaya total untuk memasukkan semuanya.",
+        en: "A slice is built from empty by adding n numbers one by one. n is very large. Pick the total cost of adding all of them.",
+      },
+      choices: [
+        {
+          prompt: { id: "Selalu `s = append(s, x)`", en: "Always `s = append(s, x)`" },
+          options: [
+            { id: "O(1)", en: "O(1)" },
+            { id: "O(n)", en: "O(n)" },
+            { id: "O(n²)", en: "O(n²)" },
+          ],
+        },
+        {
+          prompt: { id: "Selalu `s = append([]int{x}, s...)`", en: "Always `s = append([]int{x}, s...)`" },
+          options: [
+            { id: "O(1)", en: "O(1)" },
+            { id: "O(n)", en: "O(n)" },
+            { id: "O(n²)", en: "O(n²)" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Menambah di akhir rata-rata O(1), jadi n kali menjadi O(n). Menambah di depan menyalin semua elemen yang sudah ada: 0, lalu 1, sampai n - 1. Jumlahnya kira-kira n²/2, yaitu O(n²).",
+        en: "Adding at the end is O(1) on average, so n of them make O(n). Adding at the front copies all the elements already there: 0, then 1, up to n - 1. The sum is about n²/2, which is O(n²).",
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "go-array-2-insert-sorted",
+      prompt: {
+        id: "`values` sudah urut dari kecil ke besar. Tulis `insertSorted(values, x)` yang mengembalikan slice berisi angka yang sama ditambah `x`, tetap urut. Slice bisa kosong, dan `x` boleh sama dengan angka yang sudah ada. Package `slices` bisa langsung dipakai.",
+        en: "`values` is sorted from small to large. Write `insertSorted(values, x)`, which returns a slice with the same numbers plus `x`, still sorted. The slice may be empty, and `x` may equal a number already there. You can use the `slices` package.",
+      },
+      starter: `func insertSorted(values []int, x int) []int {
+	return values
+}`,
+      solution: `func insertSorted(values []int, x int) []int {
+	i := 0
+	for i < len(values) && values[i] < x {
+		i++
+	}
+	return slices.Insert(values, i, x)
+}`,
+      explanation: {
+        id: "Maju selama elemennya lebih kecil dari `x`, lalu panggil `slices.Insert(values, i, x)` dan kembalikan hasilnya. Kalau semua lebih kecil, atau slice kosong, `i` sama dengan `len(values)` dan `x` masuk di akhir.",
+        en: "Move forward while the element is smaller than `x`, then call `slices.Insert(values, i, x)` and return the result. If all are smaller, or the slice is empty, `i` equals `len(values)` and `x` goes at the end.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "insertSorted([]int{1, 3, 5}, 4)", expected: "[]int{1, 3, 4, 5}" },
+          { call: "insertSorted([]int{2, 4}, 9)", expected: "[]int{2, 4, 9}" },
+          { call: "insertSorted([]int{}, 7)", expected: "[]int{7}", hidden: true },
+          { call: "insertSorted([]int{5, 6}, 1)", expected: "[]int{1, 5, 6}", hidden: true },
+          { call: "insertSorted([]int{2, 2}, 2)", expected: "[]int{2, 2, 2}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-array-2-with-extra",
+      prompt: {
+        id: "`withExtra(values, extra)` harus mengembalikan slice baru berisi isi `values` ditambah `extra`, tanpa berbagi array dengan `values`. `make([]int, 1, 5)` di tes membuat slice dengan panjang 1 yang array-nya muat 5 elemen, sehingga `append` menulis ke array itu juga. Kode ini gagal untuk slice seperti itu. Perbaiki.",
+        en: "`withExtra(values, extra)` must return a new slice with the contents of `values` plus `extra`, without sharing an array with `values`. `make([]int, 1, 5)` in the tests makes a slice of length 1 whose array has room for 5 elements, so `append` writes into that same array. This code fails for such a slice. Fix it.",
+      },
+      starter: `func withExtra(values []int, extra int) []int {
+	result := values
+	result = append(result, extra)
+	return result
+}`,
+      solution: `func withExtra(values []int, extra int) []int {
+	result := make([]int, len(values))
+	copy(result, values)
+	return append(result, extra)
+}`,
+      explanation: {
+        id: "`result := values` berbagi array. Kalau array itu masih punya tempat, `append` menulis di sana, dan panggilan berikutnya menimpanya. Buat slice baru dengan `make`, salin dengan `copy`, baru `append`.",
+        en: "`result := values` shares the array. If that array has room left, `append` writes there, and the next call overwrites it. Make a new slice with `make`, fill it with `copy`, then `append`.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "func() []int { base := make([]int, 1, 5); base[0] = 1; first := withExtra(base, 2); withExtra(base, 3); return first }()", expected: "[]int{1, 2}" },
+          { call: "withExtra([]int{4, 5}, 6)", expected: "[]int{4, 5, 6}" },
+          { call: "withExtra([]int{}, 5)", expected: "[]int{5}", hidden: true },
+          { call: "func() []int { base := make([]int, 2, 4); withExtra(base, 7); return base[:3] }()", expected: "[]int{0, 0, 0}", hidden: true },
         ],
       },
     },

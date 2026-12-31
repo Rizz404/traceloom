@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "set-1" };
 const predict = {
@@ -226,6 +227,275 @@ print(len(points), (1, 2) in points)`,
           { call: "unique([])", expected: "[]", hidden: true },
           { call: "unique([0, -1, 0])", expected: "[0, -1]", hidden: true },
           { call: "(lambda xs: [unique(xs), xs])([3, 1, 3])", expected: "[[3, 1], [3, 1, 3]]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-set-1-copy",
+      prompt: predict,
+      ...varying(
+        [6, 12, 28, 33],
+        (int) => [int(1, 9), int(11, 19), int(21, 29), int(31, 39)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `\`set(items)\` menyalin nilai yang ada saat itu, yaitu ${a} dan ${b}. Menambah ${c} ke list sesudahnya tidak masuk ke set. \`sorted\` juga membuat list baru, jadi \`append\` ke sana tidak mengubah set.`,
+            en: `\`set(items)\` copies the values that exist at that moment, ${a} and ${b}. Adding ${c} to the list afterwards does not reach the set. \`sorted\` makes a new list too, so \`append\` on it does not change the set.`,
+          },
+          task: {
+            type: "output",
+            code: `items = [${a}, ${b}, ${a}]
+unique = set(items)
+items.append(${c})
+print(len(items), len(unique))
+print(${c} in unique)
+ordered = sorted(unique)
+ordered.append(${d})
+print(len(ordered), len(unique))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-set-1-guest-check",
+      prompt: predict,
+      ...varying(
+        [5, 14, 21, 36],
+        (int) => [int(1, 9), int(11, 19), int(21, 29), int(31, 39)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `Loop berjalan atas \`arrivals\`, bukan atas set. Jadi ${b} dicetak dua kali karena muncul dua kali di \`arrivals\`, dan ${d} dilewati karena tidak diundang. \`in\` tidak mengubah set, jadi panjangnya tetap 3.`,
+            en: `The loop runs over \`arrivals\`, not over the set. So ${b} is printed twice because it appears twice in \`arrivals\`, and ${d} is skipped because it was not invited. \`in\` does not change the set, so its length stays 3.`,
+          },
+          task: {
+            type: "output",
+            code: `invited = {${a}, ${b}, ${c}}
+arrivals = [${b}, ${d}, ${b}, ${a}]
+for guest in arrivals:
+    if guest in invited:
+        print(guest)
+print(len(invited))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-set-1-toggle",
+      prompt: predict,
+      ...varying(
+        [7, 11, 24],
+        (int) => [int(1, 9), int(11, 19), int(21, 29)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Setiap nilai dihapus kalau sudah ada, dan ditambah kalau belum. Jadi panjangnya naik turun: 1, 2, 1, 2, 1, 2. ${a} muncul tiga kali sehingga akhirnya ada. ${b} muncul dua kali sehingga akhirnya tidak ada.`,
+            en: `Each value is removed when it is there and added when it is not. So the length goes up and down: 1, 2, 1, 2, 1, 2. ${a} appears three times, so it ends up inside. ${b} appears twice, so it ends up gone.`,
+          },
+          task: {
+            type: "output",
+            code: `lit = set()
+for room in [${a}, ${b}, ${a}, ${c}, ${b}, ${a}]:
+    if room in lit:
+        lit.remove(room)
+    else:
+        lit.add(room)
+    print(len(lit))
+print(${a} in lit, ${b} in lit)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-set-1-remove-missing",
+      prompt: { id: "Apa yang terjadi saat program ini dijalankan?", en: "What happens when this program runs?" },
+      code: `tags = {"a", "b"}
+tags.discard("z")
+print(len(tags))
+tags.remove("z")
+print("done")`,
+      choices: [
+        {
+          prompt: { id: "Hasil", en: "Result" },
+          options: [
+            { id: "Mencetak 2 lalu done", en: "Prints 2, then done" },
+            { id: "KeyError sebelum mencetak apa pun", en: "KeyError before anything is printed" },
+            { id: "Mencetak 2, lalu KeyError", en: "Prints 2, then KeyError" },
+            { id: "Mencetak 1 lalu done", en: "Prints 1, then done" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`discard` pada nilai yang tidak ada diam saja, jadi 2 tercetak. `remove` pada nilai yang tidak ada menimbulkan `KeyError`, sehingga done tidak pernah tercetak.",
+        en: "`discard` on a missing value does nothing, so 2 is printed. `remove` on a missing value raises `KeyError`, so done is never printed.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-set-1-count-repeats",
+      prompt: fill,
+      ...varying(
+        [3, 17, 22],
+        (int) => [int(1, 9), int(11, 19), int(21, 29)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Setiap nilai yang sudah ada menambah \`repeats\`, tanpa berhenti. Itu terjadi untuk ${a} (dua kali) dan ${b} (sekali), jadi \`repeats\` = 3. Set hanya berisi ${a}, ${b}, dan ${c}, jadi \`unique\` = 3.`,
+            en: `Every value that is already there raises \`repeats\`, without stopping. That happens for ${a} (twice) and ${b} (once), so \`repeats\` = 3. The set only holds ${a}, ${b} and ${c}, so \`unique\` = 3.`,
+          },
+          task: {
+            type: "trace",
+            code: `nums = [${a}, ${b}, ${a}, ${c}, ${a}, ${b}]
+seen = set()
+repeats = 0
+for x in nums:
+    if x in seen:
+        repeats += 1
+    else:
+        seen.add(x)
+unique = len(seen)`,
+            checkpoints: [
+              { line: 6, visit: 2, variables: ["x", "repeats"] },
+              { line: 9, visit: 1, variables: ["repeats", "unique"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-set-1-mutated-object",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `class User:
+    def __init__(self, name):
+        self.name = name
+
+user = User("Ana")
+online = {user}
+user.name = "Budi"
+online.add(user)
+print(user in online, len(online))`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "True 1", en: "True 1" },
+            { id: "True 2", en: "True 2" },
+            { id: "False 1", en: "False 1" },
+            { id: "False 2", en: "False 2" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`User` tidak mengatur kesamaan sendiri, jadi set melihat identitas object. Mengubah `name` tidak membuat object baru, jadi `user` tetap ditemukan dan `add` tidak menambah apa pun.",
+        en: "`User` does not define equality itself, so the set looks at object identity. Changing `name` does not create a new object, so `user` is still found and `add` adds nothing.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "python-set-1-fix-duplicate",
+      prompt: {
+        id: "Perbaiki `has_duplicate(xs)`. Fungsi ini harus mengembalikan `True` hanya kalau ada nilai yang muncul lebih dari sekali. Untuk list kosong, kembalikan `False`.",
+        en: "Fix `has_duplicate(xs)`. It must return `True` only when some value appears more than once. For an empty list, return `False`.",
+      },
+      starter: `def has_duplicate(xs):
+    seen = set()
+    for x in xs:
+        seen.add(x)
+        if x in seen:
+            return True
+    return False`,
+      solution: `def has_duplicate(xs):
+    seen = set()
+    for x in xs:
+        if x in seen:
+            return True
+        seen.add(x)
+    return False`,
+      explanation: {
+        id: "Kalau nilai ditambah dulu, `x in seen` pasti `True`, bahkan pada kemunculan pertama. Periksa dulu, baru tambah.",
+        en: "When the value is added first, `x in seen` is always `True`, even on its first appearance. Check first, then add.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "has_duplicate([1, 2, 1])", expected: "True" },
+          { call: "has_duplicate([1, 2, 3])", expected: "False" },
+          { call: "has_duplicate([])", expected: "False", hidden: true },
+          { call: "has_duplicate([4, 5, 6, 6])", expected: "True", hidden: true },
+          { call: "has_duplicate([0])", expected: "False", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-set-1-jumps",
+      prompt: fill,
+      ...varying(
+        [2, 0, 1],
+        (int) => [int(0, 3), int(0, 2), int(0, 1)],
+        (picks) => {
+          const free = [1, 2, 3, 4];
+          const [p, q, r] = picks.map((i) => free.splice(i, 1)[0]);
+          const jumps = [0, 0, 0, 0, 0];
+          jumps[0] = p;
+          jumps[p] = q;
+          jumps[q] = r;
+          jumps[r] = p;
+          return {
+            explanation: {
+              id: `Program melompat 0, ${p}, ${q}, ${r}, lalu kembali ke ${p}. ${p} sudah ada di \`visited\`, jadi loop berhenti dengan \`i\` = ${p}. Ada 4 posisi yang dikunjungi. Posisi ${free[0]} tidak pernah dicapai. Tanpa set, loop ini tidak akan berhenti.`,
+              en: `The program jumps 0, ${p}, ${q}, ${r}, then back to ${p}. ${p} is already in \`visited\`, so the loop stops with \`i\` = ${p}. 4 positions were visited. Position ${free[0]} is never reached. Without the set this loop would not end.`,
+            },
+            task: {
+              type: "trace",
+              code: `jumps = [${jumps.join(", ")}]
+visited = set()
+i = 0
+while i not in visited:
+    visited.add(i)
+    i = jumps[i]
+count = len(visited)`,
+              checkpoints: [
+                { line: 6, visit: 2, variables: ["i"] },
+                { line: 6, visit: 4, variables: ["i"] },
+                { line: 7, visit: 1, variables: ["count"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-set-1-missing",
+      prompt: {
+        id: "Tulis `missing(n, xs)`. Kembalikan list berisi angka dari 1 sampai `n` yang tidak ada di `xs`, dari kecil ke besar. `xs` boleh berisi duplikat dan angka di luar 1 sampai `n`. Kalau `n` adalah 0, kembalikan list kosong.",
+        en: "Write `missing(n, xs)`. Return a list of the numbers from 1 to `n` that are not in `xs`, from small to large. `xs` may hold duplicates and numbers outside 1 to `n`. When `n` is 0, return an empty list.",
+      },
+      starter: `def missing(n, xs):
+    return []`,
+      solution: `def missing(n, xs):
+    present = set(xs)
+    result = []
+    for value in range(1, n + 1):
+        if value not in present:
+            result.append(value)
+    return result`,
+      explanation: {
+        id: "Masukkan `xs` ke set sekali, lalu periksa setiap angka 1 sampai `n` dengan `in`. Meloop `xs` saja tidak cukup, karena angka yang hilang tidak ada di `xs`.",
+        en: "Put `xs` into a set once, then check every number from 1 to `n` with `in`. Looping over `xs` alone is not enough, because the missing numbers are not in `xs`.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "missing(5, [2, 4])", expected: "[1, 3, 5]" },
+          { call: "missing(3, [3, 1, 2])", expected: "[]" },
+          { call: "missing(0, [1])", expected: "[]", hidden: true },
+          { call: "missing(4, [])", expected: "[1, 2, 3, 4]", hidden: true },
+          { call: "missing(3, [2, 2, 9, -1])", expected: "[1, 3]", hidden: true },
         ],
       },
     },

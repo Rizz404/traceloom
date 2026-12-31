@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "insertion-sort-1" };
 const predict = {
@@ -248,6 +249,287 @@ print(a)`,
           { call: "(lambda a: [insert_last(a), a])([6])", expected: "[0, [6]]", hidden: true },
           { call: "(lambda a: [insert_last(a), a])([2, 4, 4, 4])", expected: "[0, [2, 4, 4, 4]]", hidden: true },
           { call: "(lambda a: [insert_last(a), a])([3, 5, -2])", expected: "[2, [-2, 3, 5]]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-insertion-sort-1-landing",
+      prompt: predict,
+      ...varying(
+        [45, 75, 6, 22],
+        (int) => [int(40, 60), int(70, 90), int(1, 9), int(20, 30)],
+        ([p, q, r, s]) => ({
+          explanation: {
+            id: `Yang dicetak adalah key dan index tempatnya mendarat, yaitu j + 1. ${q} tidak perlu pindah. ${r} lebih kecil dari semuanya, jadi j sampai -1 dan ia mendarat di index 0. ${s} melewati ${q} dan ${p}, tetapi berhenti di belakang ${r}.`,
+            en: `Each line shows the key and the index where it lands, which is j + 1. ${q} does not need to move. ${r} is smaller than everything, so j reaches -1 and it lands at index 0. ${s} passes ${q} and ${p}, but stops behind ${r}.`,
+          },
+          task: {
+            type: "output",
+            code: `a = [${p}, ${q}, ${r}, ${s}]
+for i in range(1, len(a)):
+    key = a[i]
+    j = i - 1
+    while j >= 0 and a[j] > key:
+        a[j + 1] = a[j]
+        j -= 1
+    a[j + 1] = key
+    print(key, j + 1)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-insertion-sort-1-descending",
+      prompt: predict,
+      ...varying(
+        [1, 8, 4],
+        (int) => [int(1, 3), int(7, 9), int(4, 6)],
+        ([low, high, mid]) => ({
+          explanation: {
+            id: `Kondisinya a[j] < key, jadi yang digeser adalah elemen yang lebih kecil. Hasilnya terurut menurun. Putaran pertama membawa ${high} ke depan, putaran kedua menyelipkan ${mid} di antara ${high} dan ${low}.`,
+            en: `The condition is a[j] < key, so the smaller elements are shifted. The result is in descending order. The first round brings ${high} to the front, and the second slips ${mid} between ${high} and ${low}.`,
+          },
+          task: {
+            type: "output",
+            code: `a = [${low}, ${high}, ${mid}]
+for i in range(1, len(a)):
+    key = a[i]
+    j = i - 1
+    while j >= 0 and a[j] < key:
+        a[j + 1] = a[j]
+        j -= 1
+    a[j + 1] = key
+    print(a)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-insertion-sort-1-lost-key",
+      prompt: predict,
+      ...varying(
+        [5, 9, 2],
+        (int) => [int(4, 6), int(7, 9), int(1, 3)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Program ini tidak menyimpan key, ia terus membaca a[i]. Pergeseran pertama menimpa a[2] dengan ${y}, jadi ${z} hilang. Setelah itu ${x} dibandingkan dengan ${y}, bukan dengan ${z}, dan ${y} ditulis lagi di index 1.`,
+            en: `This program does not save the key, it keeps reading a[i]. The first shift overwrites a[2] with ${y}, so ${z} is lost. After that ${x} is compared with ${y}, not with ${z}, and ${y} is written at index 1 again.`,
+          },
+          task: {
+            type: "output",
+            code: `a = [${x}, ${y}, ${z}]
+for i in range(1, len(a)):
+    j = i - 1
+    while j >= 0 and a[j] > a[i]:
+        a[j + 1] = a[j]
+        j -= 1
+    a[j + 1] = a[i]
+    print(a)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-insertion-sort-1-comparisons",
+      prompt: {
+        id: "comparisons menghitung berapa kali sebuah elemen dibandingkan dengan key. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2, 3].",
+        en: "comparisons counts how many times an element is compared with key. Fill in the variables right after the given line has run. Write a list like [1, 2, 3].",
+      },
+      explanation: {
+        id: "Perbandingan yang menghentikan loop juga dihitung. Jadi setiap putaran minimal satu perbandingan, walau tidak ada yang digeser. Hanya key 7 yang butuh dua. Pada input yang hampir terurut, jumlahnya dekat dengan n.",
+        en: "The comparison that stops the loop counts too. So every round makes at least one comparison, even when nothing shifts. Only the key 7 needs two. On almost sorted input the total stays close to n.",
+      },
+      task: {
+        type: "trace",
+        code: `a = [2, 5, 8, 7, 9]
+comparisons = 0
+for i in range(1, len(a)):
+    key = a[i]
+    j = i - 1
+    while j >= 0:
+        comparisons += 1
+        if a[j] <= key:
+            break
+        a[j + 1] = a[j]
+        j -= 1
+    a[j + 1] = key`,
+        checkpoints: [
+          { line: 12, visit: 1, variables: ["j", "comparisons"] },
+          { line: 12, visit: 3, variables: ["a", "j", "comparisons"] },
+          { line: 12, visit: 4, variables: ["j", "comparisons"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-insertion-sort-1-swap-version",
+      prompt: {
+        id: "Versi ini tidak memakai key. Elemen baru ditukar dengan tetangga kirinya sampai pas. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2, 3].",
+        en: "This version has no key. The new element is swapped with its left neighbour until it fits. Fill in the variables right after the given line has run. Write a list like [1, 2, 3].",
+      },
+      ...varying(
+        [6, 9, 3],
+        (int) => [int(4, 6), int(7, 9), int(1, 3)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Pada i = 1 tidak ada penukaran karena ${x} < ${y}. Pada i = 2, angka ${z} berjalan ke kiri, satu penukaran per langkah. Tidak seperti pergeseran dengan key, tidak pernah ada nilai kembar di list.`,
+            en: `At i = 1 nothing is swapped because ${x} < ${y}. At i = 2, ${z} walks to the left, one swap per step. Unlike shifting with a key, the list never holds a doubled value.`,
+          },
+          task: {
+            type: "trace",
+            code: `a = [${x}, ${y}, ${z}]
+for i in range(1, len(a)):
+    j = i
+    while j > 0 and a[j - 1] > a[j]:
+        a[j - 1], a[j] = a[j], a[j - 1]
+        j -= 1`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["j", "a"] },
+              { line: 6, visit: 2, variables: ["j", "a"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-insertion-sort-1-stable-ties",
+      prompt: {
+        id: "Data masuk berurutan: Eka 9, Fani 6, Gita 9, Hadi 6. Insertion sort mengurutkannya menaik berdasarkan nilai, dan nama ikut pindah bersama nilainya. Jawab untuk dua kondisi while.",
+        en: "The records arrive in this order: Eka 9, Fani 6, Gita 9, Hadi 6. Insertion sort orders them ascending by score, and each name moves with its score. Answer for both while conditions.",
+      },
+      choices: [
+        {
+          prompt: { id: "Digeser jika nilainya > key", en: "Shift when the score is > key" },
+          options: [
+            { id: "Hadi, Fani, Gita, Eka", en: "Hadi, Fani, Gita, Eka" },
+            { id: "Fani, Hadi, Eka, Gita", en: "Fani, Hadi, Eka, Gita" },
+            { id: "Fani, Hadi, Gita, Eka", en: "Fani, Hadi, Gita, Eka" },
+          ],
+        },
+        {
+          prompt: { id: "Digeser jika nilainya >= key", en: "Shift when the score is >= key" },
+          options: [
+            { id: "Hadi, Fani, Gita, Eka", en: "Hadi, Fani, Gita, Eka" },
+            { id: "Fani, Hadi, Eka, Gita", en: "Fani, Hadi, Eka, Gita" },
+            { id: "Hadi, Fani, Eka, Gita", en: "Hadi, Fani, Eka, Gita" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Dengan >, nilai yang sama tidak saling melewati, jadi urutan asli terjaga (stable). Dengan >=, setiap data baru melompati semua yang nilainya sama, sehingga urutan di antara nilai sama terbalik.",
+        en: "With >, equal scores do not pass each other, so the original order is kept (stable). With >=, every new record jumps over all equal ones, so the order among equal scores is reversed.",
+      },
+      task: { type: "choice", answers: [1, 0] },
+    },
+    {
+      ...base,
+      id: "python-insertion-sort-1-shift-count",
+      prompt: {
+        id: "Insertion sort menaik dijalankan pada tiap list. Bandingkan banyaknya pergeseran.",
+        en: "An ascending insertion sort runs on each list. Compare the number of shifts.",
+      },
+      choices: [
+        {
+          prompt: { id: "Pergeseran paling banyak", en: "Most shifts" },
+          options: [
+            { id: "[50, 60, 10, 20, 30, 40]", en: "[50, 60, 10, 20, 30, 40]" },
+            { id: "[60, 10, 20, 30, 40, 50]", en: "[60, 10, 20, 30, 40, 50]" },
+            { id: "[30, 20, 10, 40, 50, 60]", en: "[30, 20, 10, 40, 50, 60]" },
+          ],
+        },
+        {
+          prompt: { id: "Pergeseran paling sedikit", en: "Fewest shifts" },
+          options: [
+            { id: "[20, 10, 40, 30, 60, 50]", en: "[20, 10, 40, 30, 60, 50]" },
+            { id: "[30, 20, 10, 40, 50, 60]", en: "[30, 20, 10, 40, 50, 60]" },
+            { id: "[10, 20, 30, 40, 60, 50]", en: "[10, 20, 30, 40, 60, 50]" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Satu pergeseran terjadi untuk tiap pasangan yang urutannya terbalik. [50, 60, 10, 20, 30, 40] punya 8 pasangan, lebih banyak dari 5 pada list yang diawali 60. List dengan satu pasangan terbalik hanya butuh 1 pergeseran.",
+        en: "There is one shift for every pair that is in the wrong order. [50, 60, 10, 20, 30, 40] has 8 such pairs, more than the 5 of the list that starts with 60. A list with one wrong pair needs only 1 shift.",
+      },
+      task: { type: "choice", answers: [0, 2] },
+    },
+    {
+      ...base,
+      id: "python-insertion-sort-1-sort-and-count",
+      prompt: {
+        id: "Tulis insertion_sort(values) yang mengurutkan list itu menaik di tempat dengan insertion sort, lalu mengembalikan total pergeseran elemen. Elemen yang sama dengan key tidak digeser. Untuk list kosong, kembalikan 0.",
+        en: "Write insertion_sort(values), which sorts the list itself in ascending order with insertion sort and returns the total number of element shifts. Elements equal to key are not shifted. For an empty list, return 0.",
+      },
+      starter: `def insertion_sort(values):
+    return 0`,
+      solution: `def insertion_sort(values):
+    shifts = 0
+    for i in range(1, len(values)):
+        key = values[i]
+        j = i - 1
+        while j >= 0 and values[j] > key:
+            values[j + 1] = values[j]
+            j -= 1
+            shifts += 1
+        values[j + 1] = key
+    return shifts`,
+      explanation: {
+        id: "Buat shifts di luar loop luar supaya tidak kembali ke 0 setiap putaran. Naikkan hanya di dalam while, karena di sanalah sebuah elemen digeser.",
+        en: "Create shifts outside the outer loop so it does not go back to 0 every round. Raise it only inside the while loop, because that is where an element is shifted.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "(lambda a: [insertion_sort(a), a])([7, 3, 5])", expected: "[2, [3, 5, 7]]" },
+          { call: "(lambda a: [insertion_sort(a), a])([2, 4, 6])", expected: "[0, [2, 4, 6]]" },
+          { call: "(lambda a: [insertion_sort(a), a])([])", expected: "[0, []]", hidden: true },
+          { call: "(lambda a: [insertion_sort(a), a])([9, 7, 5, 3])", expected: "[6, [3, 5, 7, 9]]", hidden: true },
+          { call: "(lambda a: [insertion_sort(a), a])([4, 1, 4, 1])", expected: "[3, [1, 1, 4, 4]]", hidden: true },
+          { call: "(lambda a: [insertion_sort(a), a])([0, -8])", expected: "[1, [-8, 0]]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-insertion-sort-1-fix-first",
+      prompt: {
+        id: "insertion_sort(values) harus mengurutkan list itu menaik di tempat lalu mengembalikannya. List boleh kosong, berisi duplikat, atau angka negatif. Kode ini kadang salah. Perbaiki.",
+        en: "insertion_sort(values) must sort the list itself in ascending order and return it. The list may be empty or contain duplicates or negative numbers. This code is sometimes wrong. Fix it.",
+      },
+      starter: `def insertion_sort(values):
+    for i in range(1, len(values)):
+        key = values[i]
+        j = i - 1
+        while j > 0 and values[j] > key:
+            values[j + 1] = values[j]
+            j -= 1
+        values[j + 1] = key
+    return values`,
+      solution: `def insertion_sort(values):
+    for i in range(1, len(values)):
+        key = values[i]
+        j = i - 1
+        while j >= 0 and values[j] > key:
+            values[j + 1] = values[j]
+            j -= 1
+        values[j + 1] = key
+    return values`,
+      explanation: {
+        id: "Dengan j > 0, elemen di index 0 tidak pernah dibandingkan. Key yang lebih kecil darinya berhenti di index 1. Kondisi yang benar adalah j >= 0.",
+        en: "With j > 0, the element at index 0 is never compared. A key smaller than it stops at index 1. The right condition is j >= 0.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "insertion_sort([6, 2, 4])", expected: "[2, 4, 6]" },
+          { call: "insertion_sort([1, 9, 5])", expected: "[1, 5, 9]" },
+          { call: "insertion_sort([])", expected: "[]", hidden: true },
+          { call: "insertion_sort([8, 3])", expected: "[3, 8]", hidden: true },
+          { call: "insertion_sort([0, -4, 0, -1])", expected: "[-4, -1, 0, 0]", hidden: true },
         ],
       },
     },

@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "cases-1" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
@@ -216,6 +217,324 @@ def work(n):
         en: "The average is (1 + 2 + ... + 9) / 9 = 5, and it only holds under that assumption. The case says which inputs we discuss, while Big O is a growth bound that can be put on any case.",
       },
       task: { type: "choice", answers: [2, 1] },
+    },
+    {
+      ...base,
+      id: "python-cases-1-frequent-target",
+      prompt: {
+        id: "Tulis semua output program.",
+        en: "Write everything the program prints.",
+      },
+      ...varying(
+        [6, 4],
+        (int) => [int(4, 8), int(2, 7)],
+        ([size, often]) => {
+          const items = Array.from({ length: size }, (_, i) => 10 + 3 * i);
+          const first = items[0];
+          const last = items[size - 1];
+          const front = [...Array<number>(often).fill(first), last];
+          const back = [...Array<number>(often).fill(last), first];
+          return {
+            explanation: {
+              id: `Kedua baris output berasal dari ${often + 1} pencarian pada data yang sama. Saat target depan sering dicari, totalnya ${often} x 1 + ${size} = ${often + size}. Saat target belakang sering dicari, totalnya ${often} x ${size} + 1 = ${often * size + 1}. Rata-rata bergantung pada target mana yang sering muncul, bukan hanya pada datanya.`,
+              en: `Both output lines come from ${often + 1} searches on the same data. When the front target is asked for often, the total is ${often} x 1 + ${size} = ${often + size}. When the back target is asked for often, it is ${often} x ${size} + 1 = ${often * size + 1}. The average depends on which targets show up often, not only on the data.`,
+            },
+            task: {
+              type: "output",
+              code: `def comparisons(items, target):
+    for i in range(len(items)):
+        if items[i] == target:
+            return i + 1
+    return len(items)
+
+def total(items, targets):
+    result = 0
+    for target in targets:
+        result += comparisons(items, target)
+    return result
+
+items = [${items.join(", ")}]
+print(total(items, [${front.join(", ")}]))
+print(total(items, [${back.join(", ")}]))`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-cases-1-sorted-is-worst",
+      prompt: {
+        id: "Tulis semua output program.",
+        en: "Write everything the program prints.",
+      },
+      ...varying(
+        [5, 2, 7],
+        (int) => [int(5, 7), int(2, 3), int(1, 20)],
+        ([size, at, low]) => {
+          const sorted = Array.from({ length: size }, (_, i) => low + 2 * i);
+          const swapped = (p: number) => sorted.map((x, i) => (i === p - 1 ? sorted[p] : i === p ? sorted[p - 1] : x));
+          return {
+            explanation: {
+              id: `Loop berhenti pada pasangan pertama yang urutannya salah. Output pertama ${size - 1}: data sudah urut, break tidak pernah jalan, jadi ini worst case. Output kedua 1: pasangan pertama sudah salah, ini best case. Output ketiga ${at}: pasangan yang salah ada di perbandingan ke-${at}.`,
+              en: `The loop stops at the first pair in the wrong order. The first output is ${size - 1}: the data is already sorted, break never runs, so this is the worst case. The second output is 1: the first pair is already wrong, the best case. The third output is ${at}: the wrong pair is at comparison number ${at}.`,
+            },
+            task: {
+              type: "output",
+              code: `def check(items):
+    checks = 0
+    for i in range(1, len(items)):
+        checks += 1
+        if items[i] < items[i - 1]:
+            break
+    return checks
+
+print(check([${sorted.join(", ")}]))
+print(check([${swapped(1).join(", ")}]))
+print(check([${swapped(at).join(", ")}]))`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-cases-1-max-updates",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [1, 7, 4, 8],
+        (int) => [int(1, 3), int(5, 7), int(2, 4), int(8, 12)],
+        ([a, b, c, d]) => {
+          return {
+            explanation: {
+              id: `Untuk mencari nilai terbesar, semua elemen harus dilihat, jadi checks selalu 3 untuk 4 elemen. updates bergantung pada urutan: di sini 2, karena ${c} tidak lebih besar dari ${b}. Data menurun memberi 0 update, data menaik memberi 3. Apakah best dan worst case berbeda, itu tergantung apa yang kamu hitung.`,
+              en: `To find the largest value every element has to be seen, so checks is always 3 for 4 elements. updates depends on the order: here it is 2, because ${c} is not greater than ${b}. Falling data gives 0 updates, rising data gives 3. Whether the best and worst case differ depends on what you count.`,
+            },
+            task: {
+              type: "trace",
+              code: `items = [${a}, ${b}, ${c}, ${d}]
+best = items[0]
+checks = 0
+updates = 0
+for i in range(1, len(items)):
+    checks += 1
+    if items[i] > best:
+        best = items[i]
+        updates += 1
+print(best, checks, updates)`,
+              checkpoints: [
+                { line: 9, visit: 1, variables: ["best", "checks", "updates"] },
+                { line: 6, visit: 2, variables: ["best", "checks", "updates"] },
+                { line: 9, visit: 2, variables: ["best", "checks", "updates"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-cases-1-mirror-check",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [3, 8, 1, 6, 15],
+        (int) => [int(1, 9), int(1, 9), int(1, 9), int(1, 9), int(10, 20)],
+        ([a, b, c, d, other]) => {
+          const list = [a, b, c, d, d, c, other, a].join(", ");
+          return {
+            explanation: {
+              id: `Program membandingkan elemen dari kedua ujung. Pasangan pertama sama. Pasangan kedua ${b} dan ${other} berbeda, jadi same menjadi False dan break berjalan saat checks = 2. Data 8 elemen ini punya 4 pasangan, tetapi 2 sisanya tidak diperiksa. Worst case terjadi saat semua pasangan sama.`,
+              en: `The program compares elements from both ends. The first pair is equal. The second pair, ${b} and ${other}, differs, so same becomes False and break runs when checks = 2. This data of 8 elements has 4 pairs, but the other 2 are never checked. The worst case is when all pairs are equal.`,
+            },
+            task: {
+              type: "trace",
+              code: `items = [${list}]
+checks = 0
+same = True
+for i in range(len(items) // 2):
+    checks += 1
+    if items[i] != items[len(items) - 1 - i]:
+        same = False
+        break
+print(same, checks)`,
+              checkpoints: [
+                { line: 5, visit: 1, variables: ["i", "checks", "same"] },
+                { line: 7, visit: 1, variables: ["i", "checks", "same"] },
+                { line: 9, visit: 1, variables: ["checks", "same"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-cases-1-best-nested",
+      prompt: {
+        id: "items selalu diawali dua angka 0. Hitung hanya pemanggilan print() saat work(n) dipanggil sekali. Berapa jumlahnya untuk n = 300, apa rumus tepatnya, dan bagaimana pertumbuhannya?",
+        en: "items always starts with two zeros. Count only the print() calls when work(n) is called once. How many are there for n = 300, what is the exact formula, and how does it grow?",
+      },
+      explanation: {
+        id: "Pasangan pertama sudah sama, jadi has_duplicate mencetak satu baris compare lalu return True. Ditambah baris found, jumlahnya selalu 2, yaitu O(1), berapa pun n. Ini best case. Loop bersarang tidak membuat setiap case kuadratik. Loop di work tidak mencetak apa pun.",
+        en: "The first pair is already equal, so has_duplicate prints one compare line and returns True. With the found line the count is always 2, which is O(1), whatever n is. This is the best case. Nested loops do not make every case quadratic. The loop in work prints nothing.",
+      },
+      task: {
+        type: "complexity",
+        code: `def has_duplicate(items):
+    for i in range(len(items)):
+        for j in range(i + 1, len(items)):
+            print("compare", i, j)
+            if items[i] == items[j]:
+                return True
+    return False
+
+def work(n):
+    items = [0]
+    for k in range(n):
+        items.append(k)
+    print("found", has_duplicate(items))`,
+        call: "work(n)",
+        n: 300,
+        formula: "2",
+        growth: "constant",
+      },
+    },
+    {
+      ...base,
+      id: "python-cases-1-every-target",
+      prompt: {
+        id: "work(n) mencari setiap angka dari 0 sampai n - 1 tepat satu kali. Hitung hanya pemanggilan print() saat work(n) dipanggil sekali. Berapa jumlahnya untuk n = 8, apa rumus tepatnya, dan bagaimana pertumbuhannya?",
+        en: "work(n) searches for each number from 0 to n - 1 exactly once. Count only the print() calls when work(n) is called once. How many are there for n = 8, what is the exact formula, and how does it grow?",
+      },
+      explanation: {
+        id: "Target di index 0 butuh 1 cek, di index 1 butuh 2, dan seterusnya. Totalnya 1 + 2 + ... + n = n(n + 1) / 2, yaitu 36 untuk n = 8: kuadratik untuk n pencarian. Dibagi n, rata-rata satu pencarian adalah (n + 1) / 2, yang tetap linear.",
+        en: "A target at index 0 needs 1 check, at index 1 it needs 2, and so on. The total is 1 + 2 + ... + n = n(n + 1) / 2, which is 36 for n = 8: quadratic for n searches. Divided by n, one search takes (n + 1) / 2 on average, which is still linear.",
+      },
+      task: {
+        type: "complexity",
+        code: `def find(items, target):
+    for i in range(len(items)):
+        print("check", i)
+        if items[i] == target:
+            return i
+    return -1
+
+def work(n):
+    items = list(range(n))
+    for target in range(n):
+        find(items, target)`,
+        call: "work(n)",
+        n: 8,
+        formula: "n(n+1)/2",
+        growth: "quadratic",
+      },
+    },
+    {
+      ...base,
+      id: "python-cases-1-which-differ",
+      prompt: {
+        id: "items berisi n angka. Yang dihitung adalah banyaknya putaran loop. Untuk tiap function, apakah best case dan worst case berbeda, untuk n yang sama dan besar?",
+        en: "items holds n numbers. What is counted is the number of loop turns. For each function, do the best case and the worst case differ, for the same large n?",
+      },
+      code: `def total(items):
+    result = 0
+    for x in items:
+        result += x
+    return result
+
+def has(items, target):
+    for x in items:
+        if x == target:
+            return True
+    return False
+
+def count_of(items, target):
+    count = 0
+    for x in items:
+        if x == target:
+            count += 1
+    return count`,
+      choices: ["total", "has", "count_of"].map((name) => ({
+        prompt: { id: name, en: name },
+        options: [
+          { id: "Berbeda", en: "They differ" },
+          { id: "Sama", en: "They are the same" },
+        ],
+      })),
+      explanation: {
+        id: "total dan count_of tidak punya return atau break di dalam loop, jadi selalu n putaran apa pun isinya. count_of punya if, tetapi if itu tidak menghentikan loop. Hanya has yang bisa berhenti lebih awal: 1 putaran di best case, n di worst case.",
+        en: "total and count_of have no return or break inside the loop, so they always take n turns, whatever the contents. count_of has an if, but that if does not stop the loop. Only has can stop early: 1 turn in the best case, n in the worst case.",
+      },
+      task: { type: "choice", answers: [1, 0, 1] },
+    },
+    {
+      ...base,
+      id: "python-cases-1-half-missing",
+      prompt: {
+        id: "Linear search dijalankan pada 8 angka berbeda. Setengah dari pencarian mencari target yang ada, dengan setiap posisi sama mungkinnya. Setengah lagi mencari target yang tidak ada. Jawab kedua pertanyaan.",
+        en: "A linear search runs on 8 different numbers. Half of the searches look for a target that is present, every position being equally likely. The other half look for a missing target. Answer both questions.",
+      },
+      choices: [
+        {
+          prompt: { id: "Rata-rata banyaknya perbandingan", en: "Average number of comparisons" },
+          options: [
+            { id: "4", en: "4" },
+            { id: "4.5", en: "4.5" },
+            { id: "6.25", en: "6.25" },
+            { id: "8", en: "8" },
+          ],
+        },
+        {
+          prompt: { id: "Jika target yang tidak ada makin sering, rata-ratanya", en: "If missing targets become more frequent, the average" },
+          options: [
+            { id: "Tetap sama", en: "Stays the same" },
+            { id: "Naik mendekati 8", en: "Rises towards 8" },
+            { id: "Turun mendekati 1", en: "Falls towards 1" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Target yang ada rata-rata butuh (8 + 1) / 2 = 4.5 perbandingan. Target yang tidak ada selalu butuh 8. Karena masing-masing setengah, rata-ratanya (4.5 + 8) / 2 = 6.25. Makin sering target tidak ada, makin besar bobot angka 8.",
+        en: "A present target takes (8 + 1) / 2 = 4.5 comparisons on average. A missing one always takes 8. As each is half, the average is (4.5 + 8) / 2 = 6.25. The more often the target is missing, the more weight 8 gets.",
+      },
+      task: { type: "choice", answers: [2, 1] },
+    },
+    {
+      ...base,
+      id: "python-cases-1-count-comparisons",
+      prompt: {
+        id: "Tulis comparisons(items, target) yang mengembalikan berapa elemen yang dibandingkan linear search dari depan sebelum berhenti. Pencarian berhenti pada kecocokan pertama. Jika target tidak ada, semua elemen dibandingkan. Untuk items kosong, kembalikan 0.",
+        en: "Write comparisons(items, target), which returns how many elements a linear search from the front compares before it stops. The search stops at the first match. If target is missing, every element is compared. For empty items, return 0.",
+      },
+      starter: `def comparisons(items, target):
+    pass`,
+      solution: `def comparisons(items, target):
+    count = 0
+    for item in items:
+        count += 1
+        if item == target:
+            break
+    return count`,
+      explanation: {
+        id: "Hitung dulu, baru cek apakah cocok, supaya elemen yang cocok ikut terhitung. Hasilnya 1 di best case dan sama dengan panjang data di worst case. Kesalahan umum adalah mengembalikan index, yang kurang 1.",
+        en: "Count first and then check for a match, so the matching element is counted too. The result is 1 in the best case and the length of the data in the worst case. A common mistake is to return the index, which is 1 too small.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "comparisons([6, 2, 8, 1], 8)", expected: "3" },
+          { call: "comparisons([4, 7, 9], 5)", expected: "3" },
+          { call: "comparisons([], 1)", expected: "0", hidden: true },
+          { call: "comparisons([2, 2, 2, 2], 2)", expected: "1", hidden: true },
+          { call: "comparisons([9, 8, 7, 6, 5], 5)", expected: "5", hidden: true },
+        ],
+      },
     },
   ],
 };

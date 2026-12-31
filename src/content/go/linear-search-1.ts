@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "linear-search-1" };
 const predict = {
@@ -338,6 +339,388 @@ func main() {
           { call: "fmt.Sprint(firstAndLast([]int{}, 1))", expected: `"-1 -1"`, hidden: true },
           { call: "fmt.Sprint(firstAndLast([]int{6}, 6))", expected: `"0 0"`, hidden: true },
           { call: "fmt.Sprint(firstAndLast([]int{-3, 0, -3}, -3))", expected: `"0 2"`, hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-linear-search-1-last-skips-first",
+      prompt: predict,
+      ...varying(
+        [2, 6, 9],
+        (int) => [int(1, 3), int(4, 6), int(7, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Scan dari belakang menemukan ${b} di index 3 dan ${c} di index 2. Untuk ${a}, hasilnya -1 padahal ${a} ada di index 0: \`i > 0\` berhenti sebelum index 0 diperiksa.`,
+            en: `The scan from the back finds ${b} at index 3 and ${c} at index 2. For ${a} the result is -1 although ${a} is at index 0: \`i > 0\` stops before index 0 is checked.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func lastIndex(xs []int, target int) int {
+	for i := len(xs) - 1; i > 0; i-- {
+		if xs[i] == target {
+			return i
+		}
+	}
+	return -1
+}
+
+func main() {
+	xs := []int{${a}, ${b}, ${c}, ${b}}
+	fmt.Println(lastIndex(xs, ${b}))
+	fmt.Println(lastIndex(xs, ${a}))
+	fmt.Println(lastIndex(xs, ${c}))
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-linear-search-1-zero-is-found",
+      prompt: predict,
+      ...varying(
+        [1, 8, 9],
+        (int) => [int(1, 4), int(5, 8), int(9, 12)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `${c} ada di index 2, jadi dicetak found 2. ${a} ada di index 0, tetapi 0 > 0 bernilai salah, jadi program mencetak missing padahal nilainya ada. 0 memang tidak ada. Cek yang benar adalah i >= 0 atau membandingkan dengan -1.`,
+            en: `${c} is at index 2, so found 2 is printed. ${a} is at index 0, but 0 > 0 is false, so the program prints missing although the value is there. 0 really is missing. The right check is i >= 0 or a comparison with -1.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func indexOf(xs []int, target int) int {
+	for i := 0; i < len(xs); i++ {
+		if xs[i] == target {
+			return i
+		}
+	}
+	return -1
+}
+
+func report(target int) {
+	i := indexOf([]int{${a}, ${b}, ${c}}, target)
+	if i > 0 {
+		fmt.Println("found", i)
+	} else {
+		fmt.Println("missing")
+	}
+}
+
+func main() {
+	report(${c})
+	report(${a})
+	report(0)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-linear-search-1-parallel-lookup",
+      prompt: predict,
+      ...varying(
+        [6, 8, 10],
+        (int) => [int(3, 6), int(7, 9), int(10, 14)],
+        ([p, m, late]) => ({
+          explanation: {
+            id: `Kedua data dihubungkan lewat index yang sama. cake ada di index 1, jadi ${m}. soup ada di index 0 dan 2, dan pencarian berhenti di yang pertama, jadi ${p}, bukan ${late}. salad tidak ada, jadi 0.`,
+            en: `The two lists of data are linked by the same index. cake is at index 1, so ${m}. soup is at indexes 0 and 2, and the search stops at the first, so ${p}, not ${late}. salad is missing, so 0.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+var names = []string{"soup", "cake", "soup"}
+var prices = []int{${p}, ${m}, ${late}}
+
+func priceOf(name string) int {
+	for i := 0; i < len(names); i++ {
+		if names[i] == name {
+			return prices[i]
+		}
+	}
+	return 0
+}
+
+func main() {
+	fmt.Println(priceOf("cake"))
+	fmt.Println(priceOf("soup"))
+	fmt.Println(priceOf("salad"))
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-linear-search-1-first-without-break",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [4, 7, 13],
+        (int) => [int(1, 4), int(5, 9), int(10, 14)],
+        ([a, t, b]) => ({
+          explanation: {
+            id: `Cocok pertama ada di index 1. Loop tidak berhenti, tetapi syarat found == -1 hanya benar sekali, jadi found tetap 1 sementara count terus naik sampai 3. Tanpa syarat itu, found akan berisi index terakhir, yaitu 4.`,
+            en: `The first match is at index 1. The loop does not stop, but the condition found == -1 is true only once, so found stays 1 while count keeps rising to 3. Without that condition found would hold the last index, 4.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	xs := []int{${a}, ${t}, ${b}, ${t}, ${t}}
+	found := -1
+	count := 0
+	for i := 0; i < len(xs); i++ {
+		if xs[i] == ${t} {
+			count++
+			if found == -1 {
+				found = i
+			}
+		}
+	}
+	fmt.Println(found, count)
+}`,
+            checkpoints: [
+              { line: 11, visit: 1, variables: ["i", "found", "count"] },
+              { line: 11, visit: 2, variables: ["i", "found", "count"] },
+              { line: 17, visit: 1, variables: ["found", "count"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-linear-search-1-backward-while",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [1, 3, 5, 8, 2],
+        (int) => [int(1, 2), int(3, 4), int(5, 6), int(7, 9), int(0, 2)],
+        ([a, b, c, d, p]) => {
+          const xs = [a, b, c, d];
+          return {
+            explanation: {
+              id: `Loop pertama mundur sampai xs[i] sama dengan ${xs[p]}, jadi berhenti di i = ${p}. Loop kedua mencari 0 yang tidak ada, sehingga j turun sampai -1. Syarat j >= 0 dicek lebih dulu, dan && tidak mengecek sisi kanan kalau sisi kiri salah, jadi xs[-1] tidak pernah dibaca, sehingga tidak panic.`,
+              en: `The first loop walks back until xs[i] equals ${xs[p]}, so it stops at i = ${p}. The second loop looks for 0, which is missing, so j falls to -1. The condition j >= 0 is checked first, and && skips the right side when the left side is false, so xs[-1] is never read, so there is no panic.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	xs := []int{${a}, ${b}, ${c}, ${d}}
+	i := len(xs) - 1
+	for i >= 0 && xs[i] != ${xs[p]} {
+		i--
+	}
+	fmt.Println(i)
+	j := len(xs) - 1
+	for j >= 0 && xs[j] != 0 {
+		j--
+	}
+	fmt.Println(j)
+}`,
+              checkpoints: [
+                { line: 9, visit: 1, variables: ["i"] },
+                { line: 11, visit: 1, variables: ["i"] },
+                { line: 14, visit: 4, variables: ["i", "j"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-linear-search-1-missing-as-index",
+      prompt: {
+        id: "Target yang dicari tidak ada. Jawab kedua pertanyaan.",
+        en: "The target searched for is missing. Answer both questions.",
+      },
+      code: `package main
+
+import "fmt"
+
+func indexOf(xs []int, target int) int {
+	for i := 0; i < len(xs); i++ {
+		if xs[i] == target {
+			return i
+		}
+	}
+	return -1
+}
+
+func main() {
+	xs := []int{6, 4, 2}
+	i := indexOf(xs, 9)
+	fmt.Println(xs[i])
+}`,
+      choices: [
+        {
+          prompt: { id: "Hasil fmt.Println(xs[i])", en: "Result of fmt.Println(xs[i])" },
+          options: [
+            { id: "2", en: "2" },
+            { id: "0", en: "0" },
+            { id: "-1", en: "-1" },
+            { id: "Program panic", en: "The program panics" },
+          ],
+        },
+        {
+          prompt: { id: "Perbaikan yang tepat", en: "The right fix" },
+          options: [
+            { id: "Mulai loop dari index 1", en: "Start the loop at index 1" },
+            { id: "Kembalikan 0 kalau tidak ketemu", en: "Return 0 when not found" },
+            { id: "Cetak hanya jika i != -1", en: "Print only if i != -1" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "indexOf mengembalikan -1. Index ini baru diketahui saat program berjalan, jadi compiler menerimanya, lalu membaca xs[-1] membuat program panic. Cek dulu i != -1. Mengembalikan 0 tidak membantu, karena 0 adalah index elemen pertama.",
+        en: "indexOf returns -1. The index is only known while the program runs, so the compiler accepts it, and reading xs[-1] then makes the program panic. Check i != -1 first. Returning 0 does not help, because 0 is the index of the first element.",
+      },
+      task: { type: "choice", answers: [3, 2] },
+    },
+    {
+      ...base,
+      id: "go-linear-search-1-early-break",
+      prompt: {
+        id: "has seharusnya mengembalikan true jika target ada di xs. Penulisnya menambahkan break agar pencarian cepat berhenti. Jawab kedua pertanyaan.",
+        en: "has should return true when target is in xs. Its author added a break so that the search stops sooner. Answer both questions.",
+      },
+      code: `package main
+
+func has(xs []int, target int) bool {
+	for _, x := range xs {
+		if x == target {
+			return true
+		}
+		if x > target {
+			break
+		}
+	}
+	return false
+}
+
+func main() {}`,
+      choices: [
+        {
+          prompt: { id: "Panggilan yang hasilnya salah", en: "The call with a wrong result" },
+          options: [
+            { id: "has([]int{1, 3, 7}, 3)", en: "has([]int{1, 3, 7}, 3)" },
+            { id: "has([]int{1, 3, 7}, 9)", en: "has([]int{1, 3, 7}, 9)" },
+            { id: "has([]int{2, 6, 8}, 5)", en: "has([]int{2, 6, 8}, 5)" },
+            { id: "has([]int{6, 1, 2}, 1)", en: "has([]int{6, 1, 2}, 1)" },
+          ],
+        },
+        {
+          prompt: { id: "break itu aman jika", en: "That break is safe if" },
+          options: [
+            { id: "xs urut dari kecil ke besar", en: "xs is sorted from small to large" },
+            { id: "Nilai di xs tidak ada yang kembar", en: "xs has no repeated values" },
+            { id: "target bernilai positif", en: "target is positive" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Pada data 6 di depan, 6 lebih besar dari target 1, sehingga break berjalan sebelum 1 diperiksa. Berhenti lebih awal hanya benar kalau semua nilai sesudahnya pasti lebih besar lagi, yaitu saat data urut. Linear search biasa tidak butuh data urut.",
+        en: "In the data that starts with 6, 6 is greater than the target 1, so break runs before 1 is checked. Stopping early is only right when every later value is surely greater still, which means sorted data. A plain linear search needs no sorted data.",
+      },
+      task: { type: "choice", answers: [3, 0] },
+    },
+    {
+      ...base,
+      id: "go-linear-search-1-fix-overwrite",
+      prompt: {
+        id: "has seharusnya mengembalikan true jika target ada di mana saja di xs, dan false jika tidak ada atau xs kosong. Cari dan perbaiki bug-nya.",
+        en: "has should return true when target is anywhere in xs, and false when it is missing or xs is empty. Find and fix the bug.",
+      },
+      starter: `func has(xs []int, target int) bool {
+	found := false
+	for _, x := range xs {
+		found = x == target
+	}
+	return found
+}`,
+      solution: `func has(xs []int, target int) bool {
+	for _, x := range xs {
+		if x == target {
+			return true
+		}
+	}
+	return false
+}`,
+      explanation: {
+        id: "found ditimpa di setiap putaran, jadi hasilnya hanya menggambarkan elemen terakhir. Begitu cocok, langsung return. Cara lain: hanya ubah found saat cocok, jangan pernah mengembalikannya ke false.",
+        en: "found is overwritten in every turn, so the result only describes the last element. Return as soon as there is a match. Another way: change found only on a match, and never set it back to false.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "has([]int{2, 5, 4}, 5)", expected: "true" },
+          { call: "has([]int{2, 5, 4}, 8)", expected: "false" },
+          { call: "has([]int{}, 6)", expected: "false", hidden: true },
+          { call: "has([]int{6, 1, 1}, 6)", expected: "true", hidden: true },
+          { call: "has([]int{3, 9}, 9)", expected: "true", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-linear-search-1-second-index",
+      prompt: {
+        id: "Tulis secondIndex(xs, target) yang mengembalikan indeks kemunculan kedua target di xs. Jika target muncul kurang dari dua kali, atau xs kosong, kembalikan -1.",
+        en: "Write secondIndex(xs, target), which returns the index of the second time target appears in xs. If target appears fewer than two times, or xs is empty, return -1.",
+      },
+      starter: `func secondIndex(xs []int, target int) int {
+	return 0
+}`,
+      solution: `func secondIndex(xs []int, target int) int {
+	seen := 0
+	for i, x := range xs {
+		if x == target {
+			seen++
+			if seen == 2 {
+				return i
+			}
+		}
+	}
+	return -1
+}`,
+      explanation: {
+        id: "Hitung berapa kali target sudah ditemukan, dan kembalikan index saat hitungannya menjadi 2. Kemunculan pertama tidak menghentikan loop. Kesalahan umum adalah mengembalikan index terakhir, yang salah kalau target muncul tiga kali.",
+        en: "Count how often target has been found, and return the index when the count becomes 2. The first appearance does not stop the loop. A common mistake is to return the last index, which is wrong when target appears three times.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "secondIndex([]int{3, 8, 3, 3}, 3)", expected: "2" },
+          { call: "secondIndex([]int{7, 1, 9}, 1)", expected: "-1" },
+          { call: "secondIndex([]int{}, 5)", expected: "-1", hidden: true },
+          { call: "secondIndex([]int{4, 4}, 4)", expected: "1", hidden: true },
+          { call: "secondIndex([]int{2, 6, 6, 2}, 2)", expected: "3", hidden: true },
         ],
       },
     },

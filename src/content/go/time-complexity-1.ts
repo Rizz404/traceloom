@@ -1,7 +1,17 @@
 import type { Growth } from "@/grading";
 import type { LevelContent, Localized, Question } from "../types";
+import { type Int, varying } from "../vary";
 
 const base = { version: 1, level: "time-complexity-1" };
+const growthOptions = [
+  { id: "Konstan", en: "Constant" },
+  { id: "Linear", en: "Linear" },
+  { id: "Kuadratik", en: "Quadratic" },
+];
+const varied = <T>(first: T, pick: (int: Int) => T, make: (values: T) => Question): Question => ({
+  ...make(first),
+  ...varying(first, pick, make),
+});
 
 function count(id: string, n: number, formula: string, growth: Growth, body: string, explanation: Localized): Question {
   return {
@@ -223,5 +233,291 @@ func main() {
         en: "The nested loops print n x n times. The done line is outside both loops, so it runs only once. The total is n² + 1, which is 17 for n = 4.",
       },
     ),
+    {
+      ...count("helper-lines", 7, "3n+1", "linear", "", {
+        id: "Setiap pemanggilan show mencetak 3 baris, dan show dipanggil n kali, jadi 3n. Ditambah baris books menjadi 3n + 1, yaitu 22 untuk n = 7. Kesalahan umum adalah menghitung satu pemanggilan show sebagai satu baris.",
+        en: "Every call of show prints 3 lines, and show is called n times, so 3n. With the books line it is 3n + 1, which is 22 for n = 7. A common mistake is to count one call of show as one line.",
+      }),
+      task: {
+        type: "complexity",
+        code: `func show(book int) {
+	fmt.Println("book", book)
+	fmt.Println("page", book*10)
+	fmt.Println("----")
+}
+
+func work(n int) {
+	fmt.Println("books")
+	for i := 0; i < n; i++ {
+		show(i)
+	}
+}`,
+        call: "work(n)",
+        n: 7,
+        formula: "3n+1",
+        growth: "linear",
+      },
+    },
+    count(
+      "first-turn",
+      6,
+      "n+1",
+      "linear",
+      `	for i := 0; i < n; i++ {
+		if i == 0 {
+			fmt.Println("top")
+		}
+		fmt.Println(i)
+	}`,
+      {
+        id: "Baris yang mencetak i berjalan n kali. Baris top ada di dalam loop, tetapi kondisinya hanya benar saat i = 0, jadi hanya sekali. Totalnya n + 1, yaitu 7 untuk n = 6, bukan 2n.",
+        en: "The line that prints i runs n times. The top line is inside the loop, but its condition is true only when i = 0, so it runs once. The total is n + 1, which is 7 for n = 6, not 2n.",
+      },
+    ),
+    varied(
+      [3, 1],
+      (int) => [int(2, 6), int(1, 5)],
+      ([each, tail]) =>
+        count(
+          "inclusive",
+          7,
+          `${each}(n+1)+${tail}`,
+          "linear",
+          `	for i := 0; i <= n; i++ {
+		for j := 0; j < ${each}; j++ {
+			fmt.Println(i, j)
+		}
+	}
+	for k := 0; k < ${tail}; k++ {
+		fmt.Println("end", k)
+	}`,
+          {
+            id: `Karena kondisinya i <= n dan i mulai dari 0, loop luar berjalan n + 1 kali, bukan n. Tiap putaran mencetak ${each} baris. Banyaknya baris dari loop terakhir selalu ${tail}. Untuk n = 7 hasilnya ${each} x 8 + ${tail} = ${each * 8 + tail}.`,
+            en: `Because the condition is i <= n and i starts at 0, the outer loop runs n + 1 times, not n. Each turn prints ${each} lines. The number of lines from the last loop is always ${tail}. For n = 7 that is ${each} x 8 + ${tail} = ${each * 8 + tail}.`,
+          },
+        ),
+    ),
+    {
+      ...base,
+      id: "go-time-complexity-1-double-input",
+      prompt: {
+        id: "linear(n) dan square(n) memberi banyaknya pemanggilan fmt.Println() dari dua program untuk input n. Tulis semua output program ini.",
+        en: "linear(n) and square(n) give the number of fmt.Println() calls of two programs for the input n. Write everything this program prints.",
+      },
+      ...varying(
+        [11, 6],
+        (int) => [int(10, 40), int(1, 9)],
+        ([n, extraLines]) => ({
+          explanation: {
+            id: `Saat input menjadi dua kali lipat, dari ${n} ke ${2 * n}, hitungan linear naik dari ${2 * n + extraLines} ke ${4 * n + extraLines}, sedikit kurang dari dua kali. Hitungan kuadratik naik dari ${n * n} ke ${4 * n * n}, yaitu tepat empat kali.`,
+            en: `When the input doubles, from ${n} to ${2 * n}, the linear count goes from ${2 * n + extraLines} to ${4 * n + extraLines}, a little less than twice as much. The quadratic count goes from ${n * n} to ${4 * n * n}, which is exactly four times as much.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func linear(n int) int {
+	return 2*n + ${extraLines}
+}
+
+func square(n int) int {
+	return n * n
+}
+
+func main() {
+	fmt.Println(linear(${n}), linear(${2 * n}))
+	fmt.Println(square(${n}), square(${2 * n}))
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-time-complexity-1-empty-input",
+      prompt: { id: "Tulis semua output program.", en: "Write everything the program prints." },
+      ...varying(
+        [2, 7],
+        (int) => [int(2, 4), int(3, 15)],
+        ([n, step]) => ({
+          explanation: {
+            id: `Di work(0) kondisi 1 <= 0 langsung salah, jadi loop tidak berjalan. Baris begin dan stop di luar loop tetap berjalan, sehingga n = 0 masih mencetak 2 baris. work(${n}) mencetak ${n + 2} baris.`,
+            en: `In work(0) the condition 1 <= 0 is false at once, so the loop does not run. The begin and stop lines outside the loop still run, so n = 0 still prints 2 lines. work(${n}) prints ${n + 2} lines.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func work(n int) {
+	fmt.Println("begin", n)
+	for i := 1; i <= n; i++ {
+		fmt.Println(i * ${step})
+	}
+	fmt.Println("stop")
+}
+
+func main() {
+	work(0)
+	work(${n})
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-time-complexity-1-row-counter",
+      prompt: {
+        id: "count mencatat banyaknya baris yang akan dicetak sebuah grid. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "count records how many lines a grid would print. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [6, 2],
+        (int) => [int(3, 10), int(1, 4)],
+        ([n, start]) => ({
+          explanation: {
+            id: `count mulai dari ${start}. Setiap baris grid menambah ${n} dari loop dalam dan 1 dari baris 12 program, jadi ${n + 1} per putaran luar. Kesalahan umum adalah lupa bahwa baris setelah loop dalam ikut berjalan di setiap putaran luar.`,
+            en: `count starts at ${start}. Every row of the grid adds ${n} from the inner loop and 1 from line 12 of the program, so ${n + 1} per outer turn. A common mistake is to forget that the line after the inner loop also runs on every outer turn.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	n := ${n}
+	count := ${start}
+	for row := 0; row < n; row++ {
+		for col := 0; col < n; col++ {
+			count++
+		}
+		count++
+	}
+	fmt.Println(count)
+}`,
+            checkpoints: [
+              { line: 12, visit: 1, variables: ["row", "count"] },
+              { line: 12, visit: 2, variables: ["row", "count"] },
+              { line: 12, visit: 3, variables: ["row", "count"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-time-complexity-1-hidden-growth",
+      prompt: {
+        id: "Hitung hanya pemanggilan fmt.Println(). Bagaimana jumlahnya tumbuh saat n membesar?",
+        en: "Count only the fmt.Println() calls. How does the number grow as n gets bigger?",
+      },
+      code: `package main
+
+import "fmt"
+
+func fixed(n int) {
+	for i := 0; i < 800; i++ {
+		fmt.Println(i)
+	}
+}
+
+func line(n int) {
+	for j := 0; j < n; j++ {
+		fmt.Println(j)
+	}
+}
+
+func repeat(n int) {
+	for i := 0; i < n; i++ {
+		line(n)
+	}
+}
+
+func main() {}`,
+      choices: [
+        { prompt: { id: "fixed(n)", en: "fixed(n)" }, options: [growthOptions[1], growthOptions[2], growthOptions[0]] },
+        { prompt: { id: "repeat(n)", en: "repeat(n)" }, options: [growthOptions[2], growthOptions[0], growthOptions[1]] },
+      ],
+      explanation: {
+        id: "Banyaknya baris dari fixed selalu 800, berapa pun n, jadi konstan walaupun angkanya besar. repeat hanya punya satu loop, tetapi setiap putarannya memanggil line yang punya loop sampai n. Jadi n x n, kuadratik.",
+        en: "The number of lines from fixed is always 800, whatever n is, so it is constant even though the number is large. repeat has only one loop, but every turn calls line, which has a loop up to n. So n x n, quadratic.",
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "go-time-complexity-1-total-lines",
+      prompt: {
+        id: "Sebuah program mencetak satu judul. Lalu untuk setiap tim ia mencetak satu nama tim, satu baris per anggota, dan satu garis pemisah. Di akhir ia mencetak dua baris penutup. Tulis totalLines(teams, members) yang mengembalikan banyaknya baris. teams dan members antara 0 dan 1000.",
+        en: "A program prints one title. Then for every team it prints one team name, one line per member, and one separator line. At the end it prints two closing lines. Write totalLines(teams, members), which returns the number of lines. teams and members are between 0 and 1000.",
+      },
+      starter: `func totalLines(teams int, members int) int {
+	return 0
+}`,
+      solution: `func totalLines(teams int, members int) int {
+	return teams*(members+2) + 3
+}`,
+      explanation: {
+        id: "Judul dan penutup berjalan sekali, jadi 1 + 2 = 3. Setiap tim memberi 2 + members baris. Totalnya teams * (members + 2) + 3. Kalau members = 0, nama tim dan garisnya tetap dicetak.",
+        en: "The title and closing lines run once, so 1 + 2 = 3. Every team gives 2 + members lines. The total is teams * (members + 2) + 3. When members = 0, the team name and the separator are still printed.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "totalLines(3, 4)", expected: "21" },
+          { call: "totalLines(1, 1)", expected: "6" },
+          { call: "totalLines(0, 5)", expected: "3", hidden: true },
+          { call: "totalLines(4, 0)", expected: "11", hidden: true },
+          { call: "totalLines(10, 10)", expected: "123", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-time-complexity-1-fix-sequence",
+      prompt: {
+        id: "Sebuah program punya loop pertama yang mencetak 2 baris per putaran, sebanyak n putaran. Setelah loop itu selesai, loop kedua mencetak 3 baris per putaran, juga n putaran. Terakhir ada 1 baris. countLines(n) harus mengembalikan banyaknya baris, tetapi kode ini salah. Perbaiki. n antara 0 dan 1000.",
+        en: "A program has a first loop that prints 2 lines per turn, for n turns. After that loop has finished, a second loop prints 3 lines per turn, also for n turns. Last there is 1 line. countLines(n) must return the number of lines, but this code is wrong. Fix it. n is between 0 and 1000.",
+      },
+      starter: `func countLines(n int) int {
+	count := 0
+	for i := 0; i < n; i++ {
+		count += 2
+		for j := 0; j < n; j++ {
+			count += 3
+		}
+	}
+	return count + 1
+}`,
+      solution: `func countLines(n int) int {
+	count := 0
+	for i := 0; i < n; i++ {
+		count += 2
+	}
+	for j := 0; j < n; j++ {
+		count += 3
+	}
+	return count + 1
+}`,
+      explanation: {
+        id: "Kurung kurawal loop pertama ditutup terlalu lambat, sehingga loop kedua berjalan lagi di setiap putaran. Loop yang berurutan dijumlahkan: 2n + 3n + 1 = 5n + 1.",
+        en: "The brace of the first loop closes too late, so the second loop runs again on every turn. Loops in sequence are added: 2n + 3n + 1 = 5n + 1.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "countLines(3)", expected: "16" },
+          { call: "countLines(5)", expected: "26" },
+          { call: "countLines(0)", expected: "1", hidden: true },
+          { call: "countLines(1)", expected: "6", hidden: true },
+          { call: "countLines(10)", expected: "51", hidden: true },
+        ],
+      },
+    },
   ],
 };

@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "linked-list-1" };
 const predict = {
@@ -267,6 +268,313 @@ func main() {
         en: "`pointer = nil` only changes what the variable `pointer` holds. `head.next` is not touched, so the list still has four nodes. To cut the list you would have to write `head.next = nil`.",
       },
       task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "go-linked-list-1-link-later",
+      prompt: predict,
+      ...varying(
+        [2, 5, 8],
+        (int) => [int(1, 3), int(4, 6), int(7, 9)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Urutan list ditentukan oleh \`next\`, bukan oleh urutan pembuatan node. \`a.next\` menunjuk \`c\`, lalu \`c.next\` menunjuk \`b\`, jadi outputnya ${x}, ${z}, ${y}. \`b.next\` tetap \`nil\` sehingga loop berhenti di \`b\`.`,
+            en: `The order of a list is set by \`next\`, not by the order the nodes were created. \`a.next\` points to \`c\` and \`c.next\` points to \`b\`, so the output is ${x}, ${z}, ${y}. \`b.next\` stays \`nil\`, so the loop stops at \`b\`.`,
+          },
+          task: {
+            type: "output",
+            code: `${program}
+func main() {
+	a := &Node{value: ${x}}
+	b := &Node{value: ${y}}
+	c := &Node{value: ${z}}
+	a.next = c
+	c.next = b
+	for current := a; current != nil; current = current.next {
+		fmt.Println(current.value)
+	}
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-linked-list-1-before-last",
+      prompt: predict,
+      ...varying(
+        [7, 11, 26],
+        (int) => [int(1, 9), int(10, 19), int(20, 29)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Kondisinya memeriksa \`current.next\`, jadi loop berhenti saat \`current\` berada di node terakhir, sebelum nilainya dicetak di dalam loop. Loop hanya mencetak ${x} dan ${y}. Baris setelah loop mencetak last ${z}.`,
+            en: `The condition checks \`current.next\`, so the loop stops while \`current\` is on the last node, before that value is printed inside the loop. The loop prints only ${x} and ${y}. The line after the loop prints last ${z}.`,
+          },
+          task: {
+            type: "output",
+            code: `${program}
+func main() {
+	current := &Node{${x}, &Node{${y}, &Node{value: ${z}}}}
+	for current.next != nil {
+		fmt.Println(current.value)
+		current = current.next
+	}
+	fmt.Println("last", current.value)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-linked-list-1-trace-max",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [4, 6, 1],
+        (int) => [int(3, 5), int(6, 9), int(1, 2)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `\`best\` dibandingkan dengan setiap node. Ia menjadi ${x}, lalu ${y}. Node terakhir bernilai ${z}, lebih kecil, jadi \`best\` tetap ${y}. \`best\` menyimpan nilai terbesar, bukan nilai terakhir.`,
+            en: `\`best\` is compared with every node. It becomes ${x} and then ${y}. The last node holds ${z}, which is smaller, so \`best\` stays ${y}. \`best\` keeps the largest value, not the last one.`,
+          },
+          task: {
+            type: "trace",
+            code: `${program}
+func main() {
+	third := &Node{value: ${z}}
+	second := &Node{${y}, third}
+	current := &Node{${x}, second}
+	best := 0
+	for current != nil {
+		if current.value > best {
+			best = current.value
+		}
+		current = current.next
+	}
+	fmt.Println(best)
+}`,
+            checkpoints: [
+              { line: 19, visit: 1, variables: ["best"] },
+              { line: 19, visit: 2, variables: ["best"] },
+              { line: 19, visit: 3, variables: ["best"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-linked-list-1-same-value",
+      prompt: {
+        id: "Untuk pointer, `==` bernilai `true` hanya jika kedua sisi menunjuk node yang sama. Apa yang dicetak program ini?",
+        en: "For pointers, `==` is `true` only when both sides point to the same node. What does this program print?",
+      },
+      code: `${program}
+func main() {
+	a := &Node{value: 5}
+	b := &Node{value: 5}
+	c := a
+	fmt.Println(a == b, a == c)
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "true true", en: "true true" },
+            { id: "true false", en: "true false" },
+            { id: "false true", en: "false true" },
+            { id: "false false", en: "false false" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`a` dan `b` menunjuk dua node berbeda yang kebetulan isinya sama, jadi `a == b` bernilai `false`. `c := a` hanya menyalin alamat, sehingga `a == c` bernilai `true`.",
+        en: "`a` and `b` point to two different nodes that happen to hold the same content, so `a == b` is `false`. `c := a` only copies the address, so `a == c` is `true`.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "go-linked-list-1-cut-through-alias",
+      prompt: { id: "Apa yang dicetak program ini?", en: "What does this program print?" },
+      code: `${program}
+func main() {
+	third := &Node{value: 3}
+	head := &Node{1, &Node{2, third}}
+	middle := head.next
+	middle.next = nil
+	count := 0
+	for current := head; current != nil; current = current.next {
+		count++
+	}
+	fmt.Println(count, third.value)
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "2 3", en: "2 3" },
+            { id: "3 3", en: "3 3" },
+            { id: "1 3", en: "1 3" },
+            { id: "2 2", en: "2 2" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`middle` menunjuk node kedua yang asli. Menulis `middle.next = nil` mengubah node itu, jadi dari `head` hanya ada dua node. Node ketiga tidak hilang karena variabel `third` masih menunjuknya.",
+        en: "`middle` points to the real second node. Writing `middle.next = nil` changes that node, so only two nodes are reachable from `head`. The third node is not gone, because the variable `third` still points to it.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "go-linked-list-1-build-front",
+      prompt: {
+        id: "`var head *Node` membuat pointer yang bernilai `nil`. Tulis semua output program, satu baris per fmt.Println().",
+        en: "`var head *Node` makes a pointer that is `nil`. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [2, 6, 9],
+        (int) => [int(1, 3), int(4, 6), int(7, 9)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Setiap putaran membuat node baru yang menunjuk \`head\` lama, lalu \`head\` pindah ke node baru. Angka yang masuk terakhir, ${z}, berada paling depan, jadi outputnya ${z}, ${y}, ${x}.`,
+            en: `Every turn creates a new node that points to the old \`head\`, and \`head\` moves to the new node. The number added last, ${z}, ends up in front, so the output is ${z}, ${y}, ${x}.`,
+          },
+          task: {
+            type: "output",
+            code: `${program}
+func main() {
+	var head *Node
+	for _, value := range []int{${x}, ${y}, ${z}} {
+		head = &Node{value, head}
+	}
+	for current := head; current != nil; current = current.next {
+		fmt.Println(current.value)
+	}
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-linked-list-1-trace-digits",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [2, 6, 8],
+        (int) => [int(1, 3), int(4, 6), int(7, 9)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Tiap node menggeser \`number\` satu digit ke kiri dengan mengali 10, lalu menambah \`value\`. Jadi \`number\` menjadi ${x}, lalu ${10 * x + y}, lalu ${100 * x + 10 * y + z}. Digit mengikuti urutan \`next\` dari depan.`,
+            en: `Each node shifts \`number\` one digit to the left by multiplying by 10 and then adds its \`value\`. So \`number\` becomes ${x}, then ${10 * x + y}, then ${100 * x + 10 * y + z}. The digits follow the \`next\` order from the front.`,
+          },
+          task: {
+            type: "trace",
+            code: `${program}
+func main() {
+	third := &Node{value: ${z}}
+	second := &Node{${y}, third}
+	current := &Node{${x}, second}
+	number := 0
+	for current != nil {
+		number = number*10 + current.value
+		current = current.next
+	}
+	fmt.Println(number)
+}`,
+            checkpoints: [
+              { line: 16, visit: 1, variables: ["number"] },
+              { line: 16, visit: 2, variables: ["number"] },
+              { line: 16, visit: 3, variables: ["number"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-linked-list-1-count-above",
+      prompt: {
+        id: "Lengkapi `countAbove(head, limit)` agar mengembalikan banyaknya node yang `value`-nya lebih besar dari `limit`. `value` yang sama dengan `limit` tidak dihitung. List kosong (`head` bernilai `nil`) menghasilkan 0. `fromSlice` hanya untuk tes.",
+        en: "Complete `countAbove(head, limit)` so it returns how many nodes have a `value` greater than `limit`. A `value` equal to `limit` does not count. An empty list (`head` is `nil`) gives 0. `fromSlice` is only for the tests.",
+      },
+      starter: `${helpers}
+func countAbove(head *Node, limit int) int {
+	return 0
+}`,
+      solution: `${helpers}
+func countAbove(head *Node, limit int) int {
+	count := 0
+	for current := head; current != nil; current = current.next {
+		if current.value > limit {
+			count++
+		}
+	}
+	return count
+}`,
+      explanation: {
+        id: "Telusuri semua node, dan naikkan `count` hanya jika `value` lebih besar dari `limit`. Kondisi `current != nil` membuat node terakhir ikut diperiksa dan aman untuk list kosong.",
+        en: "Walk every node and raise `count` only when the `value` is greater than `limit`. The condition `current != nil` also checks the last node and is safe for an empty list.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "countAbove(fromSlice([]int{4, 9, 2, 7}), 3)", expected: "3" },
+          { call: "countAbove(fromSlice([]int{5, 5}), 5)", expected: "0" },
+          { call: "countAbove(nil, 1)", expected: "0", hidden: true },
+          { call: "countAbove(fromSlice([]int{-1, -5}), -3)", expected: "1", hidden: true },
+          { call: "countAbove(fromSlice([]int{1, 8}), 0)", expected: "2", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-linked-list-1-contains-bug",
+      prompt: {
+        id: "`contains(head, target)` seharusnya mengembalikan `true` jika ada node yang `value`-nya sama dengan `target`, selain itu `false` (juga untuk list kosong). Kode ini salah. Temukan dan perbaiki. `fromSlice` hanya untuk tes.",
+        en: "`contains(head, target)` should return `true` when some node has a `value` equal to `target`, otherwise `false` (also for an empty list). This code is wrong. Find the bug and fix it. `fromSlice` is only for the tests.",
+      },
+      starter: `${helpers}
+func contains(head *Node, target int) bool {
+	for current := head; current != nil; current = current.next {
+		if current.value == target {
+			return true
+		} else {
+			return false
+		}
+	}
+	return false
+}`,
+      solution: `${helpers}
+func contains(head *Node, target int) bool {
+	for current := head; current != nil; current = current.next {
+		if current.value == target {
+			return true
+		}
+	}
+	return false
+}`,
+      explanation: {
+        id: "Cabang `else` mengembalikan `false` di node pertama, jadi node lain tidak pernah diperiksa. `false` baru boleh dikembalikan setelah loop selesai.",
+        en: "The `else` branch returns `false` at the first node, so no other node is ever checked. `false` may only be returned after the loop has finished.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "contains(fromSlice([]int{3, 8}), 8)", expected: "true" },
+          { call: "contains(fromSlice([]int{3, 8}), 5)", expected: "false" },
+          { call: "contains(nil, 1)", expected: "false", hidden: true },
+          { call: "contains(fromSlice([]int{1, 2, 6}), 6)", expected: "true", hidden: true },
+          { call: "contains(fromSlice([]int{4}), 4)", expected: "true", hidden: true },
+        ],
+      },
     },
   ],
 };

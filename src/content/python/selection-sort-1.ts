@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "selection-sort-1" };
 
@@ -246,6 +247,318 @@ a[0], a[smallest] = a[smallest], a[0]`,
           { call: "(lambda a: [selection_step(a, 0), a])([4])", expected: "[0, [4]]", hidden: true },
           { call: "(lambda a: [selection_step(a, 1), a])([1, 7, 2, 2])", expected: "[2, [1, 2, 7, 2]]", hidden: true },
           { call: "(lambda a: [selection_step(a, 0), a])([0, -3, -3])", expected: "[1, [-3, 0, -3]]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-selection-sort-1-equal-min",
+      prompt: {
+        id: "Dua pencarian hanya berbeda di < dan <=. Tulis semua output program, satu baris per print().",
+        en: "The two searches differ only in < and <=. Write everything the program prints, one line per print().",
+      },
+      ...varying(
+        [3, 4, 2],
+        (int) => [int(1, 9), int(1, 5), int(1, 5)],
+        ([small, gap1, gap2]) => {
+          const middle = small + gap1;
+          const large = middle + gap2;
+          return {
+            explanation: {
+              id: `Nilai terkecil ${small} ada di index 1 dan 3. Dengan <, yang sama tidak dianggap lebih kecil, jadi yang pertama bertahan. Dengan <=, yang sama menggantikan, jadi hasilnya yang terakhir.`,
+              en: `The smallest value ${small} is at index 1 and index 3. With <, an equal value does not count as smaller, so the first one stays. With <=, an equal value takes over, so the result is the last one.`,
+            },
+            task: {
+              type: "output",
+              code: `a = [${middle}, ${small}, ${large}, ${small}]
+first = 0
+last = 0
+for j in range(1, len(a)):
+    if a[j] < a[first]:
+        first = j
+    if a[j] <= a[last]:
+        last = j
+print(first)
+print(last)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-selection-sort-1-largest",
+      prompt: {
+        id: "Versi ini memilih nilai TERBESAR dan menaruhnya di ujung kanan. Tulis semua output program, satu baris per print().",
+        en: "This version picks the LARGEST value and puts it at the right end. Write everything the program prints, one line per print().",
+      },
+      ...varying(
+        [3, 1, 4, 2],
+        (int) => [int(1, 9), int(1, 5), int(1, 5), int(1, 5)],
+        ([w, gap1, gap2, gap3]) => {
+          const x = w + gap1;
+          const y = x + gap2;
+          const z = y + gap3;
+          return {
+            explanation: {
+              id: `Bagian yang final tumbuh dari kanan: ${z} dulu, lalu ${y}, lalu ${x}. end mengecil setiap putaran, dan ${w} otomatis benar di index 0.`,
+              en: `The final part grows from the right: first ${z}, then ${y}, then ${x}. end shrinks every round, and ${w} is correct at index 0 by itself.`,
+            },
+            task: {
+              type: "output",
+              code: `a = [${x}, ${z}, ${w}, ${y}]
+for end in range(len(a) - 1, 0, -1):
+    largest = 0
+    for j in range(1, end + 1):
+        if a[j] > a[largest]:
+            largest = j
+    a[end], a[largest] = a[largest], a[end]
+    print(a)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-selection-sort-1-skip",
+      prompt: {
+        id: "Versi ini hanya menukar kalau perlu. Tulis semua output program, satu baris per print().",
+        en: "This version swaps only when needed. Write everything the program prints, one line per print().",
+      },
+      ...varying(
+        [2, 3, 1, 4],
+        (int) => [int(1, 9), int(1, 5), int(1, 5), int(1, 5)],
+        ([w, gap1, gap2, gap3]) => {
+          const x = w + gap1;
+          const y = x + gap2;
+          const z = y + gap3;
+          return {
+            explanation: {
+              id: `Di putaran 0, ${w} sudah di tempatnya. Di putaran 1, ${x} ditukar dengan ${z}. Swap itu juga menempatkan ${z} dengan benar, sehingga putaran 2 tidak perlu menukar.`,
+              en: `In round 0, ${w} is already in place. In round 1, ${x} swaps with ${z}. That swap also puts ${z} in the right place, so round 2 needs no swap.`,
+            },
+            task: {
+              type: "output",
+              code: `a = [${w}, ${z}, ${y}, ${x}]
+for i in range(len(a) - 1):
+    smallest = i
+    for j in range(i + 1, len(a)):
+        if a[j] < a[smallest]:
+            smallest = j
+    if smallest == i:
+        print(i, "skip")
+    else:
+        a[i], a[smallest] = a[smallest], a[i]
+        print(i, "swap")`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-selection-sort-1-reversed-count",
+      prompt: {
+        id: "Input terbalik, dan comparisons menghitung perbandingan. Isi nilai variabel di akhir setiap putaran, tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2, 3].",
+        en: "The input is reversed, and comparisons counts the comparisons. Fill in the variables at the end of every round, right after the given line has run. Write a list like [1, 2, 3].",
+      },
+      ...varying(
+        [3, 2, 4, 1],
+        (int) => [int(1, 9), int(1, 5), int(1, 5), int(1, 5)],
+        ([w, gap1, gap2, gap3]) => {
+          const x = w + gap1;
+          const y = x + gap2;
+          const z = y + gap3;
+          return {
+            explanation: {
+              id: `List sudah terurut setelah dua putaran, tetapi putaran ketiga tetap membandingkan sekali lagi. Hitungannya 3, lalu 5, lalu 6. Selection sort tidak tahu sisanya sudah urut.`,
+              en: `The list is sorted after two rounds, but the third round still compares once more. The count goes 3, then 5, then 6. Selection sort does not know that the rest is already in order.`,
+            },
+            task: {
+              type: "trace",
+              code: `a = [${z}, ${y}, ${x}, ${w}]
+comparisons = 0
+for i in range(len(a) - 1):
+    smallest = i
+    for j in range(i + 1, len(a)):
+        comparisons += 1
+        if a[j] < a[smallest]:
+            smallest = j
+    a[i], a[smallest] = a[smallest], a[i]`,
+              checkpoints: [
+                { line: 9, visit: 1, variables: ["comparisons", "a"] },
+                { line: 9, visit: 2, variables: ["comparisons", "a"] },
+                { line: 9, visit: 3, variables: ["comparisons", "a"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-selection-sort-1-swap-inside",
+      prompt: {
+        id: "Program ini menukar di dalam inner loop, bukan setelah pencarian selesai. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2, 3].",
+        en: "This program swaps inside the inner loop, not after the search is over. Fill in the variables right after the given line has run. Write a list like [1, 2, 3].",
+      },
+      ...varying(
+        [3, 2, 1, 4],
+        (int) => [int(1, 9), int(1, 5), int(1, 5), int(1, 5)],
+        ([w, gap1, gap2, gap3]) => {
+          const x = w + gap1;
+          const y = x + gap2;
+          const z = y + gap3;
+          return {
+            explanation: {
+              id: `Setiap nilai yang lebih kecil langsung ditukar, jadi ada 3 swap. ${w} memang sampai di depan, tetapi sisanya teracak. Selection sort hanya mencatat index, lalu menukar satu kali.`,
+              en: `Every smaller value is swapped at once, so there are 3 swaps. ${w} does reach the front, but the rest is shuffled. Selection sort only records the index, then swaps once.`,
+            },
+            task: {
+              type: "trace",
+              code: `a = [${z}, ${y}, ${x}, ${w}]
+for j in range(1, len(a)):
+    if a[j] < a[0]:
+        a[0], a[j] = a[j], a[0]`,
+              checkpoints: [
+                { line: 4, visit: 1, variables: ["j", "a"] },
+                { line: 4, visit: 2, variables: ["j", "a"] },
+                { line: 4, visit: 3, variables: ["j", "a"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-selection-sort-1-after-two",
+      prompt: {
+        id: "Selection sort menaik sudah menjalankan tiga putaran pada list acak yang panjang. Pernyataan mana yang pasti benar?",
+        en: "An ascending selection sort has run three rounds on a long random list. Which statement is surely true?",
+      },
+      choices: [
+        {
+          prompt: { id: "Pasti benar", en: "Surely true" },
+          options: [
+            { id: "Tiga posisi pertama berisi tiga nilai terkecil, dalam urutan menaik", en: "The first three positions hold the three smallest values, in ascending order" },
+            { id: "Tiga nilai terbesar ada di ujung kanan", en: "The three largest values are at the right end" },
+            { id: "Tiga elemen pertama yang lama sekarang terurut di depan", en: "The three elements that were first are now in order at the front" },
+            { id: "Semua elemen lain masih di posisi aslinya", en: "All other elements are still in their original positions" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Setiap putaran memilih yang terkecil dari seluruh sisa, lalu menaruhnya di batas bagian final. Swap bisa memindahkan elemen lain, dan nilai terbesar belum tentu di mana pun.",
+        en: "Each round picks the smallest of all that is left and puts it at the border of the final part. A swap can move other elements, and the largest values can be anywhere.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "python-selection-sort-1-early-exit",
+      prompt: {
+        id: "Seseorang menambahkan early exit: berhenti kalau satu putaran tidak perlu menukar. Apa isi list [2, 7, 4] setelah program ini?",
+        en: "Someone added an early exit: stop when a round needs no swap. What does the list [2, 7, 4] hold after this program?",
+      },
+      code: `a = [2, 7, 4]
+for i in range(len(a) - 1):
+    smallest = i
+    for j in range(i + 1, len(a)):
+        if a[j] < a[smallest]:
+            smallest = j
+    if smallest == i:
+        break
+    a[i], a[smallest] = a[smallest], a[i]`,
+      choices: [
+        {
+          prompt: { id: "Isi list", en: "List contents" },
+          options: [
+            { id: "2, 4, 7", en: "2, 4, 7" },
+            { id: "7, 4, 2", en: "7, 4, 2" },
+            { id: "2, 7, 4", en: "2, 7, 4" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Putaran pertama menemukan 2 sudah di tempatnya, lalu break. Itu hanya membuktikan posisi pertama benar, bukan sisanya. Early exit milik bubble sort tidak berlaku di sini.",
+        en: "The first round finds 2 already in place, then breaks. That only proves the first position is right, not the rest. The early exit of bubble sort does not work here.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-selection-sort-1-kth",
+      prompt: {
+        id: "Tulis kth_smallest(values, k) yang mengembalikan nilai terkecil ke-k (k = 1 berarti paling kecil) dengan menjalankan k putaran selection sort. List boleh berubah. Jika k < 1 atau k > len(values), kembalikan -1. Semua nilai tidak negatif.",
+        en: "Write kth_smallest(values, k), which returns the k-th smallest value (k = 1 means the smallest) by running k rounds of selection sort. The list may change. If k < 1 or k > len(values), return -1. No value is negative.",
+      },
+      starter: `def kth_smallest(values, k):
+    pass`,
+      solution: `def kth_smallest(values, k):
+    if k < 1 or k > len(values):
+        return -1
+    for i in range(k):
+        smallest = i
+        for j in range(i + 1, len(values)):
+            if values[j] < values[smallest]:
+                smallest = j
+        values[i], values[smallest] = values[smallest], values[i]
+    return values[k - 1]`,
+      explanation: {
+        id: "Setelah k putaran, k posisi pertama sudah final, jadi jawabannya ada di index k - 1. Tidak perlu mengurutkan sisanya.",
+        en: "After k rounds the first k positions are final, so the answer is at index k - 1. The rest does not need sorting.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "kth_smallest([8, 3, 6, 5], 1)", expected: "3" },
+          { call: "kth_smallest([8, 3, 6, 5], 3)", expected: "6" },
+          { call: "kth_smallest([], 1)", expected: "-1", hidden: true },
+          { call: "kth_smallest([5, 5, 2], 2)", expected: "5", hidden: true },
+          { call: "kth_smallest([1, 9], 3)", expected: "-1", hidden: true },
+          { call: "kth_smallest([1, 9], 0)", expected: "-1", hidden: true },
+          { call: "kth_smallest([7, 4], 2)", expected: "7", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-selection-sort-1-fix-compare",
+      prompt: {
+        id: "selection_sort(values) seharusnya mengembalikan list yang terurut menaik, tetapi untuk sebagian input hasilnya belum urut. Cari dan perbaiki bug-nya.",
+        en: "selection_sort(values) should return the list sorted in ascending order, but for some inputs the result is not sorted. Find and fix the bug.",
+      },
+      starter: `def selection_sort(values):
+    for i in range(len(values) - 1):
+        smallest = i
+        for j in range(i + 1, len(values)):
+            if values[j] < values[i]:
+                smallest = j
+        values[i], values[smallest] = values[smallest], values[i]
+    return values`,
+      solution: `def selection_sort(values):
+    for i in range(len(values) - 1):
+        smallest = i
+        for j in range(i + 1, len(values)):
+            if values[j] < values[smallest]:
+                smallest = j
+        values[i], values[smallest] = values[smallest], values[i]
+    return values`,
+      explanation: {
+        id: "Membandingkan dengan values[i] menemukan elemen TERAKHIR yang lebih kecil dari posisi awal, bukan yang terkecil. Bandingkan dengan kandidat terbaik saat ini, yaitu values[smallest].",
+        en: "Comparing with values[i] finds the LAST element smaller than the start position, not the smallest one. Compare with the best candidate so far, values[smallest].",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "selection_sort([6, 2, 4])", expected: "[2, 4, 6]" },
+          { call: "selection_sort([4, 6, 2])", expected: "[2, 4, 6]" },
+          { call: "selection_sort([])", expected: "[]", hidden: true },
+          { call: "selection_sort([7, -2, 5, 0])", expected: "[-2, 0, 5, 7]", hidden: true },
+          { call: "selection_sort([3, 3, 1])", expected: "[1, 3, 3]", hidden: true },
+          { call: "selection_sort([9, 1, 6, 4])", expected: "[1, 4, 6, 9]", hidden: true },
         ],
       },
     },

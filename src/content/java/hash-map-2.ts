@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "hash-map-2" };
 const predict = {
@@ -270,6 +271,304 @@ export const hashMap2: LevelContent = {
           { call: "pairIndices(new int[]{3, 1}, 6)", expected: "new int[]{}", hidden: true },
           { call: "pairIndices(new int[]{4, 4, 4}, 8)", expected: "new int[]{0, 1}", hidden: true },
           { call: "pairIndices(new int[]{2, 2, 5}, 7)", expected: "new int[]{1, 2}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-hash-map-2-only-repeated",
+      prompt: predict,
+      ...varying(
+        [22, 18, 33],
+        (int) => [int(21, 29), int(11, 19), int(31, 39)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Hitungannya: ${a} muncul 2 kali, ${b} 3 kali, ${c} sekali. Hanya yang lebih dari 1 dicetak. \`LinkedHashMap\` menjaga urutan pertama kali muncul, jadi ${a} lebih dulu walaupun ${b} lebih sering dan lebih kecil.`,
+            en: `The counts are: ${a} appears 2 times, ${b} 3 times, ${c} once. Only counts above 1 are printed. A \`LinkedHashMap\` keeps the order of first appearance, so ${a} comes first even though ${b} is more frequent and smaller.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    Map<Integer, Integer> counts = new LinkedHashMap<>();
+    for (int n : new int[]{${a}, ${b}, ${c}, ${b}, ${a}, ${b}}) {
+        counts.put(n, counts.getOrDefault(n, 0) + 1);
+    }
+    for (var entry : counts.entrySet()) {
+        if (entry.getValue() > 1) {
+            IO.println(entry.getKey() + " " + entry.getValue());
+        }
+    }
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-hash-map-2-second-time",
+      prompt: predict,
+      ...varying(
+        [13, 26, 38],
+        (int) => [int(11, 19), int(21, 29), int(31, 39)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Sebuah angka dicetak hanya saat hitungannya tepat 2, yaitu kemunculan keduanya. Kemunculan ketiga ${a} tidak mencetak lagi, dan ${c} hanya muncul sekali.`,
+            en: `A number is printed only when its count is exactly 2, on its second appearance. The third ${a} prints nothing again, and ${c} appears only once.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    Map<Integer, Integer> counts = new HashMap<>();
+    for (int n : new int[]{${a}, ${b}, ${a}, ${a}, ${b}, ${c}}) {
+        int count = counts.getOrDefault(n, 0) + 1;
+        counts.put(n, count);
+        if (count == 2) IO.println(n);
+    }
+    IO.println(counts.size());
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-hash-map-2-first-unique",
+      prompt: predict,
+      ...varying(
+        [15, 29, 32, 46],
+        (int) => [int(11, 19), int(21, 29), int(31, 39), int(41, 49)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `Loop pertama menghitung semua angka. Loop kedua membaca array asli dari depan: ${a} dan ${b} punya hitungan 2, lalu ${c} punya hitungan 1. \`break\` berhenti di sana, jadi ${d} tidak dicetak.`,
+            en: `The first loop counts every number. The second loop reads the original array from the front: ${a} and ${b} have count 2, then ${c} has count 1. \`break\` stops there, so ${d} is not printed.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int[] nums = {${a}, ${b}, ${a}, ${c}, ${b}, ${d}};
+    Map<Integer, Integer> counts = new HashMap<>();
+    for (int n : nums) {
+        counts.put(n, counts.getOrDefault(n, 0) + 1);
+    }
+    for (int n : nums) {
+        if (counts.get(n) == 1) {
+            IO.println(n);
+            break;
+        }
+    }
+    IO.println(counts.size());
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-hash-map-2-store-first",
+      prompt: {
+        id: "Program ini menyimpan dulu, baru memeriksa. Apa output-nya?",
+        en: "This program stores first and checks afterwards. What does it print?",
+      },
+      code: `void main() {
+    int[] nums = {4, 1, 7};
+    Map<Integer, Integer> seen = new HashMap<>();
+    for (int i = 0; i < nums.length; i++) {
+        seen.put(nums[i], i);
+        int need = 8 - nums[i];
+        if (seen.containsKey(need)) {
+            IO.println(seen.get(need) + " " + i);
+        }
+    }
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "hanya 1 2", en: "only 1 2" },
+            { id: "0 0 lalu 1 2", en: "0 0 then 1 2" },
+            { id: "hanya 0 0", en: "only 0 0" },
+            { id: "tidak ada output", en: "no output" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Di index 0, angka 4 sudah tersimpan saat program mencari 8 - 4 = 4, jadi ia berpasangan dengan dirinya sendiri dan tercetak 0 0. Di index 2, angka 7 menemukan 1 di index 1.",
+        en: "At index 0, the number 4 is already stored when the program looks for 8 - 4 = 4, so it pairs with itself and prints 0 0. At index 2, the number 7 finds 1 at index 1.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "java-hash-map-2-totals",
+      prompt: fill,
+      ...varying(
+        [3, 28, 6],
+        (int) => [int(2, 9), int(21, 29), int(2, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Value di sini adalah total uang, bukan jumlah kemunculan. ana mulai dengan ${a}, budi ${b}, lalu belanja kedua ana menambah ${c} menjadi ${a + c}. Jumlah orang tetap 2.`,
+            en: `The value here is a total amount, not a number of appearances. ana starts with ${a}, budi with ${b}, then the second purchase of ana adds ${c} to make ${a + c}. The number of people stays 2.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    String[] names = {"ana", "budi", "ana"};
+    int[] amounts = {${a}, ${b}, ${c}};
+    Map<String, Integer> totals = new HashMap<>();
+    int last = 0;
+    int people = 0;
+    for (int i = 0; i < names.length; i++) {
+        String name = names[i];
+        totals.put(name, totals.getOrDefault(name, 0) + amounts[i]);
+        last = totals.get(name);
+        people = totals.size();
+    }
+}`,
+            checkpoints: [
+              { line: 11, visit: 1, variables: ["last", "people"] },
+              { line: 11, visit: 2, variables: ["last", "people"] },
+              { line: 11, visit: 3, variables: ["last", "people"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-hash-map-2-default-one",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `void main() {
+    Map<Character, Integer> counts = new HashMap<>();
+    for (char ch : "aab".toCharArray()) {
+        counts.put(ch, counts.getOrDefault(ch, 1) + 1);
+    }
+    IO.println(counts.get('a') + " " + counts.get('b'));
+}`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "2 1", en: "2 1" },
+            { id: "3 1", en: "3 1" },
+            { id: "3 2", en: "3 2" },
+            { id: "2 2", en: "2 2" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Nilai cadangannya 1, padahal seharusnya 0. Key baru langsung mendapat 1 + 1 = 2. Jadi setiap hitungan lebih satu: a menjadi 3 dan b menjadi 2.",
+        en: "The fallback is 1, but it should be 0. A new key gets 1 + 1 = 2 right away. So every count is one too high: a becomes 3 and b becomes 2.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "java-hash-map-2-use-up",
+      prompt: fill,
+      ...varying(
+        [7, 16, 23],
+        (int) => [int(1, 9), int(11, 19), int(21, 29)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Awalnya ${a} berjumlah 2, ${b} 1, dan ${c} 1. Mengambil ${a} menyisakan 1. Mengambil ${c} dan ${b} menyisakan 0, sehingga key-nya dihapus. Akhirnya hanya ${a} yang tersisa di map.`,
+            en: `At first ${a} has 2, ${b} 1 and ${c} 1. Taking ${a} leaves 1. Taking ${c} and ${b} leaves 0, so those keys are removed. In the end only ${a} is left in the map.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    Map<Integer, Integer> counts = new HashMap<>();
+    for (int x : new int[]{${a}, ${b}, ${a}, ${c}}) {
+        counts.put(x, counts.getOrDefault(x, 0) + 1);
+    }
+    int left = 0;
+    int size = 0;
+    for (int x : new int[]{${a}, ${c}, ${b}}) {
+        left = counts.get(x) - 1;
+        counts.put(x, left);
+        if (left == 0) counts.remove(x);
+        size = counts.size();
+    }
+}`,
+            checkpoints: [
+              { line: 12, visit: 1, variables: ["left", "size"] },
+              { line: 12, visit: 2, variables: ["left", "size"] },
+              { line: 12, visit: 3, variables: ["left", "size"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-hash-map-2-best-score",
+      prompt: {
+        id: "Perbaiki `bestScores(names, scores)`. `scores[i]` adalah skor milik `names[i]`, dan keduanya sama panjang. Kembalikan map dari nama ke skor tertingginya. Skor bisa negatif. Kalau tidak ada data, kembalikan map kosong.",
+        en: "Fix `bestScores(names, scores)`. `scores[i]` is a score of `names[i]`, and both have the same length. Return a map from each name to its highest score. Scores may be negative. When there is no data, return an empty map.",
+      },
+      starter: `Map<String, Integer> bestScores(List<String> names, int[] scores) {
+    Map<String, Integer> best = new HashMap<>();
+    for (int i = 0; i < scores.length; i++) {
+        String name = names.get(i);
+        best.put(name, Math.max(best.getOrDefault(name, 0), scores[i]));
+    }
+    return best;
+}`,
+      solution: `Map<String, Integer> bestScores(List<String> names, int[] scores) {
+    Map<String, Integer> best = new HashMap<>();
+    for (int i = 0; i < scores.length; i++) {
+        String name = names.get(i);
+        if (!best.containsKey(name) || scores[i] > best.get(name)) {
+            best.put(name, scores[i]);
+        }
+    }
+    return best;
+}`,
+      explanation: {
+        id: "Nilai cadangan 0 ikut dibandingkan, sehingga skor negatif kalah dan hasilnya 0. Untuk key baru, simpan skor itu apa adanya.",
+        en: "The fallback 0 takes part in the comparison, so a negative score loses and the result is 0. For a new key, store the score as it is.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: `bestScores(List.of("a", "b", "a"), new int[]{3, 5, 9})`, expected: `Map.of("a", 9, "b", 5)` },
+          { call: `bestScores(List.of("a", "a"), new int[]{-7, -2})`, expected: `Map.of("a", -2)` },
+          { call: "bestScores(List.of(), new int[]{})", expected: "Map.of()", hidden: true },
+          { call: `bestScores(List.of("x", "x"), new int[]{8, 1})`, expected: `Map.of("x", 8)`, hidden: true },
+          { call: `bestScores(List.of("a", "b"), new int[]{0, -4})`, expected: `Map.of("a", 0, "b", -4)`, hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-hash-map-2-count-pairs",
+      prompt: {
+        id: "Tulis `countPairs(nums, target)`. Kembalikan banyaknya pasangan index `i < j` dengan `nums[i] + nums[j]` sama dengan `target`. Nilai yang sama di index berbeda dihitung sebagai pasangan berbeda. Kalau tidak ada pasangan, kembalikan 0. Usahakan cukup satu loop.",
+        en: "Write `countPairs(nums, target)`. Return the number of index pairs `i < j` with `nums[i] + nums[j]` equal to `target`. Equal values at different indexes make different pairs. When there is no pair, return 0. Try to use a single loop.",
+      },
+      starter: `int countPairs(int[] nums, int target) {
+    return 0;
+}`,
+      solution: `int countPairs(int[] nums, int target) {
+    Map<Integer, Integer> counts = new HashMap<>();
+    int total = 0;
+    for (int x : nums) {
+        total += counts.getOrDefault(target - x, 0);
+        counts.put(x, counts.getOrDefault(x, 0) + 1);
+    }
+    return total;
+}`,
+      explanation: {
+        id: "Simpan berapa kali tiap nilai sudah lewat. Angka sekarang berpasangan dengan semua kemunculan sebelumnya dari `target - x`, jadi tambahkan jumlahnya. Menyimpan hanya ada atau tidaknya akan menghitung terlalu sedikit.",
+        en: "Keep how many times each value has passed. The current number pairs with every earlier appearance of `target - x`, so add that count. Storing only whether it was there counts too few.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "countPairs(new int[]{1, 3, 1, 3}, 4)", expected: "4" },
+          { call: "countPairs(new int[]{1, 2, 3}, 4)", expected: "1" },
+          { call: "countPairs(new int[]{}, 4)", expected: "0", hidden: true },
+          { call: "countPairs(new int[]{2, 2, 2}, 4)", expected: "3", hidden: true },
+          { call: "countPairs(new int[]{5}, 10)", expected: "0", hidden: true },
         ],
       },
     },

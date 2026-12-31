@@ -1,4 +1,5 @@
 import type { Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "set-1" };
 const predict = {
@@ -158,6 +159,277 @@ console.log(set.has({ id: 1 }));`,
         { call: "unique([])", expected: "[]", hidden: true },
         { call: "unique([0, -1, 0])", expected: "[0, -1]", hidden: true },
         { call: "((xs) => [unique(xs), xs])([3, 1, 3])", expected: "[[3, 1], [3, 1, 3]]", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "set-1-copy",
+    prompt: predict,
+    ...varying(
+      [4, 15, 23, 37],
+      (int) => [int(1, 9), int(11, 19), int(21, 29), int(31, 39)],
+      ([a, b, c, d]) => ({
+        explanation: {
+          id: `\`new Set(items)\` menyalin nilai yang ada saat itu, yaitu ${a} dan ${b}. Menambah ${c} ke array sesudahnya tidak masuk ke Set. \`[...set]\` juga array baru, jadi \`push\` ke sana tidak mengubah Set.`,
+          en: `\`new Set(items)\` copies the values that exist at that moment, ${a} and ${b}. Adding ${c} to the array afterwards does not reach the Set. \`[...set]\` is a new array too, so \`push\` on it does not change the Set.`,
+        },
+        task: {
+          type: "output",
+          code: `const items = [${a}, ${b}, ${a}];
+const set = new Set(items);
+items.push(${c});
+console.log(items.length, set.size);
+console.log(set.has(${c}));
+const list = [...set];
+list.push(${d});
+console.log(list.length, set.size);`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "set-1-guest-check",
+    prompt: predict,
+    ...varying(
+      [3, 12, 25, 31],
+      (int) => [int(1, 9), int(11, 19), int(21, 29), int(31, 39)],
+      ([a, b, c, d]) => ({
+        explanation: {
+          id: `Loop berjalan atas \`arrivals\`, bukan atas Set. Jadi ${b} dicetak dua kali karena muncul dua kali di \`arrivals\`, dan ${d} dilewati karena tidak diundang. \`has\` tidak mengubah Set, jadi size tetap 3.`,
+          en: `The loop runs over \`arrivals\`, not over the Set. So ${b} is printed twice because it appears twice in \`arrivals\`, and ${d} is skipped because it was not invited. \`has\` does not change the Set, so size stays 3.`,
+        },
+        task: {
+          type: "output",
+          code: `const invited = new Set([${a}, ${b}, ${c}]);
+const arrivals = [${b}, ${d}, ${b}, ${a}];
+for (const guest of arrivals) {
+  if (invited.has(guest)) console.log(guest);
+}
+console.log(invited.size);`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "set-1-toggle",
+    prompt: predict,
+    ...varying(
+      [2, 14, 27],
+      (int) => [int(1, 9), int(11, 19), int(21, 29)],
+      ([a, b, c]) => ({
+        explanation: {
+          id: `Setiap nilai dihapus kalau sudah ada, dan ditambah kalau belum. Jadi size naik turun: 1, 2, 1, 2, 1, 2. ${a} muncul tiga kali sehingga akhirnya ada. ${b} muncul dua kali sehingga akhirnya tidak ada.`,
+          en: `Each value is deleted when it is there and added when it is not. So size goes up and down: 1, 2, 1, 2, 1, 2. ${a} appears three times, so it ends up inside. ${b} appears twice, so it ends up gone.`,
+        },
+        task: {
+          type: "output",
+          code: `const lit = new Set<number>();
+for (const room of [${a}, ${b}, ${a}, ${c}, ${b}, ${a}]) {
+  if (lit.has(room)) lit.delete(room);
+  else lit.add(room);
+  console.log(lit.size);
+}
+console.log(lit.has(${a}), lit.has(${b}));`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "set-1-move-to-end",
+    prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+    code: `const tags = new Set(["a", "b", "c"]);
+tags.add("a");
+tags.delete("b");
+tags.add("b");
+console.log([...tags].join(""));`,
+    choices: [
+      {
+        prompt: { id: "Output", en: "Output" },
+        options: [
+          { id: "abc", en: "abc" },
+          { id: "cba", en: "cba" },
+          { id: "acb", en: "acb" },
+          { id: "acab", en: "acab" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Menambah \"a\" yang sudah ada tidak memindahkannya. \"b\" dihapus, lalu ditambah lagi sebagai nilai baru, sehingga pindah ke akhir.",
+      en: "Adding \"a\", which is already there, does not move it. \"b\" is deleted and then added again as a new value, so it moves to the end.",
+    },
+    task: { type: "choice", answers: [2] },
+  },
+  {
+    ...base,
+    id: "set-1-count-repeats",
+    prompt: fill,
+    ...varying(
+      [6, 13, 28],
+      (int) => [int(1, 9), int(11, 19), int(21, 29)],
+      ([a, b, c]) => ({
+        explanation: {
+          id: `Setiap nilai yang sudah ada menambah \`repeats\`, tanpa berhenti. Itu terjadi untuk ${a} (dua kali) dan ${b} (sekali), jadi \`repeats\` = 3. Set hanya berisi ${a}, ${b}, dan ${c}, jadi \`unique\` = 3.`,
+          en: `Every value that is already there raises \`repeats\`, without stopping. That happens for ${a} (twice) and ${b} (once), so \`repeats\` = 3. The Set only holds ${a}, ${b} and ${c}, so \`unique\` = 3.`,
+        },
+        task: {
+          type: "trace",
+          code: `const nums = [${a}, ${b}, ${a}, ${c}, ${a}, ${b}];
+const seen = new Set<number>();
+let repeats = 0;
+for (const x of nums) {
+  if (seen.has(x)) {
+    repeats++;
+  } else {
+    seen.add(x);
+  }
+}
+const unique = seen.size;`,
+          checkpoints: [
+            { line: 6, visit: 2, variables: ["x", "repeats"] },
+            { line: 11, visit: 1, variables: ["repeats", "unique"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "set-1-mutated-object",
+    prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+    code: `const user = { name: "Ana" };
+const online = new Set([user]);
+user.name = "Budi";
+online.add(user);
+console.log(online.has(user), online.size);`,
+    choices: [
+      {
+        prompt: { id: "Output", en: "Output" },
+        options: [
+          { id: "true 1", en: "true 1" },
+          { id: "true 2", en: "true 2" },
+          { id: "false 1", en: "false 1" },
+          { id: "false 2", en: "false 2" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Set melihat identitas object, bukan isinya. Mengubah name tidak membuat object baru, jadi user tetap ditemukan dan add tidak menambah apa pun.",
+      en: "A Set looks at the identity of an object, not its content. Changing name does not create a new object, so user is still found and add adds nothing.",
+    },
+    task: { type: "choice", answers: [0] },
+  },
+  {
+    ...base,
+    id: "set-1-fix-duplicate",
+    prompt: {
+      id: "Perbaiki hasDuplicate(xs). Fungsi ini harus mengembalikan true hanya kalau ada nilai yang muncul lebih dari sekali. Untuk array kosong, kembalikan false.",
+      en: "Fix hasDuplicate(xs). It must return true only when some value appears more than once. For an empty array, return false.",
+    },
+    starter: `function hasDuplicate(xs: number[]): boolean {
+  const seen = new Set<number>();
+  for (const x of xs) {
+    seen.add(x);
+    if (seen.has(x)) return true;
+  }
+  return false;
+}`,
+    solution: `function hasDuplicate(xs: number[]): boolean {
+  const seen = new Set<number>();
+  for (const x of xs) {
+    if (seen.has(x)) return true;
+    seen.add(x);
+  }
+  return false;
+}`,
+    explanation: {
+      id: "Kalau nilai ditambah dulu, has pasti true, bahkan pada kemunculan pertama. Periksa dulu, baru tambah.",
+      en: "When the value is added first, has is always true, even on its first appearance. Check first, then add.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "hasDuplicate([1, 2, 1])", expected: "true" },
+        { call: "hasDuplicate([1, 2, 3])", expected: "false" },
+        { call: "hasDuplicate([])", expected: "false", hidden: true },
+        { call: "hasDuplicate([4, 5, 6, 6])", expected: "true", hidden: true },
+        { call: "hasDuplicate([0])", expected: "false", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "set-1-jumps",
+    prompt: fill,
+    ...varying(
+      [1, 1, 0],
+      (int) => [int(0, 3), int(0, 2), int(0, 1)],
+      (picks) => {
+        const free = [1, 2, 3, 4];
+        const [p, q, r] = picks.map((i) => free.splice(i, 1)[0]);
+        const jumps = [0, 0, 0, 0, 0];
+        jumps[0] = p;
+        jumps[p] = q;
+        jumps[q] = r;
+        jumps[r] = p;
+        return {
+          explanation: {
+            id: `Program melompat 0, ${p}, ${q}, ${r}, lalu kembali ke ${p}. ${p} sudah ada di \`visited\`, jadi loop berhenti dengan \`i\` = ${p}. Ada 4 posisi yang dikunjungi. Posisi ${free[0]} tidak pernah dicapai. Tanpa Set, loop ini tidak akan berhenti.`,
+            en: `The program jumps 0, ${p}, ${q}, ${r}, then back to ${p}. ${p} is already in \`visited\`, so the loop stops with \`i\` = ${p}. 4 positions were visited. Position ${free[0]} is never reached. Without the Set this loop would not end.`,
+          },
+          task: {
+            type: "trace",
+            code: `const jumps = [${jumps.join(", ")}];
+const visited = new Set<number>();
+let i = 0;
+while (!visited.has(i)) {
+  visited.add(i);
+  i = jumps[i];
+}
+const count = visited.size;`,
+            checkpoints: [
+              { line: 6, visit: 2, variables: ["i"] },
+              { line: 6, visit: 4, variables: ["i"] },
+              { line: 8, visit: 1, variables: ["count"] },
+            ],
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "set-1-missing",
+    prompt: {
+      id: "Tulis missing(n, xs). Kembalikan array berisi angka dari 1 sampai n yang tidak ada di xs, dari kecil ke besar. xs boleh berisi duplikat dan angka di luar 1 sampai n. Kalau n adalah 0, kembalikan array kosong.",
+      en: "Write missing(n, xs). Return an array of the numbers from 1 to n that are not in xs, from small to large. xs may hold duplicates and numbers outside 1 to n. When n is 0, return an empty array.",
+    },
+    starter: `function missing(n: number, xs: number[]): number[] {
+  return [];
+}`,
+    solution: `function missing(n: number, xs: number[]): number[] {
+  const present = new Set(xs);
+  const result: number[] = [];
+  for (let value = 1; value <= n; value++) {
+    if (!present.has(value)) result.push(value);
+  }
+  return result;
+}`,
+    explanation: {
+      id: "Masukkan xs ke Set sekali, lalu periksa setiap angka 1 sampai n dengan has. Meloop xs saja tidak cukup, karena angka yang hilang tidak ada di xs.",
+      en: "Put xs into a Set once, then check every number from 1 to n with has. Looping over xs alone is not enough, because the missing numbers are not in xs.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "missing(5, [2, 4])", expected: "[1, 3, 5]" },
+        { call: "missing(3, [3, 1, 2])", expected: "[]" },
+        { call: "missing(0, [1])", expected: "[]", hidden: true },
+        { call: "missing(4, [])", expected: "[1, 2, 3, 4]", hidden: true },
+        { call: "missing(3, [2, 2, 9, -1])", expected: "[1, 3]", hidden: true },
       ],
     },
   },

@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "hash-map-1" };
 const predict = {
@@ -191,6 +192,7 @@ for key in ["bee", "zebra", "ant"]:
     {
       ...base,
       id: "python-hash-map-1-price-of",
+      version: 2,
       prompt: {
         id: "Perbaiki `price_of(prices, item)`. Fungsi ini harus mengembalikan harga yang tersimpan, termasuk 0 dan `None`. Kalau `item` tidak ada di `dict`, kembalikan -1.",
         en: "Fix `price_of(prices, item)`. It must return the stored price, including 0 and `None`. When `item` is not in the `dict`, return -1.",
@@ -202,8 +204,8 @@ for key in ["bee", "zebra", "ant"]:
         return -1
     return prices[item]`,
       explanation: {
-        id: "`or` menganggap 0 dan `None` sebagai salah, sehingga harga yang sah berubah menjadi -1. Yang harus ditanyakan adalah apakah key itu ada, yaitu dengan `in`. `prices.get(item, -1)` juga benar, karena nilai cadangan hanya dipakai saat key tidak ada.",
-        en: "`or` treats 0 and `None` as false, so a real price turns into -1. The question to ask is whether the key exists, with `in`. `prices.get(item, -1)` is also correct, because the fallback is used only when the key is missing.",
+        id: "`or` menganggap 0 dan `None` sebagai salah, sehingga harga yang sah berubah menjadi -1. Yang harus ditanyakan adalah apakah key itu ada, yaitu dengan `in`.",
+        en: "`or` treats 0 and `None` as false, so a real price turns into -1. The question to ask is whether the key exists, with `in`.",
       },
       task: {
         type: "code",
@@ -213,6 +215,259 @@ for key in ["bee", "zebra", "ant"]:
           { call: 'price_of({"water": 0}, "water")', expected: "0", hidden: true },
           { call: 'price_of({"cake": None}, "cake")', expected: "None", hidden: true },
           { call: 'price_of({}, "tea")', expected: "-1", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-hash-map-1-old-value",
+      prompt: predict,
+      ...varying(
+        [40, 8],
+        (int) => [int(10, 50), int(1, 9)],
+        ([a, b]) => ({
+          explanation: {
+            id: `\`before\` menyimpan angka ${a} yang dibaca saat itu. Penyimpanan sesudahnya mengganti value di \`dict\` menjadi ${a + b}, tetapi \`before\` tidak ikut berubah. Jumlah pasangan tetap 1.`,
+            en: `\`before\` holds the number ${a} that was read at that moment. The later store replaces the value in the \`dict\` with ${a + b}, but \`before\` does not change with it. The number of pairs stays 1.`,
+          },
+          task: {
+            type: "output",
+            code: `wallet = {}
+wallet["ana"] = ${a}
+before = wallet["ana"]
+wallet["ana"] = before + ${b}
+print(before)
+print(wallet["ana"], len(wallet))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-hash-map-1-same-value",
+      prompt: predict,
+      ...varying(
+        [12, 4],
+        (int) => [int(2, 30), int(1, 9)],
+        ([a, b]) => ({
+          explanation: {
+            id: `Dua key boleh punya value yang sama, dan tiap pasangan berdiri sendiri. Menghapus \`"ana"\` tidak menghapus \`"budi"\`. Value \`"budi"\` masih ${a}, lalu diganti ${a + b}.`,
+            en: `Two keys may have the same value, and each pair stands on its own. Deleting \`"ana"\` does not delete \`"budi"\`. The value of \`"budi"\` is still ${a}, then it is replaced by ${a + b}.`,
+          },
+          task: {
+            type: "output",
+            code: `floor = {}
+floor["ana"] = ${a}
+floor["budi"] = ${a}
+print(len(floor))
+del floor["ana"]
+print("ana" in floor, floor["budi"])
+floor["budi"] = ${a + b}
+print(floor["budi"], len(floor))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-hash-map-1-values-not-keys",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `colors = {}
+colors["ana"] = "red"
+colors["budi"] = "blue"
+print("red" in colors, "ana" in colors)`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "True True", en: "True True" },
+            { id: "False False", en: "False False" },
+            { id: "True False", en: "True False" },
+            { id: "False True", en: "False True" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`in` pada `dict` hanya mencari di key. `\"red\"` adalah value, bukan key, jadi hasilnya `False`. `\"ana\"` adalah key, jadi `True`.",
+        en: "`in` on a `dict` only searches the keys. `\"red\"` is a value, not a key, so the result is `False`. `\"ana\"` is a key, so it is `True`.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "python-hash-map-1-alias-copy",
+      prompt: {
+        id: "`dict(menu)` membuat salinan `dict`. Tulis semua output program, satu baris per print().",
+        en: "`dict(menu)` makes a copy of a `dict`. Write everything the program prints, one line per print().",
+      },
+      ...varying(
+        [6, 14, 22],
+        (int) => [int(1, 9), int(11, 19), int(21, 29)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `\`alias\` menunjuk \`dict\` yang sama dengan \`menu\`, jadi perubahan lewat \`alias\` terlihat di \`menu\`: tea menjadi ${b} dan panjangnya 2. \`backup\` adalah salinan yang dibuat sebelumnya, jadi tea masih ${a} dan panjangnya 1.`,
+            en: `\`alias\` points to the same \`dict\` as \`menu\`, so changes through \`alias\` show in \`menu\`: tea becomes ${b} and the length is 2. \`backup\` is a copy made earlier, so tea is still ${a} and its length is 1.`,
+          },
+          task: {
+            type: "output",
+            code: `menu = {}
+menu["tea"] = ${a}
+alias = menu
+backup = dict(menu)
+alias["tea"] = ${b}
+alias["milk"] = ${c}
+print(menu["tea"], len(menu))
+print(backup["tea"], len(backup))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-hash-map-1-tuple-key",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `places = {}
+places[(1, 2)] = "home"
+print(places.get((1, 2)), places.get((2, 1)))`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "home None", en: "home None" },
+            { id: "home home", en: "home home" },
+            { id: "None None", en: "None None" },
+            { id: "None home", en: "None home" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Tuple dibandingkan dari isinya, jadi `(1, 2)` yang ditulis lagi menemukan value-nya. Urutan isi ikut dibandingkan: `(2, 1)` adalah key lain yang tidak ada.",
+        en: "Tuples are compared by content, so a newly written `(1, 2)` finds the value. The order of the items counts too: `(2, 1)` is another key, and it is not there.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "python-hash-map-1-chain",
+      prompt: fill,
+      ...varying(
+        [7, 11, 29, 34],
+        (int) => [int(1, 9), int(11, 19), int(21, 29), int(31, 39)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `Value yang dibaca dipakai lagi sebagai key: ${a}, lalu ${b}, ${c}, ${d}. ${d} bukan key, jadi loop berhenti setelah 3 lompatan. Urutan penyimpanan tidak menentukan urutan lompatan.`,
+            en: `The value that was read is used as the next key: ${a}, then ${b}, ${c}, ${d}. ${d} is not a key, so the loop stops after 3 hops. The order of the stores does not decide the order of the hops.`,
+          },
+          task: {
+            type: "trace",
+            code: `boss = {}
+boss[${c}] = ${d}
+boss[${a}] = ${b}
+boss[${b}] = ${c}
+at = ${a}
+hops = 0
+while at in boss:
+    at = boss[at]
+    hops += 1`,
+            checkpoints: [
+              { line: 9, visit: 1, variables: ["at", "hops"] },
+              { line: 9, visit: 3, variables: ["at", "hops"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-hash-map-1-invert",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis string seperti 'budi'.",
+        en: "Fill in the variables right after the given line has run. Write a string like 'budi'.",
+      },
+      ...varying(
+        [30, 60],
+        (int) => [int(10, 40), int(50, 90)],
+        ([x, y]) => ({
+          explanation: {
+            id: `Di \`by_score\`, skor menjadi key. ana dan cici sama-sama punya skor ${x}, jadi penyimpanan untuk cici menimpa ana. Karena itu \`size\` tetap 2 pada putaran ketiga, dan \`owner\` adalah \`'cici'\`.`,
+            en: `In \`by_score\` the score becomes the key. ana and cici both have the score ${x}, so the store for cici overwrites ana. That is why \`size\` stays 2 on the third pass, and \`owner\` is \`'cici'\`.`,
+          },
+          task: {
+            type: "trace",
+            code: `scores = {"ana": ${x}, "budi": ${y}, "cici": ${x}}
+by_score = {}
+size = 0
+for name, score in scores.items():
+    by_score[score] = name
+    size = len(by_score)
+owner = by_score[${x}]`,
+            checkpoints: [
+              { line: 6, visit: 2, variables: ["name", "size"] },
+              { line: 6, visit: 3, variables: ["name", "size"] },
+              { line: 7, visit: 1, variables: ["owner"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-hash-map-1-translate",
+      prompt: {
+        id: "Tulis `translate(words, dictionary)`. Kembalikan list baru: setiap kata yang ada di `dictionary` diganti dengan value-nya, dan kata lain tetap. `words` boleh kosong.",
+        en: "Write `translate(words, dictionary)`. Return a new list: every word that is in `dictionary` is replaced by its value, and other words stay. `words` may be empty.",
+      },
+      starter: `def translate(words, dictionary):
+    return words`,
+      solution: `def translate(words, dictionary):
+    result = []
+    for word in words:
+        result.append(dictionary.get(word, word))
+    return result`,
+      explanation: {
+        id: "`dictionary.get(word, word)` memberi value kalau key ada, dan kata aslinya kalau tidak. `dictionary[word]` akan menimbulkan `KeyError` untuk kata yang tidak ada.",
+        en: "`dictionary.get(word, word)` gives the value when the key exists, and the original word when it does not. `dictionary[word]` would raise `KeyError` for a missing word.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: 'translate(["i", "eat"], {"i": "saya", "eat": "makan"})', expected: "['saya', 'makan']" },
+          { call: 'translate(["i", "run"], {"i": "saya"})', expected: "['saya', 'run']" },
+          { call: 'translate([], {"i": "saya"})', expected: "[]", hidden: true },
+          { call: 'translate(["a", "b", "a"], {"a": "x"})', expected: "['x', 'b', 'x']", hidden: true },
+          { call: 'translate(["tea"], {})', expected: "['tea']", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-hash-map-1-rename-key",
+      prompt: {
+        id: "Perbaiki `rename(table, old, new)`. Fungsi ini memindahkan value dari key `old` ke key `new`, lalu mengembalikan `table`. Kalau `old` tidak ada, atau `old` sama dengan `new`, `table` tidak berubah. Kalau `new` sudah ada, value-nya diganti.",
+        en: "Fix `rename(table, old, new)`. It moves the value from the key `old` to the key `new`, then returns `table`. When `old` is missing, or `old` equals `new`, `table` does not change. When `new` already exists, its value is replaced.",
+      },
+      starter: `def rename(table, old, new):
+    table[new] = table.get(old)
+    if old in table:
+        del table[old]
+    return table`,
+      solution: `def rename(table, old, new):
+    if old != new and old in table:
+        table[new] = table[old]
+        del table[old]
+    return table`,
+      explanation: {
+        id: "Tanpa pemeriksaan, `old` yang tidak ada membuat key `new` berisi `None`. Saat `old` sama dengan `new`, `del` membuang pasangan yang baru saja disimpan.",
+        en: "Without a check, a missing `old` creates the key `new` holding `None`. When `old` equals `new`, `del` throws away the pair that was just stored.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: 'rename({"a": 1}, "a", "b")', expected: "{'b': 1}" },
+          { call: 'rename({"a": 1}, "x", "y")', expected: "{'a': 1}" },
+          { call: 'rename({"a": 1}, "a", "a")', expected: "{'a': 1}", hidden: true },
+          { call: 'rename({"a": 0, "b": 5}, "a", "b")', expected: "{'b': 0}", hidden: true },
+          { call: 'rename({}, "a", "b")', expected: "{}", hidden: true },
         ],
       },
     },

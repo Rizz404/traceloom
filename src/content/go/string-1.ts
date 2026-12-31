@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "string-1" };
 const predict = {
@@ -280,6 +281,337 @@ func main() {
           { call: `lastIndex("", 'a')`, expected: "-1", hidden: true },
           { call: `lastIndex("Anna", 'a')`, expected: "3", hidden: true },
           { call: `lastIndex("Abc", 'a')`, expected: "-1", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-string-1-space-count",
+      prompt: predict,
+      ...varying(
+        [4, 1],
+        (int) => [int(0, 5), int(0, 5)],
+        ([x, y]) => {
+          const a = ["red", "blue", "green", "black", "gold", "pink"][x];
+          const b = ["fox", "bird", "whale", "cat", "mouse", "lion"][y];
+          const length = a.length + 1 + b.length;
+          return {
+            explanation: {
+              id: `\`len\` menghitung ${a.length} huruf, 1 spasi, dan ${b.length} huruf, jadi ${length}. Spasi ada di index ${a.length}, sehingga baris kedua output adalah \`true\` dan huruf pertama kata kedua ada di index ${a.length + 1}. Kesalahan umum adalah tidak menghitung spasi.`,
+              en: `\`len\` counts ${a.length} letters, 1 space and ${b.length} letters, so ${length}. The space is at index ${a.length}, so the second output line is \`true\` and the first letter of the second word is at index ${a.length + 1}. The common mistake is not to count the space.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	text := "${a} ${b}"
+	fmt.Println(len(text))
+	fmt.Println(text[${a.length}] == ' ')
+	fmt.Println(string(text[${a.length + 1}]))
+	fmt.Println(string(text[${a.length - 1}]))
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-string-1-slice-limits",
+      prompt: { id: "Apa yang terjadi di baris 8 dan baris 10 program ini?", en: "What happens on line 8 and line 10 of this program?" },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	word := "planet"
+	end := 100
+	fmt.Println(len(word[6:]))
+	if end > 0 {
+		fmt.Println(word[3:end])
+	}
+}`,
+      choices: [
+        {
+          prompt: { id: "Baris 8", en: "Line 8" },
+          options: [
+            { id: "Mencetak 0", en: "Prints 0" },
+            { id: "Mencetak 1", en: "Prints 1" },
+            { id: "Panic", en: "Panic" },
+          ],
+        },
+        {
+          prompt: { id: "Baris 10", en: "Line 10" },
+          options: [
+            { id: "Mencetak `net`", en: "Prints `net`" },
+            { id: "Mencetak baris kosong", en: "Prints an empty line" },
+            { id: "Panic", en: "Panic" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Index awal boleh sama dengan `len(word)`, hasilnya string kosong dengan panjang 0. Tetapi index akhir tidak boleh melewati `len(word)`: `word[3:end]` dengan `end` 100 menimbulkan panic.",
+        en: "The start index may equal `len(word)`, which gives an empty string of length 0. But the end index must not pass `len(word)`: `word[3:end]` with `end` 100 raises a panic.",
+      },
+      task: { type: "choice", answers: [0, 2] },
+    },
+    {
+      ...base,
+      id: "go-string-1-shift-letter",
+      prompt: {
+        id: "Huruf a berkode 97 dan A berkode 65. Tulis semua output program, satu baris per fmt.Println().",
+        en: "The letter a has code 97 and A has code 65. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [5, 6],
+        (int) => [int(0, 12), int(2, 9)],
+        ([p, k]) => {
+          const code = 97 + p;
+          const letter = String.fromCharCode(code);
+          const next = String.fromCharCode(code + k);
+          return {
+            explanation: {
+              id: `\`letter[0]\` adalah angka ${code}. Menambah ${k} memberi ${code + k}, dan \`string\` mengubahnya menjadi ${next}. Huruf besar berjarak 32 dari huruf kecilnya, jadi ${code - 32} adalah ${letter.toUpperCase()}. Tanpa \`string\`, yang tercetak angka.`,
+              en: `\`letter[0]\` is the number ${code}. Adding ${k} gives ${code + k}, and \`string\` turns it into ${next}. An uppercase letter is 32 below its lowercase one, so ${code - 32} is ${letter.toUpperCase()}. Without \`string\`, a number is printed.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	letter := "${letter}"
+	code := letter[0]
+	fmt.Println(code)
+	fmt.Println(string(code + ${k}))
+	fmt.Println(string(code - 32))
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-string-1-first-match",
+      prompt: fill,
+      ...varying(
+        [0, 4],
+        (int) => [int(0, 3), int(0, 5)],
+        ([x, y]) => {
+          const start = ["b", "fl", "pl", "st"][x];
+          const word = `${start}a${["n", "t", "ss", "ck", "mp", "rd"][y]}a`;
+          return {
+            explanation: {
+              id: `\`found\` mulai dari -1. Huruf a pertama ada di index ${start.length}, jadi \`found\` menjadi ${start.length} dan \`break\` langsung menghentikan loop. Huruf a di akhir tidak pernah diperiksa.`,
+              en: `\`found\` starts at -1. The first a is at index ${start.length}, so \`found\` becomes ${start.length} and \`break\` ends the loop at once. The a at the end is never checked.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	word := "${word}"
+	found := -1
+	for i := 0; i < len(word); i++ {
+		if word[i] == 'a' {
+			found = i
+			break
+		}
+	}
+	fmt.Println(found)
+}`,
+              checkpoints: [
+                { line: 9, visit: 1, variables: ["i", "found"] },
+                { line: 10, visit: 1, variables: ["i", "found"] },
+                { line: 14, visit: 1, variables: ["found"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-string-1-double-letters",
+      prompt: fill,
+      ...varying(
+        [1, 3, 3],
+        (int) => [int(0, 3), int(0, 3), int(0, 3)],
+        ([x, y, z]) => {
+          const start = ["b", "co", "ma", "fu"][x];
+          const double = ["ll", "tt", "nn", "ss"][y];
+          const word = start + double + ["o", "er", "a", "y"][z];
+          return {
+            explanation: {
+              id: `Setiap byte dibandingkan dengan byte di kirinya, jadi loop mulai dari \`i = 1\`. Pasangan ${double} ada di index ${start.length} dan ${start.length + 1}, sehingga \`count\` naik hanya saat \`i\` = ${start.length + 1}.`,
+              en: `Each byte is compared with the one on its left, so the loop starts at \`i = 1\`. The pair ${double} is at indexes ${start.length} and ${start.length + 1}, so \`count\` rises only when \`i\` = ${start.length + 1}.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	word := "${word}"
+	count := 0
+	for i := 1; i < len(word); i++ {
+		if word[i] == word[i-1] {
+			count++
+		}
+	}
+	fmt.Println(count)
+}`,
+              checkpoints: [
+                { line: 9, visit: 1, variables: ["i", "count"] },
+                { line: 9, visit: 2, variables: ["i", "count"] },
+                { line: 9, visit: 3, variables: ["i", "count"] },
+                { line: 13, visit: 1, variables: ["count"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-string-1-lowercase-range",
+      prompt: {
+        id: "`ch` adalah satu `rune`. Kondisi mana yang `true` tepat untuk semua huruf kecil a sampai z, dan tidak untuk karakter lain?",
+        en: "`ch` is a single `rune`. Which condition is `true` for exactly the lowercase letters a to z, and for no other character?",
+      },
+      choices: [
+        {
+          prompt: { id: "Kondisi", en: "Condition" },
+          options: [
+            { id: "`ch >= 'a' && ch <= 'z'`", en: "`ch >= 'a' && ch <= 'z'`" },
+            { id: "`ch > 'a' && ch < 'z'`", en: "`ch > 'a' && ch < 'z'`" },
+            { id: "`ch >= 'a' || ch <= 'z'`", en: "`ch >= 'a' || ch <= 'z'`" },
+            { id: "`ch >= 'A' && ch <= 'Z'`", en: "`ch >= 'A' && ch <= 'Z'`" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`rune` adalah angka, jadi bisa dibandingkan dengan `>=` dan `<=`. Huruf a dan z harus ikut. Dengan `||` setiap karakter lolos, dan `'A'` sampai `'Z'` adalah huruf besar.",
+        en: "A `rune` is a number, so it can be compared with `>=` and `<=`. The letters a and z must count. With `||` every character passes, and `'A'` to `'Z'` are the uppercase letters.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "go-string-1-ends-case",
+      prompt: predict,
+      ...varying(
+        [3, 3],
+        (int) => [int(0, 5), int(0, 4)],
+        ([x, y]) => {
+          const name = ["Anna", "Otto", "Elle", "Abba", "Hannah", "Ada"][x];
+          const word = ["level", "noon", "radar", "civic", "kayak"][y];
+          const last = name[name.length - 1];
+          return {
+            explanation: {
+              id: `${name[0]} dan ${last} punya kode berbeda, jadi baris pertama output \`false\`. Setelah \`strings.ToLower\` keduanya sama, jadi \`true\`. \`name\` sendiri tidak berubah. Pada ${word} huruf pertama dan terakhir sudah sama persis.`,
+              en: `${name[0]} and ${last} have different codes, so the first output line is \`false\`. After \`strings.ToLower\` they match, so \`true\`. \`name\` itself does not change. In ${word} the first and last letters already match exactly.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func main() {
+	name := "${name}"
+	word := "${word}"
+	fmt.Println(name[0] == name[len(name)-1])
+	low := strings.ToLower(name)
+	fmt.Println(low[0] == low[len(low)-1])
+	fmt.Println(name)
+	fmt.Println(word[0] == word[len(word)-1])
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-string-1-count-vowels",
+      prompt: {
+        id: "Tulis `countVowels(text)` yang menghitung huruf vokal a, e, i, o, u di `text`, baik huruf kecil maupun besar. Teks kosong menghasilkan 0. Package `strings` bisa langsung dipakai.",
+        en: "Write `countVowels(text)`, which counts the vowels a, e, i, o, u in `text`, both lowercase and uppercase. An empty text gives 0. You can use the `strings` package.",
+      },
+      starter: `func countVowels(text string) int {
+	return 0
+}`,
+      solution: `func countVowels(text string) int {
+	count := 0
+	for _, ch := range strings.ToLower(text) {
+		if ch == 'a' || ch == 'e' || ch == 'i' || ch == 'o' || ch == 'u' {
+			count++
+		}
+	}
+	return count
+}`,
+      explanation: {
+        id: "Ubah dulu ke huruf kecil supaya cukup memeriksa lima huruf. Setiap perbandingan harus ditulis lengkap: `ch == 'a' || ch == 'e'`.",
+        en: "Turn the text into lowercase first so that five letters are enough. Every comparison must be written in full: `ch == 'a' || ch == 'e'`.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: `countVowels("banana")`, expected: "3" },
+          { call: `countVowels("sky")`, expected: "0" },
+          { call: `countVowels("")`, expected: "0", hidden: true },
+          { call: `countVowels("AEIOU")`, expected: "5", hidden: true },
+          { call: `countVowels("Good Idea")`, expected: "5", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-string-1-letter-sum",
+      prompt: {
+        id: "`letterSum(text)` harus menjumlahkan posisi huruf kecil di alfabet, dengan a = 1 sampai z = 26. Karakter lain, termasuk huruf besar dan spasi, tidak dihitung. Teks kosong menghasilkan 0. Kode ini salah. Perbaiki.",
+        en: "`letterSum(text)` must add up the alphabet positions of the lowercase letters, with a = 1 up to z = 26. Other characters, including uppercase letters and spaces, do not count. An empty text gives 0. This code is wrong. Fix it.",
+      },
+      starter: `func letterSum(text string) int {
+	sum := 0
+	for _, ch := range text {
+		sum += int(ch - 'a')
+	}
+	return sum
+}`,
+      solution: `func letterSum(text string) int {
+	sum := 0
+	for _, ch := range text {
+		if ch >= 'a' && ch <= 'z' {
+			sum += int(ch-'a') + 1
+		}
+	}
+	return sum
+}`,
+      explanation: {
+        id: "`ch - 'a'` memberi a = 0, jadi untuk a = 1 tambahkan 1. Tanpa pemeriksaan rentang, spasi dan huruf besar ikut mengubah jumlahnya, bahkan bisa membuatnya negatif.",
+        en: "`ch - 'a'` gives a = 0, so for a = 1 add 1. Without the range check, spaces and uppercase letters change the sum too and can even make it negative.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: `letterSum("abc")`, expected: "6" },
+          { call: `letterSum("z")`, expected: "26" },
+          { call: `letterSum("")`, expected: "0", hidden: true },
+          { call: `letterSum("a b!")`, expected: "3", hidden: true },
+          { call: `letterSum("AbC")`, expected: "2", hidden: true },
         ],
       },
     },

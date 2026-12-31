@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "selection-sort-1" };
 
@@ -290,6 +291,383 @@ func main() {
           { call: "func() string { a := []int{4}; n := selectionStep(a, 0); return fmt.Sprint(n, a) }()", expected: `"0 [4]"`, hidden: true },
           { call: "func() string { a := []int{1, 7, 2, 2}; n := selectionStep(a, 1); return fmt.Sprint(n, a) }()", expected: `"2 [1 2 7 2]"`, hidden: true },
           { call: "func() string { a := []int{0, -3, -3}; n := selectionStep(a, 0); return fmt.Sprint(n, a) }()", expected: `"1 [-3 0 -3]"`, hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-selection-sort-1-equal-min",
+      prompt: {
+        id: "Dua pencarian hanya berbeda di < dan <=. Tulis semua output program, satu baris per fmt.Println().",
+        en: "The two searches differ only in < and <=. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [1, 5, 2],
+        (int) => [int(1, 9), int(1, 5), int(1, 5)],
+        ([small, gap1, gap2]) => {
+          const middle = small + gap1;
+          const large = middle + gap2;
+          return {
+            explanation: {
+              id: `Nilai terkecil ${small} ada di index 1 dan 3. Dengan <, yang sama tidak dianggap lebih kecil, jadi yang pertama bertahan. Dengan <=, yang sama menggantikan, jadi hasilnya yang terakhir.`,
+              en: `The smallest value ${small} is at index 1 and index 3. With <, an equal value does not count as smaller, so the first one stays. With <=, an equal value takes over, so the result is the last one.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{${middle}, ${small}, ${large}, ${small}}
+	first, last := 0, 0
+	for j := 1; j < len(a); j++ {
+		if a[j] < a[first] {
+			first = j
+		}
+		if a[j] <= a[last] {
+			last = j
+		}
+	}
+	fmt.Println(first)
+	fmt.Println(last)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-selection-sort-1-largest",
+      prompt: {
+        id: "Versi ini memilih nilai TERBESAR dan menaruhnya di ujung kanan. Tulis semua output program, satu baris per fmt.Println().",
+        en: "This version picks the LARGEST value and puts it at the right end. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [1, 4, 2, 3],
+        (int) => [int(1, 9), int(1, 5), int(1, 5), int(1, 5)],
+        ([w, gap1, gap2, gap3]) => {
+          const x = w + gap1;
+          const y = x + gap2;
+          const z = y + gap3;
+          return {
+            explanation: {
+              id: `Bagian yang final tumbuh dari kanan: ${z} dulu, lalu ${y}, lalu ${x}. end mengecil setiap putaran, dan ${w} otomatis benar di index 0.`,
+              en: `The final part grows from the right: first ${z}, then ${y}, then ${x}. end shrinks every round, and ${w} is correct at index 0 by itself.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{${x}, ${z}, ${w}, ${y}}
+	for end := len(a) - 1; end > 0; end-- {
+		largest := 0
+		for j := 1; j <= end; j++ {
+			if a[j] > a[largest] {
+				largest = j
+			}
+		}
+		a[end], a[largest] = a[largest], a[end]
+		fmt.Println(a)
+	}
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-selection-sort-1-skip",
+      prompt: {
+        id: "Versi ini hanya menukar kalau perlu. Tulis semua output program, satu baris per fmt.Println().",
+        en: "This version swaps only when needed. Write everything the program prints, one line per fmt.Println().",
+      },
+      ...varying(
+        [4, 1, 3, 2],
+        (int) => [int(1, 9), int(1, 5), int(1, 5), int(1, 5)],
+        ([w, gap1, gap2, gap3]) => {
+          const x = w + gap1;
+          const y = x + gap2;
+          const z = y + gap3;
+          return {
+            explanation: {
+              id: `Di putaran 0, ${w} sudah di tempatnya. Di putaran 1, ${x} ditukar dengan ${z}. Swap itu juga menempatkan ${z} dengan benar, sehingga putaran 2 tidak perlu menukar.`,
+              en: `In round 0, ${w} is already in place. In round 1, ${x} swaps with ${z}. That swap also puts ${z} in the right place, so round 2 needs no swap.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{${w}, ${z}, ${y}, ${x}}
+	for i := 0; i < len(a)-1; i++ {
+		smallest := i
+		for j := i + 1; j < len(a); j++ {
+			if a[j] < a[smallest] {
+				smallest = j
+			}
+		}
+		if smallest == i {
+			fmt.Println(i, "skip")
+		} else {
+			a[i], a[smallest] = a[smallest], a[i]
+			fmt.Println(i, "swap")
+		}
+	}
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-selection-sort-1-reversed-count",
+      prompt: {
+        id: "Input terbalik, dan comparisons menghitung perbandingan. Isi nilai variabel di akhir setiap putaran, tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2 3].",
+        en: "The input is reversed, and comparisons counts the comparisons. Fill in the variables at the end of every round, right after the given line has run. Write a slice like [1 2 3].",
+      },
+      ...varying(
+        [1, 4, 3, 2],
+        (int) => [int(1, 9), int(1, 5), int(1, 5), int(1, 5)],
+        ([w, gap1, gap2, gap3]) => {
+          const x = w + gap1;
+          const y = x + gap2;
+          const z = y + gap3;
+          return {
+            explanation: {
+              id: `Slice sudah terurut setelah dua putaran, tetapi putaran ketiga tetap membandingkan sekali lagi. Hitungannya 3, lalu 5, lalu 6. Selection sort tidak tahu sisanya sudah urut.`,
+              en: `The slice is sorted after two rounds, but the third round still compares once more. The count goes 3, then 5, then 6. Selection sort does not know that the rest is already in order.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+func main() {
+	a := []int{${z}, ${y}, ${x}, ${w}}
+	comparisons := 0
+	for i := 0; i < len(a)-1; i++ {
+		smallest := i
+		for j := i + 1; j < len(a); j++ {
+			comparisons++
+			if a[j] < a[smallest] {
+				smallest = j
+			}
+		}
+		a[i], a[smallest] = a[smallest], a[i]
+	}
+}`,
+              checkpoints: [
+                { line: 14, visit: 1, variables: ["comparisons", "a"] },
+                { line: 14, visit: 2, variables: ["comparisons", "a"] },
+                { line: 14, visit: 3, variables: ["comparisons", "a"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-selection-sort-1-swap-inside",
+      prompt: {
+        id: "Program ini menukar di dalam inner loop, bukan setelah pencarian selesai. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2 3].",
+        en: "This program swaps inside the inner loop, not after the search is over. Fill in the variables right after the given line has run. Write a slice like [1 2 3].",
+      },
+      ...varying(
+        [1, 4, 2, 3],
+        (int) => [int(1, 9), int(1, 5), int(1, 5), int(1, 5)],
+        ([w, gap1, gap2, gap3]) => {
+          const x = w + gap1;
+          const y = x + gap2;
+          const z = y + gap3;
+          return {
+            explanation: {
+              id: `Setiap nilai yang lebih kecil langsung ditukar, jadi ada 3 swap. ${w} memang sampai di depan, tetapi sisanya teracak. Selection sort hanya mencatat index, lalu menukar satu kali.`,
+              en: `Every smaller value is swapped at once, so there are 3 swaps. ${w} does reach the front, but the rest is shuffled. Selection sort only records the index, then swaps once.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+func main() {
+	a := []int{${z}, ${y}, ${x}, ${w}}
+	for j := 1; j < len(a); j++ {
+		if a[j] < a[0] {
+			a[0], a[j] = a[j], a[0]
+		}
+	}
+}`,
+              checkpoints: [
+                { line: 7, visit: 1, variables: ["j", "a"] },
+                { line: 7, visit: 2, variables: ["j", "a"] },
+                { line: 7, visit: 3, variables: ["j", "a"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-selection-sort-1-after-two",
+      prompt: {
+        id: "Selection sort menaik sudah menjalankan lima putaran pada slice acak yang panjang. Pernyataan mana yang pasti benar?",
+        en: "An ascending selection sort has run five rounds on a long random slice. Which statement is surely true?",
+      },
+      choices: [
+        {
+          prompt: { id: "Pasti benar", en: "Surely true" },
+          options: [
+            { id: "Lima nilai terbesar ada di ujung kanan", en: "The five largest values are at the right end" },
+            { id: "Lima elemen pertama yang lama sekarang terurut di depan", en: "The five elements that were first are now in order at the front" },
+            { id: "Semua elemen lain masih di posisi aslinya", en: "All other elements are still in their original positions" },
+            { id: "Lima posisi pertama berisi lima nilai terkecil, dalam urutan menaik", en: "The first five positions hold the five smallest values, in ascending order" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Setiap putaran memilih yang terkecil dari seluruh sisa, lalu menaruhnya di batas bagian final. Swap bisa memindahkan elemen lain, dan nilai terbesar belum tentu di mana pun.",
+        en: "Each round picks the smallest of all that is left and puts it at the border of the final part. A swap can move other elements, and the largest values can be anywhere.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "go-selection-sort-1-early-exit",
+      prompt: {
+        id: "Seseorang menambahkan early exit: berhenti kalau satu putaran tidak perlu menukar. Apa isi []int{5, 8, 6} setelah program ini?",
+        en: "Someone added an early exit: stop when a round needs no swap. What does []int{5, 8, 6} hold after this program?",
+      },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	a := []int{5, 8, 6}
+	for i := 0; i < len(a)-1; i++ {
+		smallest := i
+		for j := i + 1; j < len(a); j++ {
+			if a[j] < a[smallest] {
+				smallest = j
+			}
+		}
+		if smallest == i {
+			break
+		}
+		a[i], a[smallest] = a[smallest], a[i]
+	}
+	fmt.Println(a)
+}`,
+      choices: [
+        {
+          prompt: { id: "Isi slice", en: "Slice contents" },
+          options: [
+            { id: "[5 6 8]", en: "[5 6 8]" },
+            { id: "[5 8 6]", en: "[5 8 6]" },
+            { id: "[8 6 5]", en: "[8 6 5]" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Putaran pertama menemukan 5 sudah di tempatnya, lalu break. Itu hanya membuktikan posisi pertama benar, bukan sisanya. Early exit milik bubble sort tidak berlaku di sini.",
+        en: "The first round finds 5 already in place, then breaks. That only proves the first position is right, not the rest. The early exit of bubble sort does not work here.",
+      },
+      task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "go-selection-sort-1-kth",
+      prompt: {
+        id: "Tulis kthSmallest(values, k) yang mengembalikan nilai terkecil ke-k (k = 1 berarti paling kecil) dengan menjalankan k putaran selection sort. Slice boleh berubah. Jika k < 1 atau k > len(values), kembalikan -1. Semua nilai tidak negatif.",
+        en: "Write kthSmallest(values, k), which returns the k-th smallest value (k = 1 means the smallest) by running k rounds of selection sort. The slice may change. If k < 1 or k > len(values), return -1. No value is negative.",
+      },
+      starter: `func kthSmallest(values []int, k int) int {
+	return 0
+}`,
+      solution: `func kthSmallest(values []int, k int) int {
+	if k < 1 || k > len(values) {
+		return -1
+	}
+	for i := 0; i < k; i++ {
+		smallest := i
+		for j := i + 1; j < len(values); j++ {
+			if values[j] < values[smallest] {
+				smallest = j
+			}
+		}
+		values[i], values[smallest] = values[smallest], values[i]
+	}
+	return values[k-1]
+}`,
+      explanation: {
+        id: "Setelah k putaran, k posisi pertama sudah final, jadi jawabannya ada di index k - 1. Tidak perlu mengurutkan sisanya.",
+        en: "After k rounds the first k positions are final, so the answer is at index k - 1. The rest does not need sorting.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "kthSmallest([]int{6, 1, 4, 3}, 1)", expected: "1" },
+          { call: "kthSmallest([]int{6, 1, 4, 3}, 3)", expected: "4" },
+          { call: "kthSmallest([]int{}, 1)", expected: "-1", hidden: true },
+          { call: "kthSmallest([]int{7, 7, 4}, 2)", expected: "7", hidden: true },
+          { call: "kthSmallest([]int{3, 9}, 3)", expected: "-1", hidden: true },
+          { call: "kthSmallest([]int{3, 9}, 0)", expected: "-1", hidden: true },
+          { call: "kthSmallest([]int{8, 2}, 2)", expected: "8", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-selection-sort-1-fix-compare",
+      prompt: {
+        id: "selectionSort(values) seharusnya mengembalikan slice yang terurut menaik, tetapi untuk sebagian input hasilnya belum urut. Cari dan perbaiki bug-nya.",
+        en: "selectionSort(values) should return the slice sorted in ascending order, but for some inputs the result is not sorted. Find and fix the bug.",
+      },
+      starter: `func selectionSort(values []int) []int {
+	for i := 0; i < len(values)-1; i++ {
+		smallest := i
+		for j := i + 1; j < len(values); j++ {
+			if values[j] < values[i] {
+				smallest = j
+			}
+		}
+		values[i], values[smallest] = values[smallest], values[i]
+	}
+	return values
+}`,
+      solution: `func selectionSort(values []int) []int {
+	for i := 0; i < len(values)-1; i++ {
+		smallest := i
+		for j := i + 1; j < len(values); j++ {
+			if values[j] < values[smallest] {
+				smallest = j
+			}
+		}
+		values[i], values[smallest] = values[smallest], values[i]
+	}
+	return values
+}`,
+      explanation: {
+        id: "Membandingkan dengan values[i] menemukan elemen TERAKHIR yang lebih kecil dari posisi awal, bukan yang terkecil. Bandingkan dengan kandidat terbaik saat ini, yaitu values[smallest].",
+        en: "Comparing with values[i] finds the LAST element smaller than the start position, not the smallest one. Compare with the best candidate so far, values[smallest].",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "selectionSort([]int{4, 2, 3})", expected: "[]int{2, 3, 4}" },
+          { call: "selectionSort([]int{3, 4, 2})", expected: "[]int{2, 3, 4}" },
+          { call: "selectionSort([]int{})", expected: "[]int{}", hidden: true },
+          { call: "selectionSort([]int{8, -4, 2, 0})", expected: "[]int{-4, 0, 2, 8}", hidden: true },
+          { call: "selectionSort([]int{5, 5, 3})", expected: "[]int{3, 5, 5}", hidden: true },
+          { call: "selectionSort([]int{7, 3, 6, 4})", expected: "[]int{3, 4, 6, 7}", hidden: true },
         ],
       },
     },

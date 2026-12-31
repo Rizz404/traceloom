@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "quick-sort-2" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
@@ -281,6 +282,306 @@ quick_sort([3, 7, 1, 6, 5], 0, 4)`,
         en: "On a sorted list the middle element is the median or right next to it, so both sides are balanced. A fixed pivot rule only moves the worst case to other inputs. A random pivot makes the worst case very unlikely, not impossible.",
       },
       task: { type: "choice", answers: [1] },
+    },
+    {
+      ...base,
+      id: "python-quick-sort-2-ranges",
+      prompt: {
+        id: "Setiap pemanggilan mencetak low dan high sebelum memeriksa base case. Tulis semua output program, satu baris per print().",
+        en: "Every call prints low and high before it checks the base case. Write everything the program prints, one line per print().",
+      },
+      ...varying(
+        [17, 2, 13, 9],
+        (int) => [int(16, 19), int(1, 5), int(11, 15), int(6, 10)],
+        ([p, q, r, s]) => ({
+          explanation: {
+            id: `Pivot pertama ${s} berakhir di index 1. Sisi kiri 0..0 hanya satu elemen. Sisi kanan 2..3 dipartisi dengan pivot ${p}, yang berakhir di index 3, lalu memanggil 2..2 dan 4..3. Rentang dengan low > high kosong dan juga berhenti di base case.`,
+            en: `The first pivot ${s} ends at index 1. The left side 0..0 holds one element. The right side 2..3 is partitioned with pivot ${p}, which ends at index 3, and then 2..2 and 4..3 are called. A range with low > high is empty and also stops at the base case.`,
+          },
+          task: {
+            type: "output",
+            code: `${partition}
+
+def quick_sort(a, low, high):
+    print(low, high)
+    if low >= high:
+        return
+    p = partition(a, low, high)
+    quick_sort(a, low, p - 1)
+    quick_sort(a, p + 1, high)
+
+quick_sort([${p}, ${q}, ${r}, ${s}], 0, 3)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-quick-sort-2-groups",
+      prompt: {
+        id: "Setiap pemanggilan yang membagi mencetak pivot, lalu banyak elemen di left, same, dan right. Tulis semua output program, satu baris per print().",
+        en: "Every call that splits prints the pivot, then the number of elements in left, same and right. Write everything the program prints, one line per print().",
+      },
+      ...varying(
+        [6, 1, 9],
+        (int) => [int(4, 6), int(1, 3), int(7, 9)],
+        ([mid, low, high]) => ({
+          explanation: {
+            id: `Pivot ${mid} mendapat dua elemen di left, dua di same, dan satu di right. Lalu left [${low}, ${low}] dikerjakan: keduanya masuk same. Right hanya berisi ${high}, jadi langsung base case dan tidak mencetak.`,
+            en: `Pivot ${mid} gets two elements in left, two in same and one in right. Then left [${low}, ${low}] is handled: both go into same. Right holds only ${high}, so it is a base case at once and prints nothing.`,
+          },
+          task: {
+            type: "output",
+            code: `def quick_sort(items):
+    if len(items) <= 1:
+        return items
+    pivot = items[0]
+    left = [x for x in items if x < pivot]
+    same = [x for x in items if x == pivot]
+    right = [x for x in items if x > pivot]
+    print(pivot, len(left), len(same), len(right))
+    return quick_sort(left) + same + quick_sort(right)
+
+print(quick_sort([${mid}, ${low}, ${high}, ${mid}, ${low}]))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-quick-sort-2-depth",
+      prompt: {
+        id: "depth adalah dalamnya pemanggilan sekarang, deepest yang paling dalam sejauh ini. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "depth is how deep the current call is, deepest the deepest so far. Fill in the variables right after the given line has run.",
+      },
+      explanation: {
+        id: "Inputnya sudah terurut, jadi pivot terakhir selalu terbesar. Tiap level hanya berkurang satu elemen: 0..3, 0..2, 0..1, 0..0, sedalam 4. Sesudah kembali, pemanggilan lain lebih dangkal, tetapi deepest tetap 4. Untuk n elemen terurut, kedalamannya n.",
+        en: "The input is already sorted, so the last pivot is always the largest. Each level loses only one element: 0..3, 0..2, 0..1, 0..0, which is 4 deep. The later calls are shallower, but deepest stays 4. For n sorted elements the depth is n.",
+      },
+      task: {
+        type: "trace",
+        code: `${partition}
+
+deepest = 0
+
+def quick_sort(a, low, high, depth):
+    global deepest
+    deepest = max(deepest, depth)
+    if low >= high:
+        return
+    p = partition(a, low, high)
+    quick_sort(a, low, p - 1, depth + 1)
+    quick_sort(a, p + 1, high, depth + 1)
+
+quick_sort([2, 4, 6, 8], 0, 3, 1)`,
+        checkpoints: [
+          { line: 15, visit: 3, variables: ["low", "high", "deepest"] },
+          { line: 15, visit: 5, variables: ["low", "high", "deepest"] },
+          { line: 15, visit: 7, variables: ["low", "high", "deepest"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-quick-sort-2-comparisons",
+      prompt: {
+        id: "Satu partition pada bagian low..high melakukan high - low perbandingan. comparisons menjumlahkannya. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "One partition of the part low..high makes high - low comparisons. comparisons adds them up. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [15, 37, 21, 66, 72, 53, 44],
+        (int) => [int(10, 19), int(30, 39), int(20, 29), int(60, 69), int(70, 79), int(50, 59), int(40, 49)],
+        (v) => ({
+          explanation: {
+            id: `Pivot ${v[6]} membagi 7 elemen menjadi 3 dan 3. Pivot di tiap sisi juga nilai tengah. Totalnya hanya 6 + 2 + 2 = 10 perbandingan. List terurut dengan 7 elemen butuh 21.`,
+            en: `Pivot ${v[6]} splits 7 elements into 3 and 3. The pivot of each side is its middle value too. The total is only 6 + 2 + 2 = 10 comparisons. A sorted list of 7 elements needs 21.`,
+          },
+          task: {
+            type: "trace",
+            code: `${partition}
+
+comparisons = 0
+
+def quick_sort(a, low, high):
+    global comparisons
+    if low >= high:
+        return
+    comparisons += high - low
+    p = partition(a, low, high)
+    quick_sort(a, low, p - 1)
+    quick_sort(a, p + 1, high)
+
+quick_sort([${v.join(", ")}], 0, 6)`,
+            checkpoints: [
+              { line: 17, visit: 1, variables: ["low", "high", "comparisons"] },
+              { line: 17, visit: 2, variables: ["low", "high", "comparisons"] },
+              { line: 17, visit: 3, variables: ["low", "high", "comparisons"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-quick-sort-2-equal-values",
+      prompt: {
+        id: "groups memakai tiga kelompok, dan nilai yang sama dengan pivot tidak diurutkan lagi. Semua n nilai sama. Hitung hanya pemanggilan print() saat work(n) dipanggil sekali. Berapa jumlahnya untuk n = 9, apa rumus tepatnya untuk n ≥ 1, dan bagaimana pertumbuhannya?",
+        en: "groups uses three groups, and values equal to the pivot are not sorted again. All n values are equal. Count only the print() calls when work(n) is called once. How many are there for n = 9, what is the exact formula for n ≥ 1, and how does it grow?",
+      },
+      explanation: {
+        id: "Pemanggilan pertama melihat n elemen. Tidak ada yang lebih kecil atau lebih besar, jadi left dan right kosong dan langsung berhenti. Totalnya n. Partition Lomuto pada input yang sama butuh n(n - 1) / 2 perbandingan.",
+        en: "The first call looks at n elements. None is smaller or larger, so left and right are empty and stop at once. The total is n. A Lomuto partition sort on the same input needs n(n - 1) / 2 comparisons.",
+      },
+      task: {
+        type: "complexity",
+        code: `def groups(items):
+    if len(items) == 0:
+        return
+    pivot = items[0]
+    left = []
+    right = []
+    for x in items:
+        print("look", x)
+        if x < pivot:
+            left.append(x)
+        elif x > pivot:
+            right.append(x)
+    groups(left)
+    groups(right)
+
+def work(n):
+    groups([7] * n)`,
+        call: "work(n)",
+        n: 9,
+        formula: "n",
+        growth: "linear",
+      },
+    },
+    {
+      ...base,
+      id: "python-quick-sort-2-keeps-pivot",
+      prompt: {
+        id: "Rekursi kiri di kode ini memakai high = p, bukan p - 1. partition adalah Lomuto dengan pivot terakhir. Apa yang terjadi saat quick_sort([2, 9], 0, 1) dipanggil?",
+        en: "The left recursion in this code uses high = p instead of p - 1. partition is Lomuto with the last pivot. What happens when quick_sort([2, 9], 0, 1) is called?",
+      },
+      code: `def quick_sort(a, low, high):
+    if low >= high:
+        return
+    p = partition(a, low, high)
+    quick_sort(a, low, p)
+    quick_sort(a, p + 1, high)`,
+      choices: [
+        {
+          prompt: { id: "Yang terjadi", en: "What happens" },
+          options: [
+            { id: "Rekursi tidak berhenti sampai RecursionError", en: "The recursion never stops until RecursionError" },
+            { id: "Selesai, dengan list [2, 9]", en: "It finishes with the list [2, 9]" },
+            { id: "Selesai, dengan list [9, 2]", en: "It finishes with the list [9, 2]" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "9 adalah nilai terbesar, jadi partition mengembalikan p = 1, sama dengan high. quick_sort(a, 0, p) adalah pemanggilan yang persis sama lagi. Bagian harus mengecil di setiap level, karena itu pivot tidak boleh ikut.",
+        en: "9 is the largest value, so partition returns p = 1, which equals high. quick_sort(a, 0, p) is exactly the same call again. The part must shrink on every level, so the pivot must be left out.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "python-quick-sort-2-stability",
+      prompt: {
+        id: "Quick sort di tempat (Lomuto, pivot terakhir) mengurutkan data berdasarkan nilai: Eka 8, Fani 8, Gita 5, Hadi 5. Perbandingannya hanya memakai nilai dengan <. Bagaimana urutan nama di hasil akhir?",
+        en: "The in-place quick sort (Lomuto, last pivot) orders records by score: Eka 8, Fani 8, Gita 5, Hadi 5. It compares only the scores, with <. What is the order of the names at the end?",
+      },
+      choices: [
+        {
+          prompt: { id: "Urutan akhir", en: "Final order" },
+          options: options("Hadi, Gita, Fani, Eka", "Gita, Hadi, Eka, Fani", "Hadi, Gita, Eka, Fani"),
+        },
+      ],
+      explanation: {
+        id: "Partition pertama memakai Hadi sebagai pivot dan menukarnya dengan Eka, sehingga Hadi melompati Gita. Gita tidak pernah kembali ke depan Hadi. Eka dan Fani kebetulan kembali ke urutan asal. Jadi versi di tempat tidak stable.",
+        en: "The first partition uses Hadi as the pivot and swaps it with Eka, so Hadi jumps over Gita. Gita never gets back in front of Hadi. Eka and Fani happen to return to their first order. So the in-place version is not stable.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-quick-sort-2-in-place",
+      prompt: {
+        id: "partition sudah jadi. Lengkapi quick_sort(a, low, high) agar mengurutkan naik bagian a dari index low sampai high, di tempat, lalu mengembalikan a. Elemen di luar bagian itu tidak boleh berubah. Jika low >= high, jangan ubah apa pun. a berisi paling banyak 100 elemen.",
+        en: "partition is ready. Complete quick_sort(a, low, high) so that it sorts the part of a from index low to high in ascending order, in place, and returns a. Elements outside that part must not change. If low >= high, change nothing. a has at most 100 elements.",
+      },
+      starter: `${partition}
+
+def quick_sort(a, low, high):
+    return a`,
+      solution: `${partition}
+
+def quick_sort(a, low, high):
+    if low >= high:
+        return a
+    p = partition(a, low, high)
+    quick_sort(a, low, p - 1)
+    quick_sort(a, p + 1, high)
+    return a`,
+      explanation: {
+        id: "Cek base case dulu. Sesudah partition, pivot di index p sudah benar, jadi rekursi hanya untuk low..p - 1 dan p + 1..high. Pakai low dan high, bukan 0 dan len(a) - 1, supaya bagian lain tidak tersentuh.",
+        en: "Check the base case first. After partition the pivot at index p is in place, so recurse only on low..p - 1 and p + 1..high. Use low and high, not 0 and len(a) - 1, so the rest is not touched.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "quick_sort([4, 2, 3, 1], 0, 3)", expected: "[1, 2, 3, 4]" },
+          { call: "quick_sort([8, 6, 4, 2], 1, 2)", expected: "[8, 4, 6, 2]" },
+          { call: "quick_sort([], 0, -1)", expected: "[]", hidden: true },
+          { call: "quick_sort([5], 0, 0)", expected: "[5]", hidden: true },
+          { call: "quick_sort([1, -4, 1, 0, -4], 0, 4)", expected: "[-4, -4, 0, 1, 1]", hidden: true },
+          { call: "quick_sort([9, 3, 7, 5, 1], 2, 4)", expected: "[9, 3, 1, 5, 7]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-quick-sort-2-kth-smallest",
+      prompt: {
+        id: "partition sudah jadi. Lengkapi kth_smallest(items, k) yang mengembalikan nilai yang akan ada di index k jika items diurutkan naik, tanpa mengubah items. Sesudah partition, cukup lanjutkan ke sisi yang memuat index k. items tidak kosong dan 0 <= k < len(items). list(items) membuat salinan.",
+        en: "partition is ready. Complete kth_smallest(items, k), which returns the value that would be at index k if items were sorted in ascending order, without changing items. After a partition, only continue on the side that holds index k. items is not empty and 0 <= k < len(items). list(items) makes a copy.",
+      },
+      starter: `${partition}
+
+def kth_smallest(items, k):
+    return items[k]`,
+      solution: `${partition}
+
+def kth_smallest(items, k):
+    a = list(items)
+    low = 0
+    high = len(a) - 1
+    while low < high:
+        p = partition(a, low, high)
+        if p == k:
+            return a[p]
+        if k < p:
+            high = p - 1
+        else:
+            low = p + 1
+    return a[k]`,
+      explanation: {
+        id: "Pivot di index p sudah berada di posisi akhirnya. Jika p = k, itu jawabannya. Jika k lebih kecil dari p, jawabannya di kiri, selain itu di kanan. Sisi yang lain tidak perlu diurutkan. Kerjakan pada salinan supaya items tidak berubah.",
+        en: "The pivot at index p is in its final position. If p = k, it is the answer. If k is smaller than p, the answer is on the left, otherwise on the right. The other side never needs sorting. Work on a copy so items does not change.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "kth_smallest([8, 3, 9, 5], 0)", expected: "3" },
+          { call: "kth_smallest([6, 9, 2, 7, 4], 2)", expected: "6" },
+          { call: "kth_smallest([7], 0)", expected: "7", hidden: true },
+          { call: "kth_smallest([5, 5, 2, 5], 3)", expected: "5", hidden: true },
+          { call: "kth_smallest([-3, 12, -8, 0], 1)", expected: "-3", hidden: true },
+          { call: "(lambda a: [kth_smallest(a, 1), a])([8, 5, 7])", expected: "[7, [8, 5, 7]]", hidden: true },
+        ],
+      },
     },
   ],
 };

@@ -1,7 +1,12 @@
 import type { Growth } from "@/grading";
 import type { LevelContent, Localized, Question } from "../types";
+import { type Int, varying } from "../vary";
 
 const base = { version: 1, level: "time-complexity-2" };
+const varied = <T>(first: T, pick: (int: Int) => T, make: (values: T) => Question): Question => ({
+  ...make(first),
+  ...varying(first, pick, make),
+});
 
 function count(id: string, n: number, formula: string, growth: Growth, body: string, explanation: Localized): Question {
   return {
@@ -195,6 +200,242 @@ print(steps)`,
           { call: "halvings(1)", expected: "0", hidden: true },
           { call: "halvings(3)", expected: "1", hidden: true },
           { call: "halvings(1024)", expected: "10", hidden: true },
+        ],
+      },
+    },
+    count(
+      "pairs",
+      8,
+      "n(n-1)/2",
+      "quadratic",
+      `    for i in range(n):
+        for j in range(i + 1, n):
+            print(i, j)`,
+      {
+        id: "Loop dalam mulai dari i + 1, jadi berjalan n - 1 kali, lalu n - 2 kali, sampai 0 kali. Totalnya n(n-1)/2, yaitu 28 untuk n = 8. Saat i adalah angka terakhir, range-nya kosong.",
+        en: "The inner loop starts at i + 1, so it runs n - 1 times, then n - 2 times, down to 0 times. The total is n(n-1)/2, which is 28 for n = 8. When i is the last number, the range is empty.",
+      },
+    ),
+    count(
+      "doubling-outer",
+      12,
+      "n*(floor(log n)+1)",
+      "linearithmic",
+      `    i = 1
+    while i <= n:
+        for j in range(n):
+            print(i, j)
+        i *= 2`,
+      {
+        id: "Loop luar menggandakan i, jadi berjalan floor(log n) + 1 kali: untuk n = 12, i bernilai 1, 2, 4, 8. Loop dalam selalu n kali. Hasilnya 4 x 12 = 48.",
+        en: "The outer loop doubles i, so it runs floor(log n) + 1 times: for n = 12, i is 1, 2, 4, 8. The inner loop always runs n times. That gives 4 x 12 = 48.",
+      },
+    ),
+    varied(
+      [3, 2],
+      (int) => [int(1, 5), int(2, 6)],
+      ([each, per]) =>
+        count(
+          "add-parts",
+          40,
+          `${each}n+${per}floor(log n)`,
+          "linear",
+          `    for i in range(n):
+        for k in range(${each}):
+            print("scan", i)
+    x = n
+    while x > 1:
+        for k in range(${per}):
+            print("half", x)
+        x //= 2`,
+          {
+            id: `Kedua bagian berurutan, jadi dijumlahkan, bukan dikalikan. Bagian pertama mencetak ${each} baris sebanyak n kali. Loop yang membagi dua berjalan 5 kali untuk n = 40 (40, 20, 10, 5, 2) dan mencetak ${per} baris tiap kali. Totalnya ${each * 40 + per * 5}. Bagian linear yang menentukan pertumbuhannya.`,
+            en: `The two parts run one after the other, so they are added, not multiplied. The first part prints ${each} per turn for n turns. The halving loop runs 5 times for n = 40 (40, 20, 10, 5, 2) and prints ${per} lines each time. The total is ${each * 40 + per * 5}. The linear part decides the growth.`,
+          },
+        ),
+    ),
+    {
+      ...base,
+      id: "python-time-complexity-2-round-up",
+      prompt: { id: "Tulis semua output program.", en: "Write everything the program prints." },
+      ...varying(
+        [4, 3],
+        (int) => [int(3, 6), int(3, 9)],
+        ([step, q]) => ({
+          explanation: {
+            id: `Untuk n = ${step * q}, i berhenti tepat sebelum n, jadi ${q} putaran. Satu angka lebih besar, n = ${step * q + 1}, sudah butuh satu putaran lagi: ${q + 1}. Untuk n = ${step * q + step} tetap ${q + 1}. Hasil bagi n dengan ${step} dibulatkan ke atas.`,
+            en: `For n = ${step * q}, i stops right before n, so there are ${q} turns. One more, n = ${step * q + 1}, already needs another turn: ${q + 1}. For n = ${step * q + step} it is still ${q + 1}. It is n divided by ${step}, rounded up.`,
+          },
+          task: {
+            type: "output",
+            code: `def turns(n):
+    count = 0
+    for i in range(0, n, ${step}):
+        count += 1
+    return count
+
+print(turns(${step * q}))
+print(turns(${step * q + 1}))
+print(turns(${step * q + step}))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-time-complexity-2-thirds",
+      prompt: { id: "Tulis semua output program.", en: "Write everything the program prints." },
+      ...varying(
+        [150],
+        (int) => [int(40, 200)],
+        ([start]) => {
+          const values: number[] = [];
+          for (let x = start; x > 0; x = Math.floor(x / 3)) values.push(x);
+          return {
+            explanation: {
+              id: `Setiap putaran membagi x dengan 3 memakai //: ${values.join(", ")}, lalu 0 yang menghentikan loop. Hanya ${values.length} putaran. Membagi dengan angka tetap, bukan hanya 2, tetap logaritmik.`,
+              en: `Every turn divides x by 3 with //: ${values.join(", ")}, then 0, which stops the loop. Only ${values.length} turns. Dividing by any fixed number, not only 2, is still logarithmic.`,
+            },
+            task: {
+              type: "output",
+              code: `x = ${start}
+while x > 0:
+    print(x)
+    x //= 3`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-time-complexity-2-shrinking",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [9],
+        (int) => [int(6, 30)],
+        ([a]) => ({
+          explanation: {
+            id: `Loop dalam berjalan i kali, dan i mengecil: ${a}, ${a - 1}, ${a - 2}. Jadi total bertambah makin sedikit: ${a}, ${2 * a - 1}, ${3 * a - 3}. Kesalahan umum adalah menambah ${a} di setiap putaran.`,
+            en: `The inner loop runs i times, and i shrinks: ${a}, ${a - 1}, ${a - 2}. So total grows by less each time: ${a}, ${2 * a - 1}, ${3 * a - 3}. A common mistake is to add ${a} on every turn.`,
+          },
+          task: {
+            type: "trace",
+            code: `total = 0
+rows = 0
+for i in range(${a}, 0, -1):
+    for j in range(i):
+        total += 1
+    rows += 1
+print(rows, total)`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["i", "total"] },
+              { line: 6, visit: 2, variables: ["i", "total"] },
+              { line: 6, visit: 3, variables: ["i", "total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-time-complexity-2-halving-rows",
+      prompt: {
+        id: "Hitung hanya pemanggilan print() saat work(n) dipanggil sekali.",
+        en: "Count only the print() calls when work(n) is called once.",
+      },
+      code: `def work(n):
+    i = n
+    while i > 0:
+        for j in range(i):
+            print(i, j)
+        i //= 2`,
+      choices: [
+        {
+          prompt: { id: "Jumlah print untuk n = 16", en: "Number of prints for n = 16" },
+          options: [
+            { id: "31", en: "31" },
+            { id: "80", en: "80" },
+            { id: "136", en: "136" },
+          ],
+        },
+        {
+          prompt: { id: "Pertumbuhan saat n membesar", en: "Growth as n gets bigger" },
+          options: [
+            { id: "n log n", en: "n log n" },
+            { id: "Linear", en: "Linear" },
+            { id: "Kuadratik", en: "Quadratic" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Baris-barisnya berisi 16, 8, 4, 2, 1 print, jumlahnya 31. Untuk n apa pun, n + n/2 + n/4 + ... selalu kurang dari 2n, jadi linear. Mengalikan n dengan banyaknya putaran luar salah, karena loop dalam ikut mengecil.",
+        en: "The rows hold 16, 8, 4, 2, 1 prints, 31 in total. For any n, n + n/2 + n/4 + ... stays below 2n, so it is linear. Multiplying n by the number of outer turns is wrong, because the inner loop shrinks too.",
+      },
+      task: { type: "choice", answers: [0, 1] },
+    },
+    {
+      ...base,
+      id: "python-time-complexity-2-stair-lines",
+      prompt: {
+        id: "Sebuah program mencetak tangga kursi. Baris ke-i, untuk i dari 1 sampai n, punya i kursi dan mencetak satu baris per kursi. Setelah kursinya, setiap baris tangga mencetak satu baris pemisah. Tulis stair_lines(n) yang mengembalikan banyaknya baris sebagai int, untuk bilangan bulat n dari 0 sampai 1000. Untuk n = 0 hasilnya 0.",
+        en: "A program prints a staircase of chairs. Row i, for i from 1 to n, has i chairs and prints one line per chair. After its chairs, every row of the staircase prints one separator line. Write stair_lines(n), which returns the number of lines as an int, for a whole number n from 0 to 1000. For n = 0 the result is 0.",
+      },
+      starter: `def stair_lines(n):
+    pass`,
+      solution: `def stair_lines(n):
+    return n * (n + 1) // 2 + n`,
+      explanation: {
+        id: "Kursi memberi 1 + 2 + ... + n = n(n+1)/2 baris, bukan n x n, karena baris ke-i hanya punya i kursi. Baris pemisah berjalan sekali per baris tangga, jadi n lagi. Untuk n = 5 hasilnya 15 + 5 = 20. Pakai // agar hasilnya int, bukan float. Loop yang menjumlahkan baris demi baris juga benar.",
+        en: "The chairs give 1 + 2 + ... + n = n(n+1)/2 lines, not n x n, because row i has only i chairs. The separator line runs once per row of the staircase, so n more. For n = 5 that is 15 + 5 = 20. Use // so the result is an int, not a float. A loop that adds row by row is also correct.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "stair_lines(5)", expected: "20" },
+          { call: "stair_lines(1)", expected: "2" },
+          { call: "stair_lines(0)", expected: "0", hidden: true },
+          { call: "stair_lines(8)", expected: "44", hidden: true },
+          { call: "stair_lines(1000)", expected: "501500", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-time-complexity-2-fix-powers",
+      prompt: {
+        id: "powers_up_to(n) harus mengembalikan banyaknya angka 1, 2, 4, 8, ... yang tidak lebih besar dari n. Untuk n = 0 hasilnya 0. Kode ini salah untuk sebagian n. Perbaiki.",
+        en: "powers_up_to(n) must return how many of the numbers 1, 2, 4, 8, ... are not larger than n. For n = 0 the result is 0. This code is wrong for some n. Fix it.",
+      },
+      starter: `def powers_up_to(n):
+    count = 0
+    i = 1
+    while i < n:
+        count += 1
+        i *= 2
+    return count`,
+      solution: `def powers_up_to(n):
+    count = 0
+    i = 1
+    while i <= n:
+        count += 1
+        i *= 2
+    return count`,
+      explanation: {
+        id: "Dengan i < n, angka yang tepat sama dengan n terlewat, misalnya 8 saat n = 8. Kondisinya harus i <= n. Untuk n ≥ 1 loop itu berjalan floor(log n) + 1 kali.",
+        en: "With i < n, a number equal to n is missed, such as 8 when n = 8. The condition must be i <= n. For n ≥ 1 that loop runs floor(log n) + 1 times.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "powers_up_to(8)", expected: "4" },
+          { call: "powers_up_to(12)", expected: "4" },
+          { call: "powers_up_to(1)", expected: "1", hidden: true },
+          { call: "powers_up_to(0)", expected: "0", hidden: true },
+          { call: "powers_up_to(512)", expected: "10", hidden: true },
         ],
       },
     },

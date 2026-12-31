@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "space-complexity-2" };
 const predict = {
@@ -306,6 +307,328 @@ func main() {}`,
           { call: "buildTotals(0)", expected: "[]int{0}", hidden: true },
           { call: "buildTotals(1)", expected: "[]int{0, 1}", hidden: true },
           { call: "buildTotals(1000)[1000]", expected: "500500", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-space-complexity-2-frame-lists",
+      prompt: {
+        id: "Setiap fmt.Println() menandai satu slot slice yang dipakai. Hitung pemanggilan fmt.Println() saat work(n) dipanggil sekali. Berapa jumlahnya untuk n = 8, apa rumusnya, dan bagaimana memorinya tumbuh?",
+        en: "Every fmt.Println() marks one slice slot that is used. Count the fmt.Println() calls when work(n) is called once. How many are there for n = 8, what is the formula, and how does the memory grow?",
+      },
+      explanation: {
+        id: "Ada n frame yang membuat slice, dan setiap slice punya n slot. Setiap frame masih menunggu panggilan di bawahnya, jadi semua slice hidup bersamaan: n x n = 64 untuk n = 8. Kedalaman linear tidak berarti memori linear.",
+        en: "There are n frames that make a slice, and every slice has n slots. Every frame is still waiting for the call below it, so all the slices are alive together: n x n = 64 for n = 8. Linear depth does not mean linear memory.",
+      },
+      task: {
+        type: "complexity",
+        code: `func dive(level int, size int) {
+	if level == 0 {
+		return
+	}
+	items := make([]int, size)
+	for i := range items {
+		items[i] = i
+		fmt.Println("slot")
+	}
+	dive(level-1, size)
+}
+
+func work(n int) {
+	dive(n, n)
+}`,
+        call: "work(n)",
+        n: 8,
+        formula: "n^2",
+        growth: "quadratic",
+      },
+    },
+    {
+      ...base,
+      id: "go-space-complexity-2-ask-table",
+      prompt: {
+        id: "Program ini membuat tabel sekali, lalu menjawab n pertanyaan. Setiap fmt.Println() menandai satu penjumlahan. Berapa jumlahnya untuk n = 5, apa rumusnya, dan bagaimana pekerjaannya tumbuh saat work(n) dipanggil sekali?",
+        en: "This program builds a table once and then answers n questions. Every fmt.Println() marks one addition. How many are there for n = 5, what is the formula, and how does the work grow when work(n) is called once?",
+      },
+      explanation: {
+        id: "Membuat tabel butuh n penjumlahan. Setelah itu setiap pertanyaan cukup satu penjumlahan dari dua nilai tabel, jadi n lagi. Totalnya 2n = 10 untuk n = 5, linear. Harganya adalah slice berisi n + 1 angka.",
+        en: "Building the table takes n additions. After that every question needs just one addition of two table values, so n more. The total is 2n = 10 for n = 5, linear. The price is a slice of n + 1 numbers.",
+      },
+      task: {
+        type: "complexity",
+        code: `func work(n int) {
+	totals := make([]int, n+1)
+	for i := 1; i <= n; i++ {
+		totals[i] = totals[i-1] + i
+		fmt.Println("build")
+	}
+	for q := 1; q <= n; q++ {
+		answer := totals[n] + totals[q]
+		fmt.Println("answer", answer)
+	}
+}`,
+        call: "work(n)",
+        n: 5,
+        formula: "2n",
+        growth: "linear",
+      },
+    },
+    {
+      ...base,
+      id: "go-space-complexity-2-return-up",
+      prompt: predict,
+      ...varying(
+        [3, 4],
+        (int) => [int(3, 5), int(2, 9)],
+        ([n, m]) => ({
+          explanation: {
+            id: `Panggilan tidak bisa mencetak sebelum panggilan di bawahnya mengembalikan nilai. Jadi baris pertama berasal dari total(1), bukan total(${n}). Setiap frame menambahkan miliknya ke hasil dari bawah, sampai ${(m * n * (n + 1)) / 2}.`,
+            en: `A call cannot print before the call below it returns a value. So the first line comes from total(1), not total(${n}). Each frame adds its own part to the result from below, up to ${(m * n * (n + 1)) / 2}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func total(n int) int {
+	if n == 0 {
+		return 0
+	}
+	below := total(n - 1)
+	result := below + n*${m}
+	fmt.Println(n, result)
+	return result
+}
+
+func main() {
+	fmt.Println(total(${n}))
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-space-complexity-2-halving-depth",
+      prompt: predict,
+      ...varying(
+        [35],
+        (int) => [int(10, 60)],
+        ([a]) => {
+          const depth = Math.floor(Math.log2(a)) + 1;
+          return {
+            explanation: {
+              id: `Setiap panggilan membagi x menjadi setengah, jadi untuk ${a} ada ${depth} frame. Input dua kali lebih besar, ${2 * a}, hanya menambah satu frame: ${depth + 1}. Rekursi yang membagi dua memakai memori logaritmik.`,
+              en: `Every call halves x, so for ${a} there are ${depth} frames. An input twice as large, ${2 * a}, adds only one frame: ${depth + 1}. Recursion that halves uses logarithmic memory.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func dive(x int, frames int) {
+	if x <= 1 {
+		fmt.Println("frames", frames)
+		return
+	}
+	dive(x/2, frames+1)
+}
+
+func main() {
+	dive(${a}, 1)
+	dive(${2 * a}, 1)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-space-complexity-2-product-table",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2].",
+        en: "Fill in the variables right after the given line has run. Write a slice like [1 2].",
+      },
+      ...varying(
+        [2, 4],
+        (int) => [int(1, 9), int(2, 5)],
+        ([start, m]) => ({
+          explanation: {
+            id: `Setiap nilai baru dibuat dari nilai sebelumnya dikali ${m}, cukup satu perkalian: ${start}, ${start * m}, ${start * m * m}, ${start * m ** 3}. Tabelnya memakai memori, tetapi tidak ada nilai yang dihitung ulang dari awal.`,
+            en: `Every new value is the one before times ${m}, just one multiplication: ${start}, ${start * m}, ${start * m * m}, ${start * m ** 3}. The table uses memory, but no value is computed from the start again.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+import "fmt"
+
+func main() {
+	values := []int{${start}}
+	for i := 1; i <= 4; i++ {
+		values = append(values, values[i-1]*${m})
+	}
+	fmt.Println(values[3])
+}`,
+            checkpoints: [
+              { line: 8, visit: 1, variables: ["i", "values"] },
+              { line: 8, visit: 2, variables: ["i", "values"] },
+              { line: 8, visit: 3, variables: ["i", "values"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-space-complexity-2-many-dives",
+      prompt: { id: "Hitung frame dive saja.", en: "Count only the frames of dive." },
+      code: `package main
+
+func dive(n int) {
+	if n > 0 {
+		dive(n - 1)
+	}
+}
+
+func work(n int) {
+	for i := 1; i <= n; i++ {
+		dive(i)
+	}
+}
+
+func main() {}`,
+      choices: [
+        { prompt: { id: "Frame dive yang dibuat seluruhnya oleh work(3)", en: "Frames of dive created in total by work(3)" }, options: numbers("4", "9", "6") },
+        { prompt: { id: "Pertumbuhan memori frame puncak work(n)", en: "Growth of the peak frame memory of work(n)" }, options: [growth[0], growth[1], growth[2]] },
+      ],
+      explanation: {
+        id: "dive(i) membuat i + 1 frame, jadi totalnya 2 + 3 + 4 = 9. Tetapi semua frame satu dive hilang sebelum dive berikutnya dimulai. Puncaknya hanya n + 1 frame dive, jadi linear.",
+        en: "dive(i) creates i + 1 frames, so 2 + 3 + 4 = 9 in total. But all frames of one dive are gone before the next dive starts. The peak is only n + 1 frames of dive, so it is linear.",
+      },
+      task: { type: "choice", answers: [1, 1] },
+    },
+    {
+      ...base,
+      id: "go-space-complexity-2-table-worth",
+      prompt: {
+        id: "direct menghitung jumlah 1 sampai k setiap kali ditanya. makeTable membuat tabel sekali, lalu jawaban tinggal dibaca. Semua k antara 1 dan 3000.",
+        en: "direct computes the sum of 1 to k every time it is asked. makeTable builds a table once, and after that answers are only read. Every k is between 1 and 3000.",
+      },
+      code: `package main
+
+func direct(k int) int {
+	total := 0
+	for i := 1; i <= k; i++ {
+		total += i
+	}
+	return total
+}
+
+func makeTable() []int {
+	totals := make([]int, 3001)
+	for i := 1; i <= 3000; i++ {
+		totals[i] = totals[i-1] + i
+	}
+	return totals
+}
+
+func main() {}`,
+      choices: [
+        {
+          prompt: { id: "Hanya satu pertanyaan, k = 25. Cara mana yang lebih hemat pekerjaan?", en: "Only one question, k = 25. Which way does less work?" },
+          options: [
+            { id: "direct", en: "direct" },
+            { id: "makeTable", en: "makeTable" },
+            { id: "Sama saja", en: "They are equal" },
+          ],
+        },
+        {
+          prompt: { id: "400 pertanyaan dengan k = 2000. Cara mana yang lebih hemat pekerjaan?", en: "400 questions with k = 2000. Which way does less work?" },
+          options: [
+            { id: "Sama saja", en: "They are equal" },
+            { id: "direct", en: "direct" },
+            { id: "makeTable", en: "makeTable" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Untuk satu pertanyaan kecil, direct hanya menjumlahkan 25 kali, sedangkan tabel mengerjakan 3000 penjumlahan. Untuk 400 pertanyaan, direct mengerjakan 400 x 2000 = 800000 penjumlahan, tabel tetap 3000. Tabel layak jika hasilnya dipakai berkali-kali.",
+        en: "For one small question, direct adds only 25 times, while the table does 3000 additions. For 400 questions, direct does 400 x 2000 = 800000 additions, the table still 3000. A table pays off when its results are used many times.",
+      },
+      task: { type: "choice", answers: [0, 2] },
+    },
+    {
+      ...base,
+      id: "go-space-complexity-2-count-frames",
+      prompt: {
+        id: "dive(n, step) memanggil dive(n - step, step) selama n lebih besar dari 0. Tulis frames(n, step) yang mengembalikan banyaknya frame dive saat paling dalam, untuk n antara 0 dan 1000 dan step antara 1 dan 1000. Panggilan pertama ikut dihitung.",
+        en: "dive(n, step) calls dive(n - step, step) while n is greater than 0. Write frames(n, step), which returns the number of dive frames at the deepest point, for n between 0 and 1000 and step between 1 and 1000. The first call counts too.",
+      },
+      starter: `func frames(n int, step int) int {
+	return 0
+}`,
+      solution: `func frames(n int, step int) int {
+	count := 1
+	for n > 0 {
+		n -= step
+		count++
+	}
+	return count
+}`,
+      explanation: {
+        id: "Panggilan pertama sudah satu frame, lalu setiap pengurangan step menambah satu. Loop ini menghitung kedalaman tanpa membuat frame sebanyak itu. Untuk n = 13 dan step = 6 nilainya 13, 7, 1, -5, jadi 4 frame.",
+        en: "The first call is already one frame, and every subtraction of step adds one. This loop counts the depth without creating that many frames. For n = 13 and step = 6 the values are 13, 7, 1, -5, so 4 frames.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "frames(12, 6)", expected: "3" },
+          { call: "frames(13, 6)", expected: "4" },
+          { call: "frames(0, 5)", expected: "1", hidden: true },
+          { call: "frames(3, 8)", expected: "2", hidden: true },
+          { call: "frames(500, 50)", expected: "11", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-space-complexity-2-fix-factorials",
+      prompt: {
+        id: "factorials(n) harus mengembalikan slice dengan panjang n + 1. Elemen ke-0 adalah 1, dan elemen ke-i adalah 1 x 2 x ... x i. n antara 0 dan 12. Kode ini salah. Perbaiki.",
+        en: "factorials(n) must return a slice of length n + 1. Element 0 is 1, and element i is 1 x 2 x ... x i. n is between 0 and 12. This code is wrong. Fix it.",
+      },
+      starter: `func factorials(n int) []int {
+	table := make([]int, n+1)
+	for i := 1; i <= n; i++ {
+		table[i] = table[i-1] * i
+	}
+	return table
+}`,
+      solution: `func factorials(n int) []int {
+	table := make([]int, n+1)
+	table[0] = 1
+	for i := 1; i <= n; i++ {
+		table[i] = table[i-1] * i
+	}
+	return table
+}`,
+      explanation: {
+        id: "make mengisi slice dengan 0, jadi table[0] tetap 0 kalau tidak diisi. Setiap elemen dibuat dari elemen sebelumnya, dan nol dikali apa pun tetap nol. Isi table[0] dengan 1.",
+        en: "make fills the slice with zeros, so table[0] stays 0 unless it is set. Every element is built from the one before, and zero times anything stays zero. Set table[0] to 1.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "factorials(3)", expected: "[]int{1, 1, 2, 6}" },
+          { call: "factorials(7)", expected: "[]int{1, 1, 2, 6, 24, 120, 720, 5040}" },
+          { call: "factorials(0)", expected: "[]int{1}", hidden: true },
+          { call: "factorials(1)", expected: "[]int{1, 1}", hidden: true },
+          { call: "factorials(9)[9]", expected: "362880", hidden: true },
         ],
       },
     },

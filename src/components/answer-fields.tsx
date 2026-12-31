@@ -3,8 +3,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { CodeBlock } from "./code-block";
-import type { PublicQuestion } from "@/content/public";
-import type { Answer, Checkpoint, Growth } from "@/grading";
+import type { PublicCheckpoint, PublicQuestion } from "@/content/public";
+import type { Answer, Growth } from "@/grading";
 import { blankRows, growths } from "@/grading/answer";
 
 interface Props {
@@ -22,7 +22,7 @@ const CodeEditor = dynamic(() => import("./code-editor"), { ssr: false, loading:
 const plain = { autoComplete: "off", autoCapitalize: "off", spellCheck: false } as const;
 
 interface TraceProps {
-  checkpoints: Checkpoint[];
+  checkpoints: PublicCheckpoint[];
   values: string[][];
   onChange: (values: string[][]) => void;
 }
@@ -30,11 +30,13 @@ interface TraceProps {
 function TraceFields({ checkpoints, values, onChange }: TraceProps) {
   const t = useTranslations("round");
   return (
+    <>
+    {checkpoints.some((c) => !c.once) && <p className="quiet repeats">{t("repeats")}</p>}
     <ol className="checkpoints">
-      {checkpoints.map(({ line, visit, variables }, row) => (
+      {checkpoints.map(({ line, visit, variables, once }, row) => (
         <li key={row}>
           <fieldset>
-            <legend>{t("checkpoint", { line, visit })}</legend>
+            <legend>{t("checkpoint", { line, visit: once ? 0 : visit })}</legend>
             {variables.map((variable, column) => (
               <label key={variable}>
                 <code>{variable}</code>
@@ -50,6 +52,7 @@ function TraceFields({ checkpoints, values, onChange }: TraceProps) {
         </li>
       ))}
     </ol>
+    </>
   );
 }
 

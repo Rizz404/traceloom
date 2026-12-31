@@ -3,6 +3,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { CodeStepper } from "@/components/code-stepper";
 import { LanguageSelect } from "@/components/language-select";
+import { LevelNav, levelAfter } from "@/components/level-nav";
 import { Prose } from "@/components/prose";
 import { filled, ScoreBlocks } from "@/components/score-blocks";
 import { questionsOf } from "@/content";
@@ -42,11 +43,15 @@ export default async function LevelPage({ params }: Props) {
   const available = questionsOf(level.id, language).length >= 3;
   const sections = lessonOf(level.id, language)?.sections ?? [];
 
+  // A passed level leads on to the next one; another round stays possible.
+  const next = status === "LULUS" ? levelAfter(level.id) : undefined;
+
   const start = !available ? (
     <p className="actions">{t("planned")}</p>
   ) : user ? (
     <form className="actions" action={startLevel.bind(null, level.id)}>
-      <button type="submit" className="primary">{rounds.length ? t("again") : t("start")}</button>
+      {next && <Link className="button primary" href={`/level/${next.id}`}>{t("goOn", { level: next.title[locale] })}</Link>}
+      <button type="submit" className={next ? undefined : "primary"}>{rounds.length ? t("again") : t("start")}</button>
     </form>
   ) : (
     <form className="actions" action={signIn}>
@@ -126,6 +131,7 @@ export default async function LevelPage({ params }: Props) {
           <button type="submit" name="status" value="SKIP">{t("skip")}</button>
         </form>
       )}
+      <LevelNav id={level.id} />
     </main>
   );
 }

@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { LevelNav, levelAfter } from "@/components/level-nav";
 import { ScoreBlocks } from "@/components/score-blocks";
 import { toPublic } from "@/content/public";
 import { levels } from "@/content/roadmap";
 import { db } from "@/db";
 import { noteSteps } from "@/db/schema";
+import { forAnswering } from "@/grading/checkpoints";
 import { Link, redirect } from "@/i18n/navigation";
 import { currentUser } from "@/lib/auth";
 import { loadRound } from "@/rounds";
+import { progressOf } from "@/rounds/progress";
+import { startLevel } from "../../actions";
 import { InterviewNotes } from "./interview-notes";
 import { Labels } from "./labels";
 import { Report } from "./report";
@@ -20,12 +24,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RoundPage({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, locale, t, r, talk, user] = await Promise.all([
+  const [{ id }, locale, t, r, talk, l, user] = await Promise.all([
     params,
     getLocale(),
     getTranslations("round"),
     getTranslations("result"),
     getTranslations("interview"),
+    getTranslations("level"),
     currentUser(),
   ]);
   if (!user) return redirect({ href: "/roadmap", locale });
@@ -33,6 +38,9 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
   if (!found) notFound();
   const { round, questions } = found;
   const level = levels.find((l) => l.id === round.level);
+  const finished = round.submittedAt ? level : undefined;
+  const passed = finished && (await progressOf(db, user.id)).get(finished.id)?.status === "LULUS";
+  const next = finished && levelAfter(finished.id);
   const interview = round.mode === "interview";
   const spent = Math.round(((round.submittedAt?.getTime() ?? Date.now()) - round.createdAt.getTime()) / 60_000);
   const title = interview
@@ -59,6 +67,12 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
           {round.repeated && t("repeated")}
         </p>
         {round.submittedAt && <ScoreBlocks results={questions.map((q) => q.result!.correct)} />}
+        {finished && (
+          <form className="actions" action={startLevel.bind(null, finished.id)}>
+            {passed && next && <Link className="button primary" href={`/level/${next.id}`}>{l("goOn", { level: next.title[locale] })}</Link>}
+            <button type="submit" className={passed && next ? undefined : "primary"}>{l("again")}</button>
+          </form>
+        )}
       </div>
       {interview && !round.submittedAt && (
         <InterviewNotes
@@ -103,12 +117,13 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
         <RoundForm
           roundId={round.id}
           items={questions.map((q) => ({
-            question: toPublic(q.question),
+            question: forAnswering(toPublic(q.question)),
             answer: q.answer,
             revision: q.revision,
           }))}
         />
       )}
+      {finished && <LevelNav id={finished.id} />}
     </main>
   );
 }

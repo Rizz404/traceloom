@@ -90,7 +90,11 @@
     "lesson": "Theory",
     "imported": "Before TraceLoom",
     "contents": "In this lesson",
-    "language": "Programming language"
+    "language": "Programming language",
+    "goOn": "Continue to {level}",
+    "others": "Other levels",
+    "before": "Previous level",
+    "after": "Next level"
   },
   "round": {
     "title": "Practice round",
@@ -99,7 +103,8 @@
     "score": "Round score: {score} of 3",
     "question": "Question {number}",
     "output": "Program output",
-    "checkpoint": "After line {line}, time {visit}",
+    "checkpoint": "{visit, selectordinal, =0 {After line {line} runs} =1 {After line {line} runs for the first time} one {After line {line} runs for the #st time} two {After line {line} runs for the #nd time} few {After line {line} runs for the #rd time} other {After line {line} runs for the #th time}}",
+    "repeats": "A line inside a loop or function can run many times. \"The 2nd time\" means the moment that line has finished running for the second time.",
     "count": "Count for n = {n}",
     "formula": "Formula in n",
     "growth": "Growth",

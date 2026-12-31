@@ -320,6 +320,31 @@ main .question-steps button[aria-current] { background: var(--accent); border-co
 .to-back { animation: slide 220ms var(--move); --from: -1rem; }
 @keyframes slide { from { transform: translateX(var(--from)); opacity: 0.3; } }
 
+/* While answering, the list of questions, the program and the buttons stay in view. The bars reach both screen edges. */
+.steps-bar, .answer-bar { position: sticky; z-index: 5; background: var(--fill); box-shadow: 0 0 0 100vmax var(--fill); clip-path: inset(0 -100vmax); }
+.steps-bar { --fill: var(--ground); top: 0; margin-top: 0.9rem; padding-block: 0.8rem 0.5rem; }
+.steps-bar .question-steps { margin-top: 0; }
+.answer-bar, .question > .answer-bar:last-child { --fill: var(--bar); bottom: 0; margin-block: 2rem 0; padding-block: 0.8rem; }
+main:has(.answer-bar) { padding-bottom: 0; }
+main:has(> .answer-bar) { display: flex; flex-direction: column; }
+main > .answer-bar { margin-top: auto; }
+main > :has(+ .answer-bar) { margin-bottom: 2rem; }
+html:has(.steps-bar) { scroll-padding-top: 6.5rem; }
+@media (min-width: 64.01rem) and (min-height: 34rem) {
+  .work > .listing { position: sticky; top: 1.25rem; max-height: calc(100dvh - 8rem); overflow-y: auto; }
+  main:has(.steps-bar) .work > .listing { top: 6rem; max-height: calc(100dvh - 12.5rem); }
+}
+@media (max-height: 30rem) {
+  .steps-bar, .answer-bar { position: static; }
+}
+
+/* Links to the levels before and after */
+.level-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.level-nav a { flex: 0 1 24rem; padding: 0.8rem 1.1rem; border: 2px solid var(--control); border-radius: var(--radius); color: var(--ink); font-weight: 600; text-decoration: none; }
+.level-nav a:hover { border-color: var(--ink); }
+.level-nav .after { margin-left: auto; text-align: right; }
+.level-nav small { display: block; color: var(--muted); font-size: 0.9rem; font-weight: 400; }
+
 /* Questions and other sections */
 .question { margin-top: 2rem; min-width: 0; }
 section.question:not(.panel) + section.question:not(.panel) { margin-top: 3rem; padding-top: 2.5rem; border-top: 1px solid var(--line); }
@@ -340,6 +365,7 @@ section.question:not(.panel) + section.question:not(.panel) { margin-top: 3rem; 
 .verdict-wrong { color: var(--differs); }
 .verdict-correct { color: var(--accent); }
 .bare, .checkpoints fieldset { border: 0; padding: 0; min-width: 0; }
+.repeats { margin-bottom: 1rem; }
 .checkpoints { list-style: none; padding: 0; display: grid; gap: 1rem; }
 .checkpoints fieldset { display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; }
 .checkpoints legend { padding: 0; margin-bottom: 0.35rem; }

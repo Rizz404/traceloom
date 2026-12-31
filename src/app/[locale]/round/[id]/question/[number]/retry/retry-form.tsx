@@ -43,7 +43,7 @@ export function RetryForm({ roundId, position, question }: { roundId: string; po
           }}
         />
       </fieldset>
-      <div className="actions">
+      <div className="actions answer-bar">
         <button type="button" className="primary" disabled={phase === "sending"} onClick={() => void send()}>
           {phase === "sending" ? t("sending") : t("send")}
         </button>

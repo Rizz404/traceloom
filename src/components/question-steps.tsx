@@ -31,7 +31,8 @@ interface Props {
 export function QuestionSteps({ current, notes, filled, disabled, onGo }: Props) {
   const t = useTranslations("round");
   return (
-    <nav aria-label={t("list")}>
+    // A long list would cover too much of the screen to stay in view.
+    <nav className={notes.length > 3 ? undefined : "steps-bar"} aria-label={t("list")}>
       <ol className="question-steps">
         {notes.map((note, i) => (
           <li key={i}>

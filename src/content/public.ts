@@ -1,10 +1,13 @@
 import type { Checkpoint, Task, TestCase } from "@/grading";
 import type { Question } from "./types";
 
+/** `once`: the line runs a single time, so the visit does not have to be named. */
+export type PublicCheckpoint = Checkpoint & { once?: boolean };
+
 export type PublicTask = Pick<Task, "language"> & (
   | { type: "choice" }
-  | { type: "output"; code: string; checkpoints?: Checkpoint[]; traceRequired?: boolean }
-  | { type: "trace"; code: string; checkpoints: Checkpoint[] }
+  | { type: "output"; code: string; checkpoints?: PublicCheckpoint[]; traceRequired?: boolean }
+  | { type: "trace"; code: string; checkpoints: PublicCheckpoint[] }
   | { type: "complexity"; code: string; n: number }
   | { type: "code"; tests: Pick<TestCase, "call" | "expected">[]; hiddenTests: number }
 );

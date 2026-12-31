@@ -14,7 +14,7 @@ You need Node.js 26. No Docker or PostgreSQL is required.
 4. `npm run db:migrate`, with `DATABASE_URL` set in your shell.
 5. `npm run dev`
 
-Checks: `npm run build`, `npm run typecheck` and `npm test`. The tests compare the Python engine with a real Python 3.12 or later, so they need `python3` (`python` on Windows) on the PATH, or its path in `PYTHON`.
+Checks: `npm run build`, `npm run typecheck` and `npm test`. The tests compare the Python engine with a real Python 3.12 or later, so they need `python3` (`python` on Windows) on the PATH, or its path in `PYTHON`. They compare the Java engine with a real JDK 25 or later, found through `JAVA` (the path of `java`), `JAVA_HOME_25_X64`, `JAVA_HOME_25_ARM64`, `JAVA_HOME` or the PATH.
 
 ## Deployment
 
@@ -31,7 +31,7 @@ The container applies new database migrations when it starts. A release with a m
 - `src/content/python` holds one file per level with its lesson and questions. A language is offered when it is listed in `src/content/languages.ts`.
 - Tests run every question through the engine and the real language, so a wrong key fails the build.
 
-Code is TypeScript unless the `task` of a question has `language: "python"`. That covers everything in the question: the shown code, the starter, the solution and the calls and expected values of tests.
+Code is TypeScript unless the `task` of a question has `language: "python"` or `language: "java"`. That covers everything in the question: the shown code, the starter, the solution and the calls and expected values of tests.
 
 Raise a question's `version` when you change it. History keeps the version that was answered.
 

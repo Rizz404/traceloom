@@ -6,6 +6,7 @@ import { type BindingKind, type HeapObject, type Snap, type State, stateAt, type
 /** Writes a recorded value the way a learner types it, for example `[1, "a"]`. */
 export function writeValue(value: Snap, state: State, seen: number[] = []): string {
   if (state.language === "python") return writePython(value, state, seen);
+  if (state.language === "java") return writeJava(value, state, seen);
   if (typeof value === "string") return JSON.stringify(value);
   if (Object.is(value, -0)) return "-0";
   if (typeof value !== "object" || value === null) return String(value);
@@ -48,6 +49,23 @@ function writePython(value: Snap, state: State, seen: number[]): string {
   const entries = object.entries ?? [];
   if (kind === "map") return `{${entries.map(([k, v]) => `${inner(k)}: ${inner(v)}`).join(", ")}}`;
   return `${name}(${entries.map(([k, v]) => `${k}=${inner(v)}`).join(", ")})`;
+}
+
+function writeJava(value: Snap, state: State, seen: number[]): string {
+  if (typeof value === "string") return JSON.stringify(value);
+  if (typeof value !== "object" || value === null) return String(value ?? null);
+  if ("native" in value) return value.native;
+  if ("text" in value) return value.text;
+  const object = state.heap.find((o) => o.id === value.ref);
+  if (!object || seen.includes(value.ref)) return "...";
+  const { kind, name = "", items, entries = [] } = object;
+  const inner = (v: Snap) => writeJava(v, state, [...seen, value.ref]);
+  if (kind === "function") return `function ${name}`;
+  if (kind === "iterator") return name;
+  if (name === "StringBuilder") return inner(entries[0][1]);
+  if (items) return name.startsWith("Optional") ? `${name}${items.length ? `[${inner(items[0])}]` : ".empty"}` : `[${items.map(inner).join(", ")}]`;
+  const pairs = entries.map(([k, v]) => `${kind === "map" ? inner(k) : k}=${inner(v)}`).join(", ");
+  return name === "Entry" && kind === "map" ? pairs : `${kind === "map" ? "" : name}{${pairs}}`;
 }
 
 export interface VisitView {

@@ -1,0 +1,494 @@
+--- p06 rekursi
+int fact(int n) {
+  return n <= 1 ? 1 : n * fact(n - 1);
+}
+
+int fib(int n) {
+  if (n < 2) return n;
+  return fib(n - 1) + fib(n - 2);
+}
+
+int depth(int n) {
+  if (n == 0) return 0;
+  return 1 + depth(n - 1);
+}
+
+void hanoi(int n, char from, char to, char via) {
+  if (n == 0) return;
+  hanoi(n - 1, from, via, to);
+  IO.println(n + ":" + from + to);
+  hanoi(n - 1, via, to, from);
+}
+
+void main() {
+  IO.println(fact(10) + " " + fact(13) + " " + fib(12) + " " + depth(150));
+  hanoi(2, 'A', 'C', 'B');
+}
+--- p06 subset, permutasi, dan kombinasi
+import java.util.*;
+
+void subsets(int[] xs, int i, List<Integer> path, List<List<Integer>> out) {
+  if (i == xs.length) {
+    out.add(new ArrayList<>(path));
+    return;
+  }
+  path.add(xs[i]);
+  subsets(xs, i + 1, path, out);
+  path.remove(path.size() - 1);
+  subsets(xs, i + 1, path, out);
+}
+
+void permute(List<Integer> path, boolean[] used, int[] xs, List<String> out) {
+  if (path.size() == xs.length) {
+    out.add(path.toString());
+    return;
+  }
+  for (int i = 0; i < xs.length; i++) {
+    if (used[i]) continue;
+    used[i] = true;
+    path.add(xs[i]);
+    permute(path, used, xs, out);
+    path.removeLast();
+    used[i] = false;
+  }
+}
+
+void main() {
+  List<List<Integer>> out = new ArrayList<>();
+  subsets(new int[] {1, 2, 3}, 0, new ArrayList<>(), out);
+  IO.println(out);
+  List<String> all = new ArrayList<>();
+  permute(new ArrayList<>(), new boolean[3], new int[] {1, 2, 3}, all);
+  IO.println(all);
+}
+--- p06 empat ratu
+import java.util.*;
+
+int found = 0;
+
+void place(int r, int n, Set<Integer> cols, Set<Integer> d1, Set<Integer> d2) {
+  if (r == n) {
+    found++;
+    return;
+  }
+  for (int c = 0; c < n; c++) {
+    if (cols.contains(c) || d1.contains(r - c) || d2.contains(r + c)) continue;
+    cols.add(c);
+    d1.add(r - c);
+    d2.add(r + c);
+    place(r + 1, n, cols, d1, d2);
+    cols.remove(c);
+    d1.remove(r - c);
+    d2.remove(r + c);
+  }
+}
+
+void main() {
+  place(0, 5, new HashSet<>(), new HashSet<>(), new HashSet<>());
+  IO.println(found);
+}
+--- p07 BST dan traversal
+import java.util.*;
+
+class TreeNode {
+  int val;
+  TreeNode left, right;
+
+  TreeNode(int val) {
+    this.val = val;
+  }
+}
+
+TreeNode insert(TreeNode root, int val) {
+  if (root == null) return new TreeNode(val);
+  if (val < root.val) root.left = insert(root.left, val);
+  else root.right = insert(root.right, val);
+  return root;
+}
+
+void walk(TreeNode node, List<Integer> out) {
+  if (node == null) return;
+  walk(node.left, out);
+  out.add(node.val);
+  walk(node.right, out);
+}
+
+int height(TreeNode node) {
+  return node == null ? 0 : 1 + Math.max(height(node.left), height(node.right));
+}
+
+void main() {
+  TreeNode root = null;
+  for (int v : new int[] {8, 3, 10, 1, 6, 14, 4, 7}) root = insert(root, v);
+  List<Integer> order = new ArrayList<>();
+  walk(root, order);
+  IO.println(order + " " + height(root));
+  Queue<TreeNode> queue = new ArrayDeque<>();
+  queue.add(root);
+  while (!queue.isEmpty()) {
+    int size = queue.size();
+    StringBuilder level = new StringBuilder();
+    for (int i = 0; i < size; i++) {
+      TreeNode node = queue.remove();
+      level.append(node.val).append(' ');
+      if (node.left != null) queue.add(node.left);
+      if (node.right != null) queue.add(node.right);
+    }
+    IO.println(level.toString().trim());
+  }
+}
+--- p07 BFS, DFS, dan topological sort
+import java.util.*;
+
+Map<String, List<String>> graph = new HashMap<>();
+
+String bfs(String start) {
+  Set<String> seen = new HashSet<>();
+  Queue<String> queue = new LinkedList<>();
+  StringBuilder order = new StringBuilder();
+  seen.add(start);
+  queue.add(start);
+  while (!queue.isEmpty()) {
+    String node = queue.poll();
+    order.append(node);
+    for (String next : graph.get(node)) if (seen.add(next)) queue.add(next);
+  }
+  return order.toString();
+}
+
+String dfs(String node, Set<String> seen) {
+  if (!seen.add(node)) return "";
+  String out = node;
+  for (String next : graph.getOrDefault(node, List.of())) out += dfs(next, seen);
+  return out;
+}
+
+void main() {
+  graph.put("A", List.of("B", "C"));
+  graph.put("B", List.of("D"));
+  graph.put("C", List.of("D", "E"));
+  graph.put("D", List.of("F"));
+  graph.put("E", List.of("F"));
+  graph.put("F", List.of());
+  IO.println(bfs("A") + " " + dfs("A", new HashSet<>()));
+  int[][] edges = {{0, 1}, {0, 2}, {1, 3}, {2, 3}, {3, 4}};
+  List<List<Integer>> adj = new ArrayList<>();
+  int[] indeg = new int[5];
+  for (int i = 0; i < 5; i++) adj.add(new ArrayList<>());
+  for (int[] e : edges) {
+    adj.get(e[0]).add(e[1]);
+    indeg[e[1]]++;
+  }
+  Deque<Integer> ready = new ArrayDeque<>();
+  for (int i = 0; i < 5; i++) if (indeg[i] == 0) ready.add(i);
+  List<Integer> out = new ArrayList<>();
+  while (!ready.isEmpty()) {
+    int node = ready.poll();
+    out.add(node);
+    for (int next : adj.get(node)) if (--indeg[next] == 0) ready.add(next);
+  }
+  IO.println(out + " " + adj);
+}
+--- p07 jumlah pulau pada grid
+char[][] grid;
+
+void sink(int r, int c) {
+  if (r < 0 || c < 0 || r >= grid.length || c >= grid[0].length || grid[r][c] != '1') return;
+  grid[r][c] = '0';
+  int[][] steps = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+  for (int[] s : steps) sink(r + s[0], c + s[1]);
+}
+
+void main() {
+  String[] rows = {"11000", "11000", "00100", "00011"};
+  grid = new char[rows.length][];
+  for (int i = 0; i < rows.length; i++) grid[i] = rows[i].toCharArray();
+  int islands = 0;
+  for (int r = 0; r < grid.length; r++)
+    for (int c = 0; c < grid[0].length; c++)
+      if (grid[r][c] == '1') {
+        islands++;
+        sink(r, c);
+      }
+  IO.println(islands);
+}
+--- p08 heap sendiri dan PriorityQueue
+import java.util.*;
+
+class MinHeap {
+  private final List<Integer> a = new ArrayList<>();
+
+  void push(int v) {
+    a.add(v);
+    int i = a.size() - 1;
+    while (i > 0) {
+      int p = (i - 1) / 2;
+      if (a.get(p) <= a.get(i)) break;
+      Collections.swap(a, p, i);
+      i = p;
+    }
+  }
+
+  int pop() {
+    int top = a.get(0);
+    int last = a.remove(a.size() - 1);
+    if (!a.isEmpty()) {
+      a.set(0, last);
+      int i = 0;
+      while (true) {
+        int m = i, l = 2 * i + 1, r = l + 1;
+        if (l < a.size() && a.get(l) < a.get(m)) m = l;
+        if (r < a.size() && a.get(r) < a.get(m)) m = r;
+        if (m == i) break;
+        Collections.swap(a, m, i);
+        i = m;
+      }
+    }
+    return top;
+  }
+}
+
+record Task(String name, int priority) {}
+
+void main() {
+  MinHeap h = new MinHeap();
+  for (int v : new int[] {5, 2, 9, 1, 7, 3}) h.push(v);
+  IO.println(h.pop() + " " + h.pop() + " " + h.pop());
+  PriorityQueue<Integer> pq = new PriorityQueue<>(List.of(5, 2, 9, 1, 7, 3));
+  IO.println(pq);
+  pq.add(0);
+  pq.remove(5);
+  IO.println(pq + " " + pq.peek() + " " + pq.poll() + " " + pq);
+  PriorityQueue<Integer> max = new PriorityQueue<>(Collections.reverseOrder());
+  max.addAll(List.of(3, 8, 1));
+  IO.println(max + " " + max.poll());
+  PriorityQueue<Task> tasks = new PriorityQueue<>((x, y) -> x.priority() - y.priority());
+  tasks.offer(new Task("b", 2));
+  tasks.offer(new Task("a", 1));
+  tasks.offer(new Task("c", 3));
+  while (!tasks.isEmpty()) IO.println(tasks.poll().name());
+  PriorityQueue<int[]> pairs = new PriorityQueue<>(Comparator.comparingInt(p -> p[1]));
+  pairs.add(new int[] {1, 9});
+  pairs.add(new int[] {2, 4});
+  IO.println(pairs.poll()[0]);
+}
+--- p08 trie dan union find
+import java.util.*;
+
+class TrieNode {
+  Map<Character, TrieNode> children = new HashMap<>();
+  boolean end;
+}
+
+class Trie {
+  private final TrieNode root = new TrieNode();
+
+  void insert(String word) {
+    TrieNode node = root;
+    for (char ch : word.toCharArray()) node = node.children.computeIfAbsent(ch, k -> new TrieNode());
+    node.end = true;
+  }
+
+  TrieNode find(String word) {
+    TrieNode node = root;
+    for (char ch : word.toCharArray()) {
+      node = node.children.get(ch);
+      if (node == null) return null;
+    }
+    return node;
+  }
+}
+
+class UnionFind {
+  int[] parent, rank;
+
+  UnionFind(int n) {
+    parent = new int[n];
+    rank = new int[n];
+    for (int i = 0; i < n; i++) parent[i] = i;
+  }
+
+  int find(int x) {
+    return parent[x] == x ? x : (parent[x] = find(parent[x]));
+  }
+
+  boolean union(int a, int b) {
+    int ra = find(a), rb = find(b);
+    if (ra == rb) return false;
+    if (rank[ra] < rank[rb]) parent[ra] = rb;
+    else {
+      parent[rb] = ra;
+      if (rank[ra] == rank[rb]) rank[ra]++;
+    }
+    return true;
+  }
+}
+
+void main() {
+  Trie trie = new Trie();
+  for (String w : List.of("car", "card", "care", "dog")) trie.insert(w);
+  IO.println(trie.find("car").end + " " + trie.find("ca").end + " " + (trie.find("cat") == null));
+  UnionFind uf = new UnionFind(6);
+  IO.println(uf.union(0, 1) + " " + uf.union(1, 2) + " " + uf.union(0, 2) + " " + (uf.find(2) == uf.find(0)) + " " + Arrays.toString(uf.parent));
+}
+--- p09 greedy, memo, dan DP
+import java.util.*;
+
+Map<Integer, Long> memo = new HashMap<>();
+
+long fib(int n) {
+  if (n < 2) return n;
+  if (memo.containsKey(n)) return memo.get(n);
+  long v = fib(n - 1) + fib(n - 2);
+  memo.put(n, v);
+  return v;
+}
+
+int coins(int[] values, int amount) {
+  int[] dp = new int[amount + 1];
+  Arrays.fill(dp, Integer.MAX_VALUE);
+  dp[0] = 0;
+  for (int a = 1; a <= amount; a++)
+    for (int v : values) if (v <= a && dp[a - v] != Integer.MAX_VALUE) dp[a] = Math.min(dp[a], dp[a - v] + 1);
+  return dp[amount];
+}
+
+int lcs(String a, String b) {
+  int[][] dp = new int[a.length() + 1][b.length() + 1];
+  for (int i = 1; i <= a.length(); i++)
+    for (int j = 1; j <= b.length(); j++)
+      dp[i][j] = a.charAt(i - 1) == b.charAt(j - 1) ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+  return dp[a.length()][b.length()];
+}
+
+void main() {
+  int[][] meetings = {{1, 4}, {3, 5}, {0, 6}, {5, 7}, {8, 9}, {5, 9}};
+  Arrays.sort(meetings, (x, y) -> x[1] - y[1]);
+  int picked = 0, end = Integer.MIN_VALUE;
+  for (int[] m : meetings)
+    if (m[0] >= end) {
+      picked++;
+      end = m[1];
+    }
+  IO.println(picked + " " + end);
+  IO.println(fib(80) + " " + coins(new int[] {1, 5, 10, 25}, 63) + " " + lcs("AGGTABQWER", "GXTXAYBWRE"));
+}
+--- p09 dijkstra
+import java.util.*;
+
+record Edge(int to, int weight) {}
+
+void main() {
+  List<List<Edge>> net = new ArrayList<>();
+  for (int i = 0; i < 4; i++) net.add(new ArrayList<>());
+  net.get(0).add(new Edge(1, 4));
+  net.get(0).add(new Edge(2, 1));
+  net.get(2).add(new Edge(1, 2));
+  net.get(1).add(new Edge(3, 1));
+  net.get(2).add(new Edge(3, 5));
+  int[] dist = new int[4];
+  Arrays.fill(dist, Integer.MAX_VALUE);
+  dist[0] = 0;
+  PriorityQueue<int[]> heap = new PriorityQueue<>((a, b) -> Integer.compare(a[1], b[1]));
+  heap.add(new int[] {0, 0});
+  while (!heap.isEmpty()) {
+    int[] cur = heap.poll();
+    if (cur[1] > dist[cur[0]]) continue;
+    for (Edge e : net.get(cur[0])) {
+      int next = cur[1] + e.weight();
+      if (next < dist[e.to()]) {
+        dist[e.to()] = next;
+        heap.add(new int[] {e.to(), next});
+      }
+    }
+  }
+  IO.println(Arrays.toString(dist));
+}
+--- p10 two sum, group anagrams, dan LRU
+import java.util.*;
+
+int[] twoSum(int[] nums, int target) {
+  Map<Integer, Integer> seen = new HashMap<>();
+  for (int i = 0; i < nums.length; i++) {
+    Integer j = seen.get(target - nums[i]);
+    if (j != null) return new int[] {j, i};
+    seen.put(nums[i], i);
+  }
+  return new int[0];
+}
+
+class LRU {
+  static int created = 0;
+  private final int cap;
+  private final LinkedHashMap<Integer, Integer> map = new LinkedHashMap<>();
+
+  LRU(int cap) {
+    this.cap = cap;
+    created++;
+  }
+
+  int get(int key) {
+    if (!map.containsKey(key)) return -1;
+    int v = map.remove(key);
+    map.put(key, v);
+    return v;
+  }
+
+  void put(int key, int value) {
+    map.remove(key);
+    map.put(key, value);
+    if (map.size() > cap) map.remove(map.keySet().iterator().next());
+  }
+}
+
+void main() {
+  IO.println(Arrays.toString(twoSum(new int[] {2, 7, 11, 15}, 26)));
+  Map<String, List<String>> groups = new HashMap<>();
+  for (String w : new String[] {"eat", "tea", "tan", "ate", "nat", "bat"}) {
+    char[] key = w.toCharArray();
+    Arrays.sort(key);
+    groups.computeIfAbsent(new String(key), k -> new ArrayList<>()).add(w);
+  }
+  IO.println(groups);
+  LRU cache = new LRU(2);
+  cache.put(1, 1);
+  cache.put(2, 2);
+  IO.println(cache.get(1));
+  cache.put(3, 3);
+  IO.println(cache.get(2) + " " + cache.get(3) + " " + LRU.created);
+}
+--- p10 test case dengan try/catch
+void check(int actual, int expected) {
+  if (actual != expected) throw new IllegalStateException("expected " + expected + ", got " + actual);
+}
+
+void main() {
+  try {
+    check(1 + 1, 2);
+    check(3, 4);
+    IO.println("skipped");
+  } catch (IllegalStateException e) {
+    IO.println(e.getMessage());
+  } finally {
+    IO.println("checked");
+  }
+}
+--- p10 stream
+import java.util.*;
+import java.util.stream.*;
+
+void main() {
+  int[] xs = {3, 1, 2};
+  IO.println(IntStream.range(0, 5).sum() + " " + Arrays.stream(xs).max().getAsInt() + " " + Arrays.stream(xs).average().getAsDouble());
+  List<String> words = List.of("pear", "fig", "apple", "fig");
+  IO.println(words.stream().map(String::length).toList() + " " + words.stream().filter(w -> w.length() > 3).count());
+  IO.println(words.stream().distinct().sorted().collect(Collectors.joining(", ", "<", ">")));
+  IO.println(words.stream().mapToInt(String::length).sum() + " " + words.stream().anyMatch(w -> w.startsWith("a")));
+  Map<Integer, List<String>> byLength = words.stream().collect(Collectors.groupingBy(String::length));
+  IO.println(byLength);
+  Map<String, Long> counts = words.stream().collect(Collectors.groupingBy(w -> w, TreeMap::new, Collectors.counting()));
+  IO.println(counts);
+  IO.println(IntStream.rangeClosed(1, 4).mapToObj(i -> "n" + i).collect(Collectors.toList()));
+  IO.println(Stream.iterate(1, v -> v * 2).limit(6).reduce(0, Integer::sum));
+  IO.println(IntStream.of(3, 1, 2).boxed().sorted(Comparator.reverseOrder()).toList());
+}

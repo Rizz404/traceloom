@@ -28,6 +28,10 @@ const sortSets = (text: string) =>
 const plainDeques = (text: string) =>
   text.includes("deque([") ? text.replaceAll("deque([", "[").replaceAll("])", "]") : text;
 
+/** Sorts the entries of Java maps such as {b=2, a=1}, whose order is not what a trace table tests. */
+const sortPairs = (text: string) =>
+  text.replace(/\{([^{}]*=[^{}]*)\}/g, (_, items: string) => `{${items.split(/,(?![^[]*\])/).sort().join()}}`);
+
 export const gradingOf: Record<Language, LanguageGrading> = {
   typescript: {
     call: (code, call, n) => run(`${code}\n{ const n = ${n}; ${call}; }`),
@@ -46,5 +50,14 @@ export const gradingOf: Record<Language, LanguageGrading> = {
       return { value: result, error };
     },
     loose: (text) => sortSets(plainDeques(unquoted(text))),
+  },
+  java: {
+    call: (code, call, n) => run(code, { language: "java", trace: false, result: `{ int n = ${n}; ${call}; }` }),
+    evaluate(code, expression) {
+      const { result, error } = run(code, { language: "java", trace: false, result: expression });
+      return { value: result, error };
+    },
+    // An array may also be answered the way it is written in code, as {1, 2}.
+    loose: (text) => sortPairs(unquoted(text)).replaceAll("{", "[").replaceAll("}", "]"),
   },
 };

@@ -24,6 +24,15 @@ for n in numbers:
         continue
     total += n
 print(total)`,
+  java: `void main() {
+    int[] numbers = {3, 1, 2};
+    int total = 0;
+    for (int n : numbers) {
+        if (n == 1) continue;
+        total += n;
+    }
+    IO.println(total);
+}`,
 };
 const TIME_LIMIT = 8000;
 

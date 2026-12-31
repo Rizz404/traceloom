@@ -1,3 +1,4 @@
+import { runJava } from "./java";
 import type { Language } from "./language";
 import type { RunOptions } from "./machine";
 import { runPython } from "./python";
@@ -12,6 +13,7 @@ export * from "./trace";
 const engines: Record<Language, (code: string, options?: RunOptions) => Trace> = {
   typescript: runTypeScript,
   python: runPython,
+  java: runJava,
 };
 
 /**

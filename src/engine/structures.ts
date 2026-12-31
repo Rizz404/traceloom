@@ -48,6 +48,7 @@ export function structuresOf(variables: { name: string; value: Snap }[], state: 
   }
 
   const python = state.language === "python";
+  const java = state.language === "java";
   /** A Python program may also build its nodes from dicts. */
   const isObject = (o: HeapObject | undefined): o is HeapObject =>
     o?.kind === "object" || (python && o?.kind === "map");
@@ -64,10 +65,13 @@ export function structuresOf(variables: { name: string; value: Snap }[], state: 
       if (!isRef(value)) continue;
       const target = heap.get(value.ref);
       const side = key === "left" || key === "right" ? key : undefined;
-      if (target?.items) for (const item of target.items) isRef(item) && links.push({ to: item.ref });
+      if (java && target?.items?.length === 26)
+        // A trie node with a place for every letter.
+        target.items.forEach((item, i) => isRef(item) && links.push({ to: item.ref, label: String.fromCharCode(97 + i) }));
+      else if (target?.items) for (const item of target.items) isRef(item) && links.push({ to: item.ref });
       else if (!isObject(target) || (!side && !target.entries?.some(([k]) => k === key)))
         // The children of a trie node, by letter.
-        for (const [k, v] of target?.entries ?? []) isRef(v) && links.push({ to: v.ref, label: String(k) });
+        for (const [k, v] of target?.entries ?? []) isRef(v) && links.push({ to: v.ref, label: java ? writeValue(k, state).replace(/^['"]|['"]$/g, "") : String(k) });
       else links.push({ to: value.ref, side });
     }
     return isNode ? links : null;
@@ -75,8 +79,8 @@ export function structuresOf(variables: { name: string; value: Snap }[], state: 
 
   function labelOf(object: HeapObject): string {
     const entries = new Map(object.entries ?? []);
-    for (const key of ["value", "v", "val", "name", ...(python ? ["data", "key"] : [])]) if (entries.has(key)) return short(entries.get(key), state);
-    return ["end", ...(python ? ["is_end", "is_word"] : [])].some((key) => entries.get(key) === true) ? "✓" : "";
+    for (const key of ["value", "v", "val", "name", ...(python || java ? ["data", "key"] : [])]) if (entries.has(key)) return short(entries.get(key), state);
+    return ["end", ...(python ? ["is_end", "is_word"] : java ? ["isEnd", "isWord"] : [])].some((key) => entries.get(key) === true) ? "✓" : "";
   }
 
   const drawn: Structure[] = [];

@@ -6,4 +6,5 @@ import type { Trace } from "./trace";
 export const loadEngine: Record<Language, () => Promise<(code: string, options?: RunOptions) => Trace>> = {
   typescript: async () => (await import("./typescript")).runTypeScript,
   python: async () => (await import("./python")).runPython,
+  java: async () => (await import("./java")).runJava,
 };

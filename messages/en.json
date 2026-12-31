@@ -15,7 +15,8 @@
     "settings": "Settings",
     "account": "Data and account",
     "signIn": "Sign in",
-    "language": "Programming language"
+    "language": "Programming language",
+    "shortcuts": "Keyboard shortcuts"
   },
   "theme": {
     "label": "Theme",
@@ -483,5 +484,17 @@
       "pause": "Pause",
       "again": "Play again"
     }
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "submit": "Continue, submit or run code",
+    "back": "Go back to the previous question",
+    "pick": "Pick an answer in the first part that is still empty",
+    "step": "Step back and forward through running code",
+    "level": "Continue to the next level after passing",
+    "help": "Open this list",
+    "mac": "On a Mac, Cmd works in place of Ctrl.",
+    "single": "Turn on single key shortcuts (1-9, N and ?)",
+    "close": "Close"
   }
 }

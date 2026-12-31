@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { CodeStepper } from "@/components/code-stepper";
 import { LanguageSelect } from "@/components/language-select";
 import { LevelNav, levelAfter } from "@/components/level-nav";
+import { NextLevel } from "@/components/next-level";
 import { Prose } from "@/components/prose";
 import { filled, ScoreBlocks } from "@/components/score-blocks";
 import { questionsOf } from "@/content";
@@ -50,7 +51,7 @@ export default async function LevelPage({ params }: Props) {
     <p className="actions">{t("planned")}</p>
   ) : user ? (
     <form className="actions" action={startLevel.bind(null, level.id)}>
-      {next && <Link className="button primary" href={`/level/${next.id}`}>{t("goOn", { level: next.title[locale] })}</Link>}
+      {next && <NextLevel href={`/level/${next.id}`}>{t("goOn", { level: next.title[locale] })}</NextLevel>}
       <button type="submit" className={next ? undefined : "primary"}>{rounds.length ? t("again") : t("start")}</button>
     </form>
   ) : (

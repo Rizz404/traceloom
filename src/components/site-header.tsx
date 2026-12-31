@@ -1,12 +1,13 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { signIn } from "@/app/[locale]/actions";
 import { Link, usePathname } from "@/i18n/navigation";
 import { contentLanguages } from "@/content/languages";
 import type { Language } from "@/engine/language";
 import { LanguageSelect } from "./language-select";
+import { ShortcutHelp } from "./shortcut-help";
 import { ThemeSelect } from "./theme-select";
 
 const practice = ["random", "backlog", "interview", "playground"] as const;
@@ -45,8 +46,10 @@ export function SiteHeader({ signedIn, language }: { signedIn: boolean; language
   const theme = useTranslations("theme");
   const path = usePathname();
   const other = useLocale() === "id" ? "en" : "id";
+  const help = useRef<HTMLDialogElement>(null);
   const current = (...hrefs: string[]) => (hrefs.some((h) => path.startsWith(h)) ? "page" : undefined);
   return (
+    <>
     <header className="shell">
       <nav aria-label={t("label")}>
         <Link className="brand" href={signedIn ? "/dashboard" : "/"} aria-current={path === "/" ? "page" : undefined}>TraceLoom</Link>
@@ -88,6 +91,15 @@ export function SiteHeader({ signedIn, language }: { signedIn: boolean; language
             {theme("label")}
             <ThemeSelect />
           </label>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+              help.current?.showModal();
+            }}
+          >
+            {t("shortcuts")}
+          </button>
         </Menu>
         {!signedIn && (
           <form action={signIn}>
@@ -96,5 +108,7 @@ export function SiteHeader({ signedIn, language }: { signedIn: boolean; language
         )}
       </nav>
     </header>
+    <ShortcutHelp dialog={help} />
+    </>
   );
 }

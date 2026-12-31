@@ -41,6 +41,13 @@ export function parseAnswer(value: unknown): Answer | null {
   }
 }
 
+/** Picks an option, counted from 1, for the first part without an answer, or for the last part when all have one. */
+export function pickOption(picked: (number | null)[], options: number[], number: number): (number | null)[] {
+  const blank = picked.indexOf(null);
+  const part = blank < 0 ? picked.length - 1 : blank;
+  return number >= 1 && number <= options[part] ? picked.with(part, number - 1) : picked;
+}
+
 export const blankRows = (checkpoints: { variables: string[] }[]) => checkpoints.map((c) => c.variables.map(() => ""));
 
 export function blankAnswer({ task, choices, starter }: PublicQuestion): Answer {

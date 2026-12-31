@@ -5,7 +5,8 @@ import dynamic from "next/dynamic";
 import { CodeBlock } from "./code-block";
 import type { PublicCheckpoint, PublicQuestion } from "@/content/public";
 import type { Answer, Growth } from "@/grading";
-import { blankRows, growths } from "@/grading/answer";
+import { blankRows, growths, pickOption } from "@/grading/answer";
+import { Hint, useSingleKey } from "./shortcuts";
 
 interface Props {
   question: PublicQuestion;
@@ -61,6 +62,10 @@ export function AnswerFields({ question, answer, name, onChange, disabled }: Pro
   const growth = useTranslations("growth");
   const locale = useLocale();
   const { task } = question;
+  useSingleKey("123456789", answer.type === "choice" && !disabled ? (key) => {
+    const options = (question.choices ?? []).map((c) => c.options.length);
+    onChange({ ...answer, picked: pickOption(answer.picked, options, Number(key)) });
+  } : undefined);
   const code = question.code ?? ("code" in task ? task.code : undefined);
 
   return (
@@ -81,6 +86,7 @@ export function AnswerFields({ question, answer, name, onChange, disabled }: Pro
                     onChange={() => onChange({ ...answer, picked: answer.picked.with(i, o) })}
                   />
                   {option[locale]}
+                  <Hint keys={String(o + 1)} />
                 </label>
               ))}
             </fieldset>

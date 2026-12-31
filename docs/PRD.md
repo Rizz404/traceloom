@@ -127,7 +127,7 @@ Semua level terbuka untuk pengguna baru. Aplikasi menyarankan urutan tanpa mengu
 
 - Tiga soal, satu per layar, dengan navigasi bebas, simpan otomatis, dan satu tombol kirim. Tes penempatan memakai pola yang sama.
 - Daftar soal dan tombol tetap terlihat saat digulir. Di layar lebar, kode juga tetap terlihat. **[Disepakati]**
-- `Ctrl+Enter` (`Cmd+Enter` di Mac) sama dengan tombol utama: lanjut ke soal berikutnya, atau kirim di soal terakhir. **[Disepakati]**
+- Shortcut keyboard: `Ctrl+Enter` untuk tombol utama (lanjut, kirim, atau jalankan kode), `Ctrl+Shift+Enter` untuk kembali, `1-9` untuk memilih jawaban, panah kiri dan kanan untuk jalan per langkah, `N` untuk level berikutnya, dan `?` untuk daftar shortcut. Shortcut satu tombol tidak aktif saat mengetik dan bisa dimatikan. **[Disepakati]**
 - Peringatan jika ada jawaban kosong, dengan jalan langsung ke soal itu.
 - Hasil per soal dan subpertanyaan, disertai penjelasan.
 - Checklist mental dari dokumen roadmap tersedia saat mengerjakan.

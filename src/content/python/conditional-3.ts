@@ -1,0 +1,264 @@
+import type { LevelContent } from "../types";
+
+const base = { version: 1, level: "conditional-3" };
+const predict = {
+  id: "Tulis semua output program, satu baris per print().",
+  en: "Write everything the program prints, one line per print().",
+};
+const fill = {
+  id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+  en: "Fill in the variables right after the given line has run.",
+};
+
+export const conditional3: LevelContent = {
+  lesson: {
+    level: "conditional-3",
+    sections: [
+      {
+        title: { id: "Satu nilai, banyak pilihan", en: "One value, many choices" },
+        body: {
+          id: "Bayangkan mesin minuman. Kamu menekan satu nomor, lalu mesin memberi minuman dengan nomor itu. Di Python, pilihan seperti ini ditulis dengan `match`. Bahasa lain sering menyebutnya switch.\n\nSetelah `match` ada nilai yang diperiksa. Setiap `case` berisi satu pola. Program memeriksa `case` dari atas ke bawah dan menjalankan blok pertama yang cocok.\n\n`case _` cocok dengan nilai apa pun. Ia dipakai di akhir untuk semua nilai lain, dan sifatnya opsional.\n\nPada contoh, `choice` bernilai 2. Baris 3 tidak cocok, baris 5 cocok, jadi Tea dicetak. Setelah itu program langsung ke baris 9.",
+          en: "Picture a drink machine. You press one number, and the machine gives the drink with that number. In Python, a choice like this is written with `match`. Other languages often call it a switch.\n\nAfter `match` comes the value to check. Each `case` holds one pattern. The program checks the cases from top to bottom and runs the first block that matches.\n\n`case _` matches any value. It is used at the end for all other values, and it is optional.\n\nIn the example, `choice` is 2. Line 3 does not match, line 5 matches, so Tea is printed. After that the program goes straight to line 9.",
+        },
+        code: `choice = 2
+match choice:
+    case 1:
+        print("Water")
+    case 2:
+        print("Tea")
+    case _:
+        print("No drink")
+print("Thank you")`,
+      },
+      {
+        title: { id: "Bagaimana nilai dibandingkan", en: "How values are compared" },
+        body: {
+          id: "Untuk angka dan teks, `case` membandingkan seperti `==`. Teks tidak diubah menjadi angka, jadi `\"2\"` tidak cocok dengan `case 2`.\n\nHuruf besar dan kecil juga dibedakan. `\"yes\"` tidak cocok dengan `case \"Yes\"`. Kalau tidak ada yang cocok dan tidak ada `case _`, `match` tidak melakukan apa pun dan tidak menimbulkan error.\n\nPada contoh, `answer` adalah teks. Baris 3 tidak cocok karena berisi angka, jadi program masuk ke `case _`. Ini sering terjadi dengan data dari `input()`, yang selalu berupa teks.",
+          en: "For numbers and text, a `case` compares like `==`. Text is not turned into a number, so `\"2\"` does not match `case 2`.\n\nUppercase and lowercase are different too. `\"yes\"` does not match `case \"Yes\"`. When nothing matches and there is no `case _`, the `match` does nothing and raises no error.\n\nIn the example, `answer` is text. Line 3 does not match because it holds a number, so the program goes to `case _`. This happens often with data from `input()`, which is always text.",
+        },
+        code: `answer = "2"
+match answer:
+    case 2:
+        print("number")
+    case _:
+        print("no match")`,
+      },
+      {
+        title: { id: "Hanya satu case yang berjalan", en: "Only one case runs" },
+        body: {
+          id: "Setelah satu blok `case` selesai, program keluar dari `match`. Blok `case` di bawahnya tidak ikut berjalan, dan kamu tidak perlu menulis `break`.\n\nKalau beberapa nilai butuh blok yang sama, gabungkan dengan `|`, yang di sini berarti \"atau\". Jangan memakai kata `or` di dalam pola, karena itu syntax error.\n\nPada contoh, `day` bernilai 6. Baris 5 cocok karena 6 ada di `6 | 7`. Baris 6 mencetak Weekend dan baris 7 mengubah `day` menjadi 1. `match` tidak memilih ulang, jadi Monday tidak dicetak. Baris 8 lalu mencetak 1.",
+          en: "When one `case` block ends, the program leaves the `match`. The blocks of the cases below it do not run, and you do not need to write `break`.\n\nWhen several values need the same block, join them with `|`, which means \"or\" here. Do not use the word `or` inside a pattern, because that is a syntax error.\n\nIn the example, `day` is 6. Line 5 matches because 6 is in `6 | 7`. Line 6 prints Weekend and line 7 changes `day` to 1. The `match` does not choose again, so Monday is not printed. Line 8 then prints 1.",
+        },
+        code: `day = 6
+match day:
+    case 1:
+        print("Monday")
+    case 6 | 7:
+        print("Weekend")
+        day = 1
+print(day)`,
+      },
+      {
+        title: { id: "Nama dan syarat tambahan di case", en: "Names and extra conditions in a case" },
+        body: {
+          id: "Kalau kamu menulis nama biasa di `case`, Python tidak membandingkan. Nama itu cocok dengan nilai apa pun dan menyimpan nilainya. Jadi `case n` menyimpan nilai yang diperiksa ke `n`.\n\nKamu bisa menambah syarat dengan `if`, misalnya `case n if n > 10`. Blok ini hanya berjalan kalau syaratnya benar. Kalau salah, program lanjut ke `case` berikutnya.\n\nPada contoh, `size` bernilai 12. Baris 3 tidak cocok. Baris 5 menyimpan 12 ke `n`, dan 12 > 10 benar, jadi baris 6 mencetak `Large 12`.\n\nJebakannya: kalau kamu punya konstanta `LIMIT = 10`, `case LIMIT` tidak membandingkan dengan 10. Sebagai `case` terakhir, ia mengisi ulang `LIMIT`. Di atas `case` lain, ia menimbulkan syntax error. Tulis angkanya langsung, atau pakai `case n if n == LIMIT`.",
+          en: "When you write a plain name in a `case`, Python does not compare. The name matches any value and stores it. So `case n` stores the checked value in `n`.\n\nYou can add a condition with `if`, for example `case n if n > 10`. The block runs only when the condition is true. When it is false, the program goes on to the next `case`.\n\nIn the example, `size` is 12. Line 3 does not match. Line 5 stores 12 in `n`, and 12 > 10 is true, so line 6 prints `Large 12`.\n\nThe trap: if you have a constant `LIMIT = 10`, `case LIMIT` does not compare with 10. As the last `case`, it assigns `LIMIT` again. Above another `case`, it is a syntax error. Write the number itself, or use `case n if n == LIMIT`.",
+        },
+        code: `size = 12
+match size:
+    case 0:
+        print("Empty")
+    case n if n > 10:
+        print("Large", n)
+    case _:
+        print("Small")`,
+      },
+      {
+        title: { id: "Daftar periksa", en: "Checklist" },
+        body: {
+          id: "Saat menelusuri `match`, cari dulu nilainya. Lalu periksa `case` dari atas dan berhenti di yang pertama cocok. Perhatikan beda angka dan teks. Kalau ada `if` di `case`, periksa juga syaratnya.\n\nJalankan hanya blok itu, lalu lanjut ke baris setelah `match`. Kalau tidak ada yang cocok, lanjut tanpa menjalankan apa pun.\n\nTaruh `case _` di paling akhir. Kalau ditaruh di atas `case` lain, Python menolak programnya dengan syntax error.\n\nPakai `match` saat satu nilai dibandingkan dengan beberapa nilai tetap. Untuk rentang angka atau kondisi dengan beberapa variabel, `if` dan `elif` biasanya lebih jelas. `match` ada sejak Python 3.10.",
+          en: "When you trace a `match`, find the value first. Then check the cases from the top and stop at the first one that matches. Mind the difference between numbers and text. If a `case` has an `if`, check its condition too.\n\nRun only that block, then continue with the line after the `match`. If nothing matches, continue without running anything.\n\nPut `case _` at the very end. If it sits above another `case`, Python rejects the program with a syntax error.\n\nUse `match` when one value is compared with several fixed values. For number ranges or conditions with several variables, `if` and `elif` are usually clearer. `match` exists since Python 3.10.",
+        },
+      },
+    ],
+  },
+  questions: [
+    {
+      ...base,
+      id: "python-conditional-3-weekday",
+      prompt: predict,
+      explanation: {
+        id: "case 3 cocok, jadi Wed dicetak dan day menjadi 4. Setelah blok itu selesai, program keluar dari match. case 4 tidak diperiksa lagi walaupun day sekarang 4. Baris terakhir memakai nilai baru dan mencetak Done 4.",
+        en: "case 3 matches, so Wed is printed and day becomes 4. When that block ends, the program leaves the match. case 4 is not checked anymore even though day is now 4. The last line uses the new value and prints Done 4.",
+      },
+      task: {
+        type: "output",
+        code: `day = 3
+match day:
+    case 1:
+        print("Mon")
+    case 3:
+        print("Wed")
+        day = 4
+    case 4:
+        print("Thu")
+    case _:
+        print("Other")
+print("Done", day)`,
+      },
+    },
+    {
+      ...base,
+      id: "python-conditional-3-text-or-number",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `value = "3"
+match value:
+    case 3:
+        print("Number")
+    case "three":
+        print("Word")
+    case _:
+        print("Unknown")`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "Number", en: "Number" },
+            { id: "Word", en: "Word" },
+            { id: "Number, lalu Unknown", en: "Number, then Unknown" },
+            { id: "Unknown", en: "Unknown" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "case membandingkan seperti ==, jadi teks \"3\" tidak sama dengan angka 3. \"3\" juga tidak sama dengan \"three\". Karena tidak ada yang cocok sebelumnya, case _ berjalan.",
+        en: "A case compares like ==, so the text \"3\" is not equal to the number 3. \"3\" is not equal to \"three\" either. Nothing before it matches, so case _ runs.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "python-conditional-3-month",
+      prompt: fill,
+      explanation: {
+        id: "month bernilai 9, dan 9 ada di pola 4 | 6 | 9 | 11, jadi blok itu berjalan. Tepat setelah baris 9, note masih \"long\" karena baris 10 belum dijalankan. Baris 11 berada di luar match dan menambah days menjadi 31.",
+        en: "month is 9, and 9 is in the pattern 4 | 6 | 9 | 11, so that block runs. Right after line 9, note is still \"long\" because line 10 has not run yet. Line 11 is outside the match and raises days to 31.",
+      },
+      task: {
+        type: "trace",
+        code: `month = 9
+days = 31
+note = "long"
+match month:
+    case 2:
+        days = 28
+        note = "shortest"
+    case 4 | 6 | 9 | 11:
+        days = 30
+        note = "short"
+days = days + 1`,
+        checkpoints: [
+          { line: 9, visit: 1, variables: ["days", "note"] },
+          { line: 10, visit: 1, variables: ["days", "note"] },
+          { line: 11, visit: 1, variables: ["days", "note"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-conditional-3-guards",
+      prompt: predict,
+      explanation: {
+        id: "15 tidak sama dengan 10. case berikutnya menyimpan 15 ke n, tetapi 15 > 20 salah, jadi program lanjut. 15 > 10 benar, sehingga medium 15 dicetak. n > 5 juga benar, tetapi hanya case pertama yang cocok yang berjalan. Mengubah x menjadi 10 tidak membuat match memilih ulang, jadi ten tidak dicetak.",
+        en: "15 is not equal to 10. The next case stores 15 in n, but 15 > 20 is false, so the program goes on. 15 > 10 is true, so medium 15 is printed. n > 5 is true as well, but only the first matching case runs. Changing x to 10 does not make the match choose again, so ten is not printed.",
+      },
+      task: {
+        type: "output",
+        code: `x = 15
+match x:
+    case 10:
+        print("ten")
+    case n if n > 20:
+        print("large", n)
+    case n if n > 10:
+        print("medium", n)
+        x = 10
+    case n if n > 5:
+        print("small", n)
+    case _:
+        print("tiny")
+print(x)`,
+      },
+    },
+    {
+      ...base,
+      id: "python-conditional-3-tier",
+      prompt: fill,
+      explanation: {
+        id: "tier bernilai 2, jadi hanya blok case 2 yang berjalan. total menjadi 5 + 10 = 15, lalu tier menjadi 1. case 1 tidak ikut berjalan, jadi total tidak ditambah 1. Baris terakhir menghitung 15 * 2 + 1 = 31.",
+        en: "tier is 2, so only the block of case 2 runs. total becomes 5 + 10 = 15, then tier becomes 1. case 1 does not run as well, so 1 is not added to total. The last line computes 15 * 2 + 1 = 31.",
+      },
+      task: {
+        type: "trace",
+        code: `total = 5
+tier = 2
+match tier:
+    case 3:
+        total += 100
+    case 2:
+        total += 10
+        tier = 1
+    case 1:
+        total += 1
+    case _:
+        total = -1
+total = total * 2 + tier`,
+        checkpoints: [
+          { line: 7, visit: 1, variables: ["total", "tier"] },
+          { line: 8, visit: 1, variables: ["total", "tier"] },
+          { line: 13, visit: 1, variables: ["total", "tier"] },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-conditional-3-shipping",
+      prompt: {
+        id: "Perbaiki shipping_cost(zone). Ongkos untuk zona \"A\" dan \"B\" adalah 6, zona \"C\" adalah 12, dan zona \"D\" adalah 25. Teks lain menghasilkan -1. Huruf kecil dihitung sebagai teks lain. zone selalu berupa teks.",
+        en: "Fix shipping_cost(zone). Zones \"A\" and \"B\" cost 6, zone \"C\" costs 12 and zone \"D\" costs 25. Any other text gives -1. Lowercase letters count as other text. zone is always text.",
+      },
+      starter: `def shipping_cost(zone):
+    match zone:
+        case "A":
+            return 6
+        case "C":
+            return 12
+        case _:
+            return 25`,
+      solution: `def shipping_cost(zone):
+    match zone:
+        case "A" | "B":
+            return 6
+        case "C":
+            return 12
+        case "D":
+            return 25
+        case _:
+            return -1`,
+      explanation: {
+        id: "case _ menangkap semua nilai yang belum cocok, jadi kode lama memberi 25 untuk \"B\" dan juga untuk zona yang tidak ada. Gabungkan \"A\" dan \"B\" dengan |, beri \"D\" case sendiri, dan sisakan case _ untuk -1.",
+        en: "case _ catches every value that has not matched yet, so the old code gave 25 for \"B\" and also for zones that do not exist. Join \"A\" and \"B\" with |, give \"D\" its own case, and keep case _ for -1.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: 'shipping_cost("B")', expected: "6" },
+          { call: 'shipping_cost("C")', expected: "12" },
+          { call: '[shipping_cost("A"), shipping_cost("D")]', expected: "[6, 25]", hidden: true },
+          { call: '[shipping_cost("E"), shipping_cost("")]', expected: "[-1, -1]", hidden: true },
+          { call: 'shipping_cost("a")', expected: "-1", hidden: true },
+        ],
+      },
+    },
+  ],
+};

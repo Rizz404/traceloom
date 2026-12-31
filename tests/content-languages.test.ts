@@ -71,6 +71,10 @@ describe.each(Object.entries(languages))("%s", (name, { files, index, real, call
       expect(new Set(questions.map((q) => q.task.type)).size).toBeGreaterThanOrEqual(2);
     });
 
+    it("has no characters lost to a wrong encoding", () => {
+      expect(JSON.stringify([lesson, questions])).not.toContain("\uFFFD");
+    });
+
     it("has a lesson in both languages with the same paragraphs", () => {
       expect(lesson.sections.length).toBeGreaterThanOrEqual(4);
       for (const { title, body } of lesson.sections) {

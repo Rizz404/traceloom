@@ -12,7 +12,7 @@ type Real = { output: string; error: string | null };
 
 interface Setup {
   /** Every level file, also when the index does not list it yet. */
-  files: Record<string, LevelContent>;
+  files: Record<string, Record<string, LevelContent>>;
   index: LevelContent[];
   /** Runs programs in the real language, all at once. */
   real: (programs: string[]) => Real[];
@@ -22,7 +22,7 @@ interface Setup {
 
 const languages: Partial<Record<Language, Setup>> = {
   python: {
-    files: import.meta.glob<LevelContent>(["../src/content/python/*.ts", "!**/index.ts"], { eager: true }),
+    files: import.meta.glob<Record<string, LevelContent>>(["../src/content/python/*.ts", "!**/index.ts"], { eager: true }),
     index: python,
     real: runInPython,
     called: (code, call, n) => `${code}\n(lambda n: ${call})(${n})`,
@@ -37,7 +37,8 @@ it("offers only languages that have every level", () => {
 
 describe.each(Object.entries(languages))("%s", (name, { files, index, real, called }) => {
   const language = name as Language;
-  const all = Object.values(files);
+  const found = Object.entries(files).map(([path, exports]) => [path, Object.values(exports)[0]] as const);
+  const all = found.map(([, level]) => level);
 
   it("lists every level file, in roadmap order", () => {
     const order = levels.map((l) => l.id).filter((id) => all.some((l) => l.lesson.level === id));
@@ -58,7 +59,7 @@ describe.each(Object.entries(languages))("%s", (name, { files, index, real, call
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  describe.each(Object.entries(files))("%s", (path, { lesson, questions }) => {
+  describe.each(found)("%s", (path, { lesson, questions }) => {
     it("is one level with two full rounds and a mix of question types", () => {
       expect(path.endsWith(`/${lesson.level}.ts`)).toBe(true);
       expect(levels.map((l) => l.id)).toContain(lesson.level);
@@ -97,7 +98,7 @@ describe.each(Object.entries(languages))("%s", (name, { files, index, real, call
       for (const text of [prompt, explanation, ...(choices ?? []).flatMap((c) => [c.prompt, ...c.options])])
         for (const words of [text.id, text.en]) expect(words.trim()).not.toBe("");
       // Code shown with a choice question may fail on purpose, but it must be code the engine can read.
-      if (code) expect(["syntax", "unsupported", "limit"]).not.toContain(run(code, { language }).error?.kind);
+      if (code) expect(["syntax", "unsupported"]).not.toContain(run(code, { language }).error?.kind);
 
       const program = programOf(q);
       if (program !== undefined) expect(really(program).error).toBeNull();

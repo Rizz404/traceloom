@@ -7,4 +7,5 @@ export const loadEngine: Record<Language, () => Promise<(code: string, options?:
   typescript: async () => (await import("./typescript")).runTypeScript,
   python: async () => (await import("./python")).runPython,
   java: async () => (await import("./java")).runJava,
+  go: async () => (await import("./go")).runGo,
 };

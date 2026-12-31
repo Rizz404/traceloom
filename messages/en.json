@@ -108,7 +108,7 @@
     "returns": "gives",
     "code": "Your code",
     "typesIgnored": "Type annotations are ignored, not checked.",
-    "typesChecked": "Types are checked before the code runs, as in Java.",
+    "typesChecked": "Types are checked before the code runs.",
     "saving": {
       "saving": "Saving...",
       "saved": "Saved",
@@ -359,7 +359,8 @@
     "limits": {
       "typescript": "Types are ignored, not checked. Imports, async, regular expressions and generators are not supported.",
       "python": "Type annotations are ignored. Only a few modules can be imported, such as collections, heapq and math. Yield, async and input are not supported.",
-      "java": "A program starts at void main(). The common java.util collections are ready to use. Threads, files, networking and Scanner are not supported."
+      "java": "A program starts at void main(). The common java.util collections are ready to use. Threads, files, networking and Scanner are not supported.",
+      "go": "Types and unused variables and imports are checked. Common packages such as fmt, strings and sort work. Goroutines, channels, files and networking are not supported."
     },
     "run": "Run",
     "running": "Running...",

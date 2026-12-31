@@ -1,3 +1,4 @@
+import { quote as goQuote } from "./go/quote";
 import { linePath } from "./path";
 import { quote } from "./python/quote";
 import { type Structure, structuresOf } from "./structures";
@@ -7,6 +8,7 @@ import { type BindingKind, type HeapObject, type Snap, type State, stateAt, type
 export function writeValue(value: Snap, state: State, seen: number[] = []): string {
   if (state.language === "python") return writePython(value, state, seen);
   if (state.language === "java") return writeJava(value, state, seen);
+  if (state.language === "go") return writeGo(value, state, seen);
   if (typeof value === "string") return JSON.stringify(value);
   if (Object.is(value, -0)) return "-0";
   if (typeof value !== "object" || value === null) return String(value);
@@ -66,6 +68,25 @@ function writeJava(value: Snap, state: State, seen: number[]): string {
   if (items) return name.startsWith("Optional") ? `${name}${items.length ? `[${inner(items[0])}]` : ".empty"}` : `[${items.map(inner).join(", ")}]`;
   const pairs = entries.map(([k, v]) => `${kind === "map" ? inner(k) : k}=${inner(v)}`).join(", ");
   return name === "Entry" && kind === "map" ? pairs : `${kind === "map" ? "" : name}{${pairs}}`;
+}
+
+/** Like fmt.Println, but with quotes around text and with the names of fields. */
+function writeGo(value: Snap, state: State, seen: number[]): string {
+  if (typeof value === "string") return goQuote(value);
+  if (value === null || value === undefined) return "nil";
+  if (typeof value !== "object") return String(value);
+  if ("native" in value) return value.native;
+  if ("text" in value) return value.text;
+  const object = state.heap.find((o) => o.id === value.ref);
+  if (!object || seen.includes(value.ref)) return "...";
+  const { kind, name = "", items, entries = [] } = object;
+  if (kind === "function") return `func ${name}`;
+  const inner = (v: Snap) => writeGo(v, state, [...seen, value.ref]);
+  if (items) return `[${items.map(inner).join(" ")}]`;
+  if (kind === "map") return `map[${entries.map(([k, v]) => `${inner(k)}:${inner(v)}`).join(" ")}]`;
+  // A pointer to something that is not a struct or array.
+  if (name === "*") return `&${inner(entries[0][1])}`;
+  return `{${entries.map(([k, v]) => `${k}:${inner(v)}`).join(" ")}}`;
 }
 
 export interface VisitView {

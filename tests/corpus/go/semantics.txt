@@ -1,0 +1,1021 @@
+--- integer sizes and wraparound
+package main
+
+import (
+	"fmt"
+	"math"
+)
+
+func main() {
+	var a int8 = 127
+	a++
+	var b uint8
+	b--
+	var c int32 = math.MaxInt32
+	c += 2
+	d := math.MaxInt64
+	d++
+	var e uint64 = math.MaxUint64
+	var f int64 = math.MinInt64
+	fmt.Println(a, b, c, d, e, e+2, -f, f/-1, f%-1)
+	h := uint32(2166136261)
+	for _, x := range []byte("hash") {
+		h ^= uint32(x)
+		h *= 16777619
+	}
+	fmt.Println(h, int16(h), uint16(h), int8(h))
+	x := 1
+	fmt.Println(x<<63, x<<64, uint8(x)<<7, int8(x)<<7, -8>>1, uint(x)<<3>>1, -1>>70)
+	n := -7
+	fmt.Println(n/2, n%2, n>>1, n&3, uint8(n), ^n, -n, +n)
+	hash := 0
+	for _, r := range "overflowing hash value" {
+		hash = hash*31 + int(r)
+	}
+	fmt.Println(hash)
+	var r rune = 'x'
+	fmt.Println(r-'a', r > 'b', byte('a')+1)
+}
+--- constants
+package main
+
+import "fmt"
+
+type Weekday int
+
+const (
+	Sun Weekday = iota
+	Mon
+	_
+	Wed
+)
+
+func (d Weekday) String() string { return [...]string{"Sun", "Mon", "Tue", "Wed"}[d] }
+
+const (
+	A, B = iota, iota * 10
+	C, D
+)
+
+const huge = 1 << 100
+const pi = 3.14159
+const name, size = "abc", len("abc")
+
+func main() {
+	fmt.Println(Sun, Mon, Wed, Wed == 3, int(Wed), A, B, C, D)
+	fmt.Println(huge>>98, huge/(1<<97), size, name+"d")
+	var f float64 = 3
+	var g float32 = 1 / 3.0
+	var i int = 6.0 / 2
+	fmt.Println(f/2, g, i, pi*2, 5/2*2.0, 5.0/2)
+	const x = 'a' + 1.0
+	fmt.Println(x, 1_000_000, 0b101, 0o17, 0x1F, 017, 1e3)
+	fmt.Println(2*3.5, 10/4, 10/4.0, 7%3, -5/2)
+	var d Weekday = 1
+	d += 2
+	fmt.Printf("%v %d %s|%5s|\n", d, d, d, Mon)
+	s := 2
+	var y int64 = 1 << s
+	var z = 1.0 * float64(s)
+	fmt.Println(y, z)
+}
+--- floats as Go prints them
+package main
+
+import (
+	"fmt"
+	"math"
+)
+
+func main() {
+	zero := 0.0
+	fmt.Println(1/zero, -1/zero, zero/zero, -zero, 1/(-1/zero))
+	fmt.Println(1e6, 123456789.0, 1e20, 1e21, 123456789012345678901234.0, 0.0001, 0.00001, 1.0, 1.50)
+	fmt.Println(math.Sqrt(2), math.Pow(2, 10), math.Pow(2, 0.5), math.Floor(-2.5), math.Ceil(2.1), math.Abs(-3), math.Round(2.5), math.Trunc(-2.7))
+	fmt.Println(math.Pi, math.E, math.MaxInt32, math.Mod(7, 3), math.Hypot(3, 4), math.Log2(8), math.Log(math.E), math.Cbrt(27))
+	fmt.Println(math.Inf(-1), math.NaN(), math.IsNaN(zero/zero), math.MaxFloat64, math.SmallestNonzeroFloat64)
+	fmt.Println(float32(1)/3, float32(16777216)+1, float64(float32(0.1)), 100*1.1, 0.1+0.2 == 0.3)
+	nan := math.NaN()
+	fmt.Println(nan == nan, nan != nan, nan < 1, min(1, nan), max(3, 2.5), min("b", "a"))
+	fmt.Println(int64(math.Floor(2.9)), int(-zero-0.5), math.Sqrt(-1), math.Floor(zero))
+}
+--- fmt verbs
+package main
+
+import "fmt"
+
+type P struct {
+	X, Y int
+	s    string
+	In   *P
+}
+
+func main() {
+	p := P{1, 2, "q", nil}
+	fmt.Printf("%v|%+v|%T|%v\n", p, p, p, &p)
+	fmt.Printf("%d|%5d|%-5d|%05d|%+d|%x|%X|%o|%b|%c|%U|%q\n", 42, 42, 42, -42, 42, 255, 255, 8, 5, 'A', 'A', 'A')
+	fmt.Printf("%f|%.2f|%8.3f|%-8.1f|%08.2f|%e|%g|%.3g|%G\n", 3.14159, 3.14159, 3.14159, 3.14159, -3.14159, 31415.9, 1e9, 1234.5678, 1e-9)
+	fmt.Printf("%s|%10s|%-10s|%.2s|%q|%x|% x|%v\n", "go", "go", "go", "golang", "a\"b\n", "hi", "hi", "go")
+	fmt.Printf("%t|%6t|%v|%v|%d|%s|%q\n", true, false, nil, []string{"a", "b"}, []int{1, 2}, []string{"a", "b"}, []string{"a b"})
+	fmt.Printf("%T %T %T %T %T %T %T %T\n", 1, 'a', 1.5, "s", true, []int{}, map[string]bool{}, nil)
+	fmt.Printf("%v %v %+v\n", struct{}{}, [2]bool{true}, []P{{X: 1}})
+	fmt.Printf("%d %s\n", "x", 5)
+	fmt.Printf("%d\n", 1, 2)
+	fmt.Printf("%d %d\n", 1)
+	fmt.Printf("%!|%z|100%%\n", 1)
+	fmt.Printf("%*d|%-*d|%[2]d %[1]d|%.*f\n", 5, 1, 4, 2, 2, 3.14159)
+	fmt.Printf("%#v %#v %#v %#v %#v\n", p, []int{1}, "s", map[string]int{"a": 1}, 1.0)
+	fmt.Printf("%#x %#o %x %X %x\n", 255, 8, "hello", []byte("hi"), -1)
+	fmt.Printf("%6.2f%%|%3c|%-3c|%03d|%+.1f|% d\n", 45.678, 'x', 'y', 7, 2.0, 5)
+	fmt.Print("a", 1, 2, "b", "c", 3.0, '\n', "\n")
+	fmt.Print(1, 2, "\n")
+	fmt.Println(fmt.Sprint("x", 1, 2), fmt.Sprintf("%03d", 5), fmt.Sprintln("end"))
+	fmt.Println([]any{1, "a", nil, 2.5, []int(nil)}, [][]string{{}, nil}, map[string]any{"b": 1, "a": nil})
+	fmt.Println([]byte("ab"), [3]byte{1, 2, 3}, 'a', "tab\there", `raw\n`)
+	fmt.Printf("%v %s\n", []error{fmt.Errorf("e1")}, error(fmt.Errorf("e2")))
+	fmt.Printf("%5v|%-5v|%5v|%v\n", 1.5, true, []int{1}, int8(-3))
+	fmt.Printf("%08b|%3d%%|%x\n", 37, 50, 3)
+}
+--- structs, methods and pointers
+package main
+
+import "fmt"
+
+type Point struct{ X, Y int }
+
+func (p Point) Moved(d int) Point { p.X += d; return p }
+func (p *Point) Move(d int)       { p.X += d }
+
+type Line struct {
+	From, To Point
+	Tags     []string
+}
+
+func main() {
+	a := Point{1, 2}
+	b := a
+	b.X = 10
+	fmt.Println(a, b, a == Point{1, 2}, a != b)
+	p := &a
+	p.Move(5)
+	a.Move(1)
+	fmt.Println(a, p.X, (*p).Y, p.Moved(100), a)
+	l := Line{From: a, Tags: []string{"x"}}
+	m := l
+	m.From.X = 99
+	m.Tags[0] = "shared"
+	m.To.Move(3)
+	fmt.Println(l, m)
+	q := &l.From
+	q.X = -1
+	fmt.Println(l.From, *q)
+	*q = Point{7, 7}
+	fmt.Println(l.From)
+	ps := []Point{{1, 1}, {2, 2}}
+	for _, v := range ps {
+		v.X = 50
+	}
+	for i := range ps {
+		ps[i].Y *= 3
+	}
+	first := &ps[0]
+	first.X = 8
+	ps[1].Move(1)
+	fmt.Println(ps)
+	x := 5
+	px := &x
+	*px++
+	*px *= 2
+	pp := &px
+	**pp += 1
+	fmt.Println(x, *px == x, px == &x)
+	mp := map[string]*Point{"a": {1, 1}}
+	mp["a"].X++
+	mp["a"].Move(3)
+	fmt.Println(*mp["a"], mp["a"].X)
+	n := new(int)
+	*n = 3
+	fmt.Println(*n, *new(string) == "")
+	f := a.Moved
+	g := p.Move
+	a.X = 1000
+	g(1)
+	fmt.Println(f(1), a)
+	anon := struct {
+		A int
+		B string
+	}{1, "z"}
+	fmt.Printf("%+v\n", anon)
+	arr := [3]Point{}
+	pa := &arr[1]
+	pa.X = 4
+	fmt.Println(arr)
+	cp := arr
+	pa.X = 5
+	fmt.Println(arr, cp)
+}
+--- embedding and interfaces
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+type Animal interface {
+	Sound() string
+	Name() string
+}
+
+type Base struct{ name string }
+
+func (b Base) Name() string      { return b.name }
+func (b *Base) Rename(n string)  { b.name = n }
+func (b Base) Describe() string  { return "I am " + b.name }
+
+type Dog struct {
+	Base
+	age int
+}
+
+func (d Dog) Sound() string { return "Woof" }
+
+type Cat struct{ *Base }
+
+func (c Cat) Sound() string    { return "Meow" }
+func (c Cat) Describe() string { return "cat " + c.Base.Describe() }
+
+type Shape interface{ Area() float64 }
+type Named interface {
+	Shape
+	fmt.Stringer
+}
+type Sq struct{ s float64 }
+
+func (q Sq) Area() float64   { return q.s * q.s }
+func (q *Sq) Grow()          { q.s++ }
+func (q Sq) String() string  { return fmt.Sprintf("Sq(%g)", q.s) }
+
+func describe(v any) string {
+	switch x := v.(type) {
+	case nil:
+		return "nil"
+	case int, int64:
+		return fmt.Sprintf("int-ish %v", x)
+	case string:
+		return "string " + strings.ToUpper(x)
+	case []int:
+		return fmt.Sprint("slice ", len(x))
+	case error:
+		return "error " + x.Error()
+	case fmt.Stringer:
+		return "stringer " + x.String()
+	case func() int:
+		return fmt.Sprint("func ", x())
+	default:
+		return fmt.Sprintf("other %T", x)
+	}
+}
+
+func main() {
+	d := Dog{Base{"Rex"}, 3}
+	d.Rename("Max")
+	c := Cat{&Base{"Tom"}}
+	c.Rename("Kit")
+	for _, a := range []Animal{d, c, &d} {
+		fmt.Println(a.Name(), a.Sound())
+	}
+	fmt.Println(d.Describe(), c.Describe(), d.name, d)
+	var s Shape = Sq{2}
+	if n, ok := s.(Named); ok {
+		fmt.Println(n, n.Area())
+	}
+	_, ok := s.(interface{ Perimeter() float64 })
+	fmt.Println(ok, s.(Sq).s, s == Sq{2}, s != nil)
+	for _, v := range []any{nil, 1, int64(2), "go", []int{1}, fmt.Errorf("bad"), Sq{3}, func() int { return 4 }, 2.5, map[string]int{}} {
+		fmt.Println(describe(v))
+	}
+	var e error
+	fmt.Println(e == nil, e)
+	var p *Sq
+	var st Shape
+	fmt.Println(p == nil, st == nil)
+	var x, y any = 1, 1.0
+	fmt.Println(x == y, x == 1, y == 1.0, any("a") == any("a"))
+}
+--- defer, panic and recover
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+func safe(f func()) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("recovered: %v", r)
+		}
+	}()
+	f()
+	return nil
+}
+
+type MyErr struct{ Code int }
+
+func (e *MyErr) Error() string { return fmt.Sprint("code ", e.Code) }
+
+func find(ok bool) error {
+	if ok {
+		return nil
+	}
+	return &MyErr{404}
+}
+
+func order() (s string) {
+	defer func() { s += "1" }()
+	defer func() {
+		s += "2"
+		if r := recover(); r != nil {
+			s += fmt.Sprint(r)
+		}
+	}()
+	panic("P")
+}
+
+func main() {
+	var m map[string]int
+	var np *MyErr
+	xs := []int{1, 2, 3}
+	i, z := 5, 0
+	var v any = "s"
+	fmt.Println(safe(func() { _ = xs[i] }))
+	fmt.Println(safe(func() { _ = xs[z-1] }))
+	fmt.Println(safe(func() { _ = xs[2:1+z] }))
+	fmt.Println(safe(func() { _ = xs[:i] }))
+	fmt.Println(safe(func() { _ = xs[i:] }))
+	fmt.Println(safe(func() { _ = "abc"[i] }))
+	fmt.Println(safe(func() { _ = "abc"[i:] }))
+	fmt.Println(safe(func() { m["a"] = 1 }))
+	fmt.Println(safe(func() { fmt.Println(np.Code) }))
+	fmt.Println(safe(func() { fmt.Println(1 / z) }))
+	fmt.Println(safe(func() { _ = v.(int) }))
+	fmt.Println(safe(func() { _ = v.(fmt.Stringer) }))
+	fmt.Println(safe(func() { _ = make([]int, z-1) }))
+	fmt.Println(safe(func() { panic(errors.New("mine")) }))
+	fmt.Println(safe(func() { var f func(); f() }))
+	fmt.Println(safe(func() { var a, b any = xs, xs; fmt.Println(a == b) }))
+	fmt.Println(safe(func() { mm := map[any]int{}; mm[xs] = 1 }))
+	fmt.Println(safe(func() {}))
+	fmt.Println(order())
+	err := find(false)
+	var me *MyErr
+	fmt.Println(errors.As(err, &me), me.Code, find(true) == nil)
+	wrapped := fmt.Errorf("ctx: %w", err)
+	fmt.Println(wrapped, errors.Unwrap(wrapped) == err, errors.Is(wrapped, err), errors.As(wrapped, &me))
+	fmt.Println(recover())
+	func() {
+		defer fmt.Println("deferred runs")
+		defer func() {
+			defer func() { fmt.Println("inner", recover()) }()
+			panic("second")
+		}()
+	}()
+	for i := range 3 {
+		defer func() { fmt.Println("end", i) }()
+	}
+}
+--- generics
+package main
+
+import (
+	"cmp"
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+type Number interface {
+	~int | ~int64 | ~float64
+}
+
+func Sum[T Number](xs ...T) T {
+	var total T
+	for _, x := range xs {
+		total += x
+	}
+	return total
+}
+
+func Map[T, U any](xs []T, f func(T) U) []U {
+	out := make([]U, 0, len(xs))
+	for _, x := range xs {
+		out = append(out, f(x))
+	}
+	return out
+}
+
+func Filter[S ~[]E, E any](s S, keep func(E) bool) S {
+	var out S
+	for _, v := range s {
+		if keep(v) {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+func Reduce[T, A any](xs []T, start A, f func(A, T) A) A {
+	for _, x := range xs {
+		start = f(start, x)
+	}
+	return start
+}
+
+func MaxOf[T cmp.Ordered](a, b T) T {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+type Pair[K comparable, V any] struct {
+	Key K
+	Val V
+}
+
+func (p Pair[K, V]) String() string { return fmt.Sprintf("%v=>%v", p.Key, p.Val) }
+
+type Set[T comparable] map[T]struct{}
+
+func (s Set[T]) Add(v T)           { s[v] = struct{}{} }
+func (s Set[T]) Has(v T) bool      { _, ok := s[v]; return ok }
+
+type Node[T any] struct {
+	val  T
+	next *Node[T]
+}
+
+type List[T any] struct{ head *Node[T] }
+
+func (l *List[T]) Push(v T) { l.head = &Node[T]{v, l.head} }
+func (l *List[T]) Each(f func(T)) {
+	for n := l.head; n != nil; n = n.next {
+		f(n.val)
+	}
+}
+
+type Tree[T cmp.Ordered] struct {
+	Left, Right *Tree[T]
+	Val         T
+}
+
+func (t *Tree[T]) Insert(v T) *Tree[T] {
+	if t == nil {
+		return &Tree[T]{Val: v}
+	}
+	switch {
+	case v < t.Val:
+		t.Left = t.Left.Insert(v)
+	case v > t.Val:
+		t.Right = t.Right.Insert(v)
+	}
+	return t
+}
+
+type MyInt int
+type IDs []MyInt
+
+func main() {
+	fmt.Println(Sum(1, 2, 3), Sum(1.5, 2), Sum[float64](1, 2), Sum(MyInt(4), 5), Sum[int]())
+	strs := Map([]int{1, 2, 3}, strconv.Itoa)
+	fmt.Println(strings.Join(strs, "+"), Map(strs, func(s string) int { return len(s) }))
+	ids := Filter(IDs{1, 2, 3, 4}, func(i MyInt) bool { return i%2 == 0 })
+	fmt.Printf("%v %T\n", ids, ids)
+	fmt.Println(Reduce([]int{1, 2, 3}, "", func(a string, x int) string { return a + fmt.Sprint(x) }))
+	fmt.Println(MaxOf("a", "b"), MaxOf(2, 1), MaxOf(1, 2.5))
+	p := Pair[string, int]{"a", 1}
+	fmt.Println(p, Pair[int, []int]{1, []int{2}})
+	fmt.Printf("%T\n", p)
+	s := Set[int]{}
+	s.Add(3)
+	s.Add(3)
+	fmt.Println(s.Has(3), s.Has(4), len(s))
+	l := List[string]{}
+	l.Push("x")
+	l.Push("y")
+	l.Each(func(v string) { fmt.Print(v, " ") })
+	fmt.Println()
+	var t *Tree[int]
+	for _, v := range []int{5, 2, 8} {
+		t = t.Insert(v)
+	}
+	fmt.Println(t.Val, t.Left.Val, t.Right.Val)
+	f := MaxOf[int]
+	fmt.Println(f(3, 4))
+}
+--- slice growth where it does not depend on the compiler
+package main
+
+import "fmt"
+
+type stack struct{ items []int }
+
+func (s *stack) push(v int) { s.items = append(s.items, v) }
+
+func main() {
+	a := make([]int, 5)
+	fmt.Println(len(a), cap(a), cap(a[2:]), cap(a[1:3]), cap(a[1:3:4]))
+	a = append(a, 1)
+	fmt.Println(len(a), cap(a))
+	s := make([]int, 0, 8)
+	last := cap(s)
+	for i := range 3000 {
+		s = append(s, i)
+		if cap(s) != last {
+			last = cap(s)
+			fmt.Print(last, " ")
+		}
+	}
+	fmt.Println()
+	t := make([]string, 8)
+	t = append(t, "a")
+	b := make([]byte, 33)
+	b = append(b, 1)
+	r := make([]int32, 9)
+	r = append(r, 1)
+	fmt.Println(cap(t), cap(b), cap(r))
+	x := make([]int, 2, 4)
+	y := append(x, 1)
+	z := append(x, 2)
+	fmt.Println(y[2], z[2], &y[0] == &z[0])
+	w := append([]int{1, 2, 3, 4}, 5, 6, 7, 8, 9)
+	fmt.Println(len(w), cap(w))
+	var k stack
+	for i := range 5 {
+		k.push(i)
+	}
+	fmt.Println(k.items)
+}
+--- order of evaluation and assignment
+package main
+
+import "fmt"
+
+var trace []string
+
+func t(s string, v int) int {
+	trace = append(trace, s)
+	return v
+}
+
+func pair() (int, int) { return 1, 2 }
+
+func main() {
+	xs := []int{1, 2, 3}
+	i := 0
+	i, xs[i] = 2, 9
+	fmt.Println(i, xs)
+	xs[0], xs[1], xs[2] = xs[2], xs[0], xs[1]
+	fmt.Println(xs)
+	m := map[string]int{}
+	m["a"], m["b"] = pair()
+	fmt.Println(m)
+	fmt.Println(t("a", 1)+t("b", 2)*t("c", 3), trace)
+	trace = nil
+	xs[t("index", 0)] = t("value", 5)
+	fmt.Println(xs, trace)
+	x := 1
+	add := func() int { x += 10; return 1 }
+	y := x + add()
+	fmt.Println(x, y)
+	fmt.Println(x, add(), x)
+	a, b := 1, 2
+	a, b = b, a+b
+	fmt.Println(a, b)
+	var arr [3]int
+	arr[1], arr[2] = 4, arr[1]
+	fmt.Println(arr)
+	n := 3
+	n, k := n+1, n
+	fmt.Println(n, k)
+	_, _ = pair()
+	c := []int{0, 1, 2, 3, 4}
+	copy(c[1:], c)
+	fmt.Println(c, copy(c, []int{9, 9}))
+	c = append(c[:1], append([]int{100}, c[1:]...)...)
+	fmt.Println(c)
+}
+--- ranges
+package main
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+)
+
+func count(n int) func(func(int) bool) {
+	return func(yield func(int) bool) {
+		for i := 0; i < n; i++ {
+			if !yield(i) {
+				return
+			}
+		}
+	}
+}
+
+func find(n int) int {
+	for i := range count(100) {
+		if i*i > n {
+			return i
+		}
+	}
+	return -1
+}
+
+func main() {
+	xs := []int{1, 2, 3}
+	for i, v := range xs {
+		if i == 0 {
+			xs = append(xs, 4)
+			xs[1] = 20
+		}
+		fmt.Print(v, " ")
+	}
+	fmt.Println(xs)
+	ys := []int{1, 2, 3}
+	for i, v := range ys {
+		ys[2] = 10
+		if i == 2 {
+			fmt.Println(v)
+		}
+	}
+	for i := range 3 {
+		i *= 2
+		fmt.Print(i, " ")
+	}
+	var n8 int8 = 2
+	for i := range n8 {
+		fmt.Printf("%T ", i)
+	}
+	fmt.Println()
+	for i := range count(5) {
+		if i == 1 {
+			continue
+		}
+		if i == 4 {
+			break
+		}
+		fmt.Print(i, " ")
+	}
+	fmt.Println(find(50))
+	m := map[string]int{"b": 2, "a": 1, "c": 3}
+	fmt.Println(slices.Sorted(maps.Keys(m)), slices.Collect(slices.Values(xs)))
+	for k := range m {
+		if k != "a" {
+			delete(m, k)
+		}
+	}
+	fmt.Println(m)
+	for i, r := range "a\xffb" {
+		fmt.Print(i, ":", r, " ")
+	}
+	fmt.Println()
+	var i, v int
+	for i, v = range xs {
+	}
+	fmt.Println(i, v)
+	for i, v := range slices.Backward([]string{"x", "y"}) {
+		fmt.Print(i, v, " ")
+	}
+	for range xs {
+		fmt.Print(".")
+	}
+	fmt.Println()
+	var ps []*int
+	for i := 0; i < 3; i++ {
+		ps = append(ps, &i)
+	}
+	fmt.Println(*ps[0], *ps[1], *ps[2])
+}
+--- strconv and strings
+package main
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+func main() {
+	n, err := strconv.Atoi("42")
+	fmt.Println(n+1, err)
+	_, err = strconv.Atoi("4x")
+	fmt.Println(err)
+	_, err = strconv.Atoi("99999999999999999999")
+	fmt.Println(err)
+	b, err := strconv.ParseBool("maybe")
+	fmt.Println(b, err)
+	f, _ := strconv.ParseFloat("2.50", 64)
+	i, _ := strconv.ParseInt("-ff", 16, 64)
+	fmt.Println(f, i, strconv.Itoa(-7)+"!", strconv.Quote("hi\n\"x\""), strconv.FormatInt(255, 2), strconv.FormatFloat(1.5, 'f', 2, 64))
+	fmt.Println(strings.Map(func(r rune) rune {
+		if r == 'a' {
+			return -1
+		}
+		return unicode.ToUpper(r)
+	}, "banana"))
+	fmt.Printf("%q %q %q\n", strings.Split("", ","), strings.Split("abc", ""), strings.SplitN("a,b,c", ",", 2))
+	fmt.Printf("%q %q\n", strings.Fields(" \t a  b\n"), strings.FieldsFunc("a1b2", unicode.IsDigit))
+	fmt.Println(strings.TrimLeft("xxabcxx", "x"), strings.TrimRight("xxabcxx", "x"), strings.TrimPrefix("abc", "ab"), strings.TrimSuffix("abc", "bc"), strings.TrimFunc("12a3", unicode.IsDigit))
+	before, after, ok := strings.Cut("k=v=w", "=")
+	fmt.Println(before, after, ok, strings.EqualFold("Go", "GO"), strings.ContainsAny("abc", "xyzc"), strings.IndexByte("abc", 'c'), strings.ContainsRune("abc", 'b'))
+	fmt.Println(utf8.RuneCountInString("héé"), utf8.RuneLen('世'), strings.Count("abc", ""), strings.Compare("a", "b"), strings.IndexRune("chicken", 'k'))
+	s := "日本"
+	fmt.Println(s[:3], len(s[:4]), []byte(s[:2]), []rune(s), string([]rune(s)[1:]))
+	fmt.Printf("%q %+q %x %v\n", s[:4], s, s[:3], s[0:1] == "\xe6")
+	for _, w := range []string{"Level", "Hello"} {
+		l := strings.ToLower(w)
+		p := true
+		for i, j := 0, len(l)-1; i < j; i, j = i+1, j-1 {
+			if l[i] != l[j] {
+				p = false
+				break
+			}
+		}
+		fmt.Println(w, p)
+	}
+	fmt.Println(strings.Repeat("=", 10), "é" < "z", "a" == "a ", "abc"[1:2], string('a'+2), 'z'-'a')
+}
+--- maps of every kind
+package main
+
+import "fmt"
+
+type key struct {
+	a int
+	b string
+}
+
+func main() {
+	m := map[key][]int{}
+	m[key{1, "x"}] = append(m[key{1, "x"}], 5)
+	m[key{1, "x"}] = append(m[key{1, "x"}], 6)
+	fmt.Println(m, len(m))
+	n := map[string]map[string]int{}
+	if n["a"] == nil {
+		n["a"] = map[string]int{}
+	}
+	n["a"]["b"]++
+	n["a"]["b"] += 2
+	fmt.Println(n, n["zz"]["b"])
+	a := map[[2]int]bool{{1, 2}: true}
+	fmt.Println(a[[2]int{1, 2}], a[[2]int{2, 1}])
+	i := map[any]string{1: "int", "1": "string", 1.0: "float", true: "bool", key{1, "a"}: "key"}
+	fmt.Println(i[1], i["1"], i[1.0], i[true], i[key{1, "a"}], len(i), i[int64(1)] == "")
+	f := map[string]func(int, int) int{
+		"+": func(a, b int) int { return a + b },
+		"*": func(a, b int) int { return a * b },
+	}
+	fmt.Println(f["+"](2, 3), f["*"](2, 3), f["-"] == nil)
+	b := m
+	b[key{}] = nil
+	fmt.Println(len(m), map[bool]int{true: 1, false: 0}, map[float64]string{2.5: "x", -1: "y"})
+	s := map[string]struct{ n int }{"a": {1}}
+	v := s["a"]
+	v.n = 5
+	fmt.Println(s, v)
+	p := map[*key]int{}
+	k1, k2 := &key{1, "a"}, &key{1, "a"}
+	p[k1]++
+	p[k2]++
+	p[k1]++
+	fmt.Println(len(p), p[k1], p[k2])
+	c := map[rune]int{'b': 1, 'a': 2}
+	c['c'] = len(c)
+	fmt.Println(c, map[int8]uint8{-1: 255})
+}
+--- functions as values and closures
+package main
+
+import "fmt"
+
+type Op func(float64, float64) float64
+
+func (o Op) Twice(x float64) float64 { return o(o(x, x), x) }
+
+type visitor func(int) visitor
+
+func compose(fs ...func(int) int) func(int) int {
+	return func(x int) int {
+		for _, f := range fs {
+			x = f(x)
+		}
+		return x
+	}
+}
+
+func accumulate() (add func(int), get func() int) {
+	total := 0
+	add = func(n int) { total += n }
+	get = func() int { return total }
+	return
+}
+
+func multi() (a, b int, err error) {
+	a, b = 1, 2
+	if a < b {
+		err = fmt.Errorf("a<b")
+		return 5, b, err
+	}
+	return
+}
+
+var global = compute()
+
+func compute() int { return base * 2 }
+
+var base = 21
+
+func main() {
+	add := Op(func(a, b float64) float64 { return a + b })
+	fmt.Println(add.Twice(2), add(1, 2))
+	fmt.Println(compose(func(x int) int { return x + 1 }, func(x int) int { return x * 10 })(4), compose()(1))
+	a, get := accumulate()
+	a(5)
+	a(6)
+	fmt.Println(get())
+	fmt.Println(multi())
+	fmt.Println(global, base)
+	var fs [3]func()
+	for i := range fs {
+		fs[i] = func() { fmt.Print(i, ";") }
+	}
+	for _, f := range fs {
+		f()
+	}
+	fmt.Println()
+	x := 0
+	inc := func() { x++ }
+	inc()
+	inc()
+	fmt.Println(x)
+	var even, odd func(int) bool
+	even = func(n int) bool { return n == 0 || odd(n-1) }
+	odd = func(n int) bool { return n != 0 && even(n-1) }
+	fmt.Println(even(10), odd(7))
+	memo := map[int]int{}
+	var fib func(int) int
+	fib = func(n int) int {
+		if n < 2 {
+			return n
+		}
+		if v, ok := memo[n]; ok {
+			return v
+		}
+		memo[n] = fib(n-1) + fib(n-2)
+		return memo[n]
+	}
+	fmt.Println(fib(60))
+}
+--- arrays, slices of arrays and conversions
+package main
+
+import "fmt"
+
+type Celsius float64
+type Grid [2][2]int
+
+func (g *Grid) Set(r, c, v int) { g[r][c] = v }
+func (g Grid) Sum() (s int) {
+	for _, row := range g {
+		for _, v := range row {
+			s += v
+		}
+	}
+	return
+}
+
+func main() {
+	g := Grid{{1, 2}, {3, 4}}
+	h := g
+	h.Set(0, 0, 100)
+	fmt.Println(g, h, g.Sum(), h.Sum(), g == Grid{{1, 2}, {3, 4}})
+	arr := [5]int{1, 2, 3, 4, 5}
+	s := arr[1:3]
+	s = append(s, 99)
+	fmt.Println(arr, s, len(s), cap(s))
+	p := &arr
+	for i := range p {
+		p[i]++
+	}
+	fmt.Println(arr, len(p), p[1:2])
+	c := Celsius(36.6)
+	fmt.Printf("%.1f %T %v\n", c, c, float64(c) == 36.6)
+	a4 := [4]int(arr[:4])
+	a4[0] = 0
+	fmt.Println(a4, arr[0])
+	rows := [][3]int{{1}, {2, 3}}
+	for _, r := range rows {
+		r[0] = 9
+	}
+	rows[1][2] = 7
+	fmt.Println(rows)
+	idx := []string{3: "d", 1: "b"}
+	fmt.Println(len(idx), idx[3], idx)
+	var nilSlice []int
+	for range nilSlice {
+		fmt.Println("never")
+	}
+	fmt.Println(nilSlice[:0] == nil, len(nilSlice[0:]), append(nilSlice, nilSlice...) == nil)
+	bs := []byte("hey")
+	str := string(bs)
+	bs[0] = 'H'
+	fmt.Println(str, string(bs))
+}
+--- text of errors and stringers in collections
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+type Level int
+
+const (
+	Low Level = iota
+	High
+)
+
+func (l Level) String() string {
+	if l == Low {
+		return "low"
+	}
+	return "high"
+}
+
+type Ptr struct{ n int }
+
+func (p *Ptr) String() string { return fmt.Sprintf("<%d>", p.n) }
+
+type Wrap struct {
+	L Level
+	E error
+	p Level
+}
+
+type Code int
+
+func (c Code) Error() string { return fmt.Sprintf("E%d", int(c)) }
+
+func main() {
+	fmt.Println(Low, []Level{Low, High}, map[Level]int{High: 1}, [1]Level{High})
+	fmt.Println(Ptr{1}, &Ptr{2}, []Ptr{{3}})
+	fmt.Println(Wrap{High, errors.New("x"), High}, Wrap{})
+	fmt.Printf("%v %d %s %+v %q\n", High, High, High, Wrap{E: Code(3)}, High)
+	var err error = Code(7)
+	var c Code
+	fmt.Println(err, errors.As(err, &c), int(c), err == Code(7))
+	joined := errors.Join(errors.New("a"), nil, errors.New("b"))
+	fmt.Println(joined)
+	two := fmt.Errorf("%w and %w", Code(1), Code(2))
+	fmt.Println(two, errors.Is(two, Code(2)), errors.Is(two, Code(3)), errors.Unwrap(two))
+	var np *Ptr
+	fmt.Println(np == nil, errors.New("a") == errors.New("a"))
+	type T struct {
+		a any
+		b []any
+	}
+	fmt.Println(T{1, []any{"x", nil, 2.0}}, T{})
+}
+--- names of the host are ordinary names
+package main
+
+import "fmt"
+
+type constructor struct {
+	__proto__, prototype, toString int
+	hasOwnProperty                 map[string]int
+}
+
+func valueOf(length int) int { return length }
+
+func main() {
+	c := constructor{__proto__: 1, hasOwnProperty: map[string]int{"__proto__": 2, "constructor": 3}}
+	c.toString = valueOf(4)
+	fmt.Printf("%+v\n", c)
+	m := map[string]string{}
+	fmt.Println(m["__proto__"] == "", m["constructor"] == "", len(m))
+	m["__proto__"] = "x"
+	fmt.Println(m)
+	len := 3
+	fmt.Println(len)
+	var string = "shadow"
+	fmt.Println(string)
+	true := false
+	fmt.Println(true)
+}

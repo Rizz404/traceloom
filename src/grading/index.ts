@@ -149,6 +149,10 @@ function gradeOutput(trace: Trace, text: string): Grade {
 function gradeTrace({ code, language, checkpoints }: Extract<Task, { type: "trace" }>, values: string[][]): Grade {
   const trace = runKey(code, language);
   const { loose } = gradingOf[trace.language];
+  if (trace.varies)
+    for (const order of [1, 2])
+      if (JSON.stringify(expectedAt(run(code, { language, order }), checkpoints)) !== JSON.stringify(expectedAt(trace, checkpoints)))
+        throw new Error("The checkpoints depend on something the language leaves open, such as the order of a map");
   const path = linePath(trace);
   return finish(
     checkpoints.flatMap(({ line, visit, variables }, row) => {
@@ -164,6 +168,19 @@ function gradeTrace({ code, language, checkpoints }: Extract<Task, { type: "trac
       });
     }),
   );
+}
+
+/** The values at the checkpoints, with null for what does not exist. */
+function expectedAt(trace: Trace, checkpoints: Checkpoint[]): (string | null)[] {
+  const path = linePath(trace);
+  return checkpoints.flatMap(({ line, visit, variables }) => {
+    const step = path.filter((v) => v.line === line)[visit - 1]?.step;
+    const state = step === undefined ? null : stateAt(trace, step);
+    return variables.map((name) => {
+      const binding = state && lookup(state, trace.steps[step!].scope, name);
+      return binding ? writeValue(binding.value, state) : null;
+    });
+  });
 }
 
 /** Finds the binding the program itself would use, so shadowed names stay apart. */

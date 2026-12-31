@@ -1,0 +1,655 @@
+--- undeclared name
+func main() {
+	fmt.Println(total)
+}
+--- undeclared function
+func main() {
+	x := add(1, 2)
+	fmt.Println(x)
+}
+--- assigning to undeclared
+func main() {
+	count = 1
+	fmt.Println(count)
+}
+--- unused variable
+func main() {
+	x := 1
+	y := 2
+	fmt.Println(y)
+}
+--- variable that is only written
+func main() {
+	x := 1
+	x = 2
+	fmt.Println("a")
+}
+--- unused in a closure and a loop
+func main() {
+	f := func() {
+		z := 1
+	}
+	for i, v := range []int{1} {
+		fmt.Println(v)
+	}
+	f()
+}
+--- no new variables
+func main() {
+	x := 1
+	x := 2
+	fmt.Println(x)
+}
+--- redeclared
+func main() {
+	var x int
+	var x string
+	fmt.Println(x)
+}
+--- int plus float
+func main() {
+	a := 1
+	b := 2.5
+	fmt.Println(a + b)
+}
+--- int plus string
+func main() {
+	a := 1
+	fmt.Println("n: " + a)
+}
+--- string constant plus number
+func main() {
+	fmt.Println("n: " + 1)
+}
+--- int and int64
+func main() {
+	var a int = 1
+	var b int64 = 2
+	if a == b {
+		fmt.Println("same")
+	}
+}
+--- wrong type in assignment
+func main() {
+	x := 1
+	x = "a"
+	fmt.Println(x)
+}
+--- wrong type in declaration
+func main() {
+	var s string = 5
+	var n int = "x"
+	var f int = 1.5
+	fmt.Println(s, n, f)
+}
+--- float into int
+func main() {
+	f := 1.5
+	var n int = f
+	fmt.Println(n)
+}
+--- constant overflow
+func main() {
+	var b byte = 256
+	var i int8 = -129
+	x := 1 << 64
+	fmt.Println(b, i, x)
+}
+--- arithmetic overflow of typed constants
+func main() {
+	const big uint8 = 200
+	fmt.Println(big * 2)
+}
+--- missing return
+func f(x int) int {
+	if x > 0 {
+		return 1
+	}
+}
+
+func main() { fmt.Println(f(1)) }
+--- missing return after a loop
+func f(xs []int) int {
+	for _, x := range xs {
+		return x
+	}
+}
+
+func main() { fmt.Println(f(nil)) }
+--- too few arguments
+func add(a, b int) int { return a + b }
+
+func main() { fmt.Println(add(1)) }
+--- too many arguments
+func add(a, b int) int { return a + b }
+
+func main() { fmt.Println(add(1, 2, "x")) }
+--- wrong argument type
+func add(a, b int) int { return a + b }
+
+func main() { fmt.Println(add(1, "2")) }
+--- wrong number of results
+func f() (int, error) {
+	return 1
+}
+
+func g() int {
+	return 1, 2
+}
+
+func h() {
+	return 1
+}
+
+func main() { fmt.Println(f()) }
+--- empty return
+func f() int {
+	return
+}
+
+func main() { fmt.Println(f()) }
+--- wrong result type
+func f() string {
+	return 1
+}
+
+func main() { fmt.Println(f()) }
+--- two results into one variable
+func f() (int, error) { return 1, nil }
+
+func main() {
+	x := f()
+	fmt.Println(x)
+}
+--- one result into two variables
+func f() int { return 1 }
+
+func main() {
+	x, err := f()
+	fmt.Println(x, err)
+}
+--- two values for three variables
+func main() {
+	a, b, c := 1, 2
+	fmt.Println(a, b, c)
+}
+--- call without a value
+func f() {}
+
+func main() {
+	x := f()
+	fmt.Println(x, f())
+}
+--- condition that is not a bool
+func main() {
+	x := 1
+	if x {
+		fmt.Println(x)
+	}
+}
+--- assignment as condition
+func main() {
+	x := 1
+	if x = 2 {
+		fmt.Println(x)
+	}
+}
+--- unknown field
+type P struct{ X int }
+
+func main() {
+	p := P{X: 1}
+	fmt.Println(p.Y, p.x)
+}
+--- unknown field in a literal
+type P struct{ X int }
+
+func main() {
+	p := P{Z: 1}
+	fmt.Println(p)
+}
+--- too few values in a struct
+type P struct{ X, Y int }
+
+func main() {
+	fmt.Println(P{1})
+}
+--- unknown method
+func main() {
+	xs := []int{1}
+	xs.push(2)
+	fmt.Println(xs)
+}
+--- unused result of append
+func main() {
+	xs := []int{1}
+	append(xs, 2)
+	fmt.Println(xs)
+}
+--- expression as statement
+func main() {
+	x := 1
+	x + 1
+	x == 1
+	fmt.Println(x)
+}
+--- append of the wrong type
+func main() {
+	xs := []int{1}
+	xs = append(xs, "a")
+	fmt.Println(xs)
+}
+--- append of a slice without dots
+func main() {
+	xs := []int{1}
+	xs = append(xs, xs)
+	fmt.Println(xs)
+}
+--- wrong key type
+func main() {
+	m := map[string]int{}
+	m[1] = 2
+	fmt.Println(m)
+}
+--- wrong element type
+func main() {
+	xs := []int{1, "a", 2.5}
+	fmt.Println(xs)
+}
+--- index that is not a number
+func main() {
+	xs := []int{1}
+	fmt.Println(xs["a"], xs[1.5], xs[-1])
+}
+--- constant index out of range
+func main() {
+	a := [3]int{1, 2, 3}
+	fmt.Println(a[3])
+}
+--- division by constant zero
+func main() {
+	x := 1
+	fmt.Println(x / 0)
+}
+--- nil without a type
+func main() {
+	x := nil
+	fmt.Println(x)
+}
+--- nil for an int
+func main() {
+	var x int = nil
+	fmt.Println(x)
+}
+--- comparing slices
+func main() {
+	a, b := []int{1}, []int{1}
+	fmt.Println(a == b)
+}
+--- mismatched comparison
+func main() {
+	fmt.Println(1 == "a", "a" < 'b')
+}
+--- not on an int
+func main() {
+	x := 1
+	fmt.Println(!x, -"a")
+}
+--- modulo of floats
+func main() {
+	x := 1.5
+	fmt.Println(x % 2)
+}
+--- interface not implemented
+type Shape interface{ Area() float64 }
+type Sq struct{}
+
+func main() {
+	var s Shape = Sq{}
+	fmt.Println(s)
+}
+--- pointer receiver
+type Shape interface{ Area() float64 }
+type Sq struct{}
+
+func (s *Sq) Area() float64 { return 1 }
+
+func main() {
+	var s Shape = Sq{}
+	fmt.Println(s)
+}
+--- wrong method signature
+type Shape interface{ Area() float64 }
+type Sq struct{}
+
+func (s Sq) Area() int { return 1 }
+
+func main() {
+	var s Shape = Sq{}
+	fmt.Println(s)
+}
+--- break outside a loop
+func main() {
+	fmt.Println(1)
+	break
+}
+--- continue in a switch
+func main() {
+	switch 1 {
+	case 1:
+		continue
+	}
+	fmt.Println(1)
+}
+--- unused label
+func main() {
+loop:
+	for {
+		fmt.Println(1)
+	}
+}
+--- unknown label
+func main() {
+	for {
+		fmt.Println(1)
+		break outer
+	}
+}
+--- duplicate case
+func main() {
+	switch x := 1; x {
+	case 1:
+	case 1:
+		fmt.Println(x)
+	}
+}
+--- duplicate function
+func f() {}
+func f() {}
+
+func main() { fmt.Println(1) }
+--- type used as value
+func main() {
+	fmt.Println(int)
+}
+--- value used as type
+func main() {
+	x := 1
+	var y x
+	fmt.Println(x, y)
+}
+--- assigning to a constant
+const limit = 3
+
+func main() {
+	limit = 4
+	fmt.Println(limit)
+}
+--- assigning to a string byte
+func main() {
+	s := "abc"
+	s[0] = 'x'
+	fmt.Println(s)
+}
+--- assigning to a field in a map
+type P struct{ X int }
+
+func main() {
+	m := map[string]P{}
+	m["a"].X = 1
+	fmt.Println(m)
+}
+--- calling a value
+func main() {
+	x := 1
+	x()
+	fmt.Println(x)
+}
+--- incrementing a string
+func main() {
+	s := "a"
+	s++
+	fmt.Println(s)
+}
+--- type assertion on a value
+func main() {
+	x := 1
+	fmt.Println(x.(int))
+}
+--- constraint not satisfied
+func Max[T int | float64](a, b T) T {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func main() { fmt.Println(Max("a", "b")) }
+--- type that cannot be inferred
+func Make[T any]() T {
+	var zero T
+	return zero
+}
+
+func main() { fmt.Println(Make()) }
+--- different types for one parameter
+func Pair[T any](a, b T) {}
+
+func main() {
+	Pair(1, "a")
+	fmt.Println()
+}
+--- operator on any
+func Add[T any](a, b T) T { return a + b }
+
+func main() { fmt.Println(Add(1, 2)) }
+--- comparing any with less
+func Less[T comparable](a, b T) bool { return a < b }
+
+func main() { fmt.Println(Less(1, 2)) }
+--- generic type without arguments
+type Stack[T any] struct{ items []T }
+
+func main() {
+	s := Stack{}
+	fmt.Println(s)
+}
+--- invalid map key
+func main() {
+	m := map[[]int]string{}
+	fmt.Println(m)
+}
+--- recursive struct
+type T struct {
+	next T
+}
+
+func main() { fmt.Println(T{}) }
+--- range with too many variables
+func main() {
+	for i, v := range 10 {
+		fmt.Println(i, v)
+	}
+}
+--- range over an int variable of the wrong kind
+func main() {
+	x := 1.5
+	for i := range x {
+		fmt.Println(i)
+	}
+}
+--- too many values in an array
+func main() {
+	a := [2]int{1, 2, 3}
+	fmt.Println(a)
+}
+--- unknown package member
+func main() {
+	fmt.println("a")
+}
+--- conversion that is not possible
+func main() {
+	fmt.Println(int("5"), string(1.5), []int("a"))
+}
+--- missing brace
+func main() {
+	if true {
+		fmt.Println(1)
+}
+--- brace on its own line
+func main()
+{
+	fmt.Println(1)
+}
+--- else on its own line
+func main() {
+	if true {
+		fmt.Println(1)
+	}
+	else {
+		fmt.Println(2)
+	}
+}
+--- while
+func main() {
+	while true {
+		fmt.Println(1)
+	}
+}
+--- parentheses without a brace
+func main() {
+	for (i := 0; i < 3; i++) {
+		fmt.Println(i)
+	}
+}
+--- missing parenthesis
+func main() {
+	fmt.Println("a"
+}
+--- missing comma in a literal
+func main() {
+	xs := []int{
+		1,
+		2
+	}
+	fmt.Println(xs)
+}
+--- increment as expression
+func main() {
+	i := 0
+	j := i++
+	fmt.Println(j)
+}
+--- prefix increment
+func main() {
+	i := 0
+	++i
+	fmt.Println(i)
+}
+--- ternary
+func main() {
+	x := 1 > 0 ? 1 : 2
+	fmt.Println(x)
+}
+--- type before name
+func main() {
+	int x = 5
+	fmt.Println(x)
+}
+--- statement outside a function
+x := 5
+
+func main() { fmt.Println(x) }
+--- unfinished string
+func main() {
+	fmt.Println("abc)
+}
+--- string in single quotes
+func main() {
+	fmt.Println('abc')
+}
+--- unknown character
+func main() {
+	x := 5 @ 3
+	fmt.Println(x)
+}
+--- semicolons in a for clause
+func main() {
+	for i := 0; i < 3 {
+		fmt.Println(i)
+	}
+}
+--- shadowed result
+func f() (n int, err error) {
+	if n, err := 1, error(nil); err == nil {
+		fmt.Println(n)
+		return
+	}
+	return
+}
+
+func main() { fmt.Println(f()) }
+--- function without a return type
+func add(a, b int) {
+	return a + b
+}
+
+func main() { fmt.Println(add(1, 2)) }
+--- pointer and value
+type Node struct{ next *Node }
+
+func main() {
+	var n *Node = Node{}
+	m := Node{}
+	m.next = m
+	fmt.Println(n, m)
+}
+--- unused function argument types
+func f(xs []int) {}
+
+func main() {
+	f([]string{"a"})
+	f([3]int{1, 2, 3})
+	fmt.Println()
+}
+--- fallthrough at the end
+func main() {
+	switch 1 {
+	case 1:
+		fmt.Println(1)
+		fallthrough
+	}
+}
+--- shift of a float
+func main() {
+	x := 1.5
+	fmt.Println(x << 2, 1 << -1)
+}
+--- address of a value
+func f() int { return 1 }
+
+func main() { fmt.Println(&f(), *f()) }
+--- len of an int
+func main() {
+	fmt.Println(len(5), cap(map[string]int{}))
+}
+--- make of the wrong type
+func main() {
+	fmt.Println(make(int), make([]int), new(5+"a"))
+}
+--- defer without a call
+func main() {
+	defer fmt.Println
+}
+--- bool and int
+func main() {
+	fmt.Println(true + 1, true && 1)
+}
+--- impossible switch case
+func main() {
+	x := 1
+	switch x {
+	case "a":
+		fmt.Println(x)
+	}
+}

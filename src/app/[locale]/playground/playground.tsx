@@ -33,6 +33,21 @@ print(total)`,
     }
     IO.println(total);
 }`,
+  go: `package main
+
+import "fmt"
+
+func main() {
+	numbers := []int{3, 1, 2}
+	total := 0
+	for _, n := range numbers {
+		if n == 1 {
+			continue
+		}
+		total += n
+	}
+	fmt.Println(total)
+}`,
 };
 const TIME_LIMIT = 8000;
 

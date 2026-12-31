@@ -1,0 +1,955 @@
+--- p01 variabel, nilai nol, dan konstanta
+package main
+
+import "fmt"
+
+const limit = 3
+
+const (
+	Sunday = iota
+	Monday
+	Tuesday
+)
+
+const (
+	KB = 1 << (10 * (iota + 1))
+	MB
+)
+
+func main() {
+	var a int
+	var b, c = 1, "x"
+	var (
+		d float64
+		e string
+		f bool
+	)
+	g := 7
+	g, h := g+1, 2.5
+	fmt.Println(a, b, c, d, e == "", f, g, h, limit)
+	fmt.Println(Sunday, Monday, Tuesday, KB, MB)
+	b, g = g, b
+	fmt.Println(b, g)
+	var x uint8 = 250
+	x += 10
+	fmt.Println(x)
+	const big = 1 << 40
+	fmt.Println(big/1024, len("héllo"), 'a', "a")
+}
+--- p01 scope dan shadowing
+package main
+
+import "fmt"
+
+var x = 1
+
+func main() {
+	fmt.Println(x)
+	x := 2
+	{
+		x := 3
+		x++
+		fmt.Println(x)
+	}
+	if x := 10; x > 5 {
+		fmt.Println(x)
+	} else {
+		fmt.Println(-x)
+	}
+	for x := 0; x < 2; x++ {
+		fmt.Println(x)
+	}
+	fmt.Println(x)
+	change()
+	fmt.Println(global())
+}
+
+func change() { x = 50 }
+
+func global() int { return x }
+--- p01 pembagian, modulo, dan konversi
+package main
+
+import "fmt"
+
+func main() {
+	a, b := 7, 2
+	fmt.Println(a/b, a%b, -a/b, -a%b, a%-b)
+	fmt.Println(float64(a)/float64(b), float64(a/b), 7/2, 7/2.0)
+	f := 3.99
+	n := -3.99
+	fmt.Println(int(f), int(n), int64(f)+1, uint8(a)-9)
+	fmt.Println(5&3, 5|3, 5^3, 5&^3, 1<<4, -16>>2, ^5)
+	c := 'a' + 1
+	fmt.Println(c, string(c), string(rune(65)), byte('z'))
+	a += 3
+	a *= 2
+	a -= 1
+	a /= 3
+	a %= 4
+	a <<= 3
+	a |= 1
+	fmt.Println(a)
+	fmt.Println(0.1+0.2, 1/3.0, 1e21, 1e20, 1e-7, 100000000.0, 2.0, float32(0.1))
+	var x, y float64 = 0.1, 0.2
+	fmt.Println(x+y, x*3, float32(x)*3)
+}
+--- p01 operator logika dan urutan evaluasi
+package main
+
+import "fmt"
+
+func yes(s string) bool {
+	fmt.Print(s, " ")
+	return true
+}
+
+func main() {
+	fmt.Println(yes("a") && !yes("b") && yes("c"))
+	fmt.Println(yes("a") || yes("b"))
+	fmt.Println(!true || 3 > 2 && 1 != 1, "a" < "b", "Z" < "a", "ab" > "a")
+}
+--- p01 percabangan dan switch
+package main
+
+import "fmt"
+
+func grade(score int) string {
+	if score >= 85 {
+		return "A"
+	} else if score >= 70 {
+		return "B"
+	}
+	return "C"
+}
+
+func day(d int) string {
+	switch d {
+	case 0, 6:
+		return "weekend"
+	case 5:
+		fmt.Print("almost ")
+		fallthrough
+	default:
+		return "weekday"
+	}
+}
+
+func main() {
+	for _, s := range []int{90, 75, 10} {
+		fmt.Println(grade(s))
+	}
+	fmt.Println(day(0), day(5), day(2))
+	n := 15
+	switch {
+	case n%2 == 0:
+		fmt.Println("even")
+	case n%3 == 0:
+		fmt.Println("three")
+	case n%5 == 0:
+		fmt.Println("five")
+	}
+	switch r := n % 4; r {
+	case 3:
+		fmt.Println("r", r)
+		if n > 10 {
+			break
+		}
+		fmt.Println("never")
+	}
+	switch s := "go"; {
+	case s == "go":
+		fmt.Println(s)
+	}
+}
+--- p01 loop, break, continue, dan label
+package main
+
+import "fmt"
+
+func main() {
+	i := 0
+	for i < 10 {
+		i++
+		if i%2 == 0 {
+			continue
+		}
+		if i > 7 {
+			break
+		}
+		fmt.Println(i)
+	}
+	for {
+		i -= 4
+		if i < 0 {
+			break
+		}
+	}
+	fmt.Println("final", i)
+outer:
+	for r := 1; r <= 3; r++ {
+		for c := 1; c <= 3; c++ {
+			if c == r {
+				continue outer
+			}
+			if r == 3 {
+				break outer
+			}
+			fmt.Println(r, c)
+		}
+	}
+	for i := range 3 {
+		fmt.Print(i, " ")
+	}
+	for range 2 {
+		fmt.Print("x")
+	}
+	fmt.Println()
+	for i, j := 0, 5; i < j; i, j = i+1, j-1 {
+		fmt.Println(i, j)
+	}
+loop:
+	for {
+		switch {
+		case i < 5:
+			i += 3
+		default:
+			break loop
+		}
+	}
+	fmt.Println(i)
+}
+--- p01 function, banyak hasil, dan closure
+package main
+
+import "fmt"
+
+func divide(a, b int) (q int, r int) {
+	q = a / b
+	r = a % b
+	return
+}
+
+func swap(a, b string) (string, string) { return b, a }
+
+func sum(nums ...int) int {
+	total := 0
+	for _, n := range nums {
+		total += n
+	}
+	return total
+}
+
+func counter() func() int {
+	n := 0
+	return func() int {
+		n++
+		return n
+	}
+}
+
+func apply(f func(int) int, v int) int { return f(v) }
+
+func main() {
+	q, r := divide(17, 5)
+	fmt.Println(q, r)
+	fmt.Println(swap("a", "b"))
+	fmt.Println(sum(), sum(1), sum(1, 2, 3), sum([]int{4, 5}...))
+	next, other := counter(), counter()
+	next()
+	fmt.Println(next(), next(), other())
+	fmt.Println(apply(func(x int) int { return x * x }, 5))
+	fns := []func() int{}
+	for i := 0; i < 3; i++ {
+		fns = append(fns, func() int { return i * i })
+	}
+	for _, f := range fns {
+		fmt.Print(f(), " ")
+	}
+	fmt.Println()
+	func() { fmt.Println("now") }()
+	_, last := divide(9, 4)
+	fmt.Println(last)
+}
+--- p01 defer
+package main
+
+import "fmt"
+
+func work() (n int) {
+	defer func() { n *= 2 }()
+	for i := 0; i < 3; i++ {
+		defer fmt.Println("defer", i)
+	}
+	fmt.Println("body")
+	return 21
+}
+
+func main() {
+	x := 1
+	defer fmt.Println("last", x)
+	x = 2
+	fmt.Println(work(), x)
+}
+--- p02 menghitung operasi
+package main
+
+import "fmt"
+
+func work(n int) {
+	fmt.Println("start")
+	for i := 0; i < n; i++ {
+		fmt.Println(i)
+	}
+}
+
+func main() {
+	work(3)
+	ops := 0
+	for n := 1024; n > 1; n /= 2 {
+		ops++
+	}
+	count := 0
+	for i := 0; i < 60; i++ {
+		for j := i; j < 60; j++ {
+			count++
+		}
+	}
+	fmt.Println(ops, count)
+}
+--- p03 slice: append, copy, dan aliasing
+package main
+
+import "fmt"
+
+func main() {
+	a := []int{1, 2, 3, 4, 5}
+	b := a[1:4]
+	b[0] = 99
+	fmt.Println(a, b, len(b), cap(b))
+	b = append(b, 100)
+	fmt.Println(a, b)
+	b = append(b, 200, 300)
+	b[0] = 7
+	fmt.Println(a, b)
+	c := make([]int, 3, 10)
+	n := copy(c, a)
+	fmt.Println(c, n, len(c), cap(c), c[:5])
+	d := a
+	d[4] = -1
+	fmt.Println(a[len(a)-1], a[:2], a[3:], a[:])
+	var s []int
+	fmt.Println(s == nil, len(s), s, append(s, 1))
+	e := []int{}
+	fmt.Println(e == nil, e)
+	a = append(a[:1], a[2:]...)
+	fmt.Println(a)
+	f := a[1:2:3]
+	fmt.Println(f, cap(f))
+	f = append(f, 1)
+	f = append(f, 2)
+	f[0] = 0
+	fmt.Println(a, f)
+}
+--- p03 array adalah nilai
+package main
+
+import "fmt"
+
+func change(a [3]int) { a[0] = 100 }
+
+func changeAt(a *[3]int) { a[0] = 100 }
+
+func main() {
+	a := [3]int{1, 2, 3}
+	b := a
+	b[0] = 9
+	fmt.Println(a, b, a == b, a == [3]int{1, 2, 3}, len(a))
+	change(a)
+	fmt.Println(a)
+	changeAt(&a)
+	fmt.Println(a)
+	c := [...]string{2: "c", 0: "a"}
+	fmt.Println(len(c), c, c[1] == "")
+	var grid [2][3]int
+	grid[1][2] = 5
+	other := grid
+	other[0][0] = 1
+	fmt.Println(grid, other)
+	s := a[:]
+	s[1] = 0
+	fmt.Println(a, s)
+	for i, v := range a {
+		a[2] = 50
+		fmt.Print(i, v, " ")
+	}
+	fmt.Println()
+}
+--- p03 slice dua dimensi
+package main
+
+import "fmt"
+
+func main() {
+	grid := make([][]int, 3)
+	for i := range grid {
+		grid[i] = make([]int, 3)
+		for j := range grid[i] {
+			grid[i][j] = i * j
+		}
+	}
+	fmt.Println(grid, len(grid), len(grid[0]))
+	row := make([]int, 2)
+	shared := [][]int{row, row}
+	shared[0][1] = 5
+	fmt.Println(shared)
+	tri := [][]string{{"a"}, {"b", "c"}, {}}
+	for _, r := range tri {
+		fmt.Println(len(r), r)
+	}
+}
+--- p03 string, byte, dan rune
+package main
+
+import (
+	"fmt"
+	"strings"
+	"unicode"
+)
+
+func reverse(s string) string {
+	r := []rune(s)
+	for i, j := 0, len(r)-1; i < j; i, j = i+1, j-1 {
+		r[i], r[j] = r[j], r[i]
+	}
+	return string(r)
+}
+
+func main() {
+	s := "héllo, 世界"
+	fmt.Println(len(s), len([]rune(s)), s[0], s[1], string(s[0]), s[7:])
+	for i, r := range "aé世" {
+		fmt.Println(i, r, string(r))
+	}
+	for i := 0; i < 3; i++ {
+		fmt.Printf("%d %c %x\n", s[i], s[i], s[i])
+	}
+	fmt.Println(reverse(s))
+	b := []byte("abc")
+	b[0] = 'X'
+	b = append(b, "def"...)
+	fmt.Println(string(b), b)
+	fmt.Println(strings.ToUpper("abc"), strings.Repeat("ab", 3), strings.Split("a,b,c", ","), strings.Join([]string{"x", "y"}, "-"))
+	fmt.Println(strings.Contains("hello", "ell"), strings.Index("hello", "l"), strings.LastIndex("hello", "l"), strings.HasPrefix("hello", "he"), strings.Count("cheese", "e"))
+	fmt.Println(strings.Fields("  a b   c "), strings.TrimSpace(" x "), strings.Trim("--x--", "-"), strings.Replace("aaa", "a", "b", 2), strings.ReplaceAll("aaa", "a", "b"))
+	var sb strings.Builder
+	for i := 3; i > 0; i-- {
+		fmt.Fprintf(&sb, "%d...", i)
+	}
+	sb.WriteString("go")
+	sb.WriteByte('!')
+	sb.WriteRune('世')
+	fmt.Println(sb.String(), sb.Len())
+	count := 0
+	for _, r := range "Hello World 42" {
+		if unicode.IsUpper(r) || unicode.IsDigit(r) {
+			count++
+		}
+	}
+	fmt.Println(count, string(unicode.ToLower('Q')), "a"+"b" == "ab")
+	raw := `a\n"b"`
+	fmt.Println(raw, len(raw))
+}
+--- p03 map dan set
+package main
+
+import (
+	"fmt"
+	"sort"
+)
+
+func main() {
+	freq := map[rune]int{}
+	for _, r := range "banana" {
+		freq[r]++
+	}
+	fmt.Println(len(freq), freq['a'], freq['z'], freq)
+	ages := map[string]int{"bob": 5, "al": 3}
+	ages["cy"] = 9
+	v, ok := ages["zed"]
+	fmt.Println(v, ok)
+	if a, ok := ages["al"]; ok {
+		fmt.Println("al", a)
+	}
+	delete(ages, "bob")
+	delete(ages, "none")
+	keys := make([]string, 0, len(ages))
+	for k := range ages {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	fmt.Println(keys, ages)
+	seen := map[int]bool{}
+	for _, n := range []int{1, 2, 1, 3, 2} {
+		if seen[n] {
+			fmt.Print("dup", n, " ")
+		}
+		seen[n] = true
+	}
+	fmt.Println(len(seen))
+	set := map[string]struct{}{"a": {}}
+	_, has := set["a"]
+	fmt.Println(has, len(set))
+	var none map[string]int
+	fmt.Println(none["x"], len(none), none == nil, none)
+	groups := map[string][]int{}
+	groups["odd"] = append(groups["odd"], 1, 3)
+	groups["even"] = append(groups["even"], 2)
+	fmt.Println(groups)
+	type point struct{ x, y int }
+	at := map[point]string{{1, 2}: "p"}
+	at[point{0, 0}] = "origin"
+	fmt.Println(at[point{1, 2}], at)
+	total := 0
+	for _, v := range ages {
+		total += v
+	}
+	fmt.Println(total)
+	clear(ages)
+	fmt.Println(ages)
+}
+--- p03 linked list
+package main
+
+import "fmt"
+
+type Node struct {
+	Val  int
+	Next *Node
+}
+
+type List struct {
+	head *Node
+	size int
+}
+
+func (l *List) Add(v int) {
+	n := &Node{Val: v}
+	l.size++
+	if l.head == nil {
+		l.head = n
+		return
+	}
+	cur := l.head
+	for cur.Next != nil {
+		cur = cur.Next
+	}
+	cur.Next = n
+}
+
+func (l *List) Reverse() {
+	var prev *Node
+	for cur := l.head; cur != nil; {
+		cur.Next, prev, cur = prev, cur, cur.Next
+	}
+	l.head = prev
+}
+
+func (l List) String() string {
+	out := ""
+	for n := l.head; n != nil; n = n.Next {
+		out += fmt.Sprint(n.Val)
+		if n.Next != nil {
+			out += "->"
+		}
+	}
+	return out
+}
+
+func main() {
+	l := &List{}
+	for _, v := range []int{1, 2, 3} {
+		l.Add(v)
+	}
+	fmt.Println(l, l.size)
+	l.Reverse()
+	fmt.Println(l.String(), *l)
+	var empty *Node
+	fmt.Println(empty == nil, empty, l.head.Next.Val)
+	node := Node{1, &Node{2, nil}}
+	node.Next.Next = &Node{Val: 3}
+	fmt.Println(node.Next.Next.Val, *node.Next.Next)
+}
+--- p03 stack dan queue
+package main
+
+import (
+	"container/list"
+	"errors"
+	"fmt"
+)
+
+type Stack[T any] struct{ items []T }
+
+func (s *Stack[T]) Push(v T) { s.items = append(s.items, v) }
+
+func (s *Stack[T]) Pop() (T, error) {
+	var zero T
+	if len(s.items) == 0 {
+		return zero, errors.New("empty stack")
+	}
+	v := s.items[len(s.items)-1]
+	s.items = s.items[:len(s.items)-1]
+	return v, nil
+}
+
+func balanced(text string) bool {
+	pairs := map[rune]rune{')': '(', ']': '[', '}': '{'}
+	stack := []rune{}
+	for _, ch := range text {
+		switch ch {
+		case '(', '[', '{':
+			stack = append(stack, ch)
+		default:
+			if len(stack) == 0 || stack[len(stack)-1] != pairs[ch] {
+				return false
+			}
+			stack = stack[:len(stack)-1]
+		}
+	}
+	return len(stack) == 0
+}
+
+func main() {
+	s := &Stack[string]{}
+	s.Push("a")
+	s.Push("b")
+	for range 3 {
+		v, err := s.Pop()
+		fmt.Printf("%q %v\n", v, err)
+	}
+	fmt.Println(balanced("([]{})"), balanced("(]"), balanced("(("))
+	queue := []int{1, 2, 3}
+	for len(queue) > 0 {
+		v := queue[0]
+		queue = queue[1:]
+		if v < 3 {
+			queue = append(queue, v+2)
+		}
+		fmt.Println(v, queue)
+	}
+	l := list.New()
+	l.PushBack(2)
+	l.PushFront(1)
+	e := l.PushBack(3)
+	l.MoveToFront(e)
+	l.Remove(l.Back())
+	for x := l.Front(); x != nil; x = x.Next() {
+		fmt.Print(x.Value, " ")
+	}
+	fmt.Println(l.Len(), l.Front().Value.(int)+1)
+}
+--- p04 linear dan binary search
+package main
+
+import (
+	"fmt"
+	"slices"
+	"sort"
+)
+
+func search(xs []int, target int) int {
+	lo, hi := 0, len(xs)-1
+	for lo <= hi {
+		mid := lo + (hi-lo)/2
+		switch {
+		case xs[mid] == target:
+			return mid
+		case xs[mid] < target:
+			lo = mid + 1
+		default:
+			hi = mid - 1
+		}
+	}
+	return -1
+}
+
+func index[T comparable](xs []T, v T) int {
+	for i, x := range xs {
+		if x == v {
+			return i
+		}
+	}
+	return -1
+}
+
+func main() {
+	data := make([]int, 200)
+	for i := range data {
+		data[i] = i * 3
+	}
+	fmt.Println(search(data, 297), search(data, 298))
+	fmt.Println(index([]string{"a", "b"}, "b"), index(data, 7))
+	fmt.Println(sort.SearchInts(data, 10), sort.Search(200, func(i int) bool { return data[i] >= 300 }))
+	fmt.Println(slices.BinarySearch(data, 30))
+	fmt.Println(slices.Index(data, 9), slices.Contains(data, 10), slices.Max(data), slices.Min(data))
+}
+--- p04 bubble, selection, insertion
+package main
+
+import "fmt"
+
+func bubble(xs []int) []int {
+	a := append([]int(nil), xs...)
+	for i := range a {
+		swapped := false
+		for j := 0; j < len(a)-1-i; j++ {
+			if a[j] > a[j+1] {
+				a[j], a[j+1] = a[j+1], a[j]
+				swapped = true
+			}
+		}
+		if !swapped {
+			break
+		}
+	}
+	return a
+}
+
+func selection(a []int) {
+	for i := 0; i < len(a); i++ {
+		low := i
+		for j := i + 1; j < len(a); j++ {
+			if a[j] < a[low] {
+				low = j
+			}
+		}
+		a[i], a[low] = a[low], a[i]
+	}
+}
+
+func insertion(a []int) {
+	for i := 1; i < len(a); i++ {
+		key := a[i]
+		j := i - 1
+		for ; j >= 0 && a[j] > key; j-- {
+			a[j+1] = a[j]
+		}
+		a[j+1] = key
+	}
+}
+
+func main() {
+	data := []int{9, 4, 7, 1, 8, 2, 6, 3, 5, 0}
+	fmt.Println(bubble(data), data)
+	b := make([]int, len(data))
+	copy(b, data)
+	selection(b)
+	insertion(data)
+	fmt.Println(b, data)
+}
+--- p04 merge dan quick sort
+package main
+
+import "fmt"
+
+func mergeSort(xs []int) []int {
+	if len(xs) <= 1 {
+		return xs
+	}
+	mid := len(xs) / 2
+	left, right := mergeSort(xs[:mid]), mergeSort(xs[mid:])
+	out := make([]int, 0, len(xs))
+	i, j := 0, 0
+	for i < len(left) && j < len(right) {
+		if left[i] <= right[j] {
+			out = append(out, left[i])
+			i++
+		} else {
+			out = append(out, right[j])
+			j++
+		}
+	}
+	out = append(out, left[i:]...)
+	return append(out, right[j:]...)
+}
+
+func quick(a []int, lo, hi int) {
+	if lo >= hi {
+		return
+	}
+	p := lo
+	for j := lo; j < hi; j++ {
+		if a[j] < a[hi] {
+			a[p], a[j] = a[j], a[p]
+			p++
+		}
+	}
+	a[p], a[hi] = a[hi], a[p]
+	quick(a, lo, p-1)
+	quick(a, p+1, hi)
+}
+
+func main() {
+	mixed := []int{38, 27, 43, 3, 9, 82, 10, 15, 1, 60, 22, 5}
+	fmt.Println(mergeSort(mixed), mixed)
+	quick(mixed, 0, len(mixed)-1)
+	fmt.Println(mixed)
+}
+--- p04 paket sort dan slices
+package main
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+	"sort"
+	"strings"
+)
+
+type person struct {
+	name string
+	age  int
+}
+
+type byAge []person
+
+func (p byAge) Len() int           { return len(p) }
+func (p byAge) Less(i, j int) bool { return p[i].age < p[j].age }
+func (p byAge) Swap(i, j int)      { p[i], p[j] = p[j], p[i] }
+
+func main() {
+	xs := []int{5, 2, 8, 1}
+	sort.Ints(xs)
+	fmt.Println(xs, sort.IntsAreSorted(xs))
+	sort.Sort(sort.Reverse(sort.IntSlice(xs)))
+	fmt.Println(xs)
+	words := []string{"pear", "fig", "apple", "kiwi", "date"}
+	sort.Slice(words, func(i, j int) bool { return len(words[i]) < len(words[j]) })
+	fmt.Println(words)
+	people := []person{{"a", 30}, {"b", 20}, {"c", 30}, {"d", 20}}
+	sort.SliceStable(people, func(i, j int) bool { return people[i].age < people[j].age })
+	fmt.Println(people)
+	sort.Sort(byAge(people))
+	fmt.Println(people)
+	slices.SortFunc(people, func(a, b person) int {
+		return cmp.Or(-cmp.Compare(a.age, b.age), strings.Compare(a.name, b.name))
+	})
+	fmt.Println(people)
+	many := []int{}
+	for i := 0; i < 100; i++ {
+		many = append(many, i*37%50)
+	}
+	pairs := make([][2]int, len(many))
+	for i, v := range many {
+		pairs[i] = [2]int{v / 10, i}
+	}
+	sort.Slice(pairs, func(i, j int) bool { return pairs[i][0] < pairs[j][0] })
+	fmt.Println(pairs)
+	slices.Sort(many)
+	fmt.Println(many[:10], slices.IsSorted(many))
+	ys := slices.Clone(xs)
+	slices.Reverse(ys)
+	fmt.Println(xs, ys, slices.Equal(xs, ys))
+}
+--- p05 two pointers dan sliding window
+package main
+
+import "fmt"
+
+func pair(xs []int, target int) (int, int, bool) {
+	l, r := 0, len(xs)-1
+	for l < r {
+		switch s := xs[l] + xs[r]; {
+		case s == target:
+			return l, r, true
+		case s < target:
+			l++
+		default:
+			r--
+		}
+	}
+	return -1, -1, false
+}
+
+func longest(s string) int {
+	last := make(map[byte]int)
+	start, best := 0, 0
+	for i := 0; i < len(s); i++ {
+		if at, ok := last[s[i]]; ok && at >= start {
+			start = at + 1
+		}
+		last[s[i]] = i
+		best = max(best, i-start+1)
+	}
+	return best
+}
+
+func main() {
+	fmt.Println(pair([]int{1, 3, 4, 6, 8, 11}, 10))
+	fmt.Println(pair([]int{1, 2}, 9))
+	fmt.Println(longest("abcabcbb"), longest("pwwkew"), longest(""))
+}
+--- p05 prefix sum dan frequency counter
+package main
+
+import "fmt"
+
+func anagram(a, b string) bool {
+	var count [26]int
+	for _, r := range a {
+		count[r-'a']++
+	}
+	for _, r := range b {
+		count[r-'a']--
+	}
+	return count == [26]int{}
+}
+
+func main() {
+	nums := []int{2, 4, 1, 7, 3}
+	prefix := make([]int, len(nums)+1)
+	for i, v := range nums {
+		prefix[i+1] = prefix[i] + v
+	}
+	fmt.Println(prefix, prefix[4]-prefix[1])
+	fmt.Println(anagram("listen", "silent"), anagram("aab", "abb"))
+	seen := map[int]int{0: 1}
+	sum, found := 0, 0
+	for _, v := range nums {
+		sum += v
+		found += seen[sum-7]
+		seen[sum]++
+	}
+	fmt.Println(found)
+}
+--- p05 fast dan slow pointers
+package main
+
+import "fmt"
+
+type ListNode struct {
+	Val  int
+	Next *ListNode
+}
+
+func hasCycle(head *ListNode) bool {
+	slow, fast := head, head
+	for fast != nil && fast.Next != nil {
+		slow = slow.Next
+		fast = fast.Next.Next
+		if slow == fast {
+			return true
+		}
+	}
+	return false
+}
+
+func main() {
+	c := &ListNode{Val: 3}
+	b := &ListNode{2, c}
+	a := &ListNode{1, b}
+	fmt.Println(hasCycle(a), hasCycle(nil))
+	c.Next = a
+	fmt.Println(hasCycle(a), a.Next.Next.Next == a)
+}

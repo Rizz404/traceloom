@@ -87,6 +87,8 @@ export interface Trace {
   result?: { text: string; key: string };
   /** The output depends on something the language leaves open, so another run could differ. */
   unstable?: boolean;
+  /** The steps, but not always the output, depend on an order that `RunOptions.order` changes. */
+  varies?: boolean;
   error?: RunError;
 }
 

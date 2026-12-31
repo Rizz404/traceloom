@@ -1,4 +1,5 @@
 import type { Language } from "@/engine/language";
+import { go } from "./go";
 import { java } from "./java";
 import { python } from "./python";
 import type { LevelContent } from "./types";
@@ -184,6 +185,7 @@ const byLanguage: Record<Language, Question[]> = {
   typescript: questions,
   python: written("python", python),
   java: written("java", java),
+  go: written("go", go),
 };
 
 export const questionsIn = (language: Language): Question[] => byLanguage[language];

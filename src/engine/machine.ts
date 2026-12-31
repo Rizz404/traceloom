@@ -31,6 +31,8 @@ export interface RunOptions {
   trace?: boolean;
   /** An expression to evaluate after the program, reported in `trace.result`. Not for TypeScript. */
   result?: string;
+  /** 1 and 2 go through what the language leaves unordered in other ways, such as the maps of Go. */
+  order?: number;
 }
 
 /** An object the trace can refer to. The id is assigned on first sight; 0 means unrecorded. */

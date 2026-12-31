@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { questions as typescript, questionsOf } from "@/content";
 import { contentLanguages } from "@/content/languages";
+import { go } from "@/content/go";
 import { java } from "@/content/java";
 import { python } from "@/content/python";
 import { levels } from "@/content/roadmap";
 import type { LevelContent, Question } from "@/content/types";
 import { type Language, run } from "@/engine";
 import { type Answer, grade } from "@/grading";
+import { mistakesInGo, runInGo } from "./engine/go/go";
 import { runInJava } from "./engine/java/java";
 import { printed, runInPython } from "./engine/python/python";
 
@@ -37,7 +39,24 @@ const languages: Partial<Record<Language, Setup>> = {
     // The class body may use everything the program declares; only its main is replaced.
     called: (code, call, n) => `${code}\nvoid main() { int n = ${n}; ${call}; }`,
   },
+  go: {
+    files: import.meta.glob<Record<string, LevelContent>>(["../src/content/go/*.ts", "!**/index.ts"], { eager: true }),
+    index: go,
+    real: realGo,
+    called: (code, call, n) => `package main\n\nimport "fmt"\n\n${code}\n\nfunc main() {\n\tn := ${n}\n\t${call}\n}`,
+  },
 };
+
+/** One program that does not compile stops the whole build, so those are taken out first when that happens. */
+function realGo(programs: string[]): Real[] {
+  try {
+    return runInGo(programs);
+  } catch {
+    const mistakes = mistakesInGo(programs);
+    const results = runInGo(programs.filter((_, i) => !mistakes[i]));
+    return mistakes.map((m) => (m ? { output: "", error: `${m.line}: ${m.message}` } : results.shift()!));
+  }
+}
 
 it("offers only languages that have every level", () => {
   for (const language of contentLanguages)

@@ -1,0 +1,850 @@
+--- p06 rekursi
+package main
+
+import "fmt"
+
+func fact(n int) int {
+	if n <= 1 {
+		return 1
+	}
+	return n * fact(n-1)
+}
+
+func fib(n int) int {
+	if n < 2 {
+		return n
+	}
+	return fib(n-1) + fib(n-2)
+}
+
+func down(n int) {
+	if n == 0 {
+		return
+	}
+	fmt.Print(n, " ")
+	down(n - 1)
+	fmt.Print(-n, " ")
+}
+
+func gcd(a, b int) int {
+	if b == 0 {
+		return a
+	}
+	return gcd(b, a%b)
+}
+
+func main() {
+	fmt.Println(fact(5), fact(20), fact(25), fib(15), gcd(48, 18))
+	down(3)
+	fmt.Println()
+	var depth func(n int) int
+	depth = func(n int) int {
+		if n == 0 {
+			return 0
+		}
+		return 1 + depth(n-1)
+	}
+	fmt.Println(depth(150))
+}
+--- p06 backtracking: subset dan permutasi
+package main
+
+import "fmt"
+
+func subsets(xs []int) [][]int {
+	out := [][]int{}
+	path := []int{}
+	var walk func(i int)
+	walk = func(i int) {
+		if i == len(xs) {
+			out = append(out, append([]int{}, path...))
+			return
+		}
+		path = append(path, xs[i])
+		walk(i + 1)
+		path = path[:len(path)-1]
+		walk(i + 1)
+	}
+	walk(0)
+	return out
+}
+
+func permute(nums []int) (out [][]int) {
+	var walk func(int)
+	walk = func(k int) {
+		if k == len(nums) {
+			c := make([]int, len(nums))
+			copy(c, nums)
+			out = append(out, c)
+			return
+		}
+		for i := k; i < len(nums); i++ {
+			nums[k], nums[i] = nums[i], nums[k]
+			walk(k + 1)
+			nums[k], nums[i] = nums[i], nums[k]
+		}
+	}
+	walk(0)
+	return
+}
+
+func main() {
+	fmt.Println(subsets([]int{1, 2, 3}))
+	fmt.Println(permute([]int{1, 2, 3}))
+}
+--- p06 empat ratu
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func queens(n int) (found int, first []string) {
+	cols := make([]bool, n)
+	d1, d2 := map[int]bool{}, map[int]bool{}
+	board := make([][]byte, n)
+	for i := range board {
+		board[i] = []byte(strings.Repeat(".", n))
+	}
+	var place func(r int)
+	place = func(r int) {
+		if r == n {
+			if found++; found == 1 {
+				for _, row := range board {
+					first = append(first, string(row))
+				}
+			}
+			return
+		}
+		for c := 0; c < n; c++ {
+			if cols[c] || d1[r-c] || d2[r+c] {
+				continue
+			}
+			cols[c], d1[r-c], d2[r+c] = true, true, true
+			board[r][c] = 'Q'
+			place(r + 1)
+			board[r][c] = '.'
+			cols[c], d1[r-c], d2[r+c] = false, false, false
+		}
+	}
+	place(0)
+	return
+}
+
+func main() {
+	n, first := queens(4)
+	fmt.Println(n)
+	fmt.Println(strings.Join(first, "\n"))
+	n, _ = queens(5)
+	fmt.Println(n)
+}
+--- p07 BST dan traversal
+package main
+
+import "fmt"
+
+type TreeNode struct {
+	Val         int
+	Left, Right *TreeNode
+}
+
+func insert(root *TreeNode, v int) *TreeNode {
+	if root == nil {
+		return &TreeNode{Val: v}
+	}
+	if v < root.Val {
+		root.Left = insert(root.Left, v)
+	} else {
+		root.Right = insert(root.Right, v)
+	}
+	return root
+}
+
+func (t *TreeNode) inorder(visit func(int)) {
+	if t == nil {
+		return
+	}
+	t.Left.inorder(visit)
+	visit(t.Val)
+	t.Right.inorder(visit)
+}
+
+func height(t *TreeNode) int {
+	if t == nil {
+		return 0
+	}
+	return 1 + max(height(t.Left), height(t.Right))
+}
+
+func levels(root *TreeNode) [][]int {
+	var out [][]int
+	queue := []*TreeNode{root}
+	for len(queue) > 0 {
+		var level []int
+		for range len(queue) {
+			n := queue[0]
+			queue = queue[1:]
+			level = append(level, n.Val)
+			if n.Left != nil {
+				queue = append(queue, n.Left)
+			}
+			if n.Right != nil {
+				queue = append(queue, n.Right)
+			}
+		}
+		out = append(out, level)
+	}
+	return out
+}
+
+func main() {
+	var root *TreeNode
+	for _, v := range []int{8, 3, 10, 1, 6, 14, 4, 7} {
+		root = insert(root, v)
+	}
+	var order []int
+	root.inorder(func(v int) { order = append(order, v) })
+	fmt.Println(order, height(root), levels(root))
+}
+--- p07 BFS dan DFS
+package main
+
+import "fmt"
+
+type Graph map[string][]string
+
+func (g Graph) bfs(start string) string {
+	seen := map[string]bool{start: true}
+	queue := []string{start}
+	order := ""
+	for i := 0; i < len(queue); i++ {
+		node := queue[i]
+		order += node
+		for _, next := range g[node] {
+			if !seen[next] {
+				seen[next] = true
+				queue = append(queue, next)
+			}
+		}
+	}
+	return order
+}
+
+func (g Graph) dfs(node string, seen map[string]bool) string {
+	if seen[node] {
+		return ""
+	}
+	seen[node] = true
+	out := node
+	for _, next := range g[node] {
+		out += g.dfs(next, seen)
+	}
+	return out
+}
+
+func main() {
+	g := Graph{"A": {"B", "C"}, "B": {"D"}, "C": {"D", "E"}, "D": {"F"}, "E": {"F"}}
+	fmt.Println(g.bfs("A"), g.dfs("A", map[string]bool{}))
+}
+--- p07 pulau pada grid
+package main
+
+import "fmt"
+
+var dirs = [4][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}
+
+func sink(grid [][]byte, r, c int) {
+	if r < 0 || c < 0 || r >= len(grid) || c >= len(grid[0]) || grid[r][c] != '1' {
+		return
+	}
+	grid[r][c] = '0'
+	for _, d := range dirs {
+		sink(grid, r+d[0], c+d[1])
+	}
+}
+
+func main() {
+	rows := []string{"11000", "11000", "00100", "00011"}
+	grid := make([][]byte, len(rows))
+	for i, row := range rows {
+		grid[i] = []byte(row)
+	}
+	islands := 0
+	for r := range grid {
+		for c := range grid[r] {
+			if grid[r][c] == '1' {
+				islands++
+				sink(grid, r, c)
+			}
+		}
+	}
+	fmt.Println(islands, string(grid[0]))
+}
+--- p07 topological sort
+package main
+
+import "fmt"
+
+func order(n int, edges [][]int) ([]int, bool) {
+	adj := make([][]int, n)
+	indeg := make([]int, n)
+	for _, e := range edges {
+		from, to := e[0], e[1]
+		adj[from] = append(adj[from], to)
+		indeg[to]++
+	}
+	var ready, out []int
+	for i, d := range indeg {
+		if d == 0 {
+			ready = append(ready, i)
+		}
+	}
+	for len(ready) > 0 {
+		node := ready[0]
+		ready = ready[1:]
+		out = append(out, node)
+		for _, next := range adj[node] {
+			if indeg[next]--; indeg[next] == 0 {
+				ready = append(ready, next)
+			}
+		}
+	}
+	return out, len(out) == n
+}
+
+func main() {
+	fmt.Println(order(5, [][]int{{0, 1}, {0, 2}, {1, 3}, {2, 3}, {3, 4}}))
+	fmt.Println(order(2, [][]int{{0, 1}, {1, 0}}))
+}
+--- p08 min heap sendiri
+package main
+
+import "fmt"
+
+type MinHeap struct{ a []int }
+
+func (h *MinHeap) Push(v int) {
+	h.a = append(h.a, v)
+	i := len(h.a) - 1
+	for i > 0 {
+		p := (i - 1) / 2
+		if h.a[p] <= h.a[i] {
+			break
+		}
+		h.a[p], h.a[i] = h.a[i], h.a[p]
+		i = p
+	}
+}
+
+func (h *MinHeap) Pop() int {
+	top := h.a[0]
+	last := len(h.a) - 1
+	h.a[0] = h.a[last]
+	h.a = h.a[:last]
+	for i := 0; ; {
+		m := i
+		for _, c := range [2]int{2*i + 1, 2*i + 2} {
+			if c < len(h.a) && h.a[c] < h.a[m] {
+				m = c
+			}
+		}
+		if m == i {
+			return top
+		}
+		h.a[m], h.a[i] = h.a[i], h.a[m]
+		i = m
+	}
+}
+
+func main() {
+	h := MinHeap{}
+	for _, v := range []int{5, 2, 9, 1, 7, 3} {
+		h.Push(v)
+	}
+	fmt.Println(h.a)
+	for len(h.a) > 0 {
+		fmt.Print(h.Pop(), " ")
+	}
+	fmt.Println()
+}
+--- p08 container/heap
+package main
+
+import (
+	"container/heap"
+	"fmt"
+)
+
+type IntHeap []int
+
+func (h IntHeap) Len() int           { return len(h) }
+func (h IntHeap) Less(i, j int) bool { return h[i] < h[j] }
+func (h IntHeap) Swap(i, j int)      { h[i], h[j] = h[j], h[i] }
+func (h *IntHeap) Push(x any)        { *h = append(*h, x.(int)) }
+func (h *IntHeap) Pop() any {
+	old := *h
+	n := len(old)
+	x := old[n-1]
+	*h = old[:n-1]
+	return x
+}
+
+type Item struct {
+	name  string
+	prio  int
+	index int
+}
+
+type Queue []*Item
+
+func (q Queue) Len() int           { return len(q) }
+func (q Queue) Less(i, j int) bool { return q[i].prio > q[j].prio }
+func (q Queue) Swap(i, j int) {
+	q[i], q[j] = q[j], q[i]
+	q[i].index, q[j].index = i, j
+}
+func (q *Queue) Push(x any) {
+	it := x.(*Item)
+	it.index = len(*q)
+	*q = append(*q, it)
+}
+func (q *Queue) Pop() any {
+	old := *q
+	it := old[len(old)-1]
+	old[len(old)-1] = nil
+	*q = old[:len(old)-1]
+	return it
+}
+
+func main() {
+	h := &IntHeap{5, 2, 8}
+	heap.Init(h)
+	heap.Push(h, 3)
+	fmt.Println((*h)[0], *h, h.Len())
+	for h.Len() > 0 {
+		fmt.Print(heap.Pop(h), " ")
+	}
+	fmt.Println()
+	q := Queue{}
+	items := map[string]*Item{}
+	for i, name := range []string{"a", "b", "c"} {
+		it := &Item{name: name, prio: i}
+		items[name] = it
+		heap.Push(&q, it)
+	}
+	items["a"].prio = 10
+	heap.Fix(&q, items["a"].index)
+	for q.Len() > 0 {
+		it := heap.Pop(&q).(*Item)
+		fmt.Print(it.name, it.prio, " ")
+	}
+	fmt.Println()
+}
+--- p08 trie
+package main
+
+import "fmt"
+
+type Trie struct {
+	children map[rune]*Trie
+	end      bool
+}
+
+func NewTrie() *Trie { return &Trie{children: make(map[rune]*Trie)} }
+
+func (t *Trie) Insert(word string) {
+	node := t
+	for _, r := range word {
+		next, ok := node.children[r]
+		if !ok {
+			next = NewTrie()
+			node.children[r] = next
+		}
+		node = next
+	}
+	node.end = true
+}
+
+func (t *Trie) Find(word string) (whole, prefix bool) {
+	node := t
+	for _, r := range word {
+		if node = node.children[r]; node == nil {
+			return false, false
+		}
+	}
+	return node.end, true
+}
+
+type Small struct {
+	next [26]*Small
+	end  bool
+}
+
+func main() {
+	t := NewTrie()
+	for _, w := range []string{"car", "card", "dog"} {
+		t.Insert(w)
+	}
+	for _, w := range []string{"car", "ca", "cat"} {
+		fmt.Println(t.Find(w))
+	}
+	root := &Small{}
+	node := root
+	for _, c := range []byte("go") {
+		if node.next[c-'a'] == nil {
+			node.next[c-'a'] = new(Small)
+		}
+		node = node.next[c-'a']
+	}
+	node.end = true
+	fmt.Println(root.next['g'-'a'].next['o'-'a'].end, root.end)
+}
+--- p08 union find
+package main
+
+import "fmt"
+
+type UnionFind struct {
+	parent, rank []int
+	count        int
+}
+
+func New(n int) *UnionFind {
+	u := &UnionFind{make([]int, n), make([]int, n), n}
+	for i := range u.parent {
+		u.parent[i] = i
+	}
+	return u
+}
+
+func (u *UnionFind) Find(x int) int {
+	if u.parent[x] != x {
+		u.parent[x] = u.Find(u.parent[x])
+	}
+	return u.parent[x]
+}
+
+func (u *UnionFind) Union(a, b int) bool {
+	ra, rb := u.Find(a), u.Find(b)
+	if ra == rb {
+		return false
+	}
+	if u.rank[ra] < u.rank[rb] {
+		ra, rb = rb, ra
+	}
+	u.parent[rb] = ra
+	if u.rank[ra] == u.rank[rb] {
+		u.rank[ra]++
+	}
+	u.count--
+	return true
+}
+
+func main() {
+	u := New(6)
+	fmt.Println(u.Union(0, 1), u.Union(1, 2), u.Union(0, 2), u.Find(2) == u.Find(0), u.parent, u.count)
+	fmt.Printf("%+v\n", *u)
+}
+--- p09 interval greedy
+package main
+
+import (
+	"fmt"
+	"math"
+	"sort"
+)
+
+func main() {
+	meetings := [][2]int{{1, 4}, {3, 5}, {0, 6}, {5, 7}, {8, 9}, {5, 9}}
+	sort.Slice(meetings, func(i, j int) bool { return meetings[i][1] < meetings[j][1] })
+	end, picked := math.MinInt, 0
+	for _, m := range meetings {
+		if m[0] >= end {
+			picked++
+			end = m[1]
+		}
+	}
+	fmt.Println(picked, end, math.MaxInt64, math.MinInt64, math.Inf(1))
+}
+--- p09 memoization dan tabulation
+package main
+
+import (
+	"fmt"
+	"math"
+)
+
+var memo = map[int]int{}
+
+func fib(n int) int {
+	if n < 2 {
+		return n
+	}
+	if v, ok := memo[n]; ok {
+		return v
+	}
+	memo[n] = fib(n-1) + fib(n-2)
+	return memo[n]
+}
+
+type key struct{ r, c int }
+
+func paths(r, c int, seen map[key]int) int {
+	if r == 0 || c == 0 {
+		return 1
+	}
+	k := key{r, c}
+	if v, ok := seen[k]; ok {
+		return v
+	}
+	seen[k] = paths(r-1, c, seen) + paths(r, c-1, seen)
+	return seen[k]
+}
+
+func coins(values []int, amount int) int {
+	dp := make([]int, amount+1)
+	for i := range dp {
+		dp[i] = math.MaxInt32
+	}
+	dp[0] = 0
+	for a := 1; a <= amount; a++ {
+		for _, v := range values {
+			if v <= a {
+				dp[a] = min(dp[a], dp[a-v]+1)
+			}
+		}
+	}
+	if dp[amount] >= math.MaxInt32 {
+		return -1
+	}
+	return dp[amount]
+}
+
+func main() {
+	fmt.Println(fib(80), fib(93), paths(10, 10, map[key]int{}))
+	fmt.Println(coins([]int{1, 5, 10, 25}, 63), coins([]int{5}, 3))
+}
+--- p09 LCS dan knapsack
+package main
+
+import "fmt"
+
+func lcs(a, b string) int {
+	dp := make([][]int, len(a)+1)
+	for i := range dp {
+		dp[i] = make([]int, len(b)+1)
+	}
+	for i := 1; i <= len(a); i++ {
+		for j := 1; j <= len(b); j++ {
+			if a[i-1] == b[j-1] {
+				dp[i][j] = dp[i-1][j-1] + 1
+			} else {
+				dp[i][j] = max(dp[i-1][j], dp[i][j-1])
+			}
+		}
+	}
+	return dp[len(a)][len(b)]
+}
+
+func main() {
+	fmt.Println(lcs("AGGTABQWER", "GXTXAYBWRE"))
+	weights, values := []int{10, 20, 30}, []int{60, 100, 120}
+	best := make([]int, 51)
+	for i, w := range weights {
+		for c := 50; c >= w; c-- {
+			best[c] = max(best[c], best[c-w]+values[i])
+		}
+	}
+	fmt.Println(best[50])
+}
+--- p09 dijkstra
+package main
+
+import (
+	"container/heap"
+	"fmt"
+	"math"
+)
+
+type Edge struct{ to, weight int }
+
+type State struct{ node, dist int }
+
+type PQ []State
+
+func (p PQ) Len() int            { return len(p) }
+func (p PQ) Less(i, j int) bool  { return p[i].dist < p[j].dist }
+func (p PQ) Swap(i, j int)       { p[i], p[j] = p[j], p[i] }
+func (p *PQ) Push(x interface{}) { *p = append(*p, x.(State)) }
+func (p *PQ) Pop() interface{} {
+	old := *p
+	last := old[len(old)-1]
+	*p = old[:len(old)-1]
+	return last
+}
+
+func distances(graph [][]Edge, start int) []int {
+	dist := make([]int, len(graph))
+	for i := range dist {
+		dist[i] = math.MaxInt
+	}
+	dist[start] = 0
+	pq := &PQ{{start, 0}}
+	for pq.Len() > 0 {
+		cur := heap.Pop(pq).(State)
+		if cur.dist > dist[cur.node] {
+			continue
+		}
+		for _, e := range graph[cur.node] {
+			if next := cur.dist + e.weight; next < dist[e.to] {
+				dist[e.to] = next
+				heap.Push(pq, State{e.to, next})
+			}
+		}
+	}
+	return dist
+}
+
+func main() {
+	graph := [][]Edge{{{1, 5}, {2, 1}}, {{3, 1}}, {{1, 2}, {3, 7}}, {}, {}}
+	fmt.Println(distances(graph, 0))
+}
+--- p10 two sum dan group anagrams
+package main
+
+import (
+	"fmt"
+	"slices"
+	"sort"
+)
+
+func twoSum(nums []int, target int) []int {
+	seen := map[int]int{}
+	for i, v := range nums {
+		if j, ok := seen[target-v]; ok {
+			return []int{j, i}
+		}
+		seen[v] = i
+	}
+	return nil
+}
+
+func group(words []string) [][]string {
+	groups := map[string][]string{}
+	for _, w := range words {
+		b := []byte(w)
+		slices.Sort(b)
+		groups[string(b)] = append(groups[string(b)], w)
+	}
+	out := make([][]string, 0)
+	for _, g := range groups {
+		out = append(out, g)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i][0] < out[j][0] })
+	return out
+}
+
+func main() {
+	fmt.Println(twoSum([]int{2, 7, 11, 15}, 26), twoSum([]int{1}, 5) == nil)
+	fmt.Println(group([]string{"eat", "tea", "tan", "ate", "nat", "bat"}))
+}
+--- p10 LRU cache
+package main
+
+import (
+	"container/list"
+	"fmt"
+)
+
+type entry struct{ key, value int }
+
+type LRU struct {
+	cap   int
+	order *list.List
+	items map[int]*list.Element
+}
+
+func NewLRU(cap int) *LRU {
+	return &LRU{cap, list.New(), map[int]*list.Element{}}
+}
+
+func (c *LRU) Get(key int) int {
+	e, ok := c.items[key]
+	if !ok {
+		return -1
+	}
+	c.order.MoveToFront(e)
+	return e.Value.(entry).value
+}
+
+func (c *LRU) Put(key, value int) {
+	if e, ok := c.items[key]; ok {
+		e.Value = entry{key, value}
+		c.order.MoveToFront(e)
+		return
+	}
+	c.items[key] = c.order.PushFront(entry{key, value})
+	if c.order.Len() > c.cap {
+		last := c.order.Back()
+		delete(c.items, last.Value.(entry).key)
+		c.order.Remove(last)
+	}
+}
+
+func main() {
+	c := NewLRU(2)
+	c.Put(1, 1)
+	c.Put(2, 2)
+	fmt.Println(c.Get(1))
+	c.Put(3, 3)
+	fmt.Println(c.Get(2), c.Get(3), len(c.items))
+}
+--- p10 monotonic stack dan test case
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+func warmer(temps []int) []int {
+	out := make([]int, len(temps))
+	var stack []int
+	for i, t := range temps {
+		for len(stack) > 0 && temps[stack[len(stack)-1]] < t {
+			j := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			out[j] = i - j
+		}
+		stack = append(stack, i)
+	}
+	return out
+}
+
+var ErrWrong = errors.New("wrong answer")
+
+func check(got, want int) error {
+	if got != want {
+		return fmt.Errorf("got %d, want %d: %w", got, want, ErrWrong)
+	}
+	return nil
+}
+
+func main() {
+	fmt.Println(warmer([]int{73, 74, 75, 71, 69, 72, 76, 73}))
+	tests := []struct {
+		name      string
+		got, want int
+	}{
+		{"ok", 1 + 1, 2},
+		{"bad", 1, 2},
+	}
+	for _, tt := range tests {
+		if err := check(tt.got, tt.want); err != nil {
+			fmt.Println(tt.name, err, errors.Is(err, ErrWrong))
+			continue
+		}
+		fmt.Println(tt.name, "passed")
+	}
+}

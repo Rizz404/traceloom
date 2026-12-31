@@ -148,7 +148,7 @@ input[type="checkbox"] { width: 1.15rem; height: 1.15rem; vertical-align: -0.2em
   border-radius: 6px; width: max-content; min-width: 100%;
 }
 .code li::before { content: counter(line); flex: none; min-width: 1.6em; text-align: right; color: var(--muted); font-family: var(--font-code), monospace; font-size: 0.8em; }
-.code code { white-space: pre; }
+.code code { white-space: pre; tab-size: 4; }
 .code li[aria-current] { background: var(--cursor); font-weight: 600; }
 .code li[aria-current]::before { color: var(--ink); }
 .code .guess { background: var(--differs-wash); }

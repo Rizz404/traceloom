@@ -1,6 +1,6 @@
 # TraceLoom
 
-Learn data structures and algorithms with TypeScript, Python or Java by predicting what code does. TraceLoom runs the code of each question in its own engine, grades your answer against the real execution, and lets you replay the program line by line.
+Learn data structures and algorithms with TypeScript, Python, Java or Go by predicting what code does. TraceLoom runs the code of each question in its own engine, grades your answer against the real execution, and lets you replay the program line by line.
 
 Lessons and questions are in Indonesian and English. The product specification is in [docs/PRD.md](docs/PRD.md) (Indonesian).
 
@@ -30,7 +30,7 @@ The container applies new database migrations when it starts. A release with a m
 
 - `src/content/roadmap.ts` lists phases, topics and levels.
 - `src/content/lessons` and `src/content/questions` hold one file per level, for TypeScript.
-- `src/content/python` and `src/content/java` hold one file per level with its lesson and questions. A language is offered when it is listed in `src/content/languages.ts`.
+- `src/content/python`, `src/content/java` and `src/content/go` hold one file per level with its lesson and questions. A language is offered when it is listed in `src/content/languages.ts`.
 - Tests run every question through the engine and the real language, so a wrong key fails the build.
 
 Code is TypeScript unless the `task` of a question has `language: "python"` or `language: "java"`. That covers everything in the question: the shown code, the starter, the solution and the calls and expected values of tests.

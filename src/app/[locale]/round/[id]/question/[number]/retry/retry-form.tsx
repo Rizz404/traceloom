@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { AnswerFields } from "@/components/answer-fields";
 import { Inline } from "@/components/prose";
-import { SubmitHint, submitKeys, useSubmitKey } from "@/components/submit-key";
+import { SubmitHint, submitKeys, useSubmitKey } from "@/components/shortcuts";
 import type { PublicQuestion } from "@/content/public";
 import { blankAnswer, hasBlank, missingTrace } from "@/grading/answer";
 import { useRouter } from "@/i18n/navigation";

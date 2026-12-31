@@ -95,6 +95,8 @@ pre { white-space: pre-wrap; overflow-wrap: break-word; }
   .menu { inset: auto; margin: 0.4rem 0 0; position-area: bottom span-right; position-try-fallbacks: flip-inline; }
   .menu.end { position-area: bottom span-left; }
 }
+.menu > button { min-height: 2.75rem; padding: 0.4rem 0.9rem; border: 0; border-radius: var(--radius); background: transparent; text-align: left; cursor: pointer; }
+.menu > button:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 .menu label { display: grid; gap: 0.3rem; padding: 0.5rem 0.9rem; }
 .menu select { padding: 0.5rem 0.7rem; border: 2px solid var(--control); border-radius: var(--radius); background: var(--ground); }
 
@@ -338,9 +340,24 @@ html:has(.steps-bar) { scroll-padding-top: 6.5rem; }
   .steps-bar, .answer-bar { position: static; }
 }
 
+/* In a key shape, because the options are often numbers too. */
+.choices .shortcut { margin-left: auto; padding: 0.25rem 0.45rem; border: 1px solid currentColor; border-radius: 5px; }
+.choices label:has(:checked) .shortcut { color: inherit; }
 .shortcut { color: var(--muted); font: 500 0.9rem/1 var(--font-text), sans-serif; }
 /* Touch screens rarely come with these keys. */
 @media (hover: none) { .shortcut { display: none; } }
+
+/* List of shortcuts */
+.help { margin: auto; width: min(34rem, calc(100vw - 2rem)); padding: 1.5rem; border: 2px solid var(--control); border-radius: 14px; background: var(--panel); color: var(--ink); }
+.help::backdrop { background: rgb(0 0 0 / 55%); }
+.help dl { margin-bottom: 1rem; }
+.help dl div { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding-block: 0.55rem; border-top: 1px solid var(--line); }
+.help dt, .help dd { font-family: inherit; }
+.help dd { flex: none; }
+.help kbd { padding: 0.15rem 0.5rem; border: 1px solid var(--control); border-radius: 5px; font: 600 0.95rem/1.5 var(--font-code), monospace; }
+.help label { display: block; margin-block: 1rem; }
+.help button { min-height: 2.75rem; padding: 0.55rem 1.25rem; border: 2px solid var(--control); border-radius: var(--radius); background: transparent; font-weight: 600; cursor: pointer; }
+.help button:hover { border-color: var(--ink); }
 
 /* Links to the levels before and after */
 .level-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { CodeStepper } from "@/components/code-stepper";
+import { SubmitHint, submitKeys, useSubmitKey } from "@/components/shortcuts";
 import type { Language } from "@/engine/language";
 import type { Program, Ran } from "./worker";
 
@@ -84,6 +85,8 @@ export function Playground({ language }: { language: Language }) {
     worker.postMessage({ code, language } satisfies Program);
   }
 
+  useSubmitKey(phase === "running" ? undefined : start);
+
   return (
     <>
       <section className="question">
@@ -91,9 +94,10 @@ export function Playground({ language }: { language: Language }) {
         <CodeEditor language={language} value={code} labelledBy="playground-code" onChange={setCode} />
         <p className="quiet">{t(`limits.${language}`)}</p>
         <div className="actions">
-          <button type="button" className="primary" disabled={phase === "running"} onClick={start}>
+          <button type="button" className="primary" {...submitKeys} disabled={phase === "running"} onClick={start}>
             {phase === "running" ? t("running") : t("run")}
           </button>
+          <SubmitHint />
           <p role="alert">{phase === "failed" && t("failed")}</p>
         </div>
       </section>

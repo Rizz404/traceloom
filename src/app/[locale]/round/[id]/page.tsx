@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { LevelNav, levelAfter } from "@/components/level-nav";
+import { NextLevel } from "@/components/next-level";
 import { ScoreBlocks } from "@/components/score-blocks";
 import { toPublic } from "@/content/public";
 import { levels } from "@/content/roadmap";
@@ -69,7 +70,7 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
         {round.submittedAt && <ScoreBlocks results={questions.map((q) => q.result!.correct)} />}
         {finished && (
           <form className="actions" action={startLevel.bind(null, finished.id)}>
-            {passed && next && <Link className="button primary" href={`/level/${next.id}`}>{l("goOn", { level: next.title[locale] })}</Link>}
+            {passed && next && <NextLevel href={`/level/${next.id}`}>{l("goOn", { level: next.title[locale] })}</NextLevel>}
             <button type="submit" className={passed && next ? undefined : "primary"}>{l("again")}</button>
           </form>
         )}

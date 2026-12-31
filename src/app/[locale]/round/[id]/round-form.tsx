@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnswerFields } from "@/components/answer-fields";
 import { Inline } from "@/components/prose";
 import { QuestionSteps, useQuestion } from "@/components/question-steps";
-import { SubmitHint, submitKeys, useSubmitKey } from "@/components/submit-key";
+import { backKeys, SubmitHint, submitKeys, useBackKey, useSubmitKey } from "@/components/shortcuts";
 import type { PublicQuestion } from "@/content/public";
 import type { Answer } from "@/grading";
 import { blankAnswer, hasBlank, missingTrace } from "@/grading/answer";
@@ -141,6 +141,7 @@ export function RoundForm({ roundId, items }: { roundId: string; items: Item[] }
   const sending = phase === "sending";
   const last = current === items.length - 1;
   useSubmitKey(sending ? undefined : last ? () => void finish() : () => move(current + 1));
+  useBackKey(sending || current === 0 ? undefined : () => move(current - 1));
 
   return (
     <>
@@ -193,7 +194,7 @@ export function RoundForm({ roundId, items }: { roundId: string; items: Item[] }
 
       <div className="actions answer-bar">
         {current > 0 && (
-          <button type="button" disabled={sending} onClick={() => move(current - 1)}>{t("back")}</button>
+          <button type="button" {...backKeys} disabled={sending} onClick={() => move(current - 1)}>{t("back")}</button>
         )}
         {last ? (
           <button type="button" className="primary" {...submitKeys} disabled={sending} onClick={() => void finish()}>

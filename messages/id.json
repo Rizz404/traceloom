@@ -15,7 +15,8 @@
     "settings": "Pengaturan",
     "account": "Data dan akun",
     "signIn": "Masuk",
-    "language": "Bahasa pemrograman"
+    "language": "Bahasa pemrograman",
+    "shortcuts": "Shortcut keyboard"
   },
   "theme": {
     "label": "Tema",
@@ -483,5 +484,17 @@
       "pause": "Jeda",
       "again": "Putar lagi"
     }
+  },
+  "shortcuts": {
+    "title": "Shortcut keyboard",
+    "submit": "Lanjut, kirim, atau jalankan kode",
+    "back": "Kembali ke soal sebelumnya",
+    "pick": "Pilih jawaban di bagian pertama yang masih kosong",
+    "step": "Mundur dan maju saat menjalankan kode per langkah",
+    "level": "Lanjut ke level berikutnya setelah lulus",
+    "help": "Buka daftar ini",
+    "mac": "Di Mac, Cmd bisa dipakai sebagai pengganti Ctrl.",
+    "single": "Aktifkan shortcut satu tombol (1-9, N, dan ?)",
+    "close": "Tutup"
   }
 }

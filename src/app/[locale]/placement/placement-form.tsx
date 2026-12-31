@@ -5,7 +5,7 @@ import { useState } from "react";
 import { AnswerFields } from "@/components/answer-fields";
 import { Inline } from "@/components/prose";
 import { QuestionSteps, useQuestion } from "@/components/question-steps";
-import { SubmitHint, submitKeys, useSubmitKey } from "@/components/submit-key";
+import { backKeys, SubmitHint, submitKeys, useBackKey, useSubmitKey } from "@/components/shortcuts";
 import type { PublicQuestion } from "@/content/public";
 import { levels } from "@/content/roadmap";
 import type { Language } from "@/engine/language";
@@ -35,6 +35,7 @@ export function PlacementForm({ language, questions }: { language: Language; que
   const sending = phase === "sending";
   const last = current === questions.length - 1;
   useSubmitKey(found || sending ? undefined : last ? () => void send() : () => go(current + 1));
+  useBackKey(found || sending || current === 0 ? undefined : () => go(current - 1));
 
   if (found) {
     const level = levels.find((l) => l.id === found.level);
@@ -77,7 +78,7 @@ export function PlacementForm({ language, questions }: { language: Language; que
       </section>
       <div className="actions answer-bar">
         {current > 0 && (
-          <button type="button" disabled={sending} onClick={() => go(current - 1)}>{round("back")}</button>
+          <button type="button" {...backKeys} disabled={sending} onClick={() => go(current - 1)}>{round("back")}</button>
         )}
         {!last ? (
           <button type="button" className="primary" {...submitKeys} onClick={() => go(current + 1)}>{round("next")}</button>

@@ -12,7 +12,7 @@ Next.js App Router, TypeScript, PostgreSQL with Drizzle, Better Auth, next-intl.
 
 ## Users
 
-The owner and a small number of other people who learn data structures and algorithms from the fundamentals, with TypeScript, Python or Java, on a laptop and on a phone. They read theory, predict what code does, and prepare for technical interviews. Visitors can try a demo without an account.
+The owner and a small number of other people who learn data structures and algorithms from the fundamentals, with TypeScript, Python, Java or Go, on a laptop and on a phone. They read theory, predict what code does, and prepare for technical interviews. Visitors can try a demo without an account.
 
 ## Product Purpose
 

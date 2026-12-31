@@ -1,0 +1,302 @@
+import type { LevelContent, Question } from "../types";
+
+const base = { version: 1, level: "dynamic-programming-2" };
+
+const questions: Question[] = [
+  {
+    ...base,
+    id: "go-dynamic-programming-2-grid-rows",
+    prompt: {
+      id: "Tulis semua output program, satu baris per fmt.Println().",
+      en: "Write everything the program prints, one line per fmt.Println().",
+    },
+    explanation: {
+      id: "Baris pertama dan kolom pertama berisi 1. Sel lain adalah jumlah sel di atas dan di kiri. Baris keempat memakai hasil baris ketiga, jadi nilainya [1 4 10 20]. `fmt.Println` mencetak slice dengan kurung siku, dipisah spasi.",
+      en: "The first row and first column hold 1. Every other cell is the sum of the cell above and the cell to the left. The fourth row uses the third row, so it is [1 4 10 20]. `fmt.Println` prints a slice with square brackets, separated by spaces.",
+    },
+    task: {
+      type: "output",
+      code: `package main
+
+import "fmt"
+
+func main() {
+	dp := make([][]int, 4)
+	for r := 0; r < 4; r++ {
+		dp[r] = make([]int, 4)
+		for c := 0; c < 4; c++ {
+			if r == 0 || c == 0 {
+				dp[r][c] = 1
+			} else {
+				dp[r][c] = dp[r-1][c] + dp[r][c-1]
+			}
+		}
+		fmt.Println(dp[r])
+	}
+}`,
+    },
+  },
+  {
+    ...base,
+    id: "go-dynamic-programming-2-cheapest-cell",
+    prompt: {
+      id: "Kamu berjalan dari kiri atas ke kanan bawah, hanya ke kanan atau ke bawah, dan membayar setiap sel yang dilewati termasuk awal dan akhir. dp[r][c] adalah total termurah untuk sampai ke sel itu.",
+      en: "You walk from the top left to the bottom right, moving only right or down, and pay every cell you pass including the start and the end. dp[r][c] is the cheapest total to reach that cell.",
+    },
+    code: `package main
+
+import "fmt"
+
+func main() {
+	grid := [][]int{
+		{4, 3, 1},
+		{1, 8, 2},
+		{6, 1, 3},
+	}
+	fmt.Println(grid)
+}`,
+    choices: [
+      {
+        prompt: { id: "Sel mana yang dibutuhkan dp[1][1]?", en: "Which cells does dp[1][1] need?" },
+        options: [
+          { id: "dp[2][1] dan dp[1][2]", en: "dp[2][1] and dp[1][2]" },
+          { id: "dp[0][0] saja", en: "dp[0][0] only" },
+          { id: "dp[0][1] dan dp[1][0]", en: "dp[0][1] and dp[1][0]" },
+        ],
+      },
+      {
+        prompt: { id: "Nilai dp[2][2]", en: "Value of dp[2][2]" },
+        options: [
+          { id: "11", en: "11" },
+          { id: "13", en: "13" },
+          { id: "14", en: "14" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Sel hanya bisa dicapai dari atas atau kiri. Tabelnya 4 7 8, lalu 5 13 10, lalu 11 12 13. Jadi total termurah ke sel terakhir adalah 13.",
+      en: "A cell can only be reached from above or from the left. The table is 4 7 8, then 5 13 10, then 11 12 13. So the cheapest total to the last cell is 13.",
+    },
+    task: { type: "choice", answers: [2, 1] },
+  },
+  {
+    ...base,
+    id: "go-dynamic-programming-2-walls",
+    prompt: {
+      id: "grid berisi 0 (kosong) dan 1 (tembok), minimal satu baris dan satu kolom, paling besar 15 x 15, dan semua baris sama panjang. countPaths(grid) harus mengembalikan banyaknya jalur dari kiri atas ke kanan bawah, hanya ke kanan atau ke bawah, tanpa menginjak tembok. Jika awal atau akhir tembok, hasilnya 0. Waktunya harus O(baris x kolom).",
+      en: "grid holds 0 (free) and 1 (wall), with at least one row and one column, at most 15 x 15, and all rows have the same length. countPaths(grid) must return the number of paths from the top left to the bottom right, moving only right or down, never stepping on a wall. If the start or the end is a wall, the result is 0. It must run in O(rows x columns).",
+    },
+    starter: `func countPaths(grid [][]int) int {
+	return 0
+}`,
+    solution: `func countPaths(grid [][]int) int {
+	rows := len(grid)
+	cols := len(grid[0])
+	dp := make([][]int, rows)
+	for r := 0; r < rows; r++ {
+		dp[r] = make([]int, cols)
+		for c := 0; c < cols; c++ {
+			if grid[r][c] == 1 {
+				continue
+			}
+			if r == 0 && c == 0 {
+				dp[r][c] = 1
+				continue
+			}
+			if r > 0 {
+				dp[r][c] += dp[r-1][c]
+			}
+			if c > 0 {
+				dp[r][c] += dp[r][c-1]
+			}
+		}
+	}
+	return dp[rows-1][cols-1]
+}`,
+    explanation: {
+      id: "Jalur ke sebuah sel datang dari atas atau kiri, jadi jumlahkan keduanya. Tembok tetap bernilai zero value 0. Mengisi 1 di seluruh baris pertama salah jika ada tembok di baris itu.",
+      en: "Paths into a cell come from above or from the left, so add both. A wall keeps the zero value 0. Filling the whole first row with 1 is wrong when that row has a wall.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "countPaths([][]int{{0, 0}, {0, 0}})", expected: "2" },
+        { call: "countPaths([][]int{{0, 0, 0}, {0, 1, 0}, {0, 0, 0}})", expected: "2" },
+        { call: "countPaths([][]int{{1}})", expected: "0", hidden: true },
+        { call: "countPaths([][]int{{0}})", expected: "1", hidden: true },
+        { call: "countPaths([][]int{{0, 1, 0}})", expected: "0", hidden: true },
+        { call: "countPaths(func() [][]int { g := make([][]int, 15); for r := range g { g[r] = make([]int, 15); for c := range g[r] { g[r][c] = 0 } }; return g }())", expected: "40116600", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-dynamic-programming-2-one-row",
+    prompt: {
+      id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2 3].",
+      en: "Fill in the variables right after the given line has run. Write slices like [1 2 3].",
+    },
+    explanation: {
+      id: "Satu slice dipakai untuk satu baris tabel. Sebelum ditimpa, `row[c]` masih berisi nilai dari atas, sedangkan `row[c - 1]` sudah nilai baru dari kiri. Yang dipilih adalah yang lebih besar.",
+      en: "One slice holds one row of the table. Before it is overwritten, `row[c]` still holds the value from above, while `row[c - 1]` is already the new value from the left. The larger one is chosen.",
+    },
+    task: {
+      type: "trace",
+      code: `package main
+
+import "fmt"
+
+func main() {
+	grid := [][]int{{4, 2, 3}, {1, 7, 2}}
+	row := make([]int, 3)
+	for r := 0; r < 2; r++ {
+		for c := 0; c < 3; c++ {
+			if c == 0 {
+				row[c] += grid[r][c]
+			} else if r == 0 {
+				row[c] = row[c-1] + grid[r][c]
+			} else {
+				row[c] = max(row[c], row[c-1]) + grid[r][c]
+			}
+		}
+	}
+	fmt.Println(row)
+}`,
+      checkpoints: [
+        { line: 11, visit: 2, variables: ["row"] },
+        { line: 15, visit: 1, variables: ["r", "c", "row"] },
+        { line: 15, visit: 2, variables: ["row"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-dynamic-programming-2-triangle",
+    prompt: {
+      id: "Hitung hanya pemanggilan fmt.Println() saat work(n) dipanggil sekali. Berapa jumlahnya untuk n = 10, apa rumusnya, dan bagaimana pertumbuhannya?",
+      en: "Count only the fmt.Println() calls when work(n) is called once. How many are there for n = 10, what is the formula, and how does it grow?",
+    },
+    explanation: {
+      id: "Baris r punya r + 1 sel, sehingga jumlahnya 1 + 2 + ... + n = n(n + 1) / 2. Tabel segitiga hanya sekitar separuh persegi, tetapi pertumbuhannya tetap kuadratik.",
+      en: "Row r has r + 1 cells, so the total is 1 + 2 + ... + n = n(n + 1) / 2. A triangular table is only about half a square, but it still grows quadratically.",
+    },
+    task: {
+      type: "complexity",
+      code: `func work(n int) {
+	dp := make([][]int, n)
+	for r := 0; r < n; r++ {
+		dp[r] = make([]int, r+1)
+		for c := 0; c <= r; c++ {
+			fmt.Println(r, c)
+			if c == 0 || c == r {
+				dp[r][c] = 1
+			} else {
+				dp[r][c] = dp[r-1][c-1] + dp[r-1][c]
+			}
+		}
+	}
+}`,
+      call: "work(n)",
+      n: 10,
+      formula: "n(n+1)/2",
+      growth: "quadratic",
+    },
+  },
+  {
+    ...base,
+    id: "go-dynamic-programming-2-square",
+    prompt: {
+      id: "grid berisi 0 dan 1, semua baris sama panjang, paling besar 100 x 100. maxSquare(grid) harus mengembalikan panjang sisi persegi terbesar yang seluruh selnya 1. Kembalikan 0 jika tidak ada 1 atau grid tidak punya baris.",
+      en: "grid holds 0 and 1, all rows have the same length, and it is at most 100 x 100. maxSquare(grid) must return the side length of the largest square whose cells are all 1. Return 0 when there is no 1 or the grid has no rows.",
+    },
+    starter: `func maxSquare(grid [][]int) int {
+	return 0
+}`,
+    solution: `func maxSquare(grid [][]int) int {
+	dp := make([][]int, len(grid))
+	best := 0
+	for r := 0; r < len(grid); r++ {
+		dp[r] = make([]int, len(grid[r]))
+		for c := 0; c < len(grid[r]); c++ {
+			side := grid[r][c]
+			if side == 1 && r > 0 && c > 0 {
+				side = 1 + min(dp[r-1][c-1], dp[r-1][c], dp[r][c-1])
+			}
+			dp[r][c] = side
+			best = max(best, side)
+		}
+	}
+	return best
+}`,
+    explanation: {
+      id: "`dp[r][c]` adalah sisi persegi terbesar yang pojok kanan bawahnya di sel itu. Persegi hanya bisa membesar jika tetangga atas, kiri, dan diagonal mendukung, jadi ambil minimum ketiganya lalu tambah 1. Function bawaan `min` bisa menerima tiga angka sekaligus.",
+      en: "`dp[r][c]` is the side of the largest square whose bottom right corner is that cell. A square grows only if the cells above, left and diagonal all support it, so take their minimum and add 1. The built-in `min` can take all three numbers at once.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "maxSquare([][]int{{1, 1}, {1, 1}})", expected: "2" },
+        { call: "maxSquare([][]int{{1, 0}, {0, 1}})", expected: "1" },
+        { call: "maxSquare([][]int{})", expected: "0", hidden: true },
+        { call: "maxSquare([][]int{{0}})", expected: "0", hidden: true },
+        { call: "maxSquare([][]int{{1, 1, 1}, {1, 1, 1}, {1, 1, 0}})", expected: "2", hidden: true },
+        { call: "maxSquare([][]int{{1, 1, 1, 1}})", expected: "1", hidden: true },
+      ],
+    },
+  },
+];
+
+export const dynamicProgramming2: LevelContent = {
+  lesson: {
+    level: "dynamic-programming-2",
+    sections: [
+      {
+        title: { id: "Peta jalan berkotak", en: "A city grid" },
+        body: {
+          id: "Di kota dengan jalan berbentuk kotak, kamu hanya berjalan ke timur atau ke selatan. Banyaknya rute menuju sebuah persimpangan sama dengan rute dari persimpangan di utaranya ditambah rute dari baratnya.\n\nSatu angka tidak cukup untuk menyatakan posisi. Kamu butuh baris dan kolom, jadi tabelnya dua dimensi: `dp[r][c]`.\n\nIde yang sama berlaku setiap kali state ditentukan oleh dua hal, misalnya dua panjang teks, atau jumlah barang dan kapasitas.\n\nBanyaknya sel sama dengan banyaknya baris dikali banyaknya kolom. Itu juga perkiraan pertama untuk waktu dan memori, selama setiap sel hanya butuh pekerjaan tetap. Grid 1000 x 1000 berarti satu juta sel, jadi ukuran input tetap perlu diperhatikan.\n\nSebelum menulis kode, gambar tabel kecil di kertas dan isi beberapa sel dengan tangan.",
+          en: "In a city with a grid of streets, you only walk east or south. The number of routes to a junction equals the routes from the junction to its north plus those from its west.\n\nOne number is not enough to describe the position. You need a row and a column, so the table has two dimensions: `dp[r][c]`.\n\nThe same idea applies whenever two things decide the state, such as two text lengths, or a number of items and a capacity.\n\nThe number of cells is the number of rows times the number of columns. That is also the first estimate for time and memory, as long as each cell needs a fixed amount of work. A 1000 x 1000 grid means a million cells, so the input size still matters.\n\nBefore writing code, draw a small table on paper and fill a few cells by hand.",
+        },
+      },
+      {
+        title: { id: "Cara mengisinya", en: "How to fill it" },
+        body: {
+          id: "Pertama, ucapkan arti `dp[r][c]`. Kedua, isi baris pertama dan kolom pertama, karena mereka tidak punya tetangga lengkap. Ketiga, tulis transition. Keempat, pilih urutan agar tetangga yang dibaca sudah terisi.\n\nJika sel membaca atas dan kiri, isi baris demi baris dari kiri ke kanan.\n\nDi Go, buat tabel dengan satu `make` untuk daftar baris, lalu satu `make` untuk setiap baris. Semua sel berisi 0. Jika kamu menulis `dp[1] = dp[0]`, kedua baris memakai array yang sama, sehingga mengubah satu mengubah yang lain.",
+          en: "First, say what `dp[r][c]` means. Second, fill the first row and first column, because they lack some neighbors. Third, write the transition. Fourth, choose an order so the neighbors you read are already filled.\n\nIf a cell reads above and left, fill row by row from left to right.\n\nIn Go, build the table with one `make` for the list of rows, then one `make` for each row. All cells hold 0. If you write `dp[1] = dp[0]`, both rows use the same array, so changing one changes the other.",
+        },
+      },
+      {
+        title: { id: "Jejak: rute di grid", en: "Trace: routes in a grid" },
+        body: {
+          id: "Program di bawah menghitung rute pada grid dengan 3 baris dan 4 kolom. Baris 11 memberi 1 untuk tepi, karena hanya ada satu cara lurus ke sana. Baris 13 menjumlahkan atas dan kiri.\n\nBaris tabel menjadi 1 1 1 1, lalu 1 2 3 4, lalu 1 3 6 10. Jawaban ada di pojok kanan bawah, yaitu 10.",
+          en: "The program below counts routes on a grid with 3 rows and 4 columns. Line 11 gives 1 to the edges, because there is only one straight way there. Line 13 adds above and left.\n\nThe table rows become 1 1 1 1, then 1 2 3 4, then 1 3 6 10. The answer is in the bottom right corner, 10.",
+        },
+        code: `package main
+
+import "fmt"
+
+func main() {
+	dp := make([][]int, 3)
+	for r := 0; r < 3; r++ {
+		dp[r] = make([]int, 4)
+		for c := 0; c < 4; c++ {
+			if r == 0 || c == 0 {
+				dp[r][c] = 1
+			} else {
+				dp[r][c] = dp[r-1][c] + dp[r][c-1]
+			}
+		}
+	}
+	fmt.Println(dp)
+}`,
+      },
+      {
+        title: { id: "Menghemat memori", en: "Saving memory" },
+        body: {
+          id: "Jika sebuah baris hanya membaca baris sebelumnya dan dirinya sendiri, satu slice sudah cukup. Saat kolom c akan ditimpa, `row[c]` masih nilai dari atas dan `row[c - 1]` sudah nilai dari kiri.\n\nWaktunya tetap O(baris x kolom). Memorinya turun dari O(baris x kolom) menjadi O(kolom). Harganya, kamu tidak lagi punya seluruh tabel untuk menelusuri balik pilihan yang diambil.\n\nSaat menjejaki dengan tangan, gambar tabelnya penuh dulu. Menghemat memori baru dilakukan setelah transition terbukti benar.",
+          en: "If a row reads only the previous row and itself, one slice is enough. When column c is about to be overwritten, `row[c]` is still the value from above and `row[c - 1]` is already the value from the left.\n\nThe time stays O(rows x columns). The memory drops from O(rows x columns) to O(columns). The price is that you no longer have the whole table to walk back through the choices made.\n\nWhen tracing by hand, draw the full table first. Save memory only after the transition is shown to be right.",
+        },
+      },
+    ],
+  },
+  questions,
+};

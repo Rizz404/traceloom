@@ -13,6 +13,9 @@ export function traceCheckpoints(code: string, language?: Language): Checkpoint[
   const trace = run(code, { language });
   if (trace.error || trace.truncated || trace.varies) return [];
 
+  // A line that calls a function is passed twice, before and after the call, so "time 2" would confuse.
+  const calling = new Set(trace.steps.filter((s) => s.kind === "call").map((s) => s.line));
+
   const collect = (kinds: string[]): Checkpoint[] => {
     const visits = new Map<number, number>();
     const found: Checkpoint[] = [];
@@ -24,7 +27,7 @@ export function traceCheckpoints(code: string, language?: Language): Checkpoint[
         .slice(from, step + 1)
         .flatMap((s) => (kinds.includes(s.kind) && s.name ? [s.name] : []));
       from = step + 1;
-      if (!names.length) continue;
+      if (!names.length || calling.has(line)) continue;
       const state = stateAt(trace, step);
       const variables = [...new Set(names)]
         .filter((name) => {

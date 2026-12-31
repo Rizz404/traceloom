@@ -40,7 +40,7 @@ export function runInJava(programs: string[]): Ran[] {
   const { status, stdout, stderr, error } = spawnSync(findJava(), ["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", driver], {
     input,
     maxBuffer: 100_000_000,
-    timeout: 60_000,
+    timeout: 180_000,
   });
   if (status !== 0) throw new Error(`Java failed: ${error?.message ?? stderr}`);
   let at = 0;

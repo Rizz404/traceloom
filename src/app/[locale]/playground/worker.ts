@@ -1,7 +1,14 @@
-import { run } from "@/engine";
-import { type VisitView, viewTrace } from "@/engine/visits";
+import type { Language } from "@/engine/language";
+import { loadEngine } from "@/engine/load";
+import { type VisitView, viewTrace } from "@/engine/view";
 
 const MAX_VISITS = 1000;
+
+export interface Program {
+  code: string;
+  /** TypeScript when absent. */
+  language?: Language;
+}
 
 export interface Ran {
   visits: VisitView[];
@@ -11,8 +18,9 @@ export interface Ran {
   error?: { message: string; line?: number };
 }
 
-self.onmessage = ({ data }: MessageEvent<string>) => {
-  const trace = run(data);
+self.onmessage = async ({ data: { code, language = "typescript" } }: MessageEvent<Program>) => {
+  const run = await loadEngine[language]();
+  const trace = run(code);
   const visits = viewTrace(trace, MAX_VISITS + 1);
   const { output, error } = trace;
   self.postMessage({

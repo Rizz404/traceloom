@@ -1,8 +1,12 @@
 import type { RunError } from "./errors";
+import type { Language } from "./language";
 import type { Primitive } from "./values";
 
-/** A value as the trace stores it: a primitive, a heap reference or a built-in. */
-export type Snap = Primitive | { ref: number } | { native: string };
+/**
+ * A value as the trace stores it: a primitive, a heap reference or a built-in. Values that no
+ * primitive can tell apart, such as Python's 1 and 1.0, are stored the way their language writes them.
+ */
+export type Snap = Primitive | { ref: number } | { native: string } | { text: string };
 
 export type StepKind =
   | "declare"
@@ -20,10 +24,11 @@ export type StepKind =
   | "end";
 
 export type ScopeKind = "global" | "function" | "block" | "loop" | "class";
-export type BindingKind = "let" | "const" | "var" | "param" | "function" | "class" | "this";
+export type BindingKind = "let" | "const" | "var" | "param" | "function" | "class" | "this" | "import";
 
 export interface HeapObject {
   id: number;
+  /** Python stores a tuple and a deque as an array, with their type as the name. */
   kind: "object" | "array" | "map" | "set" | "function" | "class" | "error" | "iterator";
   name?: string;
   /** Array items or set members. */
@@ -47,13 +52,15 @@ export type Change =
   | { op: "exit"; scope: number; keep: boolean }
   | { op: "bind"; scope: number; id: number; name: string; kind: BindingKind; value: Snap }
   | { op: "set"; id: number; value: Snap }
+  | { op: "unbind"; scope: number; id: number }
   | { op: "call"; frame: Frame }
   | { op: "return"; frame: number }
   | { op: "heap"; object: HeapObject }
   | { op: "item"; id: number; index: number; value: Snap }
   | { op: "entry"; id: number; key: Snap; value: Snap }
   | { op: "length"; id: number; length: number }
-  | { op: "output"; text: string };
+  /** `join` continues the last line. */
+  | { op: "output"; text: string; join?: boolean };
 
 export interface Step {
   kind: StepKind;
@@ -69,12 +76,17 @@ export interface Step {
 }
 
 export interface Trace {
+  language: Language;
   steps: Step[];
   /** The program ran on after recording stopped; output and counts are still complete. */
   truncated: boolean;
   output: string[];
   /** How often each kind of step happened, recorded or not. */
   counts: Record<StepKind, number>;
+  /** The value of `RunOptions.result`. Two values are the same when their `key` is. */
+  result?: { text: string; key: string };
+  /** The output depends on something the language leaves open, so another run could differ. */
+  unstable?: boolean;
   error?: RunError;
 }
 
@@ -97,6 +109,7 @@ export interface ScopeState {
 }
 
 export interface State {
+  language: Language;
   frames: Frame[];
   scopes: ScopeState[];
   heap: HeapObject[];
@@ -104,7 +117,9 @@ export interface State {
 }
 
 const isRef = (v: Snap): v is { ref: number } => typeof v === "object" && v !== null && "ref" in v;
-const sameSnap = (a: Snap, b: Snap) => (isRef(a) && isRef(b) ? a.ref === b.ref : Object.is(a, b));
+const isText = (v: Snap): v is { text: string } => typeof v === "object" && v !== null && "text" in v;
+const sameSnap = (a: Snap, b: Snap) =>
+  isRef(a) && isRef(b) ? a.ref === b.ref : isText(a) && isText(b) ? a.text === b.text : Object.is(a, b);
 
 /** The state right after `steps[index]`, rebuilt by replaying every change so far. */
 export function stateAt(trace: Trace, index: number): State {
@@ -135,6 +150,11 @@ export function stateAt(trace: Trace, index: number): State {
         case "set":
           bindings.get(c.id)!.value = c.value;
           break;
+        case "unbind": {
+          const scope = scopes.get(c.scope)!;
+          scope.bindings = scope.bindings.filter((b) => b.id !== c.id);
+          break;
+        }
         case "call":
           frames.push(c.frame);
           break;
@@ -162,11 +182,12 @@ export function stateAt(trace: Trace, index: number): State {
           break;
         }
         case "output":
-          output.push(c.text);
+          if (c.join) output[output.length - 1] += c.text;
+          else output.push(c.text);
           break;
       }
 
-  return { frames, ...reachable(scopes, heap, trace.steps[index]?.value), output };
+  return { language: trace.language, frames, ...reachable(scopes, heap, trace.steps[index]?.value), output };
 }
 
 /** Drops objects and finished scopes that nothing on screen can still reach. */

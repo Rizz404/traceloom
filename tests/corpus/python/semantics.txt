@@ -1,0 +1,467 @@
+--- angka besar dan pembulatan
+print(2 ** 64, -(2 ** 64) // 3, (2 ** 64) % -7, 10 ** 30 / 10 ** 10, 1 / 3)
+print(round(0.5), round(1.5), round(-2.5), round(1234.5678, -2), round(1250, -2), round(1350, -2), round(5.0, 1))
+print(1e100, 1.5e300 * 1e10, 123456789012345680.0, 0.0001, 0.00001, -0.0, 5e-324)
+print(float("inf"), float("-inf"), float("nan"), 1e308 * 10, 3.0, 1_000_000)
+print(int("ff", 16), int("0b11", 0), int(" 42 "), float("1e3"), int(1e18), 0x1F, 0b101, 0o17)
+print(7 // 2.0, -7 // 2.0, 7 % -2.5, 2 ** 0.5, 4 ** 0.5, 10 ** -2, (-8) ** 3)
+print(True == 1, 1 == 1.0, hash(1) == hash(1.0), 3 / 1, 10 // 3 * 3 + 10 % 3)
+--- sum dan float
+print(sum([0.1] * 10), sum([1, 2.5]), sum([[1], [2]], []), max(1, 2.5), min([3, 1, 2], default=0))
+print(0.1 * 3, 1.1 + 2.2, 100 * 1.1, 1e22, 1e21, 12345678.9)
+--- repr dan str
+print("it's", ["it's"], ['say "hi"'], ["both ' and \""], ["\n\t\\"], ["é", "\x00", "\u200b"])
+print([1.0, True, None], (1,), (), (1, 2), {"a": (1, [2])}, {1: "x"}, [[]], [()], {(1, 2): 3})
+print(str([1, "a"]), repr("a"), str("a"), repr(1.0), [str], int, len)
+a = [1]
+a.append(a)
+print(a)
+d = {}
+d["self"] = d
+print(d)
+--- slicing
+s = "abcdef"
+xs = list(range(10))
+print(s[-3:], s[:-2], s[1:-1], s[::-1], s[10:], s[4:2], s[-100:2], s[5:0:-2])
+print(xs[2:8:3], xs[-1:-4:-1], xs[:], (1, 2, 3)[1:], range(10)[2:5], range(10)[-1], xs[None:2])
+xs[2:5] = ["a"]
+print(xs)
+xs[::2] = [0] * len(xs[::2])
+print(xs)
+del xs[1:3]
+print(xs)
+xs[1:1] = [7, 8]
+print(xs)
+--- unpacking
+a, *b = [1, 2, 3]
+*c, d = "xyz"
+e, *f, g = 1, 2
+(h, i), j = (1, 2), 3
+print(a, b, c, d, e, f, g, h, i, j)
+[k, l] = {"x": 1, "y": 2}
+print(k, l, [*range(3), *"ab"], {**{"a": 1}, "b": 2}, (*[1], 2))
+for x, (y, z) in [(1, (2, 3))]:
+    print(x, y, z)
+m = n = 0
+m, n = n + 1, m + 2
+print(m, n)
+xs = [0, 1]
+i = 0
+i, xs[i] = 1, 9
+print(i, xs)
+--- comprehension punya scope sendiri
+x = "outer"
+squares = [x * x for x in range(4)]
+print(x, squares, {x % 3 for x in range(5)}, {x: x ** 2 for x in range(3)})
+print([(a, b) for a in range(3) for b in range(a) if (a + b) % 2], [y := 5, y ** 2], y)
+print([[r * c for c in range(3)] for r in range(3)], sum(v for v in [1, 2, 3]))
+gen = (n * n for n in range(3))
+print(next(gen), list(gen), list(gen), next(gen, "end"))
+--- mutasi saat iterasi
+xs = [1, 2, 3, 4]
+for v in xs:
+    if v % 2 == 0:
+        xs.remove(v)
+print(xs)
+ys = [1, 2, 3]
+for v in ys:
+    if len(ys) < 6:
+        ys.append(v * 10)
+print(ys)
+d = {"a": 1}
+try:
+    for k in d:
+        d[k + "x"] = 1
+except RuntimeError as e:
+    print(e)
+--- class, inheritance, dan super
+class Animal:
+    kind = "animal"
+
+    def __init__(self, name):
+        self.name = name
+
+    def speak(self):
+        return f"{self.name} makes {self.sound()}"
+
+    def sound(self):
+        return "a sound"
+
+    def __repr__(self):
+        return f"{type(self).__name__}({self.name!r})"
+
+
+class Dog(Animal):
+    def __init__(self, name, tricks=()):
+        super().__init__(name)
+        self.tricks = list(tricks)
+
+    def sound(self):
+        return "woof, not " + super().sound()
+
+
+d = Dog("Rex", ["sit"])
+print(d.speak(), d, [d], str(d), d.kind, isinstance(d, Animal), issubclass(Dog, Animal), isinstance(d, (int, str)))
+d.kind = "pet"
+print(d.kind, Dog.kind, Animal.speak(d), Dog.__name__, d.__class__.__name__)
+--- operator pada class
+class Vec:
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+
+    def __add__(self, o):
+        return Vec(self.x + o.x, self.y + o.y)
+
+    def __mul__(self, k):
+        return Vec(self.x * k, self.y * k)
+
+    __rmul__ = __mul__
+
+    def __eq__(self, o):
+        return isinstance(o, Vec) and (self.x, self.y) == (o.x, o.y)
+
+    def __hash__(self):
+        return hash((self.x, self.y))
+
+    def __lt__(self, o):
+        return self.x < o.x
+
+    def __neg__(self):
+        return Vec(-self.x, -self.y)
+
+    def __repr__(self):
+        return f"Vec({self.x}, {self.y})"
+
+    def __getitem__(self, i):
+        return (self.x, self.y)[i]
+
+    def __len__(self):
+        return 2
+
+    def __contains__(self, v):
+        return v in (self.x, self.y)
+
+    def __bool__(self):
+        return self.x != 0
+
+    def __call__(self, n):
+        return n * self.x
+
+
+a, b = Vec(1, 2), Vec(3, 4)
+print(a + b, a * 2, 2 * a, a == Vec(1, 2), a != b, a < b, b > a, -a, a[0], len(a), 4 in b, bool(Vec(0, 1)), a(5))
+print(sorted([b, a]), min(b, a), {a: 1}[Vec(1, 2)], len({a, Vec(1, 2), b}), list(a), [a].index(Vec(1, 2)))
+x, y = a
+print(x, y)
+--- property, staticmethod, classmethod, iterator
+class Temp:
+    count = 0
+
+    def __init__(self, c):
+        self._c = c
+        Temp.count += 1
+
+    @property
+    def f(self):
+        return self._c * 9 / 5 + 32
+
+    @f.setter
+    def f(self, value):
+        self._c = (value - 32) * 5 / 9
+
+    @staticmethod
+    def zero():
+        return Temp(0)
+
+    @classmethod
+    def many(cls, *cs):
+        return [cls(c) for c in cs]
+
+
+t = Temp(100)
+print(t.f, Temp.zero().f, len(Temp.many(1, 2)), Temp.count)
+t.f = 32
+print(t._c)
+
+
+class Countdown:
+    def __init__(self, n):
+        self.n = n
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.n == 0:
+            raise StopIteration
+        self.n -= 1
+        return self.n + 1
+
+
+print(list(Countdown(3)), [n for n in Countdown(2)], sum(Countdown(4)))
+--- exception
+class ShortError(ValueError):
+    def __init__(self, size):
+        super().__init__(f"too short: {size}")
+        self.size = size
+
+
+def risky(n):
+    try:
+        if n == 0:
+            return 1 / n
+        if n == 1:
+            return [][n]
+        if n == 2:
+            return {}["key"]
+        if n == 3:
+            raise ShortError(n)
+        if n == 4:
+            return int("x")
+        if n == 5:
+            return None.value
+        return n
+    except ZeroDivisionError as e:
+        return f"zero {e}"
+    except (IndexError, KeyError) as e:
+        return f"{type(e).__name__} {e} {e.args}"
+    except ShortError as e:
+        return f"{e.size} {e} {e!r}"
+    except Exception as e:
+        return f"{type(e).__name__}: {e}"
+    finally:
+        print("finally", n)
+
+
+for n in range(7):
+    print(risky(n))
+
+
+def order():
+    for i in range(3):
+        try:
+            if i == 1:
+                continue
+            print("body", i)
+        except ValueError:
+            pass
+        else:
+            print("else", i)
+        finally:
+            print("finally", i)
+
+
+order()
+try:
+    try:
+        raise ValueError("inner")
+    except ValueError:
+        raise
+except ValueError as e:
+    print("outer", e, repr(e), repr(ValueError()), str(KeyError("k")), KeyError("k").args)
+--- exception yang tidak cocok diteruskan
+def inner(kind):
+    try:
+        raise kind("inner")
+    except KeyError:
+        print("key")
+    finally:
+        print("cleanup")
+
+
+for kind in (KeyError, ValueError):
+    try:
+        inner(kind)
+    except TypeError:
+        print("never")
+    except Exception as e:
+        print("outer", type(e).__name__, e)
+try:
+    try:
+        pass
+    except ValueError:
+        print("never")
+    else:
+        raise ValueError("from else")
+except ValueError as e:
+    print(e)
+--- urutan set berisi int
+print({3, 1, 2}, {10, 5, 20, 1}, {100, 7, 8, 9})
+s = set()
+for v in [50, 9, 17, 1, 33, 25, 41, 8, 0, 16]:
+    s.add(v)
+print(s, s.pop(), s.pop(), s)
+for v in (9, 1, 0):
+    s.discard(v)
+s |= set([64, 128, 3])
+print(s, list(s), sorted(s), s - {3}, s & {3, 64, 5}, s ^ {3, 5})
+print(set(range(20, 0, -3)), {2.5, 1, 3}, {(1, 2), (0, 1), (3, 4)}, {True, 2, 0})
+print({1, 2, 3} | {3, 4}, set([9, 8, 7]).union([1], (2,)), {x * 7 % 11 for x in range(11)})
+--- perbandingan dan identitas
+print([1, 2] < [1, 3], [1] < [1, 0], (1, "a") < (1, "b"), "a" < "b" < "c", [] == [], [] is [])
+print(1 in [1.0], "" in "abc", None is None, not None, None == 0, () == (), {1: 2} == {1: 2.0})
+print(max("banana"), min("hello"), max([[1, 2], [1, 3]]), max("aa", "b", key=len), sorted("bca", reverse=True))
+print(1 if [] else 2, [] or [0], 0 or None, "" and 5, [1] and [2], any([]), all([]))
+--- truthiness dan short circuit
+def loud(v):
+    print("eval", v)
+    return v
+
+
+print(loud(0) and loud(1), loud(2) or loud(3), loud(1) < loud(0) < loud(5))
+print(loud(1) if loud(0) else loud(2))
+--- string dengan karakter lebar
+s = "a😀b"
+print(len(s), s[1], s[::-1], s.index("b"), s.find("😀"), ord(s[1]), [c for c in s], s.center(7, "*"))
+print("ÀÉ".lower(), "straße".upper(), "é".isalpha(), "x\u0301", "٣".isdigit())
+--- method string lanjutan
+print("a,b,,c".split(","), "a b c".split(" ", 1), "a b c".rsplit(" ", 1), "".split(), "".split(","), "  a  b ".split())
+print("xxabxx".strip("x"), "abc".ljust(5) + "|", "abc".center(6, "-"), "abc".center(8, "-"), "ab".center(5, "-"), "-5".zfill(4))
+print("line1\nline2\n".splitlines(), "aaa".replace("a", "b", 2), "abab".rfind("ab"), "aXbX".swapcase())
+print("Hello".isupper(), "ABC".isupper(), "abc1".islower(), " ".isspace(), "".isalpha(), "hello".capitalize())
+print("test.py".endswith((".py", ".js")), "prefix-x".removeprefix("prefix-"), "a.b".removesuffix(".b"), "aaaa".count("aa"))
+print("a\\b", r"a\nb", 'q"q', "tab\tq", "multi" "part", """tri
+ple""")
+--- format spec lanjutan
+for v in (0.0, 1.5, -2.25, 1234567.891, 1e-7, 1e20):
+    print(f"{v:g} {v:.3g} {v:e} {v:.2e} {v:f} {v:.0f} {v:10.1f}| {v:<10}| {v:+.1f} {v:010.2f}")
+for n in (0, 7, -42, 1234567):
+    print(f"{n:d} {n:b} {n:o} {n:X} {n:08b} {n:_} {n:>10,} {n:=+8d} {n:.1f} {n:e} {n:%}")
+print(f"{'abc':.2} {'abc':>5.1} {True:d} {True:5} {3.0} {3.0:.0f} {2.5:.0f} {3.5:.0f} {1e16:,.0f} {12345.678:,}")
+print(f"{'a' + 'b'} {len([1, 2])} {'x' if 1 else 'y'} {[i for i in range(3)]} { {'k': 1}['k'] } {(lambda x: x * 2)(4)}")
+--- functools, math, dan itertools
+import math
+from functools import cmp_to_key, partial, reduce
+from itertools import groupby
+
+print(reduce(lambda a, b: a * b, [1, 2, 3, 4]), reduce(lambda a, b: a + b, [], 10))
+print(sorted([3, 1, 2], key=cmp_to_key(lambda a, b: b - a)), partial(pow, 2)(5))
+print(math.floor(-2.5), math.ceil(2.1), math.sqrt(16), math.gcd(12, 18), math.isqrt(17), math.factorial(20))
+print(math.inf > 10 ** 100, -math.inf, math.pi, math.comb(5, 2), math.perm(5, 2), math.log2(8), math.log(100, 10), math.hypot(3, 4))
+print([(k, list(g)) for k, g in groupby("aabbbc")], math.prod([2, 3, 4]), math.trunc(-2.7), math.lcm(4, 6))
+--- dict lanjutan
+from collections import OrderedDict, defaultdict
+
+d = {"b": 1, "a": 2}
+d["b"] = 3
+d["c"] = 4
+print(d, list(d.items()), d.popitem(), d, list(reversed(d)), d | {"z": 1}, {1: "a", 1.0: "b", True: "c"})
+dd = defaultdict(int)
+dd["x"] += 1
+print(dd, dd["y"], dd, "q" in dd, dd.get("q"), defaultdict(lambda: 5)["a"])
+od = OrderedDict(a=1, b=2)
+od.move_to_end("a")
+print(od, od.popitem(last=False), dict.fromkeys("ab", 0), d.keys() & {"a", "q"}, len(d.values()))
+print({"x": {"y": [1]}}["x"]["y"][0], sorted({"b": 1, "a": 0}), min({"k": 3, "j": 1}.items(), key=lambda p: p[1]))
+--- fungsi sebagai nilai
+def compose(*fns):
+    def run(x):
+        for f in reversed(fns):
+            x = f(x)
+        return x
+
+    return run
+
+
+def counter():
+    n = 0
+
+    def tick():
+        nonlocal n
+        n += 1
+        return n
+
+    return tick
+
+
+inc = lambda x: x + 1
+print(compose(str, inc, abs)(-5), (lambda *a, **k: (a, k))(1, b=2), list(map(lambda a, b: a + b, [1, 2], [3, 4])))
+t1, t2 = counter(), counter()
+print(t1(), t1(), t2(), list(filter(None, [0, 1, "", "a"])), inc.__name__, compose.__name__)
+
+
+def trace(fn):
+    def wrapped(*args):
+        print("call", fn.__name__, args)
+        return fn(*args)
+
+    return wrapped
+
+
+@trace
+def area(w, h=2):
+    return w * h
+
+
+print(area(3), area(3, 4))
+
+
+def only(a, /, b, *, c):
+    return a, b, c
+
+
+print(only(1, b=2, c=3), only(1, 2, c=3))
+--- pesan error yang sering muncul
+def attempt(fn):
+    try:
+        print(fn())
+    except Exception as e:
+        print(type(e).__name__, "-", e)
+
+
+attempt(lambda: 1 + "a")
+attempt(lambda: "a" + 1)
+attempt(lambda: [1][3])
+attempt(lambda: (1,)[3])
+attempt(lambda: "abc"[9])
+attempt(lambda: {"a": 1}["b"])
+attempt(lambda: {}[(1, 2)])
+attempt(lambda: undefined)
+attempt(lambda: None.x)
+attempt(lambda: None[0])
+attempt(lambda: 5())
+attempt(lambda: len(5))
+attempt(lambda: int("abc"))
+attempt(lambda: [].pop())
+attempt(lambda: 1 < "a")
+attempt(lambda: attempt())
+attempt(lambda: attempt(1, 2))
+attempt(lambda: [x for x in 5])
+attempt(lambda: "a".foo)
+attempt(lambda: next(iter([])))
+--- del, assert, global, dan rantai assignment
+x = [1, 2, 3]
+y = x
+del x
+try:
+    print(x)
+except NameError as e:
+    print(e)
+print(y)
+total = 0
+
+
+def bump(by=1):
+    global total, made
+    total += by
+    made = "by function"
+    return total
+
+
+bump()
+bump(5)
+print(total, made)
+
+
+def local():
+    try:
+        print(later)
+    except UnboundLocalError as e:
+        print("unbound:", e)
+    later = 1
+    return later
+
+
+print(local())
+if x := [n for n in y if n > 1]:
+    print(x)

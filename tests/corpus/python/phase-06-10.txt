@@ -1,0 +1,450 @@
+--- p06 factorial, fibonacci, dan kedalaman
+def fact(n):
+    return 1 if n <= 1 else n * fact(n - 1)
+
+
+def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+
+def depth(n):
+    if n == 0:
+        return 0
+    return 1 + depth(n - 1)
+
+
+print(fact(10), fact(25), fib(12), depth(150))
+--- p06 subset, kombinasi, permutasi
+def subsets(xs):
+    out, path = [], []
+
+    def go(i):
+        if i == len(xs):
+            out.append(path[:])
+            return
+        path.append(xs[i])
+        go(i + 1)
+        path.pop()
+        go(i + 1)
+
+    go(0)
+    return out
+
+
+def permute(xs):
+    if not xs:
+        return [[]]
+    return [[x, *p] for i, x in enumerate(xs) for p in permute(xs[:i] + xs[i + 1:])]
+
+
+print(subsets([1, 2, 3]))
+print(permute([1, 2, 3]))
+--- p06 itertools
+from itertools import accumulate, chain, combinations, permutations, product
+
+print(list(permutations([1, 2, 3])), len(list(permutations(range(5)))))
+print(list(combinations("abcd", 2)), list(product([0, 1], repeat=2)), list(product("ab", [1, 2])))
+print(list(accumulate([1, 2, 3, 4])), list(chain([1], (2, 3))))
+print(["".join(p) for p in permutations("abc", 2)])
+--- p06 empat ratu
+def queens(n):
+    cols, d1, d2 = set(), set(), set()
+    found = 0
+
+    def place(r):
+        nonlocal found
+        if r == n:
+            found += 1
+            return
+        for c in range(n):
+            if c in cols or r - c in d1 or r + c in d2:
+                continue
+            cols.add(c)
+            d1.add(r - c)
+            d2.add(r + c)
+            place(r + 1)
+            cols.remove(c)
+            d1.remove(r - c)
+            d2.remove(r + c)
+
+    place(0)
+    return found
+
+
+print(queens(4), queens(5))
+--- p07 BST dan traversal
+class TreeNode:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+
+def insert(root, value):
+    if root is None:
+        return TreeNode(value)
+    if value < root.value:
+        root.left = insert(root.left, value)
+    else:
+        root.right = insert(root.right, value)
+    return root
+
+
+root = None
+for v in [8, 3, 10, 1, 6, 14, 4, 7]:
+    root = insert(root, v)
+order = []
+
+
+def walk(node):
+    if not node:
+        return
+    walk(node.left)
+    order.append(node.value)
+    walk(node.right)
+
+
+def height(node):
+    return 1 + max(height(node.left), height(node.right)) if node else 0
+
+
+walk(root)
+print(order, height(root))
+--- p07 BFS dan DFS
+from collections import deque
+
+graph = {"A": ["B", "C"], "B": ["D"], "C": ["D", "E"], "D": ["F"], "E": ["F"], "F": []}
+
+
+def bfs(start):
+    seen = {start}
+    queue = deque([start])
+    order = []
+    while queue:
+        node = queue.popleft()
+        order.append(node)
+        for nxt in graph[node]:
+            if nxt not in seen:
+                seen.add(nxt)
+                queue.append(nxt)
+    return "".join(order)
+
+
+def dfs(node, seen=None):
+    if seen is None:
+        seen = set()
+    if node in seen:
+        return ""
+    seen.add(node)
+    return node + "".join(dfs(n, seen) for n in graph[node])
+
+
+print(bfs("A"), dfs("A"))
+--- p07 jumlah pulau pada grid
+grid = [list(row) for row in ("11000", "11000", "00100", "00011")]
+islands = 0
+
+
+def sink(r, c):
+    if not (0 <= r < len(grid) and 0 <= c < len(grid[0])) or grid[r][c] != "1":
+        return
+    grid[r][c] = "0"
+    for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        sink(r + dr, c + dc)
+
+
+for r in range(len(grid)):
+    for c in range(len(grid[0])):
+        if grid[r][c] == "1":
+            islands += 1
+            sink(r, c)
+print(islands)
+visited = set()
+visited.add((0, 1))
+print((0, 1) in visited, (1, 0) in visited, visited)
+--- p07 topological sort
+from collections import defaultdict, deque
+
+edges = [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4)]
+adj = defaultdict(list)
+indeg = [0] * 5
+for a, b in edges:
+    adj[a].append(b)
+    indeg[b] += 1
+ready = deque(i for i, d in enumerate(indeg) if d == 0)
+out = []
+while ready:
+    node = ready.popleft()
+    out.append(node)
+    for nxt in adj[node]:
+        indeg[nxt] -= 1
+        if indeg[nxt] == 0:
+            ready.append(nxt)
+print(out, dict(adj), adj)
+--- p08 min heap dan heapq
+import heapq
+
+
+class MinHeap:
+    def __init__(self):
+        self.a = []
+
+    def push(self, v):
+        self.a.append(v)
+        i = len(self.a) - 1
+        while i > 0:
+            p = (i - 1) // 2
+            if self.a[p] <= self.a[i]:
+                break
+            self.a[p], self.a[i] = self.a[i], self.a[p]
+            i = p
+
+    def pop(self):
+        top = self.a[0]
+        last = self.a.pop()
+        if self.a:
+            self.a[0] = last
+            i = 0
+            while True:
+                m = i
+                for c in (2 * i + 1, 2 * i + 2):
+                    if c < len(self.a) and self.a[c] < self.a[m]:
+                        m = c
+                if m == i:
+                    break
+                self.a[m], self.a[i] = self.a[i], self.a[m]
+                i = m
+        return top
+
+
+h = MinHeap()
+for v in [5, 2, 9, 1, 7, 3]:
+    h.push(v)
+print(h.a, [h.pop() for _ in range(6)])
+heap = [5, 2, 9, 1, 7, 3]
+heapq.heapify(heap)
+print(heap)
+heapq.heappush(heap, 0)
+print(heap, heapq.heappop(heap), heap, heapq.heappushpop(heap, 4), heapq.heapreplace(heap, 8), heap)
+print(heapq.nlargest(2, heap), heapq.nsmallest(2, heap))
+tasks = []
+for item in [(2, "b"), (1, "z"), (2, "a")]:
+    heapq.heappush(tasks, item)
+print([heapq.heappop(tasks) for _ in range(3)])
+--- p08 trie
+class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.end = False
+
+
+class Trie:
+    def __init__(self):
+        self.root = TrieNode()
+
+    def insert(self, word):
+        node = self.root
+        for ch in word:
+            node = node.children.setdefault(ch, TrieNode())
+        node.end = True
+
+    def find(self, word):
+        node = self.root
+        for ch in word:
+            if ch not in node.children:
+                return None
+            node = node.children[ch]
+        return node
+
+
+trie = Trie()
+for w in ("car", "card", "care", "dog"):
+    trie.insert(w)
+print(trie.find("car").end, trie.find("ca").end, trie.find("cat") is None)
+--- p08 union find
+class UnionFind:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.rank = [0] * n
+
+    def find(self, x):
+        if self.parent[x] != x:
+            self.parent[x] = self.find(self.parent[x])
+        return self.parent[x]
+
+    def union(self, a, b):
+        ra, rb = self.find(a), self.find(b)
+        if ra == rb:
+            return False
+        if self.rank[ra] < self.rank[rb]:
+            ra, rb = rb, ra
+        self.parent[rb] = ra
+        if self.rank[ra] == self.rank[rb]:
+            self.rank[ra] += 1
+        return True
+
+
+uf = UnionFind(6)
+print(uf.union(0, 1), uf.union(1, 2), uf.union(0, 2), uf.find(2) == uf.find(0), uf.parent)
+--- p09 interval greedy
+meetings = [(1, 4), (3, 5), (0, 6), (5, 7), (8, 9), (5, 9)]
+meetings.sort(key=lambda m: m[1])
+end = float("-inf")
+picked = 0
+for start, finish in meetings:
+    if start >= end:
+        picked += 1
+        end = finish
+print(picked, end)
+--- p09 memoization dan tabulation
+from functools import cache, lru_cache
+
+memo = {}
+
+
+def fib(n):
+    if n in memo:
+        return memo[n]
+    memo[n] = n if n < 2 else fib(n - 1) + fib(n - 2)
+    return memo[n]
+
+
+@lru_cache(maxsize=None)
+def climb(n):
+    return 1 if n < 2 else climb(n - 1) + climb(n - 2)
+
+
+@cache
+def paths(r, c):
+    if r == 0 or c == 0:
+        return 1
+    return paths(r - 1, c) + paths(r, c - 1)
+
+
+print(fib(50), climb(60), paths(10, 10), climb.cache_info())
+
+
+def coins(values, amount):
+    dp = [0] + [float("inf")] * amount
+    for a in range(1, amount + 1):
+        for v in values:
+            if v <= a:
+                dp[a] = min(dp[a], dp[a - v] + 1)
+    return dp[amount]
+
+
+print(coins([1, 5, 10, 25], 63), coins([5], 3))
+--- p09 longest common subsequence
+def lcs(a, b):
+    dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+    return dp[-1][-1]
+
+
+print(lcs("AGGTABQWER", "GXTXAYBWRE"))
+--- p09 knapsack kapasitas 50
+weights = [10, 20, 30, 5, 15]
+values = [60, 100, 120, 30, 70]
+best = [0] * 51
+for w, v in zip(weights, values):
+    for c in range(50, w - 1, -1):
+        best[c] = max(best[c], best[c - w] + v)
+print(best[50])
+--- p09 dijkstra
+import heapq
+import math
+
+net = {"A": {"B": 4, "C": 1}, "B": {"D": 1}, "C": {"B": 2, "D": 5}, "D": {}}
+dist = {node: math.inf for node in net}
+dist["A"] = 0
+heap = [(0, "A")]
+while heap:
+    d, node = heapq.heappop(heap)
+    if d > dist[node]:
+        continue
+    for nxt, w in net[node].items():
+        if d + w < dist[nxt]:
+            dist[nxt] = d + w
+            heapq.heappush(heap, (dist[nxt], nxt))
+print(dist, " ".join(f"{k}:{v}" for k, v in dist.items()))
+--- p10 two sum dan group anagrams
+from collections import defaultdict
+from typing import List, Optional
+
+
+def two_sum(nums: List[int], target: int) -> Optional[list[int]]:
+    seen: dict[int, int] = {}
+    for i, v in enumerate(nums):
+        if (j := seen.get(target - v)) is not None:
+            return [j, i]
+        seen[v] = i
+    return None
+
+
+print(two_sum([2, 7, 11, 15], 26), two_sum([1], 5))
+groups = defaultdict(list)
+for w in ["eat", "tea", "tan", "ate", "nat", "bat"]:
+    groups["".join(sorted(w))].append(w)
+print(list(groups.values()))
+--- p10 LRU cache
+class LRU:
+    created = 0
+
+    def __init__(self, cap):
+        self.cap = cap
+        self.map = {}
+        LRU.created += 1
+
+    def get(self, key):
+        if key not in self.map:
+            return -1
+        self.map[key] = self.map.pop(key)
+        return self.map[key]
+
+    def put(self, key, value):
+        self.map.pop(key, None)
+        self.map[key] = value
+        if len(self.map) > self.cap:
+            del self.map[next(iter(self.map))]
+
+
+cache = LRU(2)
+cache.put(1, 1)
+cache.put(2, 2)
+print(cache.get(1))
+cache.put(3, 3)
+print(cache.get(2), cache.get(3), LRU.created, cache.created, cache.map)
+--- p10 test case dengan try/except
+def check(actual, expected):
+    assert actual == expected, f"expected {expected}, got {actual}"
+
+
+try:
+    check(1 + 1, 2)
+    check("a", "b")
+except AssertionError as e:
+    print(type(e).__name__, e)
+else:
+    print("skipped")
+finally:
+    print("checked")
+--- p10 monotonic stack
+def warmer(temps):
+    out = [0] * len(temps)
+    stack = []
+    for i, t in enumerate(temps):
+        while stack and temps[stack[-1]] < t:
+            j = stack.pop()
+            out[j] = i - j
+        stack.append(i)
+    return out
+
+
+print(warmer([73, 74, 75, 71, 69, 72, 76, 73]))

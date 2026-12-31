@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { CodeStepper } from "@/components/code-stepper";
-import type { Ran } from "./worker";
+import type { Program, Ran } from "./worker";
 
 const CodeEditor = dynamic(() => import("@/components/code-editor"), { ssr: false, loading: () => <div className="editor" /> });
 
@@ -47,7 +47,7 @@ export function Playground() {
       end("idle");
     };
     worker.onerror = () => end("failed");
-    worker.postMessage(code);
+    worker.postMessage({ code } satisfies Program);
   }
 
   return (

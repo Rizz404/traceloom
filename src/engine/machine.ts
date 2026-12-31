@@ -64,6 +64,8 @@ export abstract class Machine<Value, Scope extends MachineScope> {
 
   protected recording: boolean;
   private truncated = false;
+  /** Counts steps also when they are not recorded. */
+  private stepSerial = 0;
   protected changeCount = 0;
   private pending: Change[] = [];
   private unrecorded: HeapItem[] = [];
@@ -171,6 +173,7 @@ export abstract class Machine<Value, Scope extends MachineScope> {
 
   protected step(kind: StepKind, node: Located, value?: Value | string, name?: string): void {
     this.counts[kind]++;
+    this.stepSerial++;
     this.didMutate = false;
     if (!this.recording) return;
     if (this.steps.length >= this.limits.steps || this.changeCount > this.limits.changes) {
@@ -192,6 +195,13 @@ export abstract class Machine<Value, Scope extends MachineScope> {
       changes: this.pending,
     });
     this.pending = [];
+  }
+
+  /** Runs a statement that is only a call. It gets a step even when it changes nothing, so its line is never skipped. */
+  callStatement(node: Located, body: () => void): void {
+    const before = this.stepSerial;
+    body();
+    if (this.stepSerial === before) this.step("call", node);
   }
 
   /** Also records every object that becomes visible through the value. */

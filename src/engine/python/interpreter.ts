@@ -332,7 +332,8 @@ export class PythonInterpreter extends Machine<Value, Scope> {
     this.tick();
     switch (node.type) {
       case "Expression":
-        this.evaluate(node.value);
+        if (node.value.type === "Call") this.callStatement(node, () => this.evaluate(node.value));
+        else this.evaluate(node.value);
         return null;
       case "Assign":
         return this.assignment(node);

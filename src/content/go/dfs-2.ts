@@ -1,4 +1,5 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "dfs-2" };
 
@@ -264,6 +265,412 @@ func main() {
         { call: "hasCycle([][]int{{0}})", expected: "true", hidden: true },
         { call: "hasCycle([][]int{{}, {2}, {3}, {1}})", expected: "true", hidden: true },
         { call: "hasCycle([][]int{{1, 2}, {3}, {3}, {}})", expected: "false", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-dfs-2-largest",
+    prompt: { id: "Graph ini berisi beberapa rantai tidak berarah. Loop tidak menambah edge antara i - 1 dan i pada dua posisi tertentu. Tulis semua output program, satu baris per fmt.Println().", en: "This graph is made of several undirected chains. The loop leaves out the edge between i - 1 and i at two positions. Write everything the program prints, one line per fmt.Println()." },
+    ...varying(
+      [3, 9],
+      (int) => {
+        const p = int(3, 8);
+        return [p, p + int(1, Math.min(p - 1, 11 - p))];
+      },
+      ([p, q]) => ({
+        explanation: {
+          id: `Ada tiga component yang mulai dari 0, ${p}, dan ${q}, berukuran ${p}, ${q - p}, dan ${12 - q}. Angka kedua bukan ukuran component itu, tetapi yang terbesar sejauh ini, jadi tidak pernah turun. Hasil akhirnya ${Math.max(p, q - p, 12 - q)}.`,
+          en: `There are three components starting at 0, ${p} and ${q}, of sizes ${p}, ${q - p} and ${12 - q}. The second number is not the size of that component but the largest so far, so it never goes down. It ends at ${Math.max(p, q - p, 12 - q)}.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+func main() {
+	n := 12
+	graph := make([][]int, n)
+	for i := 1; i < n; i++ {
+		if i == ${p} || i == ${q} {
+			continue
+		}
+		graph[i-1] = append(graph[i-1], i)
+		graph[i] = append(graph[i], i-1)
+	}
+	seen := make([]bool, n)
+	var size func(u int) int
+	size = func(u int) int {
+		seen[u] = true
+		total := 1
+		for _, v := range graph[u] {
+			if !seen[v] {
+				total += size(v)
+			}
+		}
+		return total
+	}
+	largest := 0
+	for u := range n {
+		if seen[u] {
+			continue
+		}
+		largest = max(largest, size(u))
+		fmt.Println(u, largest)
+	}
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-dfs-2-labels",
+    prompt: { id: "Graph tidak berarah ini punya vertex 0 sampai 5. Setiap component diberi nomor. Tulis semua output program, satu baris per fmt.Println().", en: "This undirected graph has vertices 0 to 5. Every component gets a number. Write everything the program prints, one line per fmt.Println()." },
+    ...varying(
+      [3, 1, 4],
+      (int) => {
+        const a = int(1, 5);
+        const rest = [1, 2, 3, 4, 5].filter((v) => v !== a);
+        const i = int(0, 3);
+        return [a, rest[i], rest[(i + int(1, 3)) % 4]];
+      },
+      ([a, b, c]) => ({
+        explanation: {
+          id: `Edge pertama menyatukan 0 dan ${a}, edge kedua menyatukan ${b} dan ${c}. Nomor diberikan menurut urutan loop luar menemukan component baru, jadi 0 dan ${a} mendapat 0. Vertex tanpa edge mendapat nomornya sendiri. Sama nomornya berarti terhubung: ${b} dengan ${c} ya, ${b} dengan 0 tidak.`,
+          en: `The first edge joins 0 and ${a}, the second joins ${b} and ${c}. Numbers are handed out in the order the outer loop finds new components, so 0 and ${a} get 0. A vertex without edges gets its own number. Equal numbers mean connected: ${b} with ${c} yes, ${b} with 0 no.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+func main() {
+	edges := [][]int{{0, ${a}}, {${b}, ${c}}}
+	graph := make([][]int, 6)
+	for _, edge := range edges {
+		u, v := edge[0], edge[1]
+		graph[u] = append(graph[u], v)
+		graph[v] = append(graph[v], u)
+	}
+	label := []int{-1, -1, -1, -1, -1, -1}
+	var mark func(u int, id int)
+	mark = func(u int, id int) {
+		label[u] = id
+		for _, v := range graph[u] {
+			if label[v] == -1 {
+				mark(v, id)
+			}
+		}
+	}
+	id := 0
+	for u := range 6 {
+		if label[u] == -1 {
+			mark(u, id)
+			id++
+		}
+	}
+	fmt.Println(label)
+	fmt.Println(label[${b}] == label[${c}], label[0] == label[${b}])
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-dfs-2-edge-states",
+    prompt: { id: "Graph ini berarah. state berisi 0 (belum), 1 (aktif), atau 2 (selesai). Tulis semua output program, satu baris per fmt.Println().", en: "This graph is directed. state holds 0 (new), 1 (active) or 2 (finished). Write everything the program prints, one line per fmt.Println()." },
+    explanation: { id: "Jalurnya 0, 2, 1. Dari 1, edge ke 0 menuju status 1, jadi ada cycle. Lalu 1 memasuki 3 dan selesai. Kembali ke 2, vertex 3 sudah berstatus 2, sehingga edge 2 -> 3 bukan cycle.", en: "The path is 0, 2, 1. From 1, the edge to 0 points at state 1, so there is a cycle. Then 1 enters 3 and finishes. Back at 2, vertex 3 is already in state 2, so the edge 2 -> 3 is not a cycle." },
+    task: {
+      type: "output",
+      code: `package main
+
+import "fmt"
+
+func main() {
+	graph := [][]int{{2}, {0, 3}, {1, 3}, {}}
+	state := make([]int, 4)
+	var visit func(u int)
+	visit = func(u int) {
+		state[u] = 1
+		for _, v := range graph[u] {
+			if state[v] == 0 {
+				visit(v)
+			} else {
+				fmt.Println(u, v, state[v])
+			}
+		}
+		state[u] = 2
+	}
+	visit(0)
+}`,
+    },
+  },
+  {
+    ...base,
+    id: "go-dfs-2-from-trace",
+    prompt: { id: "Graph ini tidak berarah. from[v] berisi vertex asal v, -1 untuk vertex awal, dan -2 selama v belum dikunjungi. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2].", en: "This graph is undirected. from[v] holds the vertex v was entered from, -1 for the start, and -2 while v has not been visited. Fill in the variables right after the given line has run. Write a slice like [1 2]." },
+    ...varying(
+      [2, 4, 3],
+      (int) => {
+        const nodes = [1, 2, 3, 4];
+        return Array.from({ length: 3 }, () => nodes.splice(int(0, nodes.length - 1), 1)[0]);
+      },
+      ([a, b, c]) => ({
+        explanation: {
+          id: `Vertex dimasuki dengan urutan 0, ${a}, ${b}, ${c}, masing-masing dari vertex sebelumnya. Vertex ${c} punya edge ke ${a}, yang sudah dikunjungi tetapi bukan asalnya, jadi ada cycle. Melihat kembali vertex asal tidak dihitung, dan vertex tanpa edge tetap bernilai -2.`,
+          en: `The vertices are entered in the order 0, ${a}, ${b}, ${c}, each from the one before. Vertex ${c} has an edge to ${a}, which is visited but is not where it came from, so there is a cycle. Seeing its own origin again does not count, and the vertex without edges stays at -2.`,
+        },
+        task: {
+          type: "trace",
+          code: `package main
+
+import "fmt"
+
+func main() {
+	graph := make([][]int, 5)
+	graph[0] = []int{${a}}
+	graph[${a}] = []int{0, ${b}, ${c}}
+	graph[${b}] = []int{${a}, ${c}}
+	graph[${c}] = []int{${b}, ${a}}
+	from := []int{-2, -2, -2, -2, -2}
+	found := -1
+	var visit func(u int, parent int)
+	visit = func(u int, parent int) {
+		from[u] = parent
+		for _, v := range graph[u] {
+			if from[v] == -2 {
+				visit(v, u)
+			} else if v != parent && found == -1 {
+				found = u
+			}
+		}
+	}
+	visit(0, -1)
+	fmt.Println(found)
+}`,
+          checkpoints: [
+            { line: 15, visit: 2, variables: ["u", "from"] },
+            { line: 15, visit: 3, variables: ["u", "from"] },
+            { line: 15, visit: 4, variables: ["u", "from"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-dfs-2-forest-count",
+    prompt: { id: "Sebuah graph tidak berarah punya 11 vertex dan 9 edge, tanpa edge ganda, dan tidak punya cycle.", en: "An undirected graph has 11 vertices and 9 edges, with no repeated edges and no cycle." },
+    choices: [
+      {
+        prompt: { id: "Banyak connected component", en: "Number of connected components" },
+        options: [
+          { id: "1", en: "1" },
+          { id: "2", en: "2" },
+          { id: "9", en: "9" },
+        ],
+      },
+      {
+        prompt: { id: "Jika ditambah satu edge baru di antara dua vertex yang sudah satu component", en: "If one new edge is added between two vertices already in the same component" },
+        options: [
+          { id: "Jumlah component berkurang satu", en: "There is one component fewer" },
+          { id: "Jumlah component tetap dan muncul cycle", en: "The count stays the same and a cycle appears" },
+          { id: "Jumlah component bertambah satu", en: "There is one component more" },
+        ],
+      },
+    ],
+    explanation: { id: "Tanpa cycle, setiap edge menyatukan dua component yang tadinya terpisah. Mulai dari 11 component, 9 edge menyisakan 11 - 9 = 2. Edge di dalam satu component tidak menyatukan apa pun, tetapi membuat jalur kedua antara dua vertex, yaitu cycle.", en: "Without a cycle, every edge joins two components that were apart. Starting from 11 components, 9 edges leave 11 - 9 = 2. An edge inside one component joins nothing, but makes a second route between two vertices, which is a cycle." },
+    task: { type: "choice", answers: [1, 1] },
+  },
+  {
+    ...base,
+    id: "go-dfs-2-forgot-finish",
+    prompt: { id: "Kode ini lupa mengubah status menjadi 2. hasCycle(0) dipanggil pada graph tersebut.", en: "This code forgets to set a state to 2. hasCycle(0) is called on the graph." },
+    code: `package main
+
+var graph = [][]int{{1, 3}, {2}, {}, {2}}
+var state = make([]int, 4)
+
+func hasCycle(u int) bool {
+	state[u] = 1
+	for _, v := range graph[u] {
+		if state[v] == 1 {
+			return true
+		}
+		if state[v] == 0 && hasCycle(v) {
+			return true
+		}
+	}
+	return false
+}
+
+func main() {
+}`,
+    choices: [
+      {
+        prompt: { id: "Hasil hasCycle(0)", en: "Result of hasCycle(0)" },
+        options: [
+          { id: "true, walaupun tidak ada cycle", en: "true, although there is no cycle" },
+          { id: "false", en: "false" },
+          { id: "Rekursi tidak berhenti", en: "The recursion never stops" },
+        ],
+      },
+      {
+        prompt: { id: "Status vertex yang semua neighbornya sudah selesai pada kode ini", en: "State of a vertex whose neighbors are all done, in this code" },
+        options: [
+          { id: "0", en: "0" },
+          { id: "1", en: "1" },
+          { id: "2", en: "2" },
+        ],
+      },
+    ],
+    explanation: { id: "Vertex 2 dicapai lewat 1, lalu lagi lewat 3. Panggilan pertamanya sudah selesai, tetapi statusnya masih 1, sehingga terlihat seperti vertex di jalur aktif. Tambahkan state[u] = 2 sebelum return false.", en: "Vertex 2 is reached through 1 and again through 3. Its first call has ended, but its state is still 1, so it looks like a vertex on the active path. Add state[u] = 2 before return false." },
+    task: { type: "choice", answers: [0, 1] },
+  },
+  {
+    ...base,
+    id: "go-dfs-2-fix-is-tree",
+    prompt: { id: "isTree(graph) harus mengembalikan true jika graph tidak berarah ini adalah tree. graph punya minimal 1 dan paling banyak 100 vertex, tanpa edge ganda dan tanpa edge ke diri sendiri. Kode ini salah, perbaiki.", en: "isTree(graph) should return true when this undirected graph is a tree. graph has at least 1 and at most 100 vertices, with no repeated edges and no edge to itself. This code is wrong, fix it." },
+    starter: `func isTree(graph [][]int) bool {
+	seen := make([]bool, len(graph))
+	var hasCycle func(u int, parent int) bool
+	hasCycle = func(u int, parent int) bool {
+		seen[u] = true
+		for _, v := range graph[u] {
+			if v == parent {
+				continue
+			}
+			if seen[v] || hasCycle(v, u) {
+				return true
+			}
+		}
+		return false
+	}
+	return !hasCycle(0, -1)
+}`,
+    solution: `func isTree(graph [][]int) bool {
+	seen := make([]bool, len(graph))
+	var hasCycle func(u int, parent int) bool
+	hasCycle = func(u int, parent int) bool {
+		seen[u] = true
+		for _, v := range graph[u] {
+			if v == parent {
+				continue
+			}
+			if seen[v] || hasCycle(v, u) {
+				return true
+			}
+		}
+		return false
+	}
+	if hasCycle(0, -1) {
+		return false
+	}
+	for _, reached := range seen {
+		if !reached {
+			return false
+		}
+	}
+	return true
+}`,
+    explanation: { id: "Tree harus tanpa cycle dan juga terhubung. Kode lama hanya memeriksa bagian yang tersambung ke vertex 0. Setelah DFS, pastikan semua vertex sudah dikunjungi.", en: "A tree must have no cycle and must also be connected. The old code only checks the part linked to vertex 0. After the DFS, make sure every vertex was visited." },
+    task: {
+      type: "code",
+      tests: [
+        { call: "isTree([][]int{{1, 2}, {0}, {0}})", expected: "true" },
+        { call: "isTree([][]int{{1}, {0}, {}})", expected: "false" },
+        { call: "isTree([][]int{{}})", expected: "true", hidden: true },
+        { call: "isTree([][]int{{1, 2}, {0, 2}, {0, 1}})", expected: "false", hidden: true },
+        { call: "isTree([][]int{{}, {2}, {1}})", expected: "false", hidden: true },
+        { call: "isTree([][]int{{1}, {0, 2}, {1, 3}, {2}})", expected: "true", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-dfs-2-sizes",
+    prompt: { id: "graph adalah adjacency list tidak berarah dengan paling banyak 100 vertex. Tulis componentSizes(graph) yang mengembalikan ukuran setiap connected component, diurutkan menurut vertex bernomor terkecil di tiap component. Graph kosong memberi hasil kosong.", en: "graph is an undirected adjacency list with at most 100 vertices. Write componentSizes(graph), which returns the size of every connected component, ordered by the smallest numbered vertex of each component. An empty graph gives an empty result." },
+    starter: `func componentSizes(graph [][]int) []int {
+	return nil
+}`,
+    solution: `func componentSizes(graph [][]int) []int {
+	seen := make([]bool, len(graph))
+	var size func(u int) int
+	size = func(u int) int {
+		seen[u] = true
+		total := 1
+		for _, v := range graph[u] {
+			if !seen[v] {
+				total += size(v)
+			}
+		}
+		return total
+	}
+	sizes := []int{}
+	for u := range len(graph) {
+		if !seen[u] {
+			sizes = append(sizes, size(u))
+		}
+	}
+	return sizes
+}`,
+    explanation: { id: "Loop vertex dari 0 ke atas dan mulai DFS hanya dari yang belum dikunjungi, sehingga urutan hasil sudah benar tanpa diurutkan. Ukuran component adalah 1 ditambah hasil semua panggilan anaknya.", en: "Loop over the vertices from 0 upward and start a DFS only at unvisited ones, so the order is right without sorting. The size of a component is 1 plus what all the child calls return." },
+    task: {
+      type: "code",
+      tests: [
+        { call: "componentSizes([][]int{{2}, {}, {0}})", expected: "[]int{2, 1}" },
+        { call: "componentSizes([][]int{{}, {2, 3}, {1}, {1}})", expected: "[]int{1, 3}" },
+        { call: "componentSizes([][]int{})", expected: "[]int{}", hidden: true },
+        { call: "componentSizes([][]int{{1, 2}, {0, 2}, {0, 1}})", expected: "[]int{3}", hidden: true },
+        { call: "componentSizes([][]int{{3}, {2}, {1}, {0}, {}})", expected: "[]int{2, 2, 1}", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-dfs-2-safe",
+    prompt: { id: "graph adalah adjacency list berarah dengan paling banyak 100 vertex. Sebuah vertex disebut aman jika tidak ada jalur dari vertex itu yang bisa masuk ke cycle. Tulis safeVertices(graph) yang mengembalikan semua vertex aman, urut dari nomor terkecil.", en: "graph is a directed adjacency list with at most 100 vertices. A vertex is safe when no path from it can enter a cycle. Write safeVertices(graph), which returns all safe vertices, from the smallest number." },
+    starter: `func safeVertices(graph [][]int) []int {
+	return nil
+}`,
+    solution: `func safeVertices(graph [][]int) []int {
+	state := make([]int, len(graph))
+	var safe func(u int) bool
+	safe = func(u int) bool {
+		if state[u] != 0 {
+			return state[u] == 2
+		}
+		state[u] = 1
+		for _, v := range graph[u] {
+			if !safe(v) {
+				return false
+			}
+		}
+		state[u] = 2
+		return true
+	}
+	result := []int{}
+	for u := range len(graph) {
+		if safe(u) {
+			result = append(result, u)
+		}
+	}
+	return result
+}`,
+    explanation: { id: "Pakai tiga status. Vertex aman hanya jika semua neighbornya aman, lalu statusnya menjadi 2. Vertex yang gagal dibiarkan berstatus 1, sehingga siapa pun yang menuju ke sana juga gagal. Vertex yang hanya menuju cycle, tanpa berada di dalamnya, juga tidak aman.", en: "Use three states. A vertex is safe only when all its neighbors are safe, and then its state becomes 2. A failed vertex stays in state 1, so anything leading there fails too. A vertex that only leads into a cycle, without being on it, is not safe either." },
+    task: {
+      type: "code",
+      tests: [
+        { call: "safeVertices([][]int{{1}, {2}, {}})", expected: "[]int{0, 1, 2}" },
+        { call: "safeVertices([][]int{{1}, {0}, {}})", expected: "[]int{2}" },
+        { call: "safeVertices([][]int{})", expected: "[]int{}", hidden: true },
+        { call: "safeVertices([][]int{{1, 3}, {2}, {1}, {}})", expected: "[]int{3}", hidden: true },
+        { call: "safeVertices([][]int{{0}, {}, {0, 1}})", expected: "[]int{1}", hidden: true },
+        { call: "safeVertices([][]int{{1, 2}, {3}, {3}, {}})", expected: "[]int{0, 1, 2, 3}", hidden: true },
       ],
     },
   },

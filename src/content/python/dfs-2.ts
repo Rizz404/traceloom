@@ -1,4 +1,5 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "dfs-2" };
 
@@ -221,6 +222,332 @@ print(state)`,
         { call: "has_cycle([[0]])", expected: "True", hidden: true },
         { call: "has_cycle([[], [2], [3], [1]])", expected: "True", hidden: true },
         { call: "has_cycle([[1, 2], [3], [3], []])", expected: "False", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-dfs-2-largest",
+    prompt: { id: "Graph ini berisi beberapa rantai tidak berarah. Loop tidak menambah edge antara i - 1 dan i pada dua posisi tertentu. Tulis semua output program, satu baris per print().", en: "This graph is made of several undirected chains. The loop leaves out the edge between i - 1 and i at two positions. Write everything the program prints, one line per print()." },
+    ...varying(
+      [3, 9],
+      (int) => {
+        const p = int(3, 8);
+        return [p, p + int(1, Math.min(p - 1, 11 - p))];
+      },
+      ([p, q]) => ({
+        explanation: {
+          id: `Ada tiga component yang mulai dari 0, ${p}, dan ${q}, berukuran ${p}, ${q - p}, dan ${12 - q}. Angka kedua bukan ukuran component itu, tetapi yang terbesar sejauh ini, jadi tidak pernah turun. Hasil akhirnya ${Math.max(p, q - p, 12 - q)}.`,
+          en: `There are three components starting at 0, ${p} and ${q}, of sizes ${p}, ${q - p} and ${12 - q}. The second number is not the size of that component but the largest so far, so it never goes down. It ends at ${Math.max(p, q - p, 12 - q)}.`,
+        },
+        task: {
+          type: "output",
+          code: `n = 12
+graph = [[] for _ in range(n)]
+for i in range(1, n):
+    if i != ${p} and i != ${q}:
+        graph[i - 1].append(i)
+        graph[i].append(i - 1)
+seen = set()
+
+def size(u):
+    seen.add(u)
+    total = 1
+    for v in graph[u]:
+        if v not in seen:
+            total += size(v)
+    return total
+
+largest = 0
+for u in range(n):
+    if u not in seen:
+        largest = max(largest, size(u))
+        print(u, largest)`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-dfs-2-labels",
+    prompt: { id: "Graph tidak berarah ini punya vertex 0 sampai 5. Setiap component diberi nomor. Tulis semua output program, satu baris per print().", en: "This undirected graph has vertices 0 to 5. Every component gets a number. Write everything the program prints, one line per print()." },
+    ...varying(
+      [3, 1, 4],
+      (int) => {
+        const a = int(1, 5);
+        const rest = [1, 2, 3, 4, 5].filter((v) => v !== a);
+        const i = int(0, 3);
+        return [a, rest[i], rest[(i + int(1, 3)) % 4]];
+      },
+      ([a, b, c]) => ({
+        explanation: {
+          id: `Edge pertama menyatukan 0 dan ${a}, edge kedua menyatukan ${b} dan ${c}. Nomor diberikan menurut urutan loop luar menemukan component baru, jadi 0 dan ${a} mendapat 0. Vertex tanpa edge mendapat nomornya sendiri. Sama nomornya berarti terhubung: ${b} dengan ${c} ya, ${b} dengan 0 tidak.`,
+          en: `The first edge joins 0 and ${a}, the second joins ${b} and ${c}. Numbers are handed out in the order the outer loop finds new components, so 0 and ${a} get 0. A vertex without edges gets its own number. Equal numbers mean connected: ${b} with ${c} yes, ${b} with 0 no.`,
+        },
+        task: {
+          type: "output",
+          code: `edges = [(0, ${a}), (${b}, ${c})]
+graph = [[] for _ in range(6)]
+for u, v in edges:
+    graph[u].append(v)
+    graph[v].append(u)
+label = [-1] * 6
+
+def mark(u, number):
+    label[u] = number
+    for v in graph[u]:
+        if label[v] == -1:
+            mark(v, number)
+
+number = 0
+for u in range(6):
+    if label[u] == -1:
+        mark(u, number)
+        number += 1
+print(label)
+print(label[${b}] == label[${c}], label[0] == label[${b}])`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-dfs-2-edge-states",
+    prompt: { id: "Graph ini berarah. state berisi 0 (belum), 1 (aktif), atau 2 (selesai). Tulis semua output program, satu baris per print().", en: "This graph is directed. state holds 0 (new), 1 (active) or 2 (finished). Write everything the program prints, one line per print()." },
+    explanation: { id: "Jalurnya 0, 2, lalu 1 selesai dan 3 dimasuki. Edge 3 -> 2 menuju status 1, artinya 2 masih aktif, jadi ada cycle 2, 3. Vertex 1 sudah selesai sebelum itu, tetapi tidak ada edge lain yang menunjuk ke sana.", en: "The path is 0, 2, then 1 finishes and 3 is entered. The edge 3 -> 2 points at state 1, meaning 2 is still active, so there is the cycle 2, 3. Vertex 1 finished earlier, but no other edge points at it." },
+    task: {
+      type: "output",
+      code: `graph = [[2], [], [1, 3], [2]]
+state = [0] * 4
+
+def visit(u):
+    state[u] = 1
+    for v in graph[u]:
+        if state[v] == 0:
+            visit(v)
+        else:
+            print(u, v, state[v])
+    state[u] = 2
+
+visit(0)`,
+    },
+  },
+  {
+    ...base,
+    id: "python-dfs-2-from-trace",
+    prompt: { id: "Graph ini tidak berarah. source[v] berisi vertex asal v, -1 untuk vertex awal, dan -2 selama v belum dikunjungi. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].", en: "This graph is undirected. source[v] holds the vertex v was entered from, -1 for the start, and -2 while v has not been visited. Fill in the variables right after the given line has run. Write a list like [1, 2]." },
+    ...varying(
+      [2, 3, 1],
+      (int) => {
+        const nodes = [1, 2, 3, 4];
+        return Array.from({ length: 3 }, () => nodes.splice(int(0, nodes.length - 1), 1)[0]);
+      },
+      ([a, b, c]) => ({
+        explanation: {
+          id: `Vertex dimasuki dengan urutan 0, ${a}, ${b}, ${c}, masing-masing dari vertex sebelumnya. Vertex ${c} punya edge ke ${a}, yang sudah dikunjungi tetapi bukan asalnya, jadi ada cycle. Melihat kembali vertex asal tidak dihitung, dan vertex tanpa edge tetap bernilai -2.`,
+          en: `The vertices are entered in the order 0, ${a}, ${b}, ${c}, each from the one before. Vertex ${c} has an edge to ${a}, which is visited but is not where it came from, so there is a cycle. Seeing its own origin again does not count, and the vertex without edges stays at -2.`,
+        },
+        task: {
+          type: "trace",
+          code: `graph = [[] for _ in range(5)]
+graph[0] = [${a}]
+graph[${a}] = [0, ${b}, ${c}]
+graph[${b}] = [${a}, ${c}]
+graph[${c}] = [${b}, ${a}]
+source = [-2] * 5
+found = []
+
+def visit(u, parent):
+    source[u] = parent
+    for v in graph[u]:
+        if source[v] == -2:
+            visit(v, u)
+        elif v != parent and not found:
+            found.append(u)
+
+visit(0, -1)
+print(found)`,
+          checkpoints: [
+            { line: 10, visit: 2, variables: ["u", "source"] },
+            { line: 10, visit: 3, variables: ["u", "source"] },
+            { line: 10, visit: 4, variables: ["u", "source"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-dfs-2-forest-count",
+    prompt: { id: "Sebuah graph tidak berarah punya 10 vertex dan 7 edge, tanpa edge ganda, dan tidak punya cycle.", en: "An undirected graph has 10 vertices and 7 edges, with no repeated edges and no cycle." },
+    choices: [
+      {
+        prompt: { id: "Banyak connected component", en: "Number of connected components" },
+        options: [
+          { id: "2", en: "2" },
+          { id: "3", en: "3" },
+          { id: "7", en: "7" },
+        ],
+      },
+      {
+        prompt: { id: "Jika ditambah satu edge baru di antara dua vertex yang sudah satu component", en: "If one new edge is added between two vertices already in the same component" },
+        options: [
+          { id: "Jumlah component berkurang satu", en: "There is one component fewer" },
+          { id: "Jumlah component tetap dan muncul cycle", en: "The count stays the same and a cycle appears" },
+          { id: "Jumlah component bertambah satu", en: "There is one component more" },
+        ],
+      },
+    ],
+    explanation: { id: "Tanpa cycle, setiap edge menyatukan dua component yang tadinya terpisah. Mulai dari 10 component, 7 edge menyisakan 10 - 7 = 3. Edge di dalam satu component tidak menyatukan apa pun, tetapi membuat jalur kedua antara dua vertex, yaitu cycle.", en: "Without a cycle, every edge joins two components that were apart. Starting from 10 components, 7 edges leave 10 - 7 = 3. An edge inside one component joins nothing, but makes a second route between two vertices, which is a cycle." },
+    task: { type: "choice", answers: [1, 1] },
+  },
+  {
+    ...base,
+    id: "python-dfs-2-forgot-finish",
+    prompt: { id: "Kode ini lupa mengubah status menjadi 2. has_cycle(0) dipanggil pada graph tersebut.", en: "This code forgets to set a state to 2. has_cycle(0) is called on the graph." },
+    code: `graph = [[2, 3], [], [1], [1]]
+state = [0] * 4
+
+def has_cycle(u):
+    state[u] = 1
+    for v in graph[u]:
+        if state[v] == 1:
+            return True
+        if state[v] == 0 and has_cycle(v):
+            return True
+    return False`,
+    choices: [
+      {
+        prompt: { id: "Hasil has_cycle(0)", en: "Result of has_cycle(0)" },
+        options: [
+          { id: "True, walaupun tidak ada cycle", en: "True, although there is no cycle" },
+          { id: "False", en: "False" },
+          { id: "Rekursi tidak berhenti", en: "The recursion never stops" },
+        ],
+      },
+      {
+        prompt: { id: "Status vertex yang semua neighbornya sudah selesai pada kode ini", en: "State of a vertex whose neighbors are all done, in this code" },
+        options: [
+          { id: "0", en: "0" },
+          { id: "1", en: "1" },
+          { id: "2", en: "2" },
+        ],
+      },
+    ],
+    explanation: { id: "Vertex 1 dicapai lewat 2, lalu lagi lewat 3. Panggilan pertamanya sudah selesai, tetapi statusnya masih 1, sehingga terlihat seperti vertex di jalur aktif. Tambahkan state[u] = 2 sebelum return False.", en: "Vertex 1 is reached through 2 and again through 3. Its first call has ended, but its state is still 1, so it looks like a vertex on the active path. Add state[u] = 2 before return False." },
+    task: { type: "choice", answers: [0, 1] },
+  },
+  {
+    ...base,
+    id: "python-dfs-2-fix-is-tree",
+    prompt: { id: "is_tree(graph) harus mengembalikan True jika graph tidak berarah ini adalah tree. graph punya minimal 1 dan paling banyak 100 vertex, tanpa edge ganda dan tanpa edge ke diri sendiri. Kode ini salah, perbaiki.", en: "is_tree(graph) should return True when this undirected graph is a tree. graph has at least 1 and at most 100 vertices, with no repeated edges and no edge to itself. This code is wrong, fix it." },
+    starter: `def is_tree(graph):
+    seen = set()
+
+    def has_cycle(u, parent):
+        seen.add(u)
+        for v in graph[u]:
+            if v == parent:
+                continue
+            if v in seen or has_cycle(v, u):
+                return True
+        return False
+
+    return not has_cycle(0, -1)`,
+    solution: `def is_tree(graph):
+    seen = set()
+
+    def has_cycle(u, parent):
+        seen.add(u)
+        for v in graph[u]:
+            if v == parent:
+                continue
+            if v in seen or has_cycle(v, u):
+                return True
+        return False
+
+    return not has_cycle(0, -1) and len(seen) == len(graph)`,
+    explanation: { id: "Tree harus tanpa cycle dan juga terhubung. Kode lama hanya memeriksa bagian yang tersambung ke vertex 0. Setelah DFS, pastikan semua vertex sudah dikunjungi.", en: "A tree must have no cycle and must also be connected. The old code only checks the part linked to vertex 0. After the DFS, make sure every vertex was visited." },
+    task: {
+      type: "code",
+      tests: [
+        { call: "is_tree([[1, 2], [0], [0]])", expected: "True" },
+        { call: "is_tree([[1], [0], []])", expected: "False" },
+        { call: "is_tree([[]])", expected: "True", hidden: true },
+        { call: "is_tree([[1, 2], [0, 2], [0, 1]])", expected: "False", hidden: true },
+        { call: "is_tree([[], [2], [1]])", expected: "False", hidden: true },
+        { call: "is_tree([[1], [0, 2], [1, 3], [2]])", expected: "True", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-dfs-2-sizes",
+    prompt: { id: "graph adalah adjacency list tidak berarah dengan paling banyak 100 vertex. Tulis component_sizes(graph) yang mengembalikan ukuran setiap connected component, diurutkan menurut vertex bernomor terkecil di tiap component. Graph kosong memberi hasil kosong.", en: "graph is an undirected adjacency list with at most 100 vertices. Write component_sizes(graph), which returns the size of every connected component, ordered by the smallest numbered vertex of each component. An empty graph gives an empty result." },
+    starter: `def component_sizes(graph):
+    pass`,
+    solution: `def component_sizes(graph):
+    seen = set()
+
+    def size(u):
+        seen.add(u)
+        total = 1
+        for v in graph[u]:
+            if v not in seen:
+                total += size(v)
+        return total
+
+    sizes = []
+    for u in range(len(graph)):
+        if u not in seen:
+            sizes.append(size(u))
+    return sizes`,
+    explanation: { id: "Loop vertex dari 0 ke atas dan mulai DFS hanya dari yang belum dikunjungi, sehingga urutan hasil sudah benar tanpa diurutkan. Ukuran component adalah 1 ditambah hasil semua panggilan anaknya.", en: "Loop over the vertices from 0 upward and start a DFS only at unvisited ones, so the order is right without sorting. The size of a component is 1 plus what all the child calls return." },
+    task: {
+      type: "code",
+      tests: [
+        { call: "component_sizes([[2], [], [0]])", expected: "[2, 1]" },
+        { call: "component_sizes([[], [2, 3], [1], [1]])", expected: "[1, 3]" },
+        { call: "component_sizes([])", expected: "[]", hidden: true },
+        { call: "component_sizes([[1, 2], [0, 2], [0, 1]])", expected: "[3]", hidden: true },
+        { call: "component_sizes([[3], [2], [1], [0], []])", expected: "[2, 2, 1]", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-dfs-2-safe",
+    prompt: { id: "graph adalah adjacency list berarah dengan paling banyak 100 vertex. Sebuah vertex disebut aman jika tidak ada jalur dari vertex itu yang bisa masuk ke cycle. Tulis safe_vertices(graph) yang mengembalikan semua vertex aman, urut dari nomor terkecil.", en: "graph is a directed adjacency list with at most 100 vertices. A vertex is safe when no path from it can enter a cycle. Write safe_vertices(graph), which returns all safe vertices, from the smallest number." },
+    starter: `def safe_vertices(graph):
+    pass`,
+    solution: `def safe_vertices(graph):
+    state = [0] * len(graph)
+
+    def safe(u):
+        if state[u] != 0:
+            return state[u] == 2
+        state[u] = 1
+        for v in graph[u]:
+            if not safe(v):
+                return False
+        state[u] = 2
+        return True
+
+    result = []
+    for u in range(len(graph)):
+        if safe(u):
+            result.append(u)
+    return result`,
+    explanation: { id: "Pakai tiga status. Vertex aman hanya jika semua neighbornya aman, lalu statusnya menjadi 2. Vertex yang gagal dibiarkan berstatus 1, sehingga siapa pun yang menuju ke sana juga gagal. Vertex yang hanya menuju cycle, tanpa berada di dalamnya, juga tidak aman.", en: "Use three states. A vertex is safe only when all its neighbors are safe, and then its state becomes 2. A failed vertex stays in state 1, so anything leading there fails too. A vertex that only leads into a cycle, without being on it, is not safe either." },
+    task: {
+      type: "code",
+      tests: [
+        { call: "safe_vertices([[1], [2], []])", expected: "[0, 1, 2]" },
+        { call: "safe_vertices([[1], [0], []])", expected: "[2]" },
+        { call: "safe_vertices([])", expected: "[]", hidden: true },
+        { call: "safe_vertices([[1, 3], [2], [1], []])", expected: "[3]", hidden: true },
+        { call: "safe_vertices([[0], [], [0, 1]])", expected: "[1]", hidden: true },
+        { call: "safe_vertices([[1, 2], [3], [3], []])", expected: "[0, 1, 2, 3]", hidden: true },
       ],
     },
   },

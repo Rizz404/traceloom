@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "prefix-sum-1" };
 const predict = {
@@ -211,6 +212,283 @@ print(left)`,
           { call: "[first_negative(0, []), first_negative(3, [-3])]", expected: "[-1, -1]", hidden: true },
           { call: "first_negative(0, [-1])", expected: "0", hidden: true },
           { call: "first_negative(2, [-2, 5, -5, -1])", expected: "3", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-1-stale",
+      prompt: predict,
+      ...varying(
+        [3, 6, 2, 4],
+        (int) => [int(1, 9), int(1, 9), int(1, 9), int(1, 9)],
+        ([a, b, c, extra]) => ({
+          explanation: {
+            id: `\`prefix\` dibuat sebelum \`nums[1]\` diubah, jadi output pertama tetap total lama ${a + b + c}. Membaca \`nums\` langsung memberi ${a + b + c + extra}. \`prefix\` tidak ikut berubah sendiri.`,
+            en: `\`prefix\` was built before \`nums[1]\` changed, so the first output line is still the old total ${a + b + c}. Reading \`nums\` directly gives ${a + b + c + extra}. \`prefix\` does not update by itself.`,
+          },
+          task: {
+            type: "output",
+            code: `nums = [${a}, ${b}, ${c}]
+prefix = [0]
+for x in nums:
+    prefix.append(prefix[-1] + x)
+nums[1] += ${extra}
+print(prefix[3] - prefix[0])
+print(sum(nums))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-1-recover",
+      prompt: {
+        id: "List aslinya tidak terlihat, hanya `prefix`-nya. Tulis semua output program, satu baris per `print()`.",
+        en: "The original list is hidden, only its `prefix` is shown. Write everything the program prints, one line per `print()`.",
+      },
+      ...varying(
+        [8, 5, 2, 7],
+        (int) => {
+          // a > down keeps prefix[2] above 0, so reading prefix[3] alone never gives index 2 by accident.
+          const down = int(1, 6);
+          return [down + int(1, 4), down, int(1, 9), int(1, 9)];
+        },
+        ([a, down, c, d]) => ({
+          explanation: {
+            id: `Elemen di index \`i\` adalah \`prefix[i + 1] - prefix[i]\`. Index 1 memberi ${-down}, karena total turun. Index 2 memberi ${c}. Baris output terakhir adalah jumlah index 2 sampai 3, yaitu ${c + d}.`,
+            en: `The element at index \`i\` is \`prefix[i + 1] - prefix[i]\`. Index 1 gives ${-down}, because the total goes down. Index 2 gives ${c}. The last output line is the sum of indexes 2 to 3, which is ${c + d}.`,
+          },
+          task: {
+            type: "output",
+            code: `prefix = [0, ${a}, ${a - down}, ${a - down + c}, ${a - down + c + d}]
+print(prefix[2] - prefix[1])
+print(prefix[3] - prefix[2])
+print(prefix[4] - prefix[2])`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-1-suffix",
+      prompt: predict,
+      ...varying(
+        [5, 1, 8],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Ini kebalikan prefix: \`suffix[i]\` adalah jumlah dari index \`i\` sampai akhir, dan diisi dari kanan. Jadi isinya [${a + b + c}, ${b + c}, ${c}, 0]. Kesalahan umum adalah membacanya seperti prefix, dari kiri.`,
+            en: `This is the mirror of a prefix: \`suffix[i]\` is the sum from index \`i\` to the end, and it is filled from the right. So it holds [${a + b + c}, ${b + c}, ${c}, 0]. The common mistake is to read it from the left like a prefix.`,
+          },
+          task: {
+            type: "output",
+            code: `nums = [${a}, ${b}, ${c}]
+suffix = [0, 0, 0, 0]
+for i in range(len(nums) - 1, -1, -1):
+    suffix[i] = suffix[i + 1] + nums[i]
+print(suffix)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-1-best-stretch",
+      prompt: {
+        id: "Program ini mencari jumlah terbesar dari elemen yang berurutan. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "This program looks for the largest sum of consecutive elements. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [3, 2, 5, 6, 4],
+        (int) => [int(1, 4), int(1, 4), int(3, 9), int(3, 9), int(1, 9)],
+        ([a, more, c, d, e]) => ({
+          explanation: {
+            id: `Jumlah sebuah potongan adalah total sekarang dikurangi total lama, jadi yang terbaik mengurangi total terkecil. Sampai elemen keempat, total terkecil adalah ${-more}. Di elemen keempat \`best\` = ${c + d}, yaitu total ${c + d - more} dikurangi ${-more}. Elemen terakhir menurunkan total, tetapi \`best\` tidak ikut turun.`,
+            en: `The sum of a stretch is the current total minus an earlier total, so the best one subtracts the smallest total. Up to the fourth element, the smallest total is ${-more}. At the fourth element \`best\` = ${c + d}, the total ${c + d - more} minus ${-more}. The last element lowers the total, but \`best\` does not go down.`,
+          },
+          task: {
+            type: "trace",
+            code: `nums = [${a}, ${-(a + more)}, ${c}, ${d}, ${-e}]
+total = 0
+lowest = 0
+best = 0
+for x in nums:
+    total += x
+    best = max(best, total - lowest)
+    lowest = min(lowest, total)`,
+            checkpoints: [
+              { line: 8, visit: 2, variables: ["total", "lowest", "best"] },
+              { line: 8, visit: 4, variables: ["total", "lowest", "best"] },
+              { line: 8, visit: 5, variables: ["total", "lowest", "best"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-1-even-count",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].",
+        en: "Fill in the variables right after the given line has run. Write a list like [1, 2].",
+      },
+      ...varying(
+        [5, 8, 6, 11, 2],
+        (int) => [int(0, 9) * 2 + 1, int(1, 10) * 2, int(1, 20), int(1, 20), int(1, 20)],
+        (nums) => {
+          const prefix = [0];
+          for (const x of nums) prefix.push(prefix[prefix.length - 1] + (x % 2 === 0 ? 1 : 0));
+          return {
+            explanation: {
+              id: `Yang dijumlahkan bukan nilai elemennya, tetapi 1 untuk angka genap dan 0 untuk ganjil. Jadi \`prefix[i]\` adalah banyaknya angka genap di \`i\` elemen pertama, dan hasil akhirnya [${prefix.join(", ")}]. Banyaknya genap di suatu rentang tetap satu pengurangan.`,
+              en: `What is added is not the element itself but 1 for an even number and 0 for an odd one. So \`prefix[i]\` is how many even numbers are in the first \`i\` elements, and it ends as [${prefix.join(", ")}]. The even count of any range is still one subtraction.`,
+            },
+            task: {
+              type: "trace",
+              code: `nums = [${nums.join(", ")}]
+prefix = [0]
+for i in range(len(nums)):
+    add = 0
+    if nums[i] % 2 == 0:
+        add = 1
+    prefix.append(prefix[i] + add)`,
+              checkpoints: [
+                { line: 7, visit: 2, variables: ["prefix"] },
+                { line: 7, visit: 3, variables: ["prefix"] },
+                { line: 7, visit: 5, variables: ["prefix"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-1-entry-meaning",
+      prompt: {
+        id: "`nums` punya 6 elemen, dan `prefix` dibuat dengan 0 di depan.",
+        en: "`nums` has 6 elements, and `prefix` is built with a leading 0.",
+      },
+      choices: [
+        {
+          prompt: { id: "`len(prefix)`", en: "`len(prefix)`" },
+          options: [
+            { id: "5", en: "5" },
+            { id: "6", en: "6" },
+            { id: "7", en: "7" },
+          ],
+        },
+        {
+          prompt: { id: "Isi `prefix[3]`", en: "What `prefix[3]` holds" },
+          options: [
+            { id: "Jumlah index 0 sampai 3", en: "The sum of indexes 0 to 3" },
+            { id: "Jumlah index 0 sampai 2", en: "The sum of indexes 0 to 2" },
+            { id: "Jumlah index 1 sampai 3", en: "The sum of indexes 1 to 3" },
+            { id: "`nums[3]` saja", en: "Only `nums[3]`" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Ada satu entry untuk setiap elemen, ditambah 0 di depan, jadi panjangnya 7. `prefix[3]` adalah jumlah 3 elemen pertama, yaitu index 0, 1, dan 2.",
+        en: "There is one entry per element plus the leading 0, so the length is 7. `prefix[3]` is the sum of the first 3 elements, which are indexes 0, 1 and 2.",
+      },
+      task: { type: "choice", answers: [2, 1] },
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-1-when",
+      prompt: { id: "Pilih jawaban yang paling tepat.", en: "Pick the best answer." },
+      choices: [
+        {
+          prompt: { id: "Kapan list prefix paling berguna?", en: "When does a prefix list help the most?" },
+          options: [
+            { id: "Menjumlahkan seluruh list satu kali", en: "Adding up the whole list once" },
+            { id: "Ribuan pertanyaan jumlah rentang, list tidak berubah", en: "Thousands of range sum questions, the list never changes" },
+            { id: "List diubah sebelum setiap pertanyaan", en: "The list changes before every question" },
+          ],
+        },
+        {
+          prompt: { id: "Kamu hanya mencetak saldo terbaru setelah tiap transaksi. Memori tambahan yang cukup?", en: "You only print the latest balance after each transaction. How much extra memory is enough?" },
+          options: [
+            { id: "O(1), satu variabel", en: "O(1), one variable" },
+            { id: "O(n), list prefix", en: "O(n), a prefix list" },
+            { id: "O(n²), semua rentang", en: "O(n²), every range" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Prefix dibayar sekali lalu dipakai berkali-kali. Untuk satu jumlah, `sum(nums)` sudah cukup, dan kalau list sering berubah prefix harus dibangun ulang. Total lama tidak pernah dibaca lagi saat hanya mencetak saldo, jadi satu variabel cukup.",
+        en: "A prefix is paid for once and used many times. For a single sum `sum(nums)` is enough, and if the list keeps changing the prefix must be rebuilt. Old totals are never read again when you only print the balance, so one variable is enough.",
+      },
+      task: { type: "choice", answers: [1, 0] },
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-1-ways-to-split",
+      prompt: {
+        id: "`nums` dipotong menjadi bagian kiri dan kanan yang keduanya tidak kosong. Tulis `ways_to_split(nums)` yang mengembalikan banyaknya titik potong di mana jumlah kiri lebih besar atau sama dengan jumlah kanan. Kalau elemennya kurang dari 2, hasilnya 0. Angka boleh negatif.",
+        en: "`nums` is cut into a left and a right part, both non-empty. Write `ways_to_split(nums)`, which returns how many cut points give a left sum greater than or equal to the right sum. With fewer than 2 elements the result is 0. Numbers may be negative.",
+      },
+      starter: `def ways_to_split(nums):
+    return 0`,
+      solution: `def ways_to_split(nums):
+    total = sum(nums)
+    left = 0
+    ways = 0
+    for i in range(len(nums) - 1):
+        left += nums[i]
+        if left >= total - left:
+            ways += 1
+    return ways`,
+      explanation: {
+        id: "Hitung total sekali. Saat berjalan, jumlah kanan adalah `total - left`, tanpa menjumlahkan ulang. Loop berhenti sebelum elemen terakhir supaya bagian kanan tidak kosong.",
+        en: "Compute the total once. While walking, the right sum is `total - left`, with no adding up again. The loop stops before the last element so the right part is never empty.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "ways_to_split([3, 1, 2])", expected: "2" },
+          { call: "ways_to_split([1, 2, 9])", expected: "0" },
+          { call: "[ways_to_split([]), ways_to_split([5])]", expected: "[0, 0]", hidden: true },
+          { call: "ways_to_split([0, 0, 0])", expected: "2", hidden: true },
+          { call: "ways_to_split([-2, 1, -3])", expected: "2", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-1-fix-highest",
+      prompt: {
+        id: "Pendaki mulai di ketinggian 0, dan tiap elemen `gains` adalah perubahan ketinggian. `highest_point(gains)` harus mengembalikan ketinggian tertinggi yang pernah dicapai, termasuk titik awal. Kalau `gains` kosong, hasilnya 0. Kode ini salah. Perbaiki.",
+        en: "A hiker starts at height 0, and each element of `gains` is a change in height. `highest_point(gains)` must return the highest height ever reached, including the start. With empty `gains` the result is 0. This code is wrong. Fix it.",
+      },
+      starter: `def highest_point(gains):
+    height = 0
+    best = gains[0]
+    for gain in gains:
+        height += gain
+        best = max(best, height)
+    return best`,
+      solution: `def highest_point(gains):
+    height = 0
+    best = 0
+    for gain in gains:
+        height += gain
+        best = max(best, height)
+    return best`,
+      explanation: {
+        id: "Ketinggian adalah running total, dan 0 di depan juga salah satu entry-nya. Karena `best` mulai dari `gains[0]`, titik awal terlewat saat semua total negatif, dan `gains` kosong menimbulkan `IndexError`.",
+        en: "The height is a running total, and the leading 0 is one of its entries. Because `best` starts at `gains[0]`, the start is missed when every total is negative, and empty `gains` raises `IndexError`.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "highest_point([-5, 1, 5, 0, -7])", expected: "1" },
+          { call: "highest_point([-4, -3, -2])", expected: "0" },
+          { call: "highest_point([])", expected: "0", hidden: true },
+          { call: "highest_point([2, 3])", expected: "5", hidden: true },
+          { call: "highest_point([-1])", expected: "0", hidden: true },
         ],
       },
     },

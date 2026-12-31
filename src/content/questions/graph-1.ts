@@ -1,4 +1,5 @@
 import type { Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "graph-1" };
 
@@ -176,6 +177,319 @@ console.log(matrix[2]);`,
         { call: "inDegrees(0, [])", expected: "[]", hidden: true },
         { call: "inDegrees(3, [])", expected: "[0, 0, 0]", hidden: true },
         { call: "inDegrees(4, [[3, 0], [2, 0], [1, 0]])", expected: "[3, 0, 0, 0]", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "graph-1-tree",
+    prompt: {
+      id: "Tiga graph tidak berarah, masing-masing punya vertex 0 sampai 3. Tiap baris adalah daftar edge satu graph.",
+      en: "Three undirected graphs, each with vertices 0 to 3. Each line is the edge list of one graph.",
+    },
+    code: `const a = [[0, 1], [1, 2], [2, 0]];
+const b = [[0, 1], [0, 2], [2, 3]];
+const c = [[0, 1], [2, 3]];`,
+    choices: [
+      {
+        prompt: { id: "Graph yang merupakan tree", en: "The graph that is a tree" },
+        options: [
+          { id: "a", en: "a" },
+          { id: "b", en: "b" },
+          { id: "c", en: "c" },
+        ],
+      },
+      {
+        prompt: { id: "Graph yang vertex 3-nya tidak punya edge", en: "The graph where vertex 3 has no edge" },
+        options: [
+          { id: "b", en: "b" },
+          { id: "c", en: "c" },
+          { id: "a", en: "a" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Tree harus terhubung semua dan tanpa cycle, dan hanya b yang memenuhi keduanya. a punya cycle 0, 1, 2 dan vertex 3 terpisah. c tidak punya cycle, tetapi terdiri dari dua bagian, jadi bukan tree.",
+      en: "A tree must be fully connected and have no cycle, and only b does both. a has the cycle 0, 1, 2 and vertex 3 stands apart. c has no cycle, but it has two parts, so it is not a tree.",
+    },
+    task: { type: "choice", answers: [1, 2] },
+  },
+  {
+    ...base,
+    id: "graph-1-star-degrees",
+    prompt: {
+      id: "Graph ini tidak berarah. Tulis semua output program, satu baris per console.log().",
+      en: "This graph is undirected. Write everything the program prints, one line per console.log().",
+    },
+    ...varying(
+      [6, 1],
+      (int) => [int(4, 9), int(0, 3)],
+      ([n, hub]) => ({
+        explanation: {
+          id: `hub terhubung ke semua vertex lain, jadi degree-nya ${n - 1}. Vertex setelahnya hanya punya satu edge, yaitu ke hub. Jumlah panjang semua daftar adalah ${2 * n - 2}, dua kali banyaknya edge (${n - 1}), karena tiap edge tercatat di dua daftar.`,
+          en: `hub is linked to every other vertex, so its degree is ${n - 1}. The vertex after it has a single edge, to hub. The lengths of all lists add up to ${2 * n - 2}, twice the number of edges (${n - 1}), because every edge is recorded in two lists.`,
+        },
+        task: {
+          type: "output",
+          code: `const n = ${n};
+const hub = ${hub};
+const graph: number[][] = [];
+for (let v = 0; v < n; v++) graph.push([]);
+for (let v = 0; v < n; v++) {
+  if (v === hub) continue;
+  graph[hub].push(v);
+  graph[v].push(hub);
+}
+let total = 0;
+for (const list of graph) total += list.length;
+console.log(graph[hub].length);
+console.log(graph[(hub + 1) % n].length);
+console.log(total);`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "graph-1-matrix-neighbors",
+    prompt: {
+      id: "Graph tidak berarah ini disimpan sebagai adjacency matrix. Tulis semua output program, satu baris per console.log().",
+      en: "This undirected graph is stored as an adjacency matrix. Write everything the program prints, one line per console.log().",
+    },
+    ...varying(
+      [7, 4, 2],
+      (int) => {
+        const n = int(6, 8);
+        const first = int(2, n - 1);
+        return [n, first, int(1, first - 1)];
+      },
+      ([n, first, second]) => ({
+        explanation: {
+          id: `Loop membaca kolom dari 0 ke atas, jadi ${second} dicetak sebelum ${first}, walaupun edge ke ${first} ditambahkan lebih dulu. Matrix tidak mengingat urutan edge. checks menjadi ${n}, karena semua kolom harus diperiksa walaupun vertex 0 hanya punya 2 neighbor.`,
+          en: `The loop reads the columns from 0 upward, so ${second} is printed before ${first}, although the edge to ${first} was added first. A matrix does not remember the order of edges. checks ends at ${n}, because every column has to be read even though vertex 0 has only 2 neighbors.`,
+        },
+        task: {
+          type: "output",
+          code: `const n = ${n};
+const matrix: number[][] = [];
+for (let u = 0; u < n; u++) {
+  matrix.push([]);
+  for (let v = 0; v < n; v++) matrix[u].push(0);
+}
+for (const v of [${first}, ${second}]) {
+  matrix[0][v] = 1;
+  matrix[v][0] = 1;
+}
+let checks = 0;
+for (let v = 0; v < n; v++) {
+  checks++;
+  if (matrix[0][v] === 1) console.log(v);
+}
+console.log("checks", checks);`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "graph-1-names",
+    prompt: {
+      id: "Vertex graph tidak berarah ini adalah nama orang, disimpan dalam Map. Tulis semua output program, satu baris per console.log().",
+      en: "The vertices of this undirected graph are names of people, kept in a Map. Write everything the program prints, one line per console.log().",
+    },
+    explanation: {
+      id: "Daftar ana berisi cici lalu budi, mengikuti urutan edge. dodi didaftarkan tanpa edge, jadi daftarnya ada tetapi panjangnya 0. eka tidak pernah didaftarkan, jadi has bernilai false. Vertex tanpa teman berbeda dengan vertex yang tidak ada.",
+      en: "The list of ana holds cici and then budi, following the order of the edges. dodi was added without an edge, so the list exists but has length 0. eka was never added, so has gives false. A vertex without friends is not the same as a missing vertex.",
+    },
+    task: {
+      type: "output",
+      code: `const graph = new Map<string, string[]>();
+for (const name of ["ana", "budi", "cici", "dodi"]) graph.set(name, []);
+const edges = [["cici", "ana"], ["ana", "budi"]];
+for (const [a, b] of edges) {
+  graph.get(a)!.push(b);
+  graph.get(b)!.push(a);
+}
+console.log(graph.get("ana")!.join(" "));
+console.log(graph.get("dodi")!.length);
+console.log(graph.has("dodi"), graph.has("eka"));`,
+    },
+  },
+  {
+    ...base,
+    id: "graph-1-weighted",
+    prompt: {
+      id: "Graph berarah berbobot: tiap neighbor disimpan sebagai [neighbor, bobot]. Program mencari neighbor termurah dari vertex 0. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "A directed weighted graph: each neighbor is stored as [neighbor, weight]. The program looks for the cheapest neighbor of vertex 0. Fill in the variables right after the given line has run.",
+    },
+    ...varying(
+      [7, 2, 5],
+      (int) => [int(5, 9), int(1, 4), int(5, 9)],
+      ([a, b, c]) => ({
+        explanation: {
+          id: `Angka pertama di pasangan adalah vertex, angka kedua bobot edge. Neighbor 1 menjadi yang termurah dengan bobot ${a}, lalu neighbor 2 menggantinya dengan ${b}. Bobot ke neighbor 3 (${c}) tidak lebih kecil, jadi tidak ada yang berubah.`,
+          en: `The first number of a pair is the vertex, the second the weight of the edge. Neighbor 1 becomes the cheapest with weight ${a}, then neighbor 2 replaces it with ${b}. The weight to neighbor 3 (${c}) is not smaller, so nothing changes.`,
+        },
+        task: {
+          type: "trace",
+          code: `const graph: number[][][] = [[[1, ${a}], [2, ${b}], [3, ${c}]], [], [], []];
+let best = -1;
+let lowest = 100;
+let checked = 0;
+for (const [v, weight] of graph[0]) {
+  if (weight < lowest) {
+    best = v;
+    lowest = weight;
+  }
+  checked++;
+}
+console.log(best, lowest);`,
+          checkpoints: [
+            { line: 10, visit: 1, variables: ["best", "lowest"] },
+            { line: 10, visit: 2, variables: ["best", "lowest"] },
+            { line: 10, visit: 3, variables: ["best", "lowest"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "graph-1-reverse-trace",
+    prompt: {
+      id: "Program ini membalik arah semua edge dari sebuah graph berarah. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array bersarang seperti [[1], []].",
+      en: "This program reverses every edge of a directed graph. Fill in the variables right after the given line has run. Write a nested array like [[1], []].",
+    },
+    explanation: {
+      id: "Edge u→v menjadi v→u, jadi yang ditambah adalah daftar v dengan isi u. Daftar reversed[2] akhirnya berisi 0, 1, dan 3, yaitu semua vertex yang menunjuk 2. Tidak ada yang menunjuk 3, jadi daftarnya tetap kosong.",
+      en: "The edge u→v becomes v→u, so u is added to the list of v. reversed[2] ends up with 0, 1 and 3, all the vertices that point at 2. Nothing points at 3, so its list stays empty.",
+    },
+    task: {
+      type: "trace",
+      code: `const graph = [[2, 1], [2], [], [2]];
+const reversed: number[][] = [[], [], [], []];
+for (let u = 0; u < graph.length; u++) {
+  for (const v of graph[u]) {
+    reversed[v].push(u);
+  }
+}
+console.log(reversed);`,
+      checkpoints: [
+        { line: 5, visit: 2, variables: ["reversed"] },
+        { line: 5, visit: 3, variables: ["reversed"] },
+        { line: 5, visit: 4, variables: ["reversed"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "graph-1-memory",
+    prompt: {
+      id: "Sebuah graph tidak berarah punya 1000 vertex dan 1500 edge.",
+      en: "An undirected graph has 1000 vertices and 1500 edges.",
+    },
+    choices: [
+      {
+        prompt: { id: "Banyak sel pada adjacency matrix", en: "Number of cells in the adjacency matrix" },
+        options: [
+          { id: "3000", en: "3000" },
+          { id: "1000000", en: "1000000" },
+          { id: "1500", en: "1500" },
+        ],
+      },
+      {
+        prompt: { id: "Total entri neighbor di semua adjacency list", en: "Total neighbor entries in all adjacency lists" },
+        options: [
+          { id: "3000", en: "3000" },
+          { id: "1500", en: "1500" },
+          { id: "1000000", en: "1000000" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Matrix selalu berukuran V kali V, yaitu 1000 kali 1000, berapa pun edge-nya. Adjacency list mencatat setiap edge tidak berarah dua kali, jadi ada 3000 entri. Untuk graph yang jarang edge-nya, list jauh lebih hemat.",
+      en: "A matrix is always V by V, 1000 times 1000, however many edges there are. Adjacency lists record every undirected edge twice, so there are 3000 entries. For a graph with few edges, lists are far smaller.",
+    },
+    task: { type: "choice", answers: [1, 0] },
+  },
+  {
+    ...base,
+    id: "graph-1-fix-max-degree",
+    prompt: {
+      id: "maxDegreeVertex(graph) harus mengembalikan vertex dengan neighbor terbanyak pada graph tidak berarah. Jika seri, ambil nomor terkecil. Jika graph tidak punya vertex, kembalikan -1. Kode ini salah, perbaiki.",
+      en: "maxDegreeVertex(graph) should return the vertex with the most neighbors in an undirected graph. On a tie, take the smallest number. If the graph has no vertex, return -1. This code is wrong, fix it.",
+    },
+    starter: `function maxDegreeVertex(graph: number[][]): number {
+  let best = -1;
+  let most = -1;
+  for (let u = 0; u < graph.length; u++) {
+    for (const v of graph[u]) {
+      if (v > most) {
+        most = v;
+        best = u;
+      }
+    }
+  }
+  return best;
+}`,
+    solution: `function maxDegreeVertex(graph: number[][]): number {
+  let best = -1;
+  let most = -1;
+  for (let u = 0; u < graph.length; u++) {
+    if (graph[u].length > most) {
+      most = graph[u].length;
+      best = u;
+    }
+  }
+  return best;
+}`,
+    explanation: {
+      id: "Degree adalah panjang daftar neighbor, bukan nomor neighbor yang terbesar. Kode lama membandingkan nomor vertex. Pakai > agar saat seri vertex yang lebih awal tetap dipilih, dan mulai dari -1 agar vertex tanpa edge pun bisa terpilih.",
+      en: "The degree is the length of the neighbor list, not the largest neighbor number. The old code compared vertex numbers. Use > so the earlier vertex stays on a tie, and start from -1 so that even a vertex without edges can be chosen.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "maxDegreeVertex([[1], [0, 2], [1]])", expected: "1" },
+        { call: "maxDegreeVertex([[2, 1], [0, 3], [0], [1]])", expected: "0" },
+        { call: "maxDegreeVertex([])", expected: "-1", hidden: true },
+        { call: "maxDegreeVertex([[], []])", expected: "0", hidden: true },
+        { call: "maxDegreeVertex([[3], [3], [3], [0, 1, 2]])", expected: "3", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "graph-1-matrix-to-list",
+    prompt: {
+      id: "matrix adalah adjacency matrix berarah berukuran n kali n, dengan n paling banyak 50. Tulis matrixToList(matrix) yang mengembalikan adjacency list-nya, dengan neighbor urut dari nomor terkecil. Nilai 1 di matrix[u][u] berarti u ada di daftarnya sendiri.",
+      en: "matrix is a directed adjacency matrix of size n by n, with n at most 50. Write matrixToList(matrix), which returns its adjacency list, with neighbors ordered from the smallest number. A 1 at matrix[u][u] means u is in its own list.",
+    },
+    starter: `function matrixToList(matrix: number[][]): number[][] {
+
+}`,
+    solution: `function matrixToList(matrix: number[][]): number[][] {
+  const graph: number[][] = [];
+  for (let u = 0; u < matrix.length; u++) {
+    graph.push([]);
+    for (let v = 0; v < matrix.length; v++) {
+      if (matrix[u][v] === 1) graph[u].push(v);
+    }
+  }
+  return graph;
+}`,
+    explanation: {
+      id: "Baris u berisi edge yang keluar dari u, dan yang disimpan adalah nomor kolom v, bukan isi selnya. Seluruh baris harus dibaca, karena graph berarah: hanya memeriksa setengah matrix akan kehilangan edge.",
+      en: "Row u holds the edges leaving u, and what you store is the column number v, not the value of the cell. The whole row must be read, because the graph is directed: checking only half the matrix loses edges.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "matrixToList([[0, 1, 1], [0, 0, 0], [0, 1, 0]])", expected: "[[1, 2], [], [1]]" },
+        { call: "matrixToList([[0, 0], [1, 0]])", expected: "[[], [0]]" },
+        { call: "matrixToList([])", expected: "[]", hidden: true },
+        { call: "matrixToList([[1]])", expected: "[[0]]", hidden: true },
+        { call: "matrixToList([[0, 0, 0], [0, 0, 0], [0, 0, 0]])", expected: "[[], [], []]", hidden: true },
       ],
     },
   },

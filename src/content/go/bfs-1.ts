@@ -1,4 +1,5 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "bfs-1" };
 const rules = {
@@ -248,6 +249,408 @@ func main() {
         { call: "levelGroups([][]int{{}}, 0)", expected: "[][]int{{0}}", hidden: true },
         { call: "levelGroups([][]int{{2, 1}, {}, {3}, {}, {}}, 0)", expected: "[][]int{{0}, {2, 1}, {3}}", hidden: true },
         { call: "levelGroups([][]int{{1}, {2}, {0}}, 2)", expected: "[][]int{{2}, {0}, {1}}", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-bfs-1-late-mark",
+    prompt: {
+      id: "BFS ini baru menandai vertex saat ia keluar dari queue. Tulis semua output program, satu baris per fmt.Println().",
+      en: "This BFS marks a vertex only when it leaves the queue. Write everything the program prints, one line per fmt.Println().",
+    },
+    ...varying(
+      [3, 3],
+      (int) => [int(3, 8), int(2, 5)],
+      ([k, s]) => ({
+        explanation: {
+          id: `Vertex 0 punya ${k} neighbor, dan masing-masing menunjuk ke ${s} vertex yang sama di level 2. Vertex level 2 belum ditandai selama level 1 diproses, jadi tiap vertex itu masuk ${k} kali. Total yang masuk queue 1 + ${k} + ${k * s} = ${1 + k + k * s}, padahal vertex berbeda hanya ${1 + k + s}. Tandai saat masuk queue agar tidak terjadi.`,
+          en: `Vertex 0 has ${k} neighbors, and each of them points at the same vertices on level 2 (${s} of them). A level 2 vertex is still unmarked while level 1 is processed, so each one enters ${k} times. In total 1 + ${k} + ${k * s} = ${1 + k + k * s} entries go into the queue, while there are only ${1 + k + s} different vertices. Mark on entry to avoid this.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+func main() {
+	k := ${k}
+	s := ${s}
+	graph := make([][]int, 1+k+s)
+	for i := 1; i <= k; i++ {
+		graph[0] = append(graph[0], i)
+		for j := 1; j <= s; j++ {
+			graph[i] = append(graph[i], k+j)
+		}
+	}
+	seen := map[int]bool{}
+	queue := []int{0}
+	for head := 0; head < len(queue); head++ {
+		seen[queue[head]] = true
+		for _, v := range graph[queue[head]] {
+			if !seen[v] {
+				queue = append(queue, v)
+			}
+		}
+	}
+	fmt.Println(len(queue))
+	fmt.Println(len(seen))
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bfs-1-chain-middle",
+    prompt: {
+      id: "Graph ini berupa rantai tidak berarah 0, 1, 2, dan seterusnya, dan BFS mulai dari tengahnya. Tulis output program.",
+      en: "This graph is an undirected chain 0, 1, 2 and so on, and BFS starts in its middle. Write the output of the program.",
+    },
+    ...varying(
+      [9, 3],
+      (int) => {
+        const n = int(5, 10);
+        return [n, int(2, n - 2)];
+      },
+      ([n, s]) => ({
+        explanation: {
+          id: `Daftar neighbor vertex di tengah rantai berisi vertex kiri lalu vertex kanan, jadi level 1 berisi ${s - 1} lalu ${s + 1}. BFS terus bergantian ke dua sisi selama keduanya masih punya vertex. Ia tidak menghabiskan satu sisi dulu.`,
+          en: `The neighbor list of a vertex inside the chain holds the left vertex and then the right one, so level 1 is ${s - 1} then ${s + 1}. BFS keeps taking turns between the two sides while both still have vertices. It does not finish one side first.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+func main() {
+	n := ${n}
+	graph := make([][]int, n)
+	for i := 1; i < n; i++ {
+		graph[i-1] = append(graph[i-1], i)
+		graph[i] = append(graph[i], i-1)
+	}
+	seen := make([]bool, n)
+	seen[${s}] = true
+	queue := []int{${s}}
+	for head := 0; head < len(queue); head++ {
+		for _, v := range graph[queue[head]] {
+			if !seen[v] {
+				seen[v] = true
+				queue = append(queue, v)
+			}
+		}
+	}
+	fmt.Println(queue)
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bfs-1-waiting",
+    prompt: {
+      id: "Setelah memproses sebuah vertex, program mencetak vertex itu dan banyaknya vertex yang masih menunggu di queue. Tulis semua output program, satu baris per fmt.Println().",
+      en: "After processing a vertex, the program prints it and the number of vertices still waiting in the queue. Write everything the program prints, one line per fmt.Println().",
+    },
+    explanation: {
+      id: "len(queue) setelah vertex depan dibuang dan neighbornya ditambahkan adalah banyaknya yang masih antre. Saat 3 diproses, 1 masih menunggu, lalu 4 dan 5 bergabung di belakangnya. Karena itu angkanya naik menjadi 3.",
+      en: "len(queue) after the front vertex is removed and its neighbors are added is the number still in line. When 3 is processed, 1 is still waiting, and 4 and 5 join behind it. That is why the number rises to 3.",
+    },
+    task: {
+      type: "output",
+      code: `package main
+
+import "fmt"
+
+func main() {
+	graph := [][]int{{3, 1}, {2}, {}, {4, 5}, {6}, {}, {}}
+	seen := make([]bool, 7)
+	seen[0] = true
+	queue := []int{0}
+	for len(queue) > 0 {
+		u := queue[0]
+		queue = queue[1:]
+		for _, v := range graph[u] {
+			if !seen[v] {
+				seen[v] = true
+				queue = append(queue, v)
+			}
+		}
+		fmt.Println(u, len(queue))
+	}
+}`,
+    },
+  },
+  {
+    ...base,
+    id: "go-bfs-1-number-graph",
+    prompt: {
+      id: "Graph ini tidak disimpan: neighbor dari angka u adalah u + s lalu u * 2. Loop hanya memproses 4 vertex pertama. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2].",
+      en: "This graph is not stored: the neighbors of a number u are u + s and then u * 2. The loop processes only the first 4 vertices. Fill in the variables right after the given line has run. Write a slice like [1 2].",
+    },
+    ...varying(
+      [4],
+      (int) => [int(2, 30)],
+      ([s]) => ({
+        explanation: {
+          id: `Vertex bisa berupa angka apa saja, dan neighbornya dihitung saat diperlukan. Dari ${s}, kedua langkah sama-sama menghasilkan ${2 * s}, jadi ia masuk sekali. Dari ${3 * s}, angka ${4 * s} sudah ada di seen dan hanya ${6 * s} yang masuk.`,
+          en: `A vertex can be any number, and its neighbors are worked out when needed. From ${s}, both moves give ${2 * s}, so it enters once. From ${3 * s}, the number ${4 * s} is already in seen and only ${6 * s} enters.`,
+        },
+        task: {
+          type: "trace",
+          code: `package main
+
+import "fmt"
+
+func main() {
+	s := ${s}
+	seen := map[int]bool{s: true}
+	queue := []int{s}
+	for head := range 4 {
+		u := queue[head]
+		for _, v := range []int{u + s, u * 2} {
+			if !seen[v] {
+				seen[v] = true
+				queue = append(queue, v)
+			}
+		}
+		fmt.Println(u)
+	}
+}`,
+          checkpoints: [
+            { line: 17, visit: 2, variables: ["u", "queue"] },
+            { line: 17, visit: 3, variables: ["u", "queue"] },
+            { line: 17, visit: 4, variables: ["u", "queue"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bfs-1-level-size",
+    prompt: {
+      id: "Program ini mencatat ukuran level sebelum memprosesnya. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2].",
+      en: "This program notes the size of a level before processing it. Fill in the variables right after the given line has run. Write a slice like [1 2].",
+    },
+    explanation: {
+      id: "size dihitung sekali di awal level, sehingga vertex yang ditambahkan selama level itu tidak ikut diproses sekarang. Setiap putaran loop luar menghabiskan tepat satu level, dan head bertambah sebanyak size.",
+      en: "size is computed once at the start of a level, so vertices added during that level are not processed yet. Every turn of the outer loop uses up exactly one level, and head grows by size.",
+    },
+    task: {
+      type: "trace",
+      code: `package main
+
+import "fmt"
+
+func main() {
+	graph := [][]int{{1, 3}, {2}, {4}, {2, 5}, {}, {4}}
+	seen := make([]bool, 6)
+	seen[0] = true
+	queue := []int{0}
+	head := 0
+	for head < len(queue) {
+		size := len(queue) - head
+		for i := 0; i < size; i++ {
+			for _, v := range graph[queue[head]] {
+				if !seen[v] {
+					seen[v] = true
+					queue = append(queue, v)
+				}
+			}
+			head++
+		}
+		fmt.Println(size)
+	}
+}`,
+      checkpoints: [
+        { line: 22, visit: 1, variables: ["size", "head", "queue"] },
+        { line: 22, visit: 2, variables: ["size", "head", "queue"] },
+        { line: 22, visit: 3, variables: ["size", "head", "queue"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-bfs-1-stack-swap",
+    prompt: {
+      id: "Program ini mirip BFS, tetapi mengambil vertex dari belakang slice.",
+      en: "This program looks like BFS, but takes vertices from the back of the slice.",
+    },
+    code: `package main
+
+import "fmt"
+
+func main() {
+	graph := [][]int{{4, 2}, {}, {1}, {}, {3}}
+	seen := make([]bool, 5)
+	seen[0] = true
+	todo := []int{0}
+	for len(todo) > 0 {
+		u := todo[len(todo)-1]
+		todo = todo[:len(todo)-1]
+		fmt.Println(u)
+		for _, v := range graph[u] {
+			if !seen[v] {
+				seen[v] = true
+				todo = append(todo, v)
+			}
+		}
+	}
+}`,
+    choices: [
+      {
+        prompt: { id: "Urutan yang dicetak", en: "The order printed" },
+        options: [
+          { id: "0, 4, 2, 3, 1", en: "0, 4, 2, 3, 1" },
+          { id: "0, 2, 1, 4, 3", en: "0, 2, 1, 4, 3" },
+          { id: "0, 4, 3, 2, 1", en: "0, 4, 3, 2, 1" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Mengambil dari belakang membuat slice menjadi stack: yang terakhir ditemukan diproses lebih dulu. Setelah 0, vertex 2 diambil sebelum 4, lalu langsung turun ke 1. Urutannya tidak lagi level demi level, karena itu BFS harus memakai queue.",
+      en: "Taking from the back turns the slice into a stack: what was found last is processed first. After 0, vertex 2 is taken before 4, and then it goes straight down to 1. The order is no longer level by level, which is why BFS needs a queue.",
+    },
+    task: { type: "choice", answers: [1] },
+  },
+  {
+    ...base,
+    id: "go-bfs-1-level-of",
+    prompt: {
+      id: "Graph ini berarah. BFS mulai dari vertex 0.",
+      en: "This graph is directed. BFS starts at vertex 0.",
+    },
+    code: `package main
+
+var graph = [][]int{
+	{3, 4}, // 0
+	{4},    // 1
+	{0},    // 2
+	{1},    // 3
+	{2},    // 4
+}
+
+func main() {
+}`,
+    choices: [
+      {
+        prompt: { id: "Level vertex 2", en: "The level of vertex 2" },
+        options: [
+          { id: "4", en: "4" },
+          { id: "2", en: "2" },
+          { id: "1", en: "1" },
+        ],
+      },
+      {
+        prompt: { id: "Vertex di level 2", en: "The vertices on level 2" },
+        options: [
+          { id: "1 dan 4", en: "1 and 4" },
+          { id: "Hanya 1", en: "Only 1" },
+          { id: "1 dan 2", en: "1 and 2" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Level adalah jumlah edge paling sedikit. Ada edge langsung 0 -> 4, jadi 4 di level 1 dan 2 di level 2, walaupun jalur 0, 3, 1, 4, 2 lebih panjang. Vertex 1 juga di level 2, lewat 3.",
+      en: "A level is the fewest number of edges. There is a direct edge 0 -> 4, so 4 is on level 1 and 2 on level 2, although the route 0, 3, 1, 4, 2 is longer. Vertex 1 is on level 2 too, through 3.",
+    },
+    task: { type: "choice", answers: [1, 2] },
+  },
+  {
+    ...base,
+    id: "go-bfs-1-fix-start-mark",
+    prompt: {
+      id: "countReachable(graph, start) harus mengembalikan banyaknya vertex yang bisa dicapai dari start, termasuk start. Graph punya paling banyak 100 vertex dan boleh punya cycle. Kode ini salah, perbaiki.",
+      en: "countReachable(graph, start) should return the number of vertices reachable from start, including start. The graph has at most 100 vertices and may have cycles. This code is wrong, fix it.",
+    },
+    starter: `func countReachable(graph [][]int, start int) int {
+	seen := make([]bool, len(graph))
+	queue := []int{start}
+	for head := 0; head < len(queue); head++ {
+		for _, v := range graph[queue[head]] {
+			if !seen[v] {
+				seen[v] = true
+				queue = append(queue, v)
+			}
+		}
+	}
+	return len(queue)
+}`,
+    solution: `func countReachable(graph [][]int, start int) int {
+	seen := make([]bool, len(graph))
+	seen[start] = true
+	queue := []int{start}
+	for head := 0; head < len(queue); head++ {
+		for _, v := range graph[queue[head]] {
+			if !seen[v] {
+				seen[v] = true
+				queue = append(queue, v)
+			}
+		}
+	}
+	return len(queue)
+}`,
+    explanation: {
+      id: "start sudah ada di queue tetapi belum ditandai. Kalau ada jalan kembali ke start, ia masuk queue untuk kedua kalinya dan terhitung dua kali. Set seen[start] = true sejak awal.",
+      en: "start is already in the queue but not marked. When some path leads back to it, it enters the queue a second time and is counted twice. Set seen[start] = true from the beginning.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "countReachable([][]int{{1}, {0}}, 0)", expected: "2" },
+        { call: "countReachable([][]int{{1}, {2}, {}}, 0)", expected: "3" },
+        { call: "countReachable([][]int{{}}, 0)", expected: "1", hidden: true },
+        { call: "countReachable([][]int{{0}}, 0)", expected: "1", hidden: true },
+        { call: "countReachable([][]int{{1, 2}, {0, 2}, {0, 1}, {}}, 1)", expected: "3", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-bfs-1-nearest-target",
+    prompt: {
+      id: `${rules.id} Tulis nearestTarget(graph, start, targets) yang mengembalikan vertex pertama dalam urutan BFS dari start yang ada di targets. start sendiri juga dihitung. Jika tidak ada target yang bisa dicapai, kembalikan -1. Graph punya paling banyak 100 vertex.`,
+      en: `${rules.en} Write nearestTarget(graph, start, targets), which returns the first vertex in BFS order from start that is in targets. start itself counts too. If no target can be reached, return -1. The graph has at most 100 vertices.`,
+    },
+    starter: `func nearestTarget(graph [][]int, start int, targets []int) int {
+	return 0
+}`,
+    solution: `func nearestTarget(graph [][]int, start int, targets []int) int {
+	seen := make([]bool, len(graph))
+	seen[start] = true
+	queue := []int{start}
+	for head := 0; head < len(queue); head++ {
+		u := queue[head]
+		for _, target := range targets {
+			if target == u {
+				return u
+			}
+		}
+		for _, v := range graph[u] {
+			if !seen[v] {
+				seen[v] = true
+				queue = append(queue, v)
+			}
+		}
+	}
+	return -1
+}`,
+    explanation: {
+      id: "BFS memproses vertex dari yang terdekat, jadi target pertama yang keluar dari queue adalah yang paling dekat. Urutan isi targets tidak menentukan apa-apa. Pencarian ke dalam bisa lebih dulu menemukan target yang jauh.",
+      en: "BFS processes vertices from the nearest one, so the first target to leave the queue is a closest one. The order inside targets decides nothing. A depth first search could find a far target first.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "nearestTarget([][]int{{1, 2}, {3}, {}, {}}, 0, []int{3, 2})", expected: "2" },
+        { call: "nearestTarget([][]int{{1}, {}, {0}}, 0, []int{2})", expected: "-1" },
+        { call: "nearestTarget([][]int{{1}, {0}}, 0, []int{0})", expected: "0", hidden: true },
+        { call: "nearestTarget([][]int{{2, 1}, {}, {}}, 0, []int{1, 2})", expected: "2", hidden: true },
+        { call: "nearestTarget([][]int{{1}, {2}, {3}, {}}, 0, []int{})", expected: "-1", hidden: true },
       ],
     },
   },

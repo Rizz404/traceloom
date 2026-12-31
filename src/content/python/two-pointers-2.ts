@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "two-pointers-2" };
 const predict = {
@@ -228,6 +229,322 @@ print(same)`,
           { call: "(lambda a: (remove_duplicates(a), a))([-3, -3, -3, 0, 0])", expected: "(2, [-3, 0])", hidden: true },
           { call: "remove_duplicates([1] * 8000)", expected: "1", hidden: true },
           { call: "remove_duplicates(list(range(8000)))", expected: "8000", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-two-pointers-2-zeros-to-end",
+      prompt: {
+        id: `Tulis semua output program, satu baris per \`print()\`.`,
+        en: `Write everything the program prints, one line per \`print()\`.`,
+      },
+      ...varying(
+        [3, 9, 4],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([p, q, r]) => {
+          return {
+            explanation: {
+              id: `Loop pertama hanya menyalin nilai bukan nol ke depan: ${p}, ${q}, ${r}. Index 3 sampai 5 masih berisi nilai lama, yaitu 0, ${q}, ${r}. Loop kedua mulai dari \`write\` = 3 dan menimpa sisa itu dengan 0. Tanpa loop kedua, sisa nilai lama itu akan ikut tercetak.`,
+              en: `The first loop only copies the values that are not zero to the front: ${p}, ${q}, ${r}. Indexes 3 to 5 still hold the old values 0, ${q}, ${r}. The second loop starts at \`write\` = 3 and overwrites that rest with 0. Without the second loop those old values would be printed too.`,
+            },
+            task: {
+              type: "output",
+              code: `a = [0, ${p}, 0, 0, ${q}, ${r}]
+write = 0
+for read in range(len(a)):
+    if a[read] != 0:
+        a[write] = a[read]
+        write += 1
+for i in range(write, len(a)):
+    a[i] = 0
+print(a)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-two-pointers-2-swap-keep",
+      prompt: {
+        id: `Tulis semua output program, satu baris per \`print()\`.`,
+        en: `Write everything the program prints, one line per \`print()\`.`,
+      },
+      ...varying(
+        [5, 2, 13, 16],
+        (int) => [int(1, 4) * 2 + 1, int(1, 4) * 2, int(5, 8) * 2 + 1, int(5, 8) * 2],
+        ([p, q, r, s]) => {
+          return {
+            explanation: {
+              id: `Karena ditukar, tidak ada nilai yang hilang atau jadi dobel. ${q} ditukar dengan ${p}, lalu ${s} ditukar dengan ${p} yang sekarang ada di index 1. Angka genap tetap berurutan ${q}, ${s}, tetapi urutan angka ganjil berubah menjadi ${r}, ${p}.`,
+              en: `Because the values are swapped, none is lost or doubled. ${q} swaps with ${p}, then ${s} swaps with ${p}, which is now at index 1. The even numbers keep their order ${q}, ${s}, but the order of the odd numbers changes to ${r}, ${p}.`,
+            },
+            task: {
+              type: "output",
+              code: `a = [${p}, ${q}, ${r}, ${s}]
+write = 0
+for read in range(len(a)):
+    if a[read] % 2 == 0:
+        a[write], a[read] = a[read], a[write]
+        write += 1
+print(a)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-two-pointers-2-records",
+      prompt: {
+        id: `Tulis semua output program, satu baris per \`print()\`.`,
+        en: `Write everything the program prints, one line per \`print()\`.`,
+      },
+      ...varying(
+        [7, 2, 5, 10, 13],
+        (int) => [int(6, 8), int(1, 2), int(3, 5), int(9, 11), int(12, 14)],
+        ([p, l, m, q, s]) => {
+          return {
+            explanation: {
+              id: `Elemen dibandingkan dengan nilai terakhir yang disimpan, yaitu \`a[write - 1]\`, bukan dengan tetangga kirinya. ${m} lebih besar dari ${l}, tetapi tidak lebih besar dari ${p}, jadi dibuang. Yang disimpan ${p}, ${q}, ${s}, sehingga \`write\` = 3. Index 3 dan 4 tetap berisi nilai lama.`,
+              en: `Each element is compared with the last kept value, \`a[write - 1]\`, not with its left neighbor. ${m} is larger than ${l} but not larger than ${p}, so it is dropped. The kept values are ${p}, ${q}, ${s}, so \`write\` = 3. Indexes 3 and 4 still hold old values.`,
+            },
+            task: {
+              type: "output",
+              code: `a = [${p}, ${l}, ${m}, ${q}, ${s}]
+write = 1
+for read in range(1, len(a)):
+    if a[read] > a[write - 1]:
+        a[write] = a[read]
+        write += 1
+print(write)
+print(a)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-two-pointers-2-two-copies",
+      prompt: {
+        id: `Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].`,
+        en: `Fill in the variables right after the given line has run. Write a list like [1, 2].`,
+      },
+      ...varying(
+        [2, 3, 3],
+        (int) => [int(1, 9), int(1, 5), int(1, 5)],
+        ([p, gap, step]) => {
+          const q = p + gap;
+          const r = q + step;
+          return {
+            explanation: {
+              id: `Sebuah nilai dibuang hanya kalau sama dengan elemen dua posisi sebelum \`write\`, artinya sudah ada dua salinan. Jadi ${p} ketiga dan ${r} ketiga tidak disimpan. ${q} dan dua ${r} pertama digeser ke depan, dan \`write\` berakhir di 5. Membandingkan dengan \`a[write - 1]\` akan membuang salinan kedua dari nilai yang datang sesudahnya.`,
+              en: `A value is dropped only when it equals the element two places before \`write\`, which means two copies are already kept. So the third ${p} and the third ${r} are not kept. ${q} and the first two ${r} move forward, and \`write\` ends at 5. Comparing with \`a[write - 1]\` would drop the second copy of the values that come later.`,
+            },
+            task: {
+              type: "trace",
+              code: `a = [${p}, ${p}, ${p}, ${q}, ${r}, ${r}, ${r}]
+write = 0
+for read in range(len(a)):
+    if write < 2 or a[read] != a[write - 2]:
+        a[write] = a[read]
+        write += 1
+print(write)`,
+              checkpoints: [
+                  { line: 6, visit: 3, variables: ["read", "write", "a"] },
+                  { line: 6, visit: 4, variables: ["read", "write", "a"] },
+                  { line: 6, visit: 5, variables: ["read", "write", "a"] },
+                ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-two-pointers-2-subsequence",
+      prompt: {
+        id: `Program ini memeriksa apakah huruf \`word\` muncul di \`text\` dengan urutan yang sama, tidak harus bersebelahan. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.`,
+        en: `This program checks whether the letters of \`word\` appear in \`text\` in the same order, not necessarily next to each other. Fill in the variables right after the given line has run.`,
+      },
+      ...varying(
+        [10, 2],
+        (int) => [int(0, 15), int(1, 5)],
+        ([start, gap]) => {
+          const [x, y, z, f] = [0, 1, 2, 3].map((k) => "abcdefghkmnprstu"[(start + k * gap) % 16]);
+          return {
+            explanation: {
+              id: `\`j\` maju di setiap putaran, sedangkan \`i\` hanya maju saat huruf yang ditunggu muncul. ${y} di index 0 dilewati karena yang ditunggu masih ${x}. ${x} cocok di index 1 dan ${y} di index 4. ${z} hanya ada sebelum ${y} itu, jadi \`i\` berhenti di 2 dan hasilnya False. Semua huruf ada, tetapi urutannya salah.`,
+              en: `\`j\` moves every turn, while \`i\` moves only when the letter it waits for appears. The ${y} at index 0 is skipped because \`i\` still waits for ${x}. ${x} matches at index 1 and ${y} at index 4. ${z} only appears before that ${y}, so \`i\` stops at 2 and the result is False. All letters are there, but in the wrong order.`,
+            },
+            task: {
+              type: "trace",
+              code: `word = "${x}${y}${z}"
+text = "${y}${x}${f}${z}${y}${f}"
+i = 0
+for j in range(len(text)):
+    if i < len(word) and text[j] == word[i]:
+        i += 1
+print(i == len(word))`,
+              checkpoints: [
+                  { line: 6, visit: 1, variables: ["i", "j"] },
+                  { line: 6, visit: 2, variables: ["i", "j"] },
+                  { line: 7, visit: 1, variables: ["i"] },
+                ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-two-pointers-2-not-sorted",
+      prompt: {
+        id: `Pola membuang duplikat ini dirancang untuk list terurut, tetapi list di sini tidak terurut.`,
+        en: `This pattern for removing duplicates is made for a sorted list, but the list here is not sorted.`,
+      },
+      code: `a = [6, 6, 1, 6, 6]
+slow = 0
+for fast in range(1, len(a)):
+    if a[fast] != a[slow]:
+        slow += 1
+        a[slow] = a[fast]
+print(slow + 1)`,
+      choices: [
+        {
+          prompt: { id: `Output program`, en: `Program output` },
+          options: [
+            { id: `2`, en: `2` },
+            { id: `3`, en: `3` },
+            { id: `4`, en: `4` },
+          ],
+        },
+        {
+          prompt: { id: `Bagian hasil di depan list`, en: `The result part at the front of the list` },
+          options: [
+            { id: `[6, 1]`, en: `[6, 1]` },
+            { id: `[6, 1, 6]`, en: `[6, 1, 6]` },
+            { id: `[6, 6, 1]`, en: `[6, 6, 1]` },
+          ],
+        },
+      ],
+      explanation: {
+        id: `Setiap elemen hanya dibandingkan dengan nilai terakhir yang disimpan. 6 kedua dan 6 terakhir dibuang karena sama dengan nilai itu. 6 di index 3 berbeda dari 1, jadi disimpan lagi. Hasilnya [6, 1, 6]. Pola ini hanya membuang nilai kembar yang bersebelahan.`,
+        en: `Each element is only compared with the last kept value. The second 6 and the last 6 are dropped because they equal it. The 6 at index 3 differs from 1, so it is kept again. The result is [6, 1, 6]. The pattern only removes equal values that are next to each other.`,
+      },
+      task: { type: "choice", answers: [1, 1] },
+    },
+    {
+      ...base,
+      id: "python-two-pointers-2-write-first",
+      prompt: {
+        id: `Di program ini dua baris di dalam \`if\` tertukar: nilai ditulis sebelum \`slow\` maju.`,
+        en: `In this program the two lines inside the \`if\` are swapped: the value is written before \`slow\` moves.`,
+      },
+      code: `a = [4, 4, 5, 8]
+slow = 0
+for fast in range(1, len(a)):
+    if a[fast] != a[slow]:
+        a[slow] = a[fast]
+        slow += 1
+print(slow + 1)`,
+      choices: [
+        {
+          prompt: { id: `Tiga elemen pertama list setelah loop`, en: `The first three elements of the list after the loop` },
+          options: [
+            { id: `[4, 5, 8]`, en: `[4, 5, 8]` },
+            { id: `[4, 4, 5]`, en: `[4, 4, 5]` },
+            { id: `[5, 8, 5]`, en: `[5, 8, 5]` },
+          ],
+        },
+        {
+          prompt: { id: `Perbaikan yang benar`, en: `The correct fix` },
+          options: [
+            { id: `\`slow += 1\` sebelum menulis`, en: `\`slow += 1\` before writing` },
+            { id: `\`fast\` mulai dari 0`, en: `\`fast\` starts at 0` },
+            { id: `\`!=\` diganti \`==\``, en: `Change \`!=\` to \`==\`` },
+          ],
+        },
+      ],
+      explanation: {
+        id: `\`slow\` menunjuk nilai unik terakhir, jadi menulis di \`a[slow]\` menimpanya. Saat 5 ditemukan, 4 di index 0 hilang. Saat 8 ditemukan, 8 ditulis di index 1. Isinya menjadi [5, 8, 5, 8]. Majukan \`slow\` dulu, baru tulis.`,
+        en: `\`slow\` points at the last unique value, so writing to \`a[slow]\` overwrites it. When 5 is found, the 4 at index 0 is lost. When 8 is found, 8 is written at index 1. The content becomes [5, 8, 5, 8]. Move \`slow\` first, then write.`,
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "python-two-pointers-2-common-values",
+      prompt: {
+        id: `\`a\` dan \`b\` terurut menaik. Tulis \`common_values(a, b)\` yang mengembalikan list baru berisi nilai yang ada di keduanya, urut menaik. Setiap elemen hanya boleh dipasangkan sekali: [2, 2] dan [2, 2, 2] menghasilkan [2, 2]. Kalau tidak ada yang sama atau salah satunya kosong, hasilnya list kosong. Pakai satu pointer untuk tiap list.`,
+        en: `\`a\` and \`b\` are sorted in ascending order. Write \`common_values(a, b)\`, which returns a new list with the values found in both, in ascending order. Each element may be matched only once: [2, 2] and [2, 2, 2] give [2, 2]. When nothing is shared or one of them is empty, the result is an empty list. Use one pointer for each list.`,
+      },
+      starter: `def common_values(a, b):
+    return []`,
+      solution: `def common_values(a, b):
+    result = []
+    i = 0
+    j = 0
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]:
+            result.append(a[i])
+            i += 1
+            j += 1
+        elif a[i] < b[j]:
+            i += 1
+        else:
+            j += 1
+    return result`,
+      explanation: {
+        id: `Kedua pointer berjalan ke arah yang sama. Kalau kedua nilai sama, simpan lalu majukan keduanya. Kalau tidak, majukan pointer pada nilai yang lebih kecil, karena nilai itu tidak mungkin muncul lagi di sisa yang lain. Loop berhenti saat salah satu habis.`,
+        en: `Both pointers walk in the same direction. When the two values are equal, keep one and move both. Otherwise move the pointer at the smaller value, because that value cannot appear in the rest of the other one. The loop stops when either one runs out.`,
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "common_values([1, 3, 5, 7], [3, 4, 7])", expected: "[3, 7]" },
+          { call: "common_values([1, 2, 2, 3], [2, 2, 2])", expected: "[2, 2]" },
+          { call: "common_values([], [1, 2])", expected: "[]", hidden: true },
+          { call: "common_values([4, 5], [])", expected: "[]", hidden: true },
+          { call: "common_values([1, 2], [3, 4])", expected: "[]", hidden: true },
+          { call: "common_values([8, 9], [1, 9])", expected: "[9]", hidden: true },
+          { call: "common_values([-5, 0, 6], [-5, 6, 10])", expected: "[-5, 6]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-two-pointers-2-remove-skips",
+      prompt: {
+        id: `\`remove_matching(a, target)\` harus membuang setiap elemen yang sama dengan \`target\` dari list \`a\` itu sendiri, dengan urutan sisanya tetap. Kalau tidak ada yang tersisa, hasilnya kosong. Kode ini melewatkan sebagian elemen. Perbaiki.`,
+        en: `\`remove_matching(a, target)\` must remove every element equal to \`target\` from the list \`a\` itself, keeping the order of the rest. When nothing remains, the result is empty. This code misses some elements. Fix it.`,
+      },
+      starter: `def remove_matching(a, target):
+    for value in a:
+        if value == target:
+            a.remove(value)`,
+      solution: `def remove_matching(a, target):
+    write = 0
+    for read in range(len(a)):
+        if a[read] != target:
+            a[write] = a[read]
+            write += 1
+    del a[write:]`,
+      explanation: {
+        id: `Menghapus di tengah loop menggeser elemen berikutnya ke posisi yang baru saja diperiksa, lalu loop melewatinya. Dua nilai \`target\` yang bersebelahan tidak terbuang semua. Dengan pointer \`read\` dan \`write\` tidak ada elemen yang bergeser saat dibaca, dan sisanya dipotong sekali di akhir.`,
+        en: `Deleting inside the loop shifts the next element into the position that was just checked, and then the loop skips it. Two \`target\` values next to each other are not both removed. With \`read\` and \`write\` pointers nothing shifts while being read, and the rest is cut off once at the end.`,
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "(lambda a: (remove_matching(a, 3), a)[1])([1, 3, 3, 2])", expected: "[1, 2]" },
+          { call: "(lambda a: (remove_matching(a, 4), a)[1])([4, 1, 4])", expected: "[1]" },
+          { call: "(lambda a: (remove_matching(a, 7), a)[1])([7, 7, 7])", expected: "[]", hidden: true },
+          { call: "(lambda a: (remove_matching(a, 1), a)[1])([])", expected: "[]", hidden: true },
+          { call: "(lambda a: (remove_matching(a, 9), a)[1])([1, 2])", expected: "[1, 2]", hidden: true },
+          { call: "(lambda a: (remove_matching(a, 5), a)[1])([5, 5, 6, 5, 5])", expected: "[6]", hidden: true },
         ],
       },
     },

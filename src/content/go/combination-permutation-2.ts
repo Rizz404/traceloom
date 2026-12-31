@@ -1,6 +1,11 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "combination-permutation-2" };
+const fill = {
+  id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+  en: "Fill in the variables right after the given line has run.",
+};
 const predict = {
   id: "Tulis semua output program, satu baris per `fmt.Println()`.",
   en: "Write everything the program prints, one line per `fmt.Println()`.",
@@ -302,6 +307,438 @@ func main() {
           { call: 'arrangements("")', expected: '[]string{""}', hidden: true },
           { call: 'arrangements("zzz")', expected: '[]string{"zzz"}', hidden: true },
           { call: 'arrangements("cab")', expected: '[]string{"abc", "acb", "bac", "bca", "cab", "cba"}', hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-2-forgot-unmark",
+      prompt: predict,
+      ...varying(
+        ["r","s","t"],
+        (int) => {
+          const letters = "abcdefghij";
+          const first = int(0, 3);
+          const second = first + int(1, 3);
+          return [letters[first], letters[second], letters[second + int(1, 3)]];
+        },
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Tanda \`used\` tidak pernah dilepas. Cabang pertama memakai ketiga huruf dan mencetak ${x}${y}${z}. Setelah kembali, semua posisi masih bertanda terpakai, jadi setiap loop hanya melewatinya. Cuma satu baris yang tercetak, bukan 6.`,
+            en: `The \`used\` marks are never removed. The first branch uses all three letters and prints ${x}${y}${z}. After returning, every position is still marked, so every loop just skips it. Only one line is printed, not 6.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func build(items string, used []bool, text string) {
+	if len(text) == 3 {
+		fmt.Println(text)
+		return
+	}
+	for i := range 3 {
+		if used[i] {
+			continue
+		}
+		used[i] = true
+		build(items, used, text+items[i:i+1])
+	}
+}
+
+func main() {
+	build("${x}${y}${z}", make([]bool, 3), "")
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-2-pick-two",
+      prompt: predict,
+      ...varying(
+        ["X","Y","Z"],
+        (int) => {
+          const letters = "ABCDEFGHIJKL";
+          const first = int(0, 5);
+          const second = first + int(1, 3);
+          return [letters[first], letters[second], letters[second + int(1, 3)]];
+        },
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Base case berhenti saat sudah 2 nama, padahal ada 3 nama. Urutan tetap penting, jadi ${x}${y} dan ${y}${x} dua-duanya tercetak. Ada 3 × 2 = 6 baris, bukan 3 seperti pada combination.`,
+            en: `The base case stops at 2 names although there are 3. Order still matters, so both ${x}${y} and ${y}${x} are printed. There are 3 × 2 = 6 lines, not 3 as with combinations.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+var names = []string{"${x}", "${y}", "${z}"}
+
+func build(text string, taken map[string]bool) {
+	if len(taken) == 2 {
+		fmt.Println(text)
+		return
+	}
+	for _, name := range names {
+		if taken[name] {
+			continue
+		}
+		taken[name] = true
+		build(text+name, taken)
+		delete(taken, name)
+	}
+}
+
+func main() {
+	build("", map[string]bool{})
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-2-rotated-rest",
+      prompt: predict,
+      ...varying(
+        ["m","n","o"],
+        (int) => {
+          const letters = "mnopqrstuv";
+          const first = int(0, 3);
+          const second = first + int(1, 3);
+          return [letters[first], letters[second], letters[second + int(1, 3)]];
+        },
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Sisa huruf disusun sebagai bagian kanan lalu bagian kiri, jadi urutannya berputar. Setelah ${y} dipilih, sisanya ${z}${x}, bukan ${x}${z}. Karena itu ${y}${z}${x} tercetak sebelum ${y}${x}${z}. Semua 6 susunan tetap muncul.`,
+            en: `The remaining letters are built as the right part and then the left part, so their order rotates. After ${y} is picked, the rest is ${z}${x}, not ${x}${z}. So ${y}${z}${x} is printed before ${y}${x}${z}. All 6 arrangements still appear.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func build(done, rest string) {
+	if rest == "" {
+		fmt.Println(done)
+		return
+	}
+	for i := range len(rest) {
+		build(done+rest[i:i+1], rest[i+1:]+rest[:i])
+	}
+}
+
+func main() {
+	build("", "${x}${y}${z}")
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-2-used-trace",
+      prompt: {
+        id: fill.id + " Tulis slice seperti [1 2]. Nilai boolean ditulis true atau false.",
+        en: fill.en + " Write slices like [1 2]. Write booleans as true or false.",
+      },
+      ...varying(
+        [2, 5, 8],
+        (int) => {
+          const a = int(1, 9);
+          const b = a + int(1, 5);
+          return [a, b, b + int(1, 5)];
+        },
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Baris itu jalan setiap kali satu angka ditambahkan. Kali ke-3 melengkapi [${a} ${b} ${c}]. Kali ke-4 terjadi setelah ${c} dan ${b} dilepas, lalu ${c} mengisi posisi kedua. Kali ke-5 menambahkan ${b} di belakangnya. ${b} boleh dipakai lagi karena tandanya sudah dilepas.`,
+            en: `That line runs every time one number is added. The 3rd time completes [${a} ${b} ${c}]. The 4th time happens after ${c} and ${b} are released, and ${c} fills the second position. The 5th time adds ${b} after it. ${b} may be used again because its mark was removed.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+var items = []int{${a}, ${b}, ${c}}
+var used = make([]bool, 3)
+var path []int
+
+func build() {
+	if len(path) == 3 {
+		return
+	}
+	for i := range 3 {
+		if used[i] {
+			continue
+		}
+		used[i] = true
+		path = append(path, items[i])
+		build()
+		path = path[:len(path)-1]
+		used[i] = false
+	}
+}
+
+func main() {
+	build()
+}`,
+            checkpoints: [
+              { line: 16, visit: 3, variables: ["path", "used"] },
+              { line: 16, visit: 4, variables: ["path", "used"] },
+              { line: 16, visit: 5, variables: ["path", "used"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-2-no-swap-back",
+      prompt: {
+        id: "Program ini menukar huruf, tetapi tidak pernah menukarnya kembali. " + fill.id + " Tulis slice seperti [a b].",
+        en: "This program swaps letters but never swaps them back. " + fill.en + " Write slices like [a b].",
+      },
+      ...varying(
+        ["r","s","t"],
+        (int) => {
+          const letters = "abcdefghij";
+          const first = int(0, 3);
+          const second = first + int(1, 3);
+          return [letters[first], letters[second], letters[second + int(1, 3)]];
+        },
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Tanpa tukar balik, tiap putaran mulai dari susunan yang ditinggalkan cabang sebelumnya. Cabang pertama meninggalkan [${x} ${z} ${y}]. Lalu posisi 0 dan 1 ditukar, hasilnya [${z} ${x} ${y}], bukan [${y} ${x} ${z}] seperti kalau susunannya dipulihkan.`,
+            en: `Without the swap back, each round starts from the arrangement the previous branch left behind. The first branch leaves [${x} ${z} ${y}]. Then positions 0 and 1 are swapped, which gives [${z} ${x} ${y}], not [${y} ${x} ${z}] as it would be if the arrangement had been restored.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+var word = []string{"${x}", "${y}", "${z}"}
+
+func permute(k int) {
+	if k == 3 {
+		return
+	}
+	for i := k; i < 3; i++ {
+		word[k], word[i] = word[i], word[k]
+		permute(k + 1)
+	}
+}
+
+func main() {
+	permute(0)
+}`,
+            checkpoints: [
+              { line: 10, visit: 4, variables: ["k", "word"] },
+              { line: 10, visit: 5, variables: ["k", "word"] },
+              { line: 10, visit: 6, variables: ["k", "word"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-2-roles-or-team",
+      prompt: {
+        id: "Ada 7 orang. Satu orang paling banyak mendapat satu tempat.",
+        en: "There are 7 people. One person gets at most one spot.",
+      },
+      choices: [
+        {
+          prompt: { id: "Banyaknya cara memilih ketua dan wakil", en: "Number of ways to choose a chair and a deputy" },
+          options: [
+            { id: "49", en: "49" },
+            { id: "21", en: "21" },
+            { id: "42", en: "42" },
+            { id: "5040", en: "5040" },
+          ],
+        },
+        {
+          prompt: {
+            id: "Banyaknya cara memilih tim berisi 2 orang tanpa jabatan",
+            en: "Number of ways to choose a team of 2 with no roles",
+          },
+          options: [
+            { id: "42", en: "42" },
+            { id: "21", en: "21" },
+            { id: "14", en: "14" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Dengan jabatan, urutan penting: 7 × 6 = 42. Untuk tim, 2 urutan dari orang yang sama adalah satu tim, jadi 42 / 2 = 21.",
+        en: "With roles, order matters: 7 × 6 = 42. For a team, the 2 orders of the same people are one team, so 42 / 2 = 21.",
+      },
+      task: { type: "choice", answers: [2, 1] },
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-2-count-without-rule",
+      prompt: {
+        id: "Program ini menghitung susunan huruf dari `zzzw` tanpa aturan untuk huruf kembar.",
+        en: "This program counts the arrangements of the letters of `zzzw` with no rule for equal letters.",
+      },
+      code: `package main
+
+import "fmt"
+
+const text = "zzzw"
+
+var used = make([]bool, 4)
+var count int
+
+func build(length int) {
+	if length == len(text) {
+		count++
+		return
+	}
+	for i := range len(text) {
+		if used[i] {
+			continue
+		}
+		used[i] = true
+		build(length + 1)
+		used[i] = false
+	}
+}
+
+func main() {
+	build(0)
+	fmt.Println(count)
+}`,
+      choices: [
+        {
+          prompt: { id: "Angka yang dicetak", en: "The number it prints" },
+          options: [
+            { id: "4", en: "4" },
+            { id: "6", en: "6" },
+            { id: "24", en: "24" },
+          ],
+        },
+        {
+          prompt: {
+            id: "Berapa kali satu susunan yang sama ikut dihitung",
+            en: "How many times one and the same arrangement is counted",
+          },
+          options: [
+            { id: "4", en: "4" },
+            { id: "3", en: "3" },
+            { id: "6", en: "6" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Program memperlakukan 4 posisi sebagai berbeda, jadi mencetak 4! = 24. Tiga huruf kembar bisa bertukar tempat dalam 3 × 2 × 1 = 6 cara tanpa mengubah teks. Jadi satu susunan dihitung 6 kali, bukan 3 kali.",
+        en: "The program treats the 4 positions as different, so it prints 4! = 24. The three equal letters can trade places in 3 × 2 × 1 = 6 ways without changing the text. So one arrangement is counted 6 times, not 3.",
+      },
+      task: { type: "choice", answers: [2, 2] },
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-2-permutations",
+      prompt: {
+        id: "`permutations(nums []int) [][]int` harus mengembalikan slice berisi semua permutation dari `nums` (semua angkanya berbeda). Urutannya mengikuti posisi di `nums`: semua yang diawali elemen pertama lebih dulu, lalu elemen kedua, dan seterusnya. Aturan yang sama berlaku untuk posisi berikutnya. Jangan mengurutkan `nums`. Untuk `nums` kosong hasilnya berisi satu slice kosong. Angkanya paling banyak 6. Kamu boleh menambah function bantu. Tes mencetak hasilnya dengan `fmt.Sprint`.",
+        en: "`permutations(nums []int) [][]int` must return the slice with every permutation of `nums` (all numbers are different). The order follows the positions in `nums`: all that start with the first element come first, then the second element, and so on. The same rule holds for the later positions. Do not sort `nums`. For an empty `nums` the result holds one empty slice. There are at most 6 numbers. You may add helper functions. The tests print the result with `fmt.Sprint`.",
+      },
+      starter: `func permutations(nums []int) [][]int {
+	return nil
+}`,
+      solution: `func permutations(nums []int) [][]int {
+	result := [][]int{}
+	used := make([]bool, len(nums))
+	path := []int{}
+	var build func()
+	build = func() {
+		if len(path) == len(nums) {
+			result = append(result, append([]int{}, path...))
+			return
+		}
+		for i := range len(nums) {
+			if used[i] {
+				continue
+			}
+			used[i] = true
+			path = append(path, nums[i])
+			build()
+			path = path[:len(path)-1]
+			used[i] = false
+		}
+	}
+	build()
+	return result
+}`,
+      explanation: {
+        id: "Tiap level mengisi satu posisi. Loop selalu mulai dari 0 dan melewati yang sudah dipakai, sehingga urutannya sesuai posisi asli. Simpan salinan `path`, lalu lepaskan angka dan tandanya.",
+        en: "Each level fills one position. The loop always starts at 0 and skips what is in use, so the order follows the original positions. Store a copy of `path`, then remove the number and its mark.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "fmt.Sprint(permutations([]int{1, 2}))", expected: "\"[[1 2] [2 1]]\"" },
+          { call: "fmt.Sprint(permutations([]int{3, 1, 2}))", expected: "\"[[3 1 2] [3 2 1] [1 3 2] [1 2 3] [2 3 1] [2 1 3]]\"" },
+          { call: "fmt.Sprint(permutations([]int{}))", expected: "\"[[]]\"", hidden: true },
+          { call: "fmt.Sprint(permutations([]int{7}))", expected: "\"[[7]]\"", hidden: true },
+          { call: "fmt.Sprint(permutations([]int{5, -1}))", expected: "\"[[5 -1] [-1 5]]\"", hidden: true },
+          { call: "fmt.Sprint(permutations([]int{4, 3, 2, 1}))", expected: "\"[[4 3 2 1] [4 3 1 2] [4 2 3 1] [4 2 1 3] [4 1 3 2] [4 1 2 3] [3 4 2 1] [3 4 1 2] [3 2 4 1] [3 2 1 4] [3 1 4 2] [3 1 2 4] [2 4 3 1] [2 4 1 3] [2 3 4 1] [2 3 1 4] [2 1 4 3] [2 1 3 4] [1 4 3 2] [1 4 2 3] [1 3 4 2] [1 3 2 4] [1 2 4 3] [1 2 3 4]]\"", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-2-seatings",
+      prompt: {
+        id: "`seatings(names, apart1, apart2 string) int` harus mengembalikan banyaknya cara menjajarkan semua orang di `names` (satu huruf per orang, semuanya berbeda, paling banyak 7) sehingga `apart1` dan `apart2` tidak bersebelahan, dalam urutan mana pun. Kalau salah satunya tidak ada di `names`, semua susunan dihitung. Untuk `names` kosong hasilnya 1. Kamu boleh menambah function bantu.",
+        en: "`seatings(names, apart1, apart2 string) int` must return the number of ways to line up everyone in `names` (one letter per person, all different, at most 7) so that `apart1` and `apart2` are not side by side, in either order. If one of them is not in `names`, every arrangement counts. For an empty `names` the result is 1. You may add helper functions.",
+      },
+      starter: `func seatings(names, apart1, apart2 string) int {
+	return 0
+}`,
+      solution: `func seatings(names, apart1, apart2 string) int {
+	used := make([]bool, len(names))
+	var build func(length int, last string) int
+	build = func(length int, last string) int {
+		if length == len(names) {
+			return 1
+		}
+		count := 0
+		for i := range len(names) {
+			name := names[i : i+1]
+			if used[i] {
+				continue
+			}
+			if (last == apart1 && name == apart2) || (last == apart2 && name == apart1) {
+				continue
+			}
+			used[i] = true
+			count += build(length+1, name)
+			used[i] = false
+		}
+		return count
+	}
+	return build(0, "")
+}`,
+      explanation: {
+        id: "Bangun susunan satu orang per level sambil mengingat orang terakhir. Sebelum memanggil, lewati orang yang sudah dipakai, atau yang membuat dua orang itu bersebelahan. Periksa kedua urutannya.",
+        en: "Build the line one person per level while remembering the last one. Before the call, skip a person who is in use, or who would put those two side by side. Check both orders.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "seatings(\"abc\", \"a\", \"b\")", expected: "2" },
+          { call: "seatings(\"abcd\", \"a\", \"d\")", expected: "12" },
+          { call: "seatings(\"ab\", \"a\", \"b\")", expected: "0", hidden: true },
+          { call: "seatings(\"abc\", \"a\", \"z\")", expected: "6", hidden: true },
+          { call: "seatings(\"a\", \"a\", \"b\")", expected: "1", hidden: true },
+          { call: "seatings(\"\", \"a\", \"b\")", expected: "1", hidden: true },
+          { call: "seatings(\"abcde\", \"b\", \"d\")", expected: "72", hidden: true },
         ],
       },
     },

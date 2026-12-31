@@ -1,4 +1,5 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "graph-1" };
 
@@ -192,6 +193,363 @@ func main() {
         { call: "inDegrees(0, [][]int{})", expected: "[]int{}", hidden: true },
         { call: "inDegrees(3, [][]int{})", expected: "[]int{0, 0, 0}", hidden: true },
         { call: "inDegrees(4, [][]int{{3, 0}, {2, 0}, {1, 0}})", expected: "[]int{3, 0, 0, 0}", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-graph-1-tree",
+    prompt: {
+      id: "Tiga graph tidak berarah, masing-masing punya vertex 0 sampai 3. Tiap slice adalah daftar edge satu graph.",
+      en: "Three undirected graphs, each with vertices 0 to 3. Each slice is the edge list of one graph.",
+    },
+    code: `package main
+
+var a = [][]int{{1, 3}, {3, 2}, {2, 1}}
+var b = [][]int{{0, 3}, {1, 2}}
+var c = [][]int{{2, 0}, {2, 3}, {3, 1}}
+
+func main() {
+}`,
+    choices: [
+      {
+        prompt: { id: "Graph yang merupakan tree", en: "The graph that is a tree" },
+        options: [
+          { id: "a", en: "a" },
+          { id: "b", en: "b" },
+          { id: "c", en: "c" },
+        ],
+      },
+      {
+        prompt: { id: "Graph yang vertex 0-nya tidak punya edge", en: "The graph where vertex 0 has no edge" },
+        options: [
+          { id: "b", en: "b" },
+          { id: "a", en: "a" },
+          { id: "c", en: "c" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Tree harus terhubung semua dan tanpa cycle, dan hanya c yang memenuhi keduanya. a punya cycle 1, 3, 2 dan vertex 0 terpisah. b tidak punya cycle, tetapi terdiri dari dua bagian, jadi bukan tree.",
+      en: "A tree must be fully connected and have no cycle, and only c does both. a has the cycle 1, 3, 2 and vertex 0 stands apart. b has no cycle, but it has two parts, so it is not a tree.",
+    },
+    task: { type: "choice", answers: [2, 1] },
+  },
+  {
+    ...base,
+    id: "go-graph-1-star-degrees",
+    prompt: {
+      id: "Graph ini tidak berarah. Tulis semua output program, satu baris per fmt.Println().",
+      en: "This graph is undirected. Write everything the program prints, one line per fmt.Println().",
+    },
+    ...varying(
+      [8, 0],
+      (int) => [int(4, 9), int(0, 3)],
+      ([n, hub]) => ({
+        explanation: {
+          id: `hub terhubung ke semua vertex lain, jadi degree-nya ${n - 1}. Vertex setelahnya hanya punya satu edge, yaitu ke hub. Jumlah panjang semua slice adalah ${2 * n - 2}, dua kali banyaknya edge (${n - 1}), karena tiap edge tercatat di dua daftar.`,
+          en: `hub is linked to every other vertex, so its degree is ${n - 1}. The vertex after it has a single edge, to hub. The lengths of all slices add up to ${2 * n - 2}, twice the number of edges (${n - 1}), because every edge is recorded in two lists.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+func main() {
+	n := ${n}
+	hub := ${hub}
+	graph := make([][]int, n)
+	for v := range n {
+		if v == hub {
+			continue
+		}
+		graph[hub] = append(graph[hub], v)
+		graph[v] = append(graph[v], hub)
+	}
+	total := 0
+	for _, neighbors := range graph {
+		total += len(neighbors)
+	}
+	fmt.Println(len(graph[hub]))
+	fmt.Println(len(graph[(hub+1)%n]))
+	fmt.Println(total)
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-graph-1-matrix-neighbors",
+    prompt: {
+      id: "Graph tidak berarah ini disimpan sebagai adjacency matrix. Tulis semua output program, satu baris per fmt.Println().",
+      en: "This undirected graph is stored as an adjacency matrix. Write everything the program prints, one line per fmt.Println().",
+    },
+    ...varying(
+      [7, 6, 2],
+      (int) => {
+        const n = int(6, 8);
+        const first = int(2, n - 1);
+        return [n, first, int(1, first - 1)];
+      },
+      ([n, first, second]) => ({
+        explanation: {
+          id: `Loop membaca kolom dari 0 ke atas, jadi ${second} dicetak sebelum ${first}, walaupun edge ke ${first} ditambahkan lebih dulu. Matrix tidak mengingat urutan edge. checks menjadi ${n}, karena semua kolom harus diperiksa walaupun vertex 0 hanya punya 2 neighbor.`,
+          en: `The loop reads the columns from 0 upward, so ${second} is printed before ${first}, although the edge to ${first} was added first. A matrix does not remember the order of edges. checks ends at ${n}, because every column has to be read even though vertex 0 has only 2 neighbors.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+func main() {
+	n := ${n}
+	matrix := make([][]int, n)
+	for u := range n {
+		matrix[u] = make([]int, n)
+	}
+	for _, v := range []int{${first}, ${second}} {
+		matrix[0][v] = 1
+		matrix[v][0] = 1
+	}
+	checks := 0
+	for v := range n {
+		checks++
+		if matrix[0][v] == 1 {
+			fmt.Println(v)
+		}
+	}
+	fmt.Println("checks", checks)
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-graph-1-names",
+    prompt: {
+      id: "Vertex graph tidak berarah ini adalah nama orang, disimpan dalam map. Tulis semua output program, satu baris per fmt.Println().",
+      en: "The vertices of this undirected graph are names of people, kept in a map. Write everything the program prints, one line per fmt.Println().",
+    },
+    explanation: {
+      id: "Daftar joko berisi lina lalu kiki, mengikuti urutan edge. mira didaftarkan tanpa edge, jadi key-nya ada tetapi panjang daftarnya 0. nana tidak pernah didaftarkan, jadi found bernilai false. len saja tidak bisa membedakan keduanya, karena daftar yang tidak ada juga panjangnya 0.",
+      en: "The list of joko holds lina and then kiki, following the order of the edges. mira was added without an edge, so the key exists but its list has length 0. nana was never added, so found is false. len alone cannot tell the two apart, because a missing list also has length 0.",
+    },
+    task: {
+      type: "output",
+      code: `package main
+
+import "fmt"
+
+func main() {
+	graph := map[string][]string{}
+	for _, name := range []string{"joko", "kiki", "lina", "mira"} {
+		graph[name] = []string{}
+	}
+	edges := [][]string{{"lina", "joko"}, {"joko", "kiki"}}
+	for _, edge := range edges {
+		a, b := edge[0], edge[1]
+		graph[a] = append(graph[a], b)
+		graph[b] = append(graph[b], a)
+	}
+	fmt.Println(graph["joko"])
+	fmt.Println(len(graph["mira"]), len(graph["nana"]))
+	_, found := graph["nana"]
+	fmt.Println(found)
+}`,
+    },
+  },
+  {
+    ...base,
+    id: "go-graph-1-weighted",
+    prompt: {
+      id: "Graph berarah berbobot: tiap edge dari vertex 0 ditulis sebagai {neighbor, bobot}. Program mencari neighbor termurah. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "A directed weighted graph: each edge from vertex 0 is written as {neighbor, weight}. The program looks for the cheapest neighbor. Fill in the variables right after the given line has run.",
+    },
+    ...varying(
+      [9, 1, 5],
+      (int) => [int(5, 9), int(1, 4), int(5, 9)],
+      ([a, b, c]) => ({
+        explanation: {
+          id: `Angka pertama di pasangan adalah vertex, angka kedua bobot edge. Neighbor 1 menjadi yang termurah dengan bobot ${a}, lalu neighbor 2 menggantinya dengan ${b}. Bobot ke neighbor 3 (${c}) tidak lebih kecil, jadi tidak ada yang berubah.`,
+          en: `The first number of a pair is the vertex, the second the weight of the edge. Neighbor 1 becomes the cheapest with weight ${a}, then neighbor 2 replaces it with ${b}. The weight to neighbor 3 (${c}) is not smaller, so nothing changes.`,
+        },
+        task: {
+          type: "trace",
+          code: `package main
+
+import "fmt"
+
+func main() {
+	fromZero := [][]int{{1, ${a}}, {2, ${b}}, {3, ${c}}}
+	best := -1
+	lowest := 100
+	checked := 0
+	for _, edge := range fromZero {
+		if edge[1] < lowest {
+			best = edge[0]
+			lowest = edge[1]
+		}
+		checked++
+	}
+	fmt.Println(best, lowest, checked)
+}`,
+          checkpoints: [
+            { line: 15, visit: 1, variables: ["best", "lowest"] },
+            { line: 15, visit: 2, variables: ["best", "lowest"] },
+            { line: 15, visit: 3, variables: ["best", "lowest"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-graph-1-reverse-trace",
+    prompt: {
+      id: "Program ini membalik arah semua edge dari sebuah graph berarah. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice bersarang seperti [[1] []].",
+      en: "This program reverses every edge of a directed graph. Fill in the variables right after the given line has run. Write a nested slice like [[1] []].",
+    },
+    explanation: {
+      id: "Edge u -> v menjadi v -> u, jadi yang ditambah adalah daftar v dengan isi u. reversed[0] akhirnya berisi 1, 2, dan 3, yaitu semua vertex yang menunjuk 0. Tidak ada yang menunjuk 3, jadi daftarnya tetap kosong.",
+      en: "The edge u -> v becomes v -> u, so u is added to the list of v. reversed[0] ends up with 1, 2 and 3, all the vertices that point at 0. Nothing points at 3, so its list stays empty.",
+    },
+    task: {
+      type: "trace",
+      code: `package main
+
+import "fmt"
+
+func main() {
+	graph := [][]int{{2}, {0, 2}, {0}, {0}}
+	reversed := make([][]int, 4)
+	for u := range len(graph) {
+		for _, v := range graph[u] {
+			reversed[v] = append(reversed[v], u)
+		}
+	}
+	fmt.Println(reversed)
+}`,
+      checkpoints: [
+        { line: 10, visit: 2, variables: ["reversed"] },
+        { line: 10, visit: 3, variables: ["reversed"] },
+        { line: 10, visit: 4, variables: ["reversed"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-graph-1-memory",
+    prompt: {
+      id: "Sebuah graph tidak berarah punya 2000 vertex dan 2500 edge.",
+      en: "An undirected graph has 2000 vertices and 2500 edges.",
+    },
+    choices: [
+      {
+        prompt: { id: "Banyak sel pada adjacency matrix", en: "Number of cells in the adjacency matrix" },
+        options: [
+          { id: "5000", en: "5000" },
+          { id: "4000000", en: "4000000" },
+          { id: "2500", en: "2500" },
+        ],
+      },
+      {
+        prompt: { id: "Total entri neighbor di semua adjacency list", en: "Total neighbor entries in all adjacency lists" },
+        options: [
+          { id: "2500", en: "2500" },
+          { id: "5000", en: "5000" },
+          { id: "4000000", en: "4000000" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Matrix selalu berukuran V kali V, yaitu 2000 kali 2000, berapa pun edge-nya. Adjacency list mencatat setiap edge tidak berarah dua kali, jadi ada 5000 entri. Untuk graph yang jarang edge-nya, list jauh lebih hemat.",
+      en: "A matrix is always V by V, 2000 times 2000, however many edges there are. Adjacency lists record every undirected edge twice, so there are 5000 entries. For a graph with few edges, lists are far smaller.",
+    },
+    task: { type: "choice", answers: [1, 1] },
+  },
+  {
+    ...base,
+    id: "go-graph-1-fix-max-degree",
+    prompt: {
+      id: "maxDegreeVertex(graph) harus mengembalikan vertex dengan neighbor terbanyak pada graph tidak berarah. Jika seri, ambil nomor terkecil. Jika graph tidak punya vertex, kembalikan -1. Kode ini salah, perbaiki.",
+      en: "maxDegreeVertex(graph) should return the vertex with the most neighbors in an undirected graph. On a tie, take the smallest number. If the graph has no vertex, return -1. This code is wrong, fix it.",
+    },
+    starter: `func maxDegreeVertex(graph [][]int) int {
+	best := -1
+	most := -1
+	for u := range len(graph) {
+		for _, v := range graph[u] {
+			if v > most {
+				most = v
+				best = u
+			}
+		}
+	}
+	return best
+}`,
+    solution: `func maxDegreeVertex(graph [][]int) int {
+	best := -1
+	most := -1
+	for u := range len(graph) {
+		if len(graph[u]) > most {
+			most = len(graph[u])
+			best = u
+		}
+	}
+	return best
+}`,
+    explanation: {
+      id: "Degree adalah panjang daftar neighbor, bukan nomor neighbor yang terbesar. Kode lama membandingkan nomor vertex. Pakai > agar saat seri vertex yang lebih awal tetap dipilih, dan mulai dari -1 agar vertex tanpa edge pun bisa terpilih.",
+      en: "The degree is the length of the neighbor list, not the largest neighbor number. The old code compared vertex numbers. Use > so the earlier vertex stays on a tie, and start from -1 so that even a vertex without edges can be chosen.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "maxDegreeVertex([][]int{{1}, {0, 2}, {1}})", expected: "1" },
+        { call: "maxDegreeVertex([][]int{{2, 1}, {0, 3}, {0}, {1}})", expected: "0" },
+        { call: "maxDegreeVertex([][]int{})", expected: "-1", hidden: true },
+        { call: "maxDegreeVertex([][]int{{}, {}})", expected: "0", hidden: true },
+        { call: "maxDegreeVertex([][]int{{3}, {3}, {3}, {0, 1, 2}})", expected: "3", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-graph-1-matrix-to-list",
+    prompt: {
+      id: "matrix adalah adjacency matrix berarah berukuran n kali n, dengan n paling banyak 50. Tulis matrixToList(matrix) yang mengembalikan adjacency list-nya ([][]int), dengan neighbor urut dari nomor terkecil. Nilai 1 di matrix[u][u] berarti u ada di daftarnya sendiri.",
+      en: "matrix is a directed adjacency matrix of size n by n, with n at most 50. Write matrixToList(matrix), which returns its adjacency list ([][]int), with neighbors ordered from the smallest number. A 1 at matrix[u][u] means u is in its own list.",
+    },
+    starter: `func matrixToList(matrix [][]int) [][]int {
+	return nil
+}`,
+    solution: `func matrixToList(matrix [][]int) [][]int {
+	graph := make([][]int, len(matrix))
+	for u := range len(matrix) {
+		for v := range len(matrix) {
+			if matrix[u][v] == 1 {
+				graph[u] = append(graph[u], v)
+			}
+		}
+	}
+	return graph
+}`,
+    explanation: {
+      id: "Baris u berisi edge yang keluar dari u, dan yang disimpan adalah nomor kolom v, bukan isi selnya. Seluruh baris harus dibaca, karena graph berarah: hanya memeriksa setengah matrix akan kehilangan edge.",
+      en: "Row u holds the edges leaving u, and what you store is the column number v, not the value of the cell. The whole row must be read, because the graph is directed: checking only half the matrix loses edges.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "matrixToList([][]int{{0, 1, 1}, {0, 0, 0}, {0, 1, 0}})", expected: "[][]int{{1, 2}, {}, {1}}" },
+        { call: "matrixToList([][]int{{0, 0}, {1, 0}})", expected: "[][]int{{}, {0}}" },
+        { call: "matrixToList([][]int{})", expected: "[]int{}", hidden: true },
+        { call: "matrixToList([][]int{{1}})", expected: "[][]int{{0}}", hidden: true },
+        { call: "matrixToList([][]int{{0, 0, 0}, {0, 0, 0}, {0, 0, 0}})", expected: "[][]int{{}, {}, {}}", hidden: true },
       ],
     },
   },

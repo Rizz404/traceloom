@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "call-stack-1" };
 const predict = {
@@ -280,6 +281,374 @@ void main() {
           { call: "depth(List.of())", expected: "1", hidden: true },
           { call: "depth(List.of(List.of(1), List.of(2), List.of(3)))", expected: "2", hidden: true },
           { call: "depth(List.of(List.of(), List.of(List.of(List.of())), 4))", expected: "4", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-call-stack-1-return-one-frame",
+      prompt: predict,
+      ...varying(
+        [5, 3],
+        (int) => [int(1, 9), int(2, 4)],
+        ([start, steps]) => ({
+          explanation: {
+            id: `\`return\` di \`climb(${start + steps})\` hanya melepas frame itu. ${steps} frame di bawahnya masih menunggu dan lanjut satu per satu, dari ${start + steps - 1} turun ke ${start}. end baru dicetak setelah semuanya dilepas.`,
+            en: `The \`return\` in \`climb(${start + steps})\` removes only that frame. The ${steps} frames below are still waiting and continue one by one, from ${start + steps - 1} down to ${start}. end is printed only after all of them are popped.`,
+          },
+          task: {
+            type: "output",
+            code: `void climb(int n) {
+    if (n == ${start + steps}) {
+        IO.println("top " + n);
+        return;
+    }
+    climb(n + 1);
+    IO.println("left " + n);
+}
+
+void main() {
+    climb(${start});
+    IO.println("end");
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-call-stack-1-copy-and-shared",
+      prompt: predict,
+      ...varying(
+        [30],
+        (int) => [int(4, 40)],
+        ([start]) => ({
+          explanation: {
+            id: `\`total\` adalah parameter \`int\`, jadi setiap frame punya salinannya sendiri: ${start + 3}, ${start + 5}, ${start + 6}. Saat frame kembali, masing-masing mencetak miliknya, dari yang terdalam. \`first\` tetap ${start}. Hanya list \`seen\` yang dipakai bersama, jadi ketiga nilai terkumpul di sana.`,
+            en: `\`total\` is an \`int\` parameter, so every frame has its own copy: ${start + 3}, ${start + 5}, ${start + 6}. As the frames return, each prints its own, deepest first. \`first\` stays ${start}. Only the list \`seen\` is shared, so all three values collect there.`,
+          },
+          task: {
+            type: "output",
+            code: `void visit(List<Integer> seen, int n, int total) {
+    if (n == 0) {
+        return;
+    }
+    total += n;
+    seen.add(total);
+    visit(seen, n - 1, total);
+    IO.println(total);
+}
+
+void main() {
+    List<Integer> seen = new ArrayList<>();
+    int first = ${start};
+    visit(seen, 3, first);
+    IO.println(first);
+    IO.println(seen);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-call-stack-1-loop-position",
+      prompt: predict,
+      ...varying(
+        [6, 3, 0],
+        (int) => {
+          const width = int(3, 4);
+          return [int(1, 9), width, int(0, width - 2)];
+        },
+        ([from, width, at]) => ({
+          explanation: {
+            id: `Frame pertama berhenti sementara di \`i\` = ${from + at} selama \`visit(2)\` berjalan dengan \`i\` miliknya sendiri, dari ${from} sampai ${from + width - 1}. Setelah frame itu dilepas, frame pertama lanjut ke \`i\` = ${from + at + 1}. Loop-nya tidak mulai ulang dan tidak ikut selesai.`,
+            en: `The first frame pauses at \`i\` = ${from + at} while \`visit(2)\` runs with its own \`i\`, from ${from} to ${from + width - 1}. After that frame is popped, the first frame goes on with \`i\` = ${from + at + 1}. Its loop neither restarts nor ends with the inner one.`,
+          },
+          task: {
+            type: "output",
+            code: `void visit(int level) {
+    for (int i = ${from}; i < ${from + width}; i++) {
+        IO.println(level + " " + i);
+        if (level == 1 && i == ${from + at}) {
+            visit(2);
+        }
+    }
+}
+
+void main() {
+    visit(1);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-call-stack-1-trace-depth-counter",
+      prompt: {
+        id: "`depth` naik saat frame dibuat dan turun saat frame selesai. `depth` dan `peak` ditulis di luar method, jadi semua frame memakainya bersama. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. `n` milik frame yang menjalankan baris itu.",
+        en: "`depth` goes up when a frame is made and down when it finishes. `depth` and `peak` are declared outside the methods, so all frames share them. Fill in the variables right after the given line has run. `n` belongs to the frame that runs the line.",
+      },
+      ...varying(
+        [4, 1],
+        (int) => [int(2, 9), int(1, 5)],
+        ([step, stop]) => ({
+          explanation: {
+            id: `Frame yang selesai pertama adalah yang terdalam, \`n\` = ${stop}: \`depth\` turun dari 4 ke 3, tetapi \`peak\` tetap 4. \`n\` = ${stop + step} baru selesai setelah kedua anaknya (\`depth\` 2), begitu juga \`n\` = ${stop + 2 * step} (\`depth\` 1). Cabang kedua milik akar kemudian naik lagi, sehingga \`depth\` tidak hanya turun.`,
+            en: `The first frame to finish is the deepest one, \`n\` = ${stop}: \`depth\` drops from 4 to 3, but \`peak\` stays 4. \`n\` = ${stop + step} finishes only after both of its children (\`depth\` 2), and so does \`n\` = ${stop + 2 * step} (\`depth\` 1). The second branch of the root then goes up again, so \`depth\` does not only fall.`,
+          },
+          task: {
+            type: "trace",
+            code: `int depth = 0;
+int peak = 0;
+
+void walk(int n) {
+    depth++;
+    peak = Math.max(peak, depth);
+    if (n > ${stop}) {
+        walk(n - ${step});
+        walk(n - ${2 * step});
+    }
+    depth--;
+}
+
+void main() {
+    walk(${stop + 3 * step});
+    IO.println(peak);
+}`,
+            checkpoints: [
+              { line: 11, visit: 1, variables: ["n", "depth", "peak"] },
+              { line: 11, visit: 3, variables: ["n", "depth", "peak"] },
+              { line: 11, visit: 5, variables: ["n", "depth", "peak"] },
+              { line: 11, visit: 6, variables: ["n", "depth", "peak"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-call-stack-1-trace-same-name",
+      prompt: {
+        id: "Ada tiga variabel bernama `x`. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan, milik frame yang menjalankan baris itu.",
+        en: "There are three variables called `x`. Fill in the variables right after the given line has run, for the frame that runs it.",
+      },
+      ...varying(
+        [3, 5],
+        (int) => [int(2, 9), int(2, 9)],
+        ([first, add]) => ({
+          explanation: {
+            id: `Di \`inner\`, \`x\` menjadi ${2 * (first + add)}, tetapi \`x\` milik \`middle\` tetap ${first + add}. Karena itu \`total\` di \`middle\` menambahkan ${first + add}, bukan ${2 * (first + add)}. \`x\` milik \`main\` tidak pernah berubah, tetap ${first}.`,
+            en: `In \`inner\`, \`x\` becomes ${2 * (first + add)}, but the \`x\` of \`middle\` stays ${first + add}. So \`total\` in \`middle\` adds ${first + add}, not ${2 * (first + add)}. The \`x\` of \`main\` never changes and stays ${first}.`,
+          },
+          task: {
+            type: "trace",
+            code: `int inner(int x) {
+    x = x * 2;
+    return x + 1;
+}
+
+int middle(int x) {
+    x = x + ${add};
+    int got = inner(x);
+    int total = got + x;
+    return total;
+}
+
+void main() {
+    int x = ${first};
+    int result = middle(x);
+    IO.println(x + " " + result);
+}`,
+            checkpoints: [
+              { line: 2, visit: 1, variables: ["x"] },
+              { line: 9, visit: 1, variables: ["x", "got", "total"] },
+              { line: 16, visit: 1, variables: ["x", "result"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-call-stack-1-loop-calls",
+      prompt: { id: "Jawab dua pertanyaan tentang `run()`. Frame `main` tidak dihitung.", en: "Answer two questions about `run()`. The frame of `main` is not counted." },
+      code: `int inner(int i) {
+    return i;
+}
+
+int outer(int i) {
+    return inner(i) + 1;
+}
+
+int run() {
+    int total = 0;
+    for (int i = 0; i < 500; i++) {
+        total += outer(i);
+    }
+    return total;
+}
+
+void main() {
+    run();
+}`,
+      choices: [
+        {
+          prompt: { id: "Paling banyak berapa frame ada di call stack pada saat yang sama?", en: "At most how many frames are on the call stack at the same time?" },
+          options: [
+            { id: "2", en: "2" },
+            { id: "3", en: "3" },
+            { id: "501", en: "501" },
+            { id: "1001", en: "1001" },
+          ],
+        },
+        {
+          prompt: { id: "Berapa frame yang dibuat seluruhnya?", en: "How many frames are made in total?" },
+          options: [
+            { id: "3", en: "3" },
+            { id: "501", en: "501" },
+            { id: "1001", en: "1001" },
+            { id: "1500", en: "1500" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Paling banyak ada `run`, `outer`, dan `inner`, karena frame `outer` dan `inner` dilepas sebelum putaran berikutnya. Totalnya 1 frame `run` ditambah 500 frame `outer` dan 500 frame `inner`, yaitu 1001. Banyaknya pemanggilan tidak menentukan kedalaman.",
+        en: "At most `run`, `outer` and `inner` are there, because the `outer` and `inner` frames are popped before the next round. In total there is 1 `run` frame plus 500 `outer` and 500 `inner` frames, 1001. The number of calls does not decide the depth.",
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "java-call-stack-1-which-overflows",
+      prompt: {
+        id: "Di TraceLoom, call stack hanya muat sekitar 400 pemanggilan bersarang. Pemanggilan mana yang berhenti dengan `StackOverflowError`?",
+        en: "In TraceLoom the call stack holds only about 400 nested calls. Which call stops with `StackOverflowError`?",
+      },
+      code: `int down(int n) {
+    if (n == 0) {
+        return 0;
+    }
+    return down(n - 1);
+}
+
+int half(int n) {
+    if (n == 0) {
+        return 0;
+    }
+    return half(n / 2);
+}
+
+void tree(int n) {
+    if (n == 0) {
+        return;
+    }
+    tree(n - 1);
+    tree(n - 1);
+}
+
+int step(int i) {
+    return i;
+}
+
+void many(int n) {
+    for (int i = 0; i < n; i++) {
+        step(i);
+    }
+}
+
+void main() {}`,
+      choices: [
+        {
+          prompt: { id: "Pemanggilan", en: "Call" },
+          options: [
+            { id: "`half(100000)`", en: "`half(100000)`" },
+            { id: "`tree(12)`", en: "`tree(12)`" },
+            { id: "`down(1000)`", en: "`down(1000)`" },
+            { id: "`many(5000)`", en: "`many(5000)`" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`down(1000)` menumpuk 1001 frame. `half(100000)` hanya sekitar 18 frame karena `n` dibagi dua. `tree(12)` membuat ribuan pemanggilan, tetapi paling dalam hanya 13 frame. `many(5000)` tidak pernah lebih dari 2 frame.",
+        en: "`down(1000)` stacks 1001 frames. `half(100000)` needs only about 18 frames because `n` is halved. `tree(12)` makes thousands of calls, but is at most 13 frames deep. `many(5000)` is never more than 2 frames.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "java-call-stack-1-fix-shared-variable",
+      prompt: {
+        id: "`sumSquares(int n)` harus mengembalikan 1*1 + 2*2 + ... + n*n secara rekursif, dengan `n` dari 0 sampai 100. Untuk `n` = 0 hasilnya 0. Hasil kode ini salah. Cari dan perbaiki.",
+        en: "`sumSquares(int n)` must return 1*1 + 2*2 + ... + n*n with recursion, where `n` is from 0 to 100. For `n` = 0 the result is 0. This code gives wrong results. Find the bug and fix it.",
+      },
+      starter: `int current = 0;
+
+int sumSquares(int n) {
+    if (n == 0) {
+        return 0;
+    }
+    current = n * n;
+    int rest = sumSquares(n - 1);
+    return current + rest;
+}`,
+      solution: `int sumSquares(int n) {
+    if (n == 0) {
+        return 0;
+    }
+    int current = n * n;
+    int rest = sumSquares(n - 1);
+    return current + rest;
+}`,
+      explanation: {
+        id: "`current` di luar method hanya satu untuk semua frame. Pemanggilan yang lebih dalam menimpanya, sehingga saat kembali semua frame membaca 1. Jadikan `current` variabel lokal, supaya setiap frame menyimpan nilainya sendiri.",
+        en: "The `current` outside the method is one variable for all frames. Deeper calls overwrite it, so on the way back every frame reads 1. Make `current` a local variable, so each frame keeps its own value.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "sumSquares(3)", expected: "14" },
+          { call: "sumSquares(1)", expected: "1" },
+          { call: "sumSquares(0)", expected: "0", hidden: true },
+          { call: "sumSquares(5)", expected: "55", hidden: true },
+          { call: "sumSquares(100)", expected: "338350", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-call-stack-1-open-frames",
+      prompt: {
+        id: "`events` adalah catatan pemanggilan secara berurutan. String `\"return\"` berarti frame paling atas selesai. String lain adalah nama method yang dipanggil. Lengkapi `openFrames(List<String> events)` agar mengembalikan `List<String>` berisi nama frame yang masih ada di call stack, dari bawah ke atas. `\"return\"` saat stack kosong diabaikan. Bandingkan string dengan `equals`. `events` boleh kosong dan berisi paling banyak 100 string.",
+        en: "`events` is a log of calls in order. The string `\"return\"` means the top frame finishes. Any other string is the name of a method that is called. Complete `openFrames(List<String> events)` so it returns a `List<String>` with the names of the frames still on the call stack, from bottom to top. A `\"return\"` on an empty stack is ignored. Compare strings with `equals`. `events` may be empty and holds at most 100 strings.",
+      },
+      starter: `List<String> openFrames(List<String> events) {
+    return new ArrayList<>();
+}`,
+      solution: `List<String> openFrames(List<String> events) {
+    List<String> stack = new ArrayList<>();
+    for (String event : events) {
+        if (!event.equals("return")) {
+            stack.add(event);
+        } else if (!stack.isEmpty()) {
+            stack.removeLast();
+        }
+    }
+    return stack;
+}`,
+      explanation: {
+        id: "Pemanggilan menaruh nama di atas, `\"return\"` melepas yang paling atas, yaitu yang paling baru dan belum selesai. Membuang dari bawah atau mencari nama tertentu akan salah saat method yang sama muncul lebih dari sekali.",
+        en: "A call puts a name on top, and `\"return\"` removes the top one, which is the newest unfinished one. Removing from the bottom or looking for a certain name goes wrong when the same method appears more than once.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: 'openFrames(List.of("main", "load", "return", "save"))', expected: 'List.of("main", "save")' },
+          { call: 'openFrames(List.of("a", "b", "c"))', expected: 'List.of("a", "b", "c")' },
+          { call: "openFrames(List.of())", expected: "List.of()", hidden: true },
+          { call: 'openFrames(List.of("return", "a"))', expected: 'List.of("a")', hidden: true },
+          { call: 'openFrames(List.of("f", "g", "f", "return", "return"))', expected: 'List.of("f")', hidden: true },
         ],
       },
     },

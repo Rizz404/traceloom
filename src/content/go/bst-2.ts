@@ -1,6 +1,11 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "bst-2" };
+const predict = {
+  id: "Tulis semua output program, satu baris per fmt.Println().",
+  en: "Write everything the program prints, one line per fmt.Println().",
+};
 
 const helpers = `type TreeNode struct {
 	Value       int
@@ -264,6 +269,358 @@ func remove(root *TreeNode, value int) *TreeNode {
           expected: "[]int{5, 4, 2, 8}",
           hidden: true,
         },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-bst-2-unlink",
+    prompt: predict,
+    ...varying(
+      [48, 12, 93],
+      (int) => [int(40, 59), int(10, 39), int(60, 99)],
+      ([r, low, high]) => ({
+        explanation: {
+          id: `Baris target = nil hanya mengubah variabel target, bukan field di tree, jadi ${low} masih terpasang. Baris root.Right = target memberi nil ke field milik root, sehingga ${high} lepas. Menghapus node berarti mengubah sambungan di induknya.`,
+          en: `The line target = nil only changes the variable target, not a field in the tree, so ${low} is still attached. The line root.Right = target gives nil to a field of the root, so ${high} comes off. Removing a node means changing the link in its parent.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+${helpers}
+func show(t *TreeNode) {
+	if t == nil {
+		return
+	}
+	show(t.Left)
+	fmt.Println(t.Value)
+	show(t.Right)
+}
+
+func main() {
+	root := &TreeNode{Value: ${r}, Left: &TreeNode{Value: ${low}}, Right: &TreeNode{Value: ${high}}}
+	target := root.Left
+	target = nil
+	root.Right = target
+	show(root)
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bst-2-open-slot",
+    prompt: { id: "&TreeNode{...} membuat node, dan field Left atau Right yang tidak diisi bernilai nil. Tree ini BST. Satu node baru akan dipasang, dan tree harus tetap BST.", en: "&TreeNode{...} creates a node, and a Left or Right field that is not set is nil. This tree is a BST. One new node is going to be attached, and the tree must stay a BST." },
+    code: `package main
+
+${helpers}
+var root = &TreeNode{Value: 45,
+	Left:  &TreeNode{Value: 15, Right: &TreeNode{Value: 25}},
+	Right: &TreeNode{Value: 65},
+}
+
+func main() {
+}`,
+    choices: [
+      {
+        prompt: { id: "Value yang boleh menjadi anak kanan dari 25", en: "A value allowed as the right child of 25" },
+        options: [
+          { id: "20", en: "20" },
+          { id: "55", en: "55" },
+          { id: "70", en: "70" },
+          { id: "35", en: "35" },
+        ],
+      },
+      {
+        prompt: { id: "Semua value v yang boleh menjadi anak kiri dari 65", en: "All values v allowed as the left child of 65" },
+        options: [
+          { id: "v > 25", en: "v > 25" },
+          { id: "v < 65", en: "v < 65" },
+          { id: "15 < v < 65", en: "15 < v < 65" },
+          { id: "45 < v < 65", en: "45 < v < 65" },
+        ],
+      },
+    ],
+    explanation: { id: "Anak kanan 25 berada di kiri 45 dan di kanan 25, jadi harus di antara 25 dan 45: 35. Anak kiri 65 berada di kanan 45 dan di kiri 65, jadi 45 < v < 65. Melupakan batas dari leluhur adalah kesalahannya.", en: "The right child of 25 is left of 45 and right of 25, so it must lie between 25 and 45: 35. The left child of 65 is right of 45 and left of 65, so 45 < v < 65. Forgetting the bound from an ancestor is the mistake." },
+    task: { type: "choice", answers: [3, 3] },
+  },
+  {
+    ...base,
+    id: "go-bst-2-bounds-trace",
+    prompt: { id: "Program ini memeriksa apakah tree adalah BST dengan membawa batas low dan high. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan, milik pemanggilan yang menjalankannya.", en: "This program checks whether a tree is a BST by carrying the bounds low and high. Fill in the variables right after the given line has run, for the call that runs it." },
+    ...varying(
+      [58, 25, 36, 71, 43],
+      (int) => [int(50, 59), int(20, 29), int(30, 39), int(70, 79), int(40, 49)],
+      ([r, a, b, c, d]) => ({
+        explanation: {
+          id: `Batas diwariskan ke bawah. Node ${b} harus ada di antara ${a} dan ${r}, dan itu benar. Node ${d} harus ada di antara ${r} dan ${c}. Ia lebih kecil dari induknya ${c}, tetapi tidak lebih besar dari ${r}, jadi ok bernilai false.`,
+          en: `The bounds are passed down. Node ${b} must lie between ${a} and ${r}, and it does. Node ${d} must lie between ${r} and ${c}. It is smaller than its parent ${c}, but not larger than ${r}, so ok is false.`,
+        },
+        task: {
+          type: "trace",
+          code: `package main
+
+import "fmt"
+
+${helpers}
+func check(t *TreeNode, low, high int) bool {
+	if t == nil {
+		return true
+	}
+	ok := t.Value > low && t.Value < high
+	return ok && check(t.Left, low, t.Value) && check(t.Right, t.Value, high)
+}
+
+func main() {
+	a := &TreeNode{Value: ${a}, Right: &TreeNode{Value: ${b}}}
+	c := &TreeNode{Value: ${c}, Left: &TreeNode{Value: ${d}}}
+	fmt.Println(check(&TreeNode{Value: ${r}, Left: a, Right: c}, 0, 100))
+}`,
+          checkpoints: [
+            { line: 14, visit: 3, variables: ["low", "high", "ok"] },
+            { line: 14, visit: 4, variables: ["low", "high", "ok"] },
+            { line: 14, visit: 5, variables: ["low", "high", "ok"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bst-2-predecessor",
+    prompt: { id: "Penghapusan juga bisa memakai predecessor: value terbesar di subtree kiri. Program ini menghapus akar dengan cara itu. Tulis semua output program, satu baris per perintah cetak.", en: "Deletion can also use the predecessor: the largest value in the left subtree. This program deletes the root that way. Write everything the program prints, one line per print statement." },
+    ...varying(
+      [53, 23, 36, 29, 71],
+      (int) => [int(50, 59), int(20, 25), int(30, 39), int(26, 29), int(70, 79)],
+      ([r, a, b, c, d]) => ({
+        explanation: {
+          id: `Yang dipakai adalah value terbesar di subtree kiri: dari ${a} ke kanan sampai ${b}. Value itu disalin ke akar. Anak kiri milik node ${b}, yaitu ${c}, naik menjadi anak kanan ${a}. Preorder-nya ${b}, ${a}, ${c}, ${d}.`,
+          en: `The value used is the largest in the left subtree: from ${a} go right to ${b}. That value is copied to the root. The left child of node ${b}, which is ${c}, moves up to be the right child of ${a}. The preorder is ${b}, ${a}, ${c}, ${d}.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+${helpers}
+func show(t *TreeNode) {
+	if t == nil {
+		return
+	}
+	fmt.Println(t.Value)
+	show(t.Left)
+	show(t.Right)
+}
+
+func main() {
+	a := &TreeNode{Value: ${a}, Right: &TreeNode{Value: ${b}, Left: &TreeNode{Value: ${c}}}}
+	root := &TreeNode{Value: ${r}, Left: a, Right: &TreeNode{Value: ${d}}}
+	parent := root
+	current := root.Left
+	for current.Right != nil {
+		parent = current
+		current = current.Right
+	}
+	root.Value = current.Value
+	parent.Right = current.Left
+	show(root)
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bst-2-inorder-check",
+    prompt: { id: "Program ini memeriksa tree lewat traversal inorder dan menghitung berapa kali urutannya tidak naik. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.", en: "This program checks a tree with an inorder traversal and counts how often the order does not rise. Fill in the variables right after the given line has run." },
+    ...varying(
+      [59, 35, 66, 74],
+      (int) => [int(50, 59), int(30, 39), int(60, 69), int(70, 79)],
+      ([r, a, b, c]) => ({
+        explanation: {
+          id: `Inorder pada BST yang valid selalu naik. Urutannya di sini ${a}, ${b}, ${r}, ${c}. Turunnya baru terlihat saat akar ${r} dibandingkan dengan ${b}, walaupun node yang salah tempat adalah ${b}. Karena itu bad menjadi 1.`,
+          en: `The inorder of a valid BST always rises. Here it is ${a}, ${b}, ${r}, ${c}. The drop only shows when the root ${r} is compared with ${b}, although the misplaced node is ${b}. So bad becomes 1.`,
+        },
+        task: {
+          type: "trace",
+          code: `package main
+
+import "fmt"
+
+${helpers}
+var prev = -1
+var bad = 0
+
+func walk(t *TreeNode) {
+	if t == nil {
+		return
+	}
+	walk(t.Left)
+	if t.Value <= prev {
+		bad++
+	}
+	prev = t.Value
+	walk(t.Right)
+}
+
+func main() {
+	a := &TreeNode{Value: ${a}, Right: &TreeNode{Value: ${b}}}
+	walk(&TreeNode{Value: ${r}, Left: a, Right: &TreeNode{Value: ${c}}})
+	fmt.Println(bad)
+}`,
+          checkpoints: [
+            { line: 21, visit: 2, variables: ["prev", "bad"] },
+            { line: 21, visit: 3, variables: ["prev", "bad"] },
+            { line: 21, visit: 4, variables: ["prev", "bad"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bst-2-delete-reinsert",
+    prompt: { id: "Angka 90, 50, 95, 30, 70 dimasukkan berurutan ke BST kosong. Lalu 50 dihapus dengan memakai successor, yaitu value terkecil di subtree kanannya. Setelah itu 50 dimasukkan lagi. Di mana 50 sekarang?", en: "The numbers 90, 50, 95, 30, 70 are inserted in order into an empty BST. Then 50 is deleted using its successor, the smallest value in its right subtree. After that 50 is inserted again. Where is 50 now?" },
+    choices: [
+      {
+        prompt: { id: "Posisi 50", en: "Position of 50" },
+        options: [
+          { id: "Anak kiri dari 90", en: "Left child of 90" },
+          { id: "Anak kanan dari 30", en: "Right child of 30" },
+          { id: "Anak kiri dari 70", en: "Left child of 70" },
+          { id: "Anak kanan dari 70", en: "Right child of 70" },
+        ],
+      },
+    ],
+    explanation: { id: "Saat 50 dihapus, 70 naik menempati posisinya, dengan 30 sebagai anak kiri. 50 yang dimasukkan lagi lebih kecil dari 90 dan 70, tetapi lebih besar dari 30. Ia menjadi leaf baru, jadi menghapus lalu memasukkan lagi tidak mengembalikan bentuk semula.", en: "When 50 is deleted, 70 moves into its place, with 30 as its left child. The 50 inserted again is smaller than 90 and 70 but larger than 30. It becomes a new leaf, so deleting and inserting again does not restore the old shape." },
+    task: { type: "choice", answers: [1] },
+  },
+  {
+    ...base,
+    id: "go-bst-2-successor-above",
+    prompt: { id: "Node target tidak punya subtree kanan. Dalam kasus itu successor-nya ada di atas: node terakhir tempat jalur dari akar belok ke kiri. Tulis semua output program, satu baris per perintah cetak.", en: "The target node has no right subtree. In that case its successor is higher up: the last node where the path from the root turns left. Write everything the program prints, one line per print statement." },
+    ...varying(
+      [50, 25, 42, 33, 36],
+      (int) => [int(50, 59), int(20, 29), int(40, 45), int(30, 35), int(36, 39)],
+      ([r, a, b, c, d]) => ({
+        explanation: {
+          id: `next hanya berubah saat belok kiri, karena node itu lebih besar dari target. Di ${r} belok kiri, lalu di ${b} belok kiri lagi, yang lebih dekat. Belok kanan di ${a} dan ${c} tidak mengubahnya. Successor dari ${d} adalah ${b}, bukan induknya ${c}.`,
+          en: `next changes only on a left turn, because that node is larger than the target. The walk turns left at ${r}, then left again at ${b}, which is closer. The right turns at ${a} and ${c} do not change it. The successor of ${d} is ${b}, not its parent ${c}.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+${helpers}
+func main() {
+	c := &TreeNode{Value: ${c}, Right: &TreeNode{Value: ${d}}}
+	a := &TreeNode{Value: ${a}, Right: &TreeNode{Value: ${b}, Left: c}}
+	node := &TreeNode{Value: ${r}, Left: a}
+	target := ${d}
+	next := -1
+	for node.Value != target {
+		here := node.Value
+		if target < here {
+			next = here
+			node = node.Left
+		} else {
+			node = node.Right
+		}
+		fmt.Println(here, next)
+	}
+	fmt.Println(next)
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bst-2-next-larger",
+    prompt: { id: "Lengkapi nextLarger(root, value) agar mengembalikan value terkecil di BST yang lebih besar dari value. value belum tentu ada di tree. Semua value di tree ≥ 0. Jika tidak ada yang lebih besar, atau tree kosong, kembalikan -1. Tree berisi paling banyak 100 node.", en: "Complete nextLarger(root, value) so it returns the smallest value in the BST that is larger than value. value may not be in the tree. All values in the tree are ≥ 0. If none is larger, or the tree is empty, return -1. The tree has at most 100 nodes." },
+    starter: `${helpers}
+func nextLarger(root *TreeNode, value int) int {
+	return -1
+}`,
+    solution: `${helpers}
+func nextLarger(root *TreeNode, value int) int {
+	best := -1
+	node := root
+	for node != nil {
+		if node.Value > value {
+			best = node.Value
+			node = node.Left
+		} else {
+			node = node.Right
+		}
+	}
+	return best
+}`,
+    explanation: { id: "Ikuti jalur pencarian dari akar. Jika value node lebih besar, simpan sebagai calon lalu ke kiri untuk mencari yang lebih kecil. Jika tidak, ke kanan. Cara ini juga benar saat value tidak ada di tree atau node-nya tidak punya subtree kanan.", en: "Follow the search path from the root. If the node value is larger, keep it as a candidate and go left to find a smaller one. Otherwise go right. This also works when value is not in the tree or its node has no right subtree." },
+    task: {
+      type: "code",
+      tests: [
+        { call: "nextLarger(&TreeNode{Value: 20, Left: &TreeNode{Value: 10}, Right: &TreeNode{Value: 30}}, 10)", expected: "20" },
+        { call: "nextLarger(&TreeNode{Value: 50, Left: &TreeNode{Value: 30, Left: &TreeNode{Value: 20}, Right: &TreeNode{Value: 40}}, Right: &TreeNode{Value: 70, Left: &TreeNode{Value: 60}}}, 40)", expected: "50" },
+        { call: "nextLarger(nil, 5)", expected: "-1", hidden: true },
+        { call: "nextLarger(&TreeNode{Value: 20, Left: &TreeNode{Value: 10}, Right: &TreeNode{Value: 30}}, 30)", expected: "-1", hidden: true },
+        { call: "nextLarger(&TreeNode{Value: 50, Left: &TreeNode{Value: 30, Left: &TreeNode{Value: 20}, Right: &TreeNode{Value: 40}}, Right: &TreeNode{Value: 70, Left: &TreeNode{Value: 60}}}, 55)", expected: "60", hidden: true },
+        { call: "nextLarger(&TreeNode{Value: 50, Left: &TreeNode{Value: 30, Left: &TreeNode{Value: 20}, Right: &TreeNode{Value: 40}}, Right: &TreeNode{Value: 70, Left: &TreeNode{Value: 60}}}, 0)", expected: "20", hidden: true },
+        { call: "nextLarger(&TreeNode{Value: 8, Left: &TreeNode{Value: 3, Right: &TreeNode{Value: 6, Left: &TreeNode{Value: 4}}}}, 6)", expected: "8", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-bst-2-fix-trim",
+    prompt: { id: "trim(root, low, high) seharusnya membuang semua node dengan value di luar low sampai high (batasnya ikut disimpan), lalu mengembalikan akar BST hasilnya. Sebagian node yang harus disimpan ikut hilang. Cari dan perbaiki bugnya. Jika tidak ada yang tersisa, hasilnya tree kosong. Tree berisi paling banyak 100 node. preorder hanya untuk memeriksa bentuk tree.", en: "trim(root, low, high) should remove every node whose value is outside low to high (the limits are kept), and return the root of the resulting BST. Some nodes that should stay are lost. Find and fix the bug. If nothing is left, the result is an empty tree. The tree has at most 100 nodes. preorder is only used to check the shape." },
+    starter: `${helpers}
+${preorder}
+func trim(root *TreeNode, low, high int) *TreeNode {
+	if root == nil {
+		return nil
+	}
+	if root.Value < low || root.Value > high {
+		return nil
+	}
+	root.Left = trim(root.Left, low, high)
+	root.Right = trim(root.Right, low, high)
+	return root
+}`,
+    solution: `${helpers}
+${preorder}
+func trim(root *TreeNode, low, high int) *TreeNode {
+	if root == nil {
+		return nil
+	}
+	if root.Value < low {
+		return trim(root.Right, low, high)
+	}
+	if root.Value > high {
+		return trim(root.Left, low, high)
+	}
+	root.Left = trim(root.Left, low, high)
+	root.Right = trim(root.Right, low, high)
+	return root
+}`,
+    explanation: { id: "Node di bawah low memang harus dibuang, tetapi subtree kanannya berisi value yang lebih besar dan sebagian bisa masuk rentang. Jadi kembalikan hasil trim dari subtree kanan. Sebaliknya untuk node di atas high.", en: "A node below low must go, but its right subtree holds larger values and some of them may be in range. So return the trimmed right subtree. The reverse holds for a node above high." },
+    task: {
+      type: "code",
+      tests: [
+        { call: "preorder(trim(&TreeNode{Value: 20, Left: &TreeNode{Value: 10}, Right: &TreeNode{Value: 30}}, 15, 35))", expected: "[]int{20, 30}" },
+        { call: "preorder(trim(&TreeNode{Value: 10, Left: &TreeNode{Value: 4, Left: &TreeNode{Value: 2}, Right: &TreeNode{Value: 8}}, Right: &TreeNode{Value: 15}}, 5, 20))", expected: "[]int{10, 8, 15}" },
+        { call: "preorder(trim(nil, 1, 2))", expected: "[]int{}", hidden: true },
+        { call: "preorder(trim(&TreeNode{Value: 20, Left: &TreeNode{Value: 10}, Right: &TreeNode{Value: 30}}, 40, 50))", expected: "[]int{}", hidden: true },
+        { call: "preorder(trim(&TreeNode{Value: 50, Left: &TreeNode{Value: 30, Left: &TreeNode{Value: 20}, Right: &TreeNode{Value: 40}}, Right: &TreeNode{Value: 70, Left: &TreeNode{Value: 60}}}, 0, 100))", expected: "[]int{50, 30, 20, 40, 70, 60}", hidden: true },
+        { call: "preorder(trim(&TreeNode{Value: 30, Left: &TreeNode{Value: 10}, Right: &TreeNode{Value: 50, Left: &TreeNode{Value: 40}, Right: &TreeNode{Value: 60}}}, 35, 45))", expected: "[]int{40}", hidden: true },
+        { call: "preorder(trim(&TreeNode{Value: 50, Left: &TreeNode{Value: 30, Left: &TreeNode{Value: 20}, Right: &TreeNode{Value: 40}}, Right: &TreeNode{Value: 70, Left: &TreeNode{Value: 60}}}, 40, 60))", expected: "[]int{50, 40, 60}", hidden: true },
       ],
     },
   },

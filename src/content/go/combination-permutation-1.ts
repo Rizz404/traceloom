@@ -1,6 +1,15 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "combination-permutation-1" };
+const predict = {
+  id: "Tulis semua output program, satu baris per `fmt.Println()`.",
+  en: "Write everything the program prints, one line per `fmt.Println()`.",
+};
+const fill = {
+  id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+  en: "Fill in the variables right after the given line has run.",
+};
 
 export const combinationPermutation1: LevelContent = {
   lesson: {
@@ -293,6 +302,405 @@ func main() {
             expected: '"[[1 2 3 4] [1 2 3 5] [1 2 4 5] [1 3 4 5] [2 3 4 5]]"',
             hidden: true,
           },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-1-skip-first",
+      prompt: predict,
+      ...varying(
+        [2, 5, 11],
+        (int) => [int(1, 3), int(4, 6), int(10, 14)],
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Di sini cabang lewati dipanggil lebih dulu. Jadi subset kosong (total 0) tercetak pertama dan subset penuh (total ${x + y + z}) terakhir. Keputusan untuk elemen terakhir paling cepat berubah, sehingga ${z} muncul sebelum ${y}.`,
+            en: `Here the skip branch is called first. So the empty subset (total 0) prints first and the full one (total ${x + y + z}) last. The decision for the last element changes fastest, so ${z} shows up before ${y}.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func choose(items []int, i, total int) {
+	if i == len(items) {
+		fmt.Println(total)
+		return
+	}
+	choose(items, i+1, total)
+	choose(items, i+1, total+items[i])
+}
+
+func main() {
+	choose([]int{${x}, ${y}, ${z}}, 0, 0)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-1-first-count",
+      prompt: predict,
+      ...varying(
+        [12, 5, 3],
+        (int) => [int(4, 40), int(4, 6), int(2, 3)],
+        ([p, length, k]) => {
+          const items = [p, p + 3, p + 5, p + 9, p + 10, p + 15].slice(0, length);
+          const ways = (right: number) => (k === 2 ? right : (right * (right - 1)) / 2);
+          return {
+            explanation: {
+              id: `Tiap baris menghitung kombinasi ${k} angka yang angka pertamanya adalah angka itu. Sisanya hanya boleh diambil dari sebelah kanan. Jadi ${items[0]} mendapat ${ways(length - 1)} dan ${items[1]} mendapat ${ways(length - 2)}. ${k === 2 ? "Angka terakhir tidak punya angka di kanannya" : "Dua angka terakhir tidak punya cukup angka di kanannya"}, jadi hasilnya 0.`,
+              en: `Each line counts the combinations of ${k} numbers whose first number is that one. The rest may only come from the right. So ${items[0]} gets ${ways(length - 1)} and ${items[1]} gets ${ways(length - 2)}. ${k === 2 ? "The last number has no number to its right" : "The last two numbers do not have enough numbers to their right"}, so the result is 0.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+var items = []int{${items.join(", ")}}
+
+func count(start, size int) int {
+	if size == ${k} {
+		return 1
+	}
+	total := 0
+	for i := start; i < len(items); i++ {
+		total += count(i+1, size+1)
+	}
+	return total
+}
+
+func main() {
+	for i := range len(items) {
+		fmt.Println(items[i], count(i+1, 1))
+	}
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-1-no-copy",
+      prompt: {
+        id: predict.id + " `make([]int, 0, 3)` membuat slice kosong dengan tempat untuk 3 angka, jadi `append` di program ini selalu menulis ke tempat yang sama.",
+        en: predict.en + " `make([]int, 0, 3)` makes an empty slice with room for 3 numbers, so `append` in this program always writes into the same storage.",
+      },
+      ...varying(
+        [1, 2, 3],
+        (int) => [int(1, 3), int(4, 6), int(7, 30)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Yang disimpan bukan salinan, tetapi slice yang menunjuk ke tempat yang sama dengan \`path\`. Pilihan berikutnya menimpa isinya. Yang terakhir ditulis di posisi 1 adalah ${c}, lalu di posisi 0 juga ${c} saat pilihan pertama ${c} dicoba. Jadi ketiga hasil menampilkan [${c} ${c}]. Simpan salinannya dengan \`append([]int{}, path...)\`.`,
+            en: `What is stored is not a copy but a slice that points to the same storage as \`path\`. Later choices overwrite it. The last value written at position 1 is ${c}, and then position 0 also gets ${c} when ${c} is tried as the first pick. So all three results show [${c} ${c}]. Store a copy with \`append([]int{}, path...)\`.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+var items = []int{${a}, ${b}, ${c}}
+var path = make([]int, 0, 3)
+var result [][]int
+
+func walk(start int) {
+	if len(path) == 2 {
+		result = append(result, path)
+		return
+	}
+	for i := start; i < len(items); i++ {
+		path = append(path, items[i])
+		walk(i + 1)
+		path = path[:len(path)-1]
+	}
+}
+
+func main() {
+	walk(0)
+	fmt.Println(len(result))
+	fmt.Println(result)
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-1-leaf-trace",
+      prompt: {
+        id: fill.id + " Tulis slice seperti [1 2].",
+        en: fill.en + " Write slices like [1 2].",
+      },
+      ...varying(
+        [3, 5, 9],
+        (int) => {
+          const a = int(1, 9);
+          const b = a + int(1, 5);
+          return [a, b, b + int(1, 5)];
+        },
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Cabang ambil selalu lebih dulu. Ujung ke-1 berisi ketiga angka, ujung ke-2 [${a} ${b}], ke-3 [${a} ${c}], ke-4 [${a}], ke-5 [${b} ${c}], dan ke-6 [${b}]. Setelah pop, elemen itu tidak ikut lagi di cabang lewati.`,
+            en: `The take branch always comes first. End 1 holds all three numbers, end 2 [${a} ${b}], end 3 [${a} ${c}], end 4 [${a}], end 5 [${b} ${c}] and end 6 [${b}]. After the pop, that element is no longer part of the skip branch.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+var items = []int{${a}, ${b}, ${c}}
+var path []int
+var total int
+
+func walk(i int) {
+	if i == len(items) {
+		total++
+		return
+	}
+	path = append(path, items[i])
+	walk(i + 1)
+	path = path[:len(path)-1]
+	walk(i + 1)
+}
+
+func main() {
+	walk(0)
+}`,
+            checkpoints: [
+              { line: 9, visit: 2, variables: ["path", "total"] },
+              { line: 9, visit: 4, variables: ["path", "total"] },
+              { line: 9, visit: 6, variables: ["path", "total"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-1-undo-trace",
+      prompt: {
+        id: fill.id + " Tulis slice seperti [1 2].",
+        en: fill.en + " Write slices like [1 2].",
+      },
+      ...varying(
+        [4, 6, 7],
+        (int) => {
+          const a = int(1, 9);
+          const b = a + int(1, 5);
+          return [a, b, b + int(1, 5)];
+        },
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Tiap pemanggilan punya \`start\` dan \`i\` sendiri. Pop kedua terjadi di pemanggilan dengan \`start\` 1. Pop ketiga terjadi di pemanggilan pertama, setelah semua pasangan berawalan ${a} selesai. Pop keempat ada di pemanggilan dengan \`start\` 2, dan ${b} masih ada di \`path\`.`,
+            en: `Every call has its own \`start\` and \`i\`. The second pop happens in the call with \`start\` 1. The third pop happens in the first call, after all pairs beginning with ${a} are done. The fourth is in the call with \`start\` 2, and ${b} is still in \`path\`.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+var items = []int{${a}, ${b}, ${c}}
+var path []int
+
+func walk(start int) {
+	if len(path) == 2 {
+		return
+	}
+	for i := start; i < len(items); i++ {
+		path = append(path, items[i])
+		walk(i + 1)
+		path = path[:len(path)-1]
+	}
+}
+
+func main() {
+	walk(0)
+}`,
+            checkpoints: [
+              { line: 13, visit: 2, variables: ["start", "i", "path"] },
+              { line: 13, visit: 3, variables: ["start", "i", "path"] },
+              { line: 13, visit: 4, variables: ["start", "i", "path"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-1-call-count",
+      prompt: {
+        id: "Kedua function menjelajahi semua subset dari 4 elemen. Hitung berapa kali masing-masing dipanggil, termasuk pemanggilan pertama.",
+        en: "Both functions walk through all subsets of 4 elements. Count how often each one is called, including the first call.",
+      },
+      code: `package main
+
+func byStart(start int) {
+	for i := start; i < 4; i++ {
+		byStart(i + 1)
+	}
+}
+
+func takeOrSkip(i int) {
+	if i == 4 {
+		return
+	}
+	takeOrSkip(i + 1)
+	takeOrSkip(i + 1)
+}
+
+func main() {
+	byStart(0)
+	takeOrSkip(0)
+}`,
+      choices: [
+        {
+          prompt: { id: "`byStart`", en: "`byStart`" },
+          options: [
+            { id: "4", en: "4" },
+            { id: "16", en: "16" },
+            { id: "31", en: "31" },
+          ],
+        },
+        {
+          prompt: { id: "`takeOrSkip`", en: "`takeOrSkip`" },
+          options: [
+            { id: "31", en: "31" },
+            { id: "16", en: "16" },
+            { id: "30", en: "30" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Di `byStart`, setiap pemanggilan sudah mewakili satu subset, jadi ada 2^4 = 16 pemanggilan. Di `takeOrSkip`, hanya ujung pohon yang mewakili subset. Ditambah simpul di atasnya, jumlahnya 2^5 - 1 = 31.",
+        en: "In `byStart` every call already stands for one subset, so there are 2^4 = 16 calls. In `takeOrSkip` only the ends of the tree stand for subsets. With the nodes above them there are 2^5 - 1 = 31.",
+      },
+      task: { type: "choice", answers: [1, 0] },
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-1-required-item",
+      prompt: { id: "Urutan pemilihan tidak penting.", en: "The order of picking does not matter." },
+      choices: [
+        {
+          prompt: {
+            id: "Ada 7 topping. Banyaknya subset yang pasti memuat keju",
+            en: "There are 7 toppings. Number of subsets that do contain cheese",
+          },
+          options: [
+            { id: "127", en: "127" },
+            { id: "7", en: "7" },
+            { id: "64", en: "64" },
+          ],
+        },
+        {
+          prompt: { id: "Banyaknya cara memilih 7 dari 9 buku", en: "Number of ways to pick 7 out of 9 books" },
+          options: [
+            { id: "63", en: "63" },
+            { id: "36", en: "36" },
+            { id: "181440", en: "181440" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Keju sudah pasti diambil, jadi yang diputuskan tinggal 6 topping lain: 2^6 = 64. Memilih 7 buku yang diambil sama dengan memilih 2 buku yang ditinggal, yaitu 9 × 8 / 2 = 36.",
+        en: "Cheese is taken for sure, so only the other 6 toppings are left to decide: 2^6 = 64. Picking the 7 books to take is the same as picking the 2 books to leave, which is 9 × 8 / 2 = 36.",
+      },
+      task: { type: "choice", answers: [2, 1] },
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-1-subset-sums",
+      prompt: {
+        id: "`subsetSums(nums []int) []int` harus mengembalikan slice berisi total dari setiap subset (dipilih per posisi), diurutkan menaik. Total yang sama ditulis sebanyak kemunculannya. Subset kosong totalnya 0. Angka boleh negatif, dan input boleh kosong. Angkanya paling banyak 10. Package `slices` dipakai tanpa import, dan `slices.Sort` mengurutkan slice.",
+        en: "`subsetSums(nums []int) []int` must return the slice with the total of every subset (picked by position), sorted ascending. A total that occurs more than once is listed that often. The empty subset has total 0. Numbers may be negative, and the input may be empty. There are at most 10 numbers. The package `slices` is used without an import, and `slices.Sort` sorts a slice.",
+      },
+      starter: `func subsetSums(nums []int) []int {
+	return nil
+}`,
+      solution: `func subsetSums(nums []int) []int {
+	result := []int{}
+	var walk func(i, total int)
+	walk = func(i, total int) {
+		if i == len(nums) {
+			result = append(result, total)
+			return
+		}
+		walk(i+1, total+nums[i])
+		walk(i+1, total)
+	}
+	walk(0, 0)
+	slices.Sort(result)
+	return result
+}`,
+      explanation: {
+        id: "Putuskan ambil atau lewati untuk tiap angka sambil membawa totalnya, lalu simpan total itu di ujung pohon. Semua `2^n` subset tercatat, termasuk yang kosong. Urutkan sekali di akhir.",
+        en: "Decide take or skip for each number while carrying the total, and store the total at the end of the tree. All `2^n` subsets are recorded, including the empty one. Sort once at the end.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "subsetSums([]int{1, 2})", expected: "[]int{0, 1, 2, 3}" },
+          { call: "subsetSums([]int{4, 1, 6})", expected: "[]int{0, 1, 4, 5, 6, 7, 10, 11}" },
+          { call: "subsetSums([]int{})", expected: "[]int{0}", hidden: true },
+          { call: "subsetSums([]int{5, 5})", expected: "[]int{0, 5, 5, 10}", hidden: true },
+          { call: "subsetSums([]int{-3, 2})", expected: "[]int{-3, -1, 0, 2}", hidden: true },
+          { call: "subsetSums([]int{10, 2, 30})", expected: "[]int{0, 2, 10, 12, 30, 32, 40, 42}", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-combination-permutation-1-team-bug",
+      prompt: {
+        id: "`teams(letters string, k int) []string` harus mengembalikan slice berisi semua tim berukuran `k` dari huruf-huruf `letters` (semuanya berbeda), tiap tim sekali. Huruf dalam tim mengikuti urutan di `letters`, dan tim diurutkan menurut posisi huruf pertamanya, lalu berikutnya. `k` ≥ 0. Untuk `k` = 0 hasilnya berisi satu string kosong, dan kalau `k` lebih besar dari panjang `letters` hasilnya kosong. Huruf-hurufnya paling banyak 8. Cari dan perbaiki bug-nya.",
+        en: "`teams(letters string, k int) []string` must return the slice with every team of size `k` from the letters of `letters` (all different), each team once. Letters in a team follow their order in `letters`, and teams are ordered by the position of their first letter, then the next. `k` ≥ 0. For `k` = 0 the result holds one empty string, and if `k` is larger than the length of `letters` it is empty. There are at most 8 letters. Find and fix the bug.",
+      },
+      starter: `func teams(letters string, k int) []string {
+	result := []string{}
+	var walk func(start int, text string)
+	walk = func(start int, text string) {
+		if len(text) == k {
+			result = append(result, text)
+			return
+		}
+		for i := start; i < len(letters); i++ {
+			walk(start+1, text+letters[i:i+1])
+		}
+	}
+	walk(0, "")
+	return result
+}`,
+      solution: `func teams(letters string, k int) []string {
+	result := []string{}
+	var walk func(start int, text string)
+	walk = func(start int, text string) {
+		if len(text) == k {
+			result = append(result, text)
+			return
+		}
+		for i := start; i < len(letters); i++ {
+			walk(i+1, text+letters[i:i+1])
+		}
+	}
+	walk(0, "")
+	return result
+}`,
+      explanation: {
+        id: "Pemanggilan berikutnya harus mulai setelah huruf yang baru dipilih, yaitu `i + 1`. Dengan `start + 1`, posisi yang sudah lewat bisa dipilih lagi, sehingga muncul huruf kembar dan tim ganda.",
+        en: "The next call must start after the letter just picked, which is `i + 1`. With `start + 1`, positions already passed can be picked again, so repeated letters and repeated teams appear.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "teams(\"abc\", 2)", expected: "[]string{\"ab\", \"ac\", \"bc\"}" },
+          { call: "teams(\"wxyz\", 2)", expected: "[]string{\"wx\", \"wy\", \"wz\", \"xy\", \"xz\", \"yz\"}" },
+          { call: "teams(\"abcd\", 3)", expected: "[]string{\"abc\", \"abd\", \"acd\", \"bcd\"}", hidden: true },
+          { call: "teams(\"ab\", 0)", expected: "[]string{\"\"}", hidden: true },
+          { call: "teams(\"ab\", 3)", expected: "[]string{}", hidden: true },
+          { call: "teams(\"\", 0)", expected: "[]string{\"\"}", hidden: true },
         ],
       },
     },

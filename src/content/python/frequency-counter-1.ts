@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "frequency-counter-1" };
 
@@ -229,6 +230,332 @@ print(ok, used)`,
           { call: 'first_unique("")', expected: "-1", hidden: true },
           { call: 'first_unique("aabb")', expected: "-1", hidden: true },
           { call: 'first_unique("z")', expected: "0", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-frequency-counter-1-tie",
+      prompt: {
+        id: "Tulis semua output program, satu baris per `print()`.",
+        en: "Write everything the program prints, one line per `print()`.",
+      },
+      ...varying(
+        [2, 2, 4, 2],
+        (int) => [int(0, 8), int(1, 3), int(4, 5), int(2, 4)],
+        ([start, near, far, m]) => {
+          const p = "abdkmnrst"[start];
+          const q = "abdkmnrst"[(start + near) % 9];
+          const r = "abdkmnrst"[(start + far) % 9];
+          return {
+            explanation: {
+              id: `${p} dan ${q} sama-sama muncul ${m} kali. Loop terakhir berjalan sesuai urutan \`text\`, bukan urutan \`dict\`, dan hanya mengganti \`best\` kalau hitungannya LEBIH besar. ${p} dibaca lebih dulu, jadi ia bertahan, walaupun ${q} yang lebih dulu terkumpul ${m} huruf di dalam \`text\`.`,
+              en: `${p} and ${q} both appear ${m} times. The last loop goes in \`text\` order, not \`dict\` order, and replaces \`best\` only when a count is GREATER. ${p} is read first, so it stays, although ${q} is the first to collect ${m} letters inside \`text\`.`,
+            },
+            task: {
+              type: "output",
+              code: `text = "${p + q.repeat(m) + r + p.repeat(m - 1)}"
+counts = {}
+for ch in text:
+    counts[ch] = counts.get(ch, 0) + 1
+best = ""
+top = 0
+for ch in text:
+    if counts[ch] > top:
+        top = counts[ch]
+        best = ch
+print(best, top)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-frequency-counter-1-pairs",
+      prompt: {
+        id: "Tulis semua output program, satu baris per `print()`.",
+        en: "Write everything the program prints, one line per `print()`.",
+      },
+      ...varying(
+        [7, 2, 4],
+        (int) => [int(1, 9), int(1, 9), int(3, 5)],
+        ([a, gap, m]) => {
+          const b = a + gap;
+          const nums = [a, b, ...Array<number>(m - 1).fill(a), b];
+          const own = (m * (m - 1)) / 2;
+          return {
+            explanation: {
+              id: `Sebelum dicatat, setiap elemen berpasangan dengan semua kemunculan nilai yang sama sebelumnya. Nilai ${a} muncul ${m} kali dan memberi ${own} pasangan, sedangkan ${b} memberi 1. Totalnya ${own + 1}. Angka kedua adalah banyaknya nilai berbeda, yaitu 2.`,
+              en: `Before it is recorded, each element pairs with every earlier appearance of the same value. The value ${a} appears ${m} times and gives ${own} pairs, while ${b} gives 1. The total is ${own + 1}. The second number is how many distinct values there are, 2.`,
+            },
+            task: {
+              type: "output",
+              code: `nums = [${nums.join(", ")}]
+seen = {}
+pairs = 0
+for x in nums:
+    pairs += seen.get(x, 0)
+    seen[x] = seen.get(x, 0) + 1
+print(pairs, len(seen))`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-frequency-counter-1-balance",
+      prompt: {
+        id: "Tulis semua output program, satu baris per `print()`.",
+        en: "Write everything the program prints, one line per `print()`.",
+      },
+      ...varying(
+        [3, 5, 2, 1],
+        (int) => [int(1, 3), int(3, 5), int(1, 2), int(1, 3)],
+        ([p, q, r, s]) => ({
+          explanation: {
+            id: `\`first\` menambah hitungan dan \`second\` menguranginya. m kembali ke 0, jadi tidak dicetak. n tersisa ${q - r}. o tidak ada di \`first\`, sehingga hitungannya turun di bawah nol, menjadi ${-s}. Nilai negatif berarti \`second\` punya lebih banyak.`,
+            en: `\`first\` raises the counts and \`second\` lowers them. m returns to 0, so it is not printed. n has ${q - r} left. o is not in \`first\`, so its count goes below zero, to ${-s}. A negative value means \`second\` has more.`,
+          },
+          task: {
+            type: "output",
+            code: `first = "${"mn" + "m".repeat(p - 1) + "n".repeat(q - 1)}"
+second = "${"o".repeat(s) + "n".repeat(r) + "m".repeat(p)}"
+counts = {}
+for ch in first:
+    counts[ch] = counts.get(ch, 0) + 1
+for ch in second:
+    counts[ch] = counts.get(ch, 0) - 1
+for ch in "mno":
+    left = counts.get(ch, 0)
+    if left != 0:
+        print(ch, left)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-frequency-counter-1-leader",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [1, 3, 0],
+        (int) => [int(0, 5), int(1, 5), int(0, 5)],
+        ([i, step, last]) => {
+          const names = ["gita", "hadi", "intan", "joko", "kiki", "lina"];
+          const x = names[i];
+          const y = names[(i + step) % 6];
+          return {
+            explanation: {
+              id: `\`leader\` hanya berganti kalau ada hitungan yang LEBIH besar dari \`top\`. Di vote ketiga ${y} mencapai 2 dan memimpin. Di vote keempat ${x} juga mencapai 2, tetapi seri tidak mengganti \`leader\`. Baru di vote kelima ${x} mencapai 3.`,
+              en: `\`leader\` changes only when a count is GREATER than \`top\`. At the third vote ${y} reaches 2 and leads. At the fourth vote ${x} also reaches 2, but a tie does not replace the \`leader\`. Only at the fifth vote does ${x} reach 3.`,
+            },
+            task: {
+              type: "trace",
+              code: `votes = ["${x}", "${y}", "${y}", "${x}", "${x}", "${names[last]}"]
+counts = {}
+leader = ""
+top = 0
+read = 0
+for name in votes:
+    counts[name] = counts.get(name, 0) + 1
+    if counts[name] > top:
+        top = counts[name]
+        leader = name
+    read += 1`,
+              checkpoints: [
+                { line: 11, visit: 3, variables: ["leader", "top"] },
+                { line: 11, visit: 4, variables: ["leader", "top"] },
+                { line: 11, visit: 5, variables: ["leader", "top"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-frequency-counter-1-buckets",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [1, 5, 2],
+        (int) => [int(0, 2), int(1, 9), int(1, 9)],
+        ([shape, a, gap]) => {
+          const b = a + gap;
+          const nums = [
+            [a, b, a, a, b],
+            [a, b, b, a, b],
+            [a, a, b, a, b + 1],
+          ][shape];
+          return {
+            explanation: {
+              id: "`buckets[k]` adalah banyaknya nilai yang sudah muncul tepat `k` kali. Saat sebuah nilai muncul lagi, ia pindah dari kelompok `old` ke kelompok `old + 1`: kelompok lama berkurang satu, kelompok baru bertambah satu. Jumlah semua isi `buckets` sama dengan banyaknya nilai berbeda, bukan banyaknya elemen.",
+              en: "`buckets[k]` is how many values have appeared exactly `k` times so far. When a value appears again it moves from group `old` to group `old + 1`: the old group loses one and the new group gains one. The entries of `buckets` add up to the number of distinct values, not the number of elements.",
+            },
+            task: {
+              type: "trace",
+              code: `nums = [${nums.join(", ")}]
+seen = {}
+buckets = [0, 0, 0, 0]
+for x in nums:
+    old = seen.get(x, 0)
+    if old > 0:
+        buckets[old] -= 1
+    seen[x] = old + 1
+    buckets[old + 1] += 1`,
+              checkpoints: [
+                { line: 9, visit: 3, variables: ["buckets"] },
+                { line: 9, visit: 4, variables: ["buckets"] },
+                { line: 9, visit: 5, variables: ["buckets"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-frequency-counter-1-no-length",
+      prompt: {
+        id: "Pemeriksaan panjang dihapus dari `is_anagram`. Fungsi di bawah ini sebenarnya memeriksa apa?",
+        en: "The length check was removed from `is_anagram`. What does the function below really check?",
+      },
+      code: `def check(a, b):
+    counts = {}
+    for ch in a:
+        counts[ch] = counts.get(ch, 0) + 1
+    for ch in b:
+        left = counts.get(ch, 0)
+        if left == 0:
+            return False
+        counts[ch] = left - 1
+    return True`,
+      choices: [
+        {
+          prompt: { id: "Fungsi mengembalikan `True` jika...", en: "The function returns `True` when..." },
+          options: [
+            { id: "`a` dan `b` anagram", en: "`a` and `b` are anagrams" },
+            { id: "Semua huruf `a` bisa diambil dari huruf `b`, sesuai jumlahnya", en: "All letters of `a` can be taken from the letters of `b`, counting repeats" },
+            { id: "Semua huruf `b` bisa diambil dari huruf `a`, sesuai jumlahnya", en: "All letters of `b` can be taken from the letters of `a`, counting repeats" },
+            { id: "Setiap huruf `b` ada di `a`, berapa pun jumlahnya", en: "Every letter of `b` is in `a`, however many times" },
+          ],
+        },
+      ],
+      explanation: {
+        id: 'Stok dibuat dari `a`, lalu setiap huruf `b` mengambil satu. Sisa stok tidak pernah diperiksa, jadi `b` boleh lebih pendek: `a = "aab"` dan `b = "ab"` menghasilkan `True`. Huruf yang diminta lebih banyak dari stoknya tetap ditolak.',
+        en: 'The stock is built from `a`, then each letter of `b` takes one. Leftover stock is never checked, so `b` may be shorter: `a = "aab"` and `b = "ab"` gives `True`. A letter requested more often than its stock is still rejected.',
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-frequency-counter-1-memory",
+      prompt: {
+        id: "Sebuah frequency counter membaca n elemen satu kali. Pilih memori tambahan untuk hitungannya, pada kasus terburuk.",
+        en: "A frequency counter reads n elements once. Pick the extra memory for its counts in the worst case.",
+      },
+      choices: [
+        {
+          prompt: { id: "Elemennya huruf kecil a sampai z", en: "The elements are lowercase letters a to z" },
+          options: [
+            { id: "O(1)", en: "O(1)" },
+            { id: "O(n)", en: "O(n)" },
+            { id: "O(n²)", en: "O(n²)" },
+          ],
+        },
+        {
+          prompt: { id: "Elemennya ID pesanan, dan semuanya bisa berbeda", en: "The elements are order IDs, and all of them may differ" },
+          options: [
+            { id: "O(1)", en: "O(1)" },
+            { id: "O(n)", en: "O(n)" },
+            { id: "O(n²)", en: "O(n²)" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Memori mengikuti banyaknya key, bukan banyaknya elemen yang dibaca. Huruf a sampai z paling banyak memberi 26 key, berapa pun n, jadi O(1). ID yang semuanya berbeda memberi n key, jadi O(n).",
+        en: "Memory follows the number of keys, not the number of elements read. Letters a to z give at most 26 keys whatever n is, so O(1). IDs that all differ give n keys, so O(n).",
+      },
+      task: { type: "choice", answers: [0, 1] },
+    },
+    {
+      ...base,
+      id: "python-frequency-counter-1-extra",
+      prompt: {
+        id: "`b` berisi semua karakter `a` dalam urutan acak, ditambah tepat satu karakter lagi. Tulis `find_extra(a, b)` yang mengembalikan karakter tambahan itu sebagai string. Karakter tambahan boleh sudah ada di `a`, dan `a` boleh kosong.",
+        en: "`b` holds all the characters of `a` in any order, plus exactly one more. Write `find_extra(a, b)`, which returns that extra character as a string. The extra character may already be in `a`, and `a` may be empty.",
+      },
+      starter: `def find_extra(a, b):
+    return ""`,
+      solution: `def find_extra(a, b):
+    counts = {}
+    for ch in a:
+        counts[ch] = counts.get(ch, 0) + 1
+    for ch in b:
+        left = counts.get(ch, 0)
+        if left == 0:
+            return ch
+        counts[ch] = left - 1
+    return ""`,
+      explanation: {
+        id: "Hitung karakter `a`, lalu ambil satu untuk setiap karakter `b`. Karakter yang tidak punya stok lagi adalah tambahannya. Memeriksa apakah karakter itu ada di `a` saja gagal saat tambahannya huruf kembar.",
+        en: "Count the characters of `a`, then take one for each character of `b`. The character with no stock left is the extra one. Only checking whether a character is in `a` fails when the extra one is a repeat.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: 'find_extra("abcd", "cadeb")', expected: '"e"' },
+          { call: 'find_extra("aab", "abab")', expected: '"b"' },
+          { call: 'find_extra("", "q")', expected: '"q"', hidden: true },
+          { call: 'find_extra("zz", "zzz")', expected: '"z"', hidden: true },
+          { call: 'find_extra("Aa", "aAa")', expected: '"a"', hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-frequency-counter-1-fix-common",
+      prompt: {
+        id: "`common_count(a, b)` harus menghitung berapa karakter yang dimiliki bersama, dengan memperhatikan jumlahnya: kalau `a` punya dua x dan `b` punya tiga x, x menyumbang 2. Kalau tidak ada atau salah satu string kosong, hasilnya 0. Kode ini salah. Perbaiki.",
+        en: "`common_count(a, b)` must count how many characters the two strings share, respecting the counts: if `a` has two x and `b` has three x, x adds 2. With nothing shared or an empty string the result is 0. This code is wrong. Fix it.",
+      },
+      starter: `def common_count(a, b):
+    seen = set(a)
+    shared = 0
+    for ch in b:
+        if ch in seen:
+            shared += 1
+    return shared`,
+      solution: `def common_count(a, b):
+    counts = {}
+    for ch in a:
+        counts[ch] = counts.get(ch, 0) + 1
+    shared = 0
+    for ch in b:
+        left = counts.get(ch, 0)
+        if left > 0:
+            shared += 1
+            counts[ch] = left - 1
+    return shared`,
+      explanation: {
+        id: "Kode awal hanya bertanya apakah huruf itu ada, sehingga satu huruf di `a` bisa dipakai berkali-kali. Simpan hitungan dan kurangi satu setiap kali sebuah huruf dipasangkan.",
+        en: "The starting code only asks whether the letter exists, so one letter of `a` can be used many times. Keep counts and take one away each time a letter is matched.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: 'common_count("aabc", "abbb")', expected: "2" },
+          { call: 'common_count("abc", "xyz")', expected: "0" },
+          { call: 'common_count("", "a")', expected: "0", hidden: true },
+          { call: 'common_count("aaa", "aa")', expected: "2", hidden: true },
+          { call: 'common_count("ab", "bbbb")', expected: "1", hidden: true },
         ],
       },
     },

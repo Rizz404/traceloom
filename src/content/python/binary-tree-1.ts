@@ -1,4 +1,5 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "binary-tree-1" };
 const predict = {
@@ -187,6 +188,318 @@ def values_at_depth(root, depth):
         { call: "values_at_depth(None, 0)", expected: "[]", hidden: true },
         { call: "values_at_depth(TreeNode(1, TreeNode(2)), 4)", expected: "[]", hidden: true },
         { call: "values_at_depth(TreeNode(1, TreeNode(2, None, TreeNode(4)), TreeNode(3, TreeNode(5))), 2)", expected: "[4, 5]", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-binary-tree-1-move-subtree",
+    prompt: predict,
+    ...varying(
+      [61, 72, 83, 14, 25],
+      (int) => [int(60, 69), int(70, 79), int(80, 89), int(10, 19), int(20, 29)],
+      ([r, b, c, d, e]) => ({
+        explanation: {
+          id: `Baris root.right = root.left membuat dua sisi root menunjuk node ${b}. Lalu root.left dipindah ke anak kanan node itu, yaitu ${e}. Node ${b} sendiri tidak berubah, jadi anaknya tetap ${d} dan ${e}. Node ${c} tidak lagi terhubung ke tree.`,
+          en: `The line root.right = root.left makes both sides of the root point to node ${b}. Then root.left moves to the right child of that node, which is ${e}. Node ${b} itself does not change, so its children are still ${d} and ${e}. Node ${c} is no longer connected to the tree.`,
+        },
+        task: {
+          type: "output",
+          code: `${helpers}
+b = TreeNode(${b}, TreeNode(${d}), TreeNode(${e}))
+root = TreeNode(${r}, b, TreeNode(${c}))
+root.right = root.left
+root.left = root.right.right
+print(root.left.value)
+print(root.right.left.value)
+print(root.right.value)`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-binary-tree-1-right-first",
+    prompt: predict,
+    ...varying(
+      [51, 42, 33, 24, 15, 6],
+      (int) => [int(50, 59), int(40, 49), int(30, 39), int(20, 29), int(10, 19), int(1, 9)],
+      ([r, b, c, d, e, f]) => ({
+        explanation: {
+          id: `walk di sini memanggil kanan dulu, lalu mencetak node, baru ke kiri. Subtree kanan memberi ${f} lalu ${c}, kemudian akar ${r}, lalu subtree kiri memberi ${e}, ${b}, ${d}. Hasilnya adalah inorder yang dibaca terbalik.`,
+          en: `walk here calls the right child first, then prints the node, and only then goes left. The right subtree gives ${f} then ${c}, then comes the root ${r}, and the left subtree gives ${e}, ${b}, ${d}. The result is the inorder read backwards.`,
+        },
+        task: {
+          type: "output",
+          code: `${helpers}
+def walk(node):
+    if node is None:
+        return
+    walk(node.right)
+    print(node.value)
+    walk(node.left)
+
+left = TreeNode(${b}, TreeNode(${d}), TreeNode(${e}))
+right = TreeNode(${c}, None, TreeNode(${f}))
+walk(TreeNode(${r}, left, right))`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-binary-tree-1-stack-walk",
+    prompt: predict,
+    ...varying(
+      [7, 18, 29, 31, 42, 53],
+      (int) => [int(1, 9), int(10, 19), int(20, 29), int(30, 39), int(40, 49), int(50, 59)],
+      ([r, b, c, d, e, f]) => ({
+        explanation: {
+          id: `pop() mengambil node yang paling akhir masuk, jadi list ini stack, bukan queue. Anak kanan ${c} masuk terakhir dan diambil dulu, beserta seluruh subtree-nya (${f}, lalu ${e}). Baru setelah itu ${b} dan ${d}. Urutan per tingkat hanya didapat kalau node diambil dari depan.`,
+          en: `pop() takes the node that was added last, so this list is a stack, not a queue. The right child ${c} is added last and taken first, with its whole subtree (${f}, then ${e}). Only after that come ${b} and ${d}. You get level order only when nodes are taken from the front.`,
+        },
+        task: {
+          type: "output",
+          code: `${helpers}
+left = TreeNode(${b}, TreeNode(${d}))
+right = TreeNode(${c}, TreeNode(${e}), TreeNode(${f}))
+stack = [TreeNode(${r}, left, right)]
+while stack:
+    node = stack.pop()
+    print(node.value)
+    if node.left is not None:
+        stack.append(node.left)
+    if node.right is not None:
+        stack.append(node.right)`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-binary-tree-1-follow-path",
+    prompt: {
+      id: "Program ini turun dari akar mengikuti huruf di string: R ke kanan, L ke kiri. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "This program goes down from the root by following the letters in a string: R goes right, L goes left. Fill in the variables right after the given line has run.",
+    },
+    ...varying(
+      [64, 71, 85, 93, 17],
+      (int) => [int(60, 69), int(70, 79), int(80, 89), int(90, 99), int(10, 19)],
+      ([r, b, c, d, e]) => ({
+        explanation: {
+          id: `Dari akar ${r}: L menuju ${b}, R menuju ${d}, lalu L menuju ${e}. depth naik satu setiap melewati satu edge, jadi node ${e} punya depth 3, walaupun ia node keempat di jalur itu.`,
+          en: `From the root ${r}: L leads to ${b}, R leads to ${d}, then L leads to ${e}. depth grows by one for every edge, so node ${e} has depth 3, although it is the fourth node on that path.`,
+        },
+        task: {
+          type: "trace",
+          code: `${helpers}
+d = TreeNode(${d}, TreeNode(${e}))
+b = TreeNode(${b}, None, d)
+node = TreeNode(${r}, b, TreeNode(${c}))
+depth = 0
+seen = node.value
+for step in "LRL":
+    node = node.left if step == "L" else node.right
+    depth += 1
+    seen = node.value
+print(seen, depth)`,
+          checkpoints: [
+            { line: 15, visit: 1, variables: ["depth", "seen"] },
+            { line: 15, visit: 2, variables: ["depth", "seen"] },
+            { line: 15, visit: 3, variables: ["depth", "seen"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-binary-tree-1-open-calls",
+    prompt: {
+      id: "path dipakai untuk mencatat node yang pemanggilannya belum selesai. Isi nilai path tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].",
+      en: "path records the nodes whose calls are not finished yet. Fill in path right after the given line has run. Write a list like [1, 2].",
+    },
+    explanation: {
+      id: "Baris path.append menambah node saat pemanggilan mulai, dan path.pop() membuangnya saat selesai. Jadi path selalu berisi jalur dari akar ke node sekarang. Setelah 40 dan 20 selesai, keduanya sudah hilang ketika 30 masuk. Panjang path dikurangi 1 adalah depth node sekarang.",
+      en: "The path.append line adds a node when its call starts, and path.pop() removes it when the call ends. So path always holds the way from the root to the current node. After 40 and 20 finish, both are gone when 30 is added. The length of path minus 1 is the depth of the current node.",
+    },
+    task: {
+      type: "trace",
+      code: `${helpers}
+path = []
+
+def walk(node):
+    if node is None:
+        return
+    path.append(node.value)
+    walk(node.left)
+    walk(node.right)
+    path.pop()
+
+left = TreeNode(20, TreeNode(40))
+walk(TreeNode(10, left, TreeNode(30)))`,
+      checkpoints: [
+        { line: 12, visit: 3, variables: ["path"] },
+        { line: 15, visit: 1, variables: ["path"] },
+        { line: 12, visit: 4, variables: ["path"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-binary-tree-1-depth-height",
+    prompt: {
+      id: "TreeNode(value, left, right) membuat node, dan anak yang tidak ditulis bernilai None. Depth dan height dihitung dalam edge. Berapa depth node Z dan height node Q?",
+      en: "TreeNode(value, left, right) creates a node, and an omitted child is None. Depth and height are counted in edges. What are the depth of node Z and the height of node Q?",
+    },
+    code: `root = TreeNode("P",
+    TreeNode("Q", TreeNode("S"), TreeNode("T", TreeNode("V"))),
+    TreeNode("R", TreeNode("U", None, TreeNode("W", TreeNode("Z")))))`,
+    choices: [
+      {
+        prompt: { id: "Depth node Z", en: "Depth of node Z" },
+        options: [
+          { id: "3", en: "3" },
+          { id: "5", en: "5" },
+          { id: "4", en: "4" },
+          { id: "8", en: "8" },
+        ],
+      },
+      {
+        prompt: { id: "Height node Q", en: "Height of node Q" },
+        options: [
+          { id: "2", en: "2" },
+          { id: "1", en: "1" },
+          { id: "3", en: "3" },
+          { id: "4", en: "4" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Depth Z dihitung dari akar: P, R, U, W, Z dihubungkan oleh 4 edge. Height Q dihitung ke bawah sampai leaf terjauh: Q ke T lalu T ke V, jadi 2. Kalau menghitung node, bukan edge, hasilnya kelebihan satu.",
+      en: "The depth of Z is counted from the root: P, R, U, W, Z are joined by 4 edges. The height of Q is counted down to the farthest leaf: Q to T and T to V, so 2. Counting nodes instead of edges gives one too many.",
+    },
+    task: { type: "choice", answers: [2, 0] },
+  },
+  {
+    ...base,
+    id: "python-binary-tree-1-memory-use",
+    prompt: {
+      id: "Tree ini ditelusuri dengan dua cara: per tingkat memakai queue, dan dengan fungsi rekursif yang langsung kembali saat node None. Seberapa banyak yang harus disimpan? TreeNode(value, left, right) membuat node, dan anak yang tidak ditulis bernilai None.",
+      en: "This tree is walked in two ways: level by level with a queue, and with a recursive function that returns at once for a None node. How much has to be stored? TreeNode(value, left, right) creates a node, and an omitted child is None.",
+    },
+    code: `root = TreeNode(1,
+    TreeNode(2, TreeNode(4), TreeNode(5)),
+    TreeNode(3, TreeNode(6, TreeNode(8, TreeNode(9))), TreeNode(7)))`,
+    choices: [
+      {
+        prompt: { id: "Isi queue paling banyak, dilihat di akhir setiap putaran", en: "Largest queue size, checked at the end of each round" },
+        options: [
+          { id: "4", en: "4" },
+          { id: "2", en: "2" },
+          { id: "5", en: "5" },
+          { id: "9", en: "9" },
+        ],
+      },
+      {
+        prompt: { id: "Paling banyak pemanggilan untuk node (bukan None) yang belum selesai bersamaan", en: "Most calls for nodes (not None) unfinished at the same time" },
+        options: [
+          { id: "4", en: "4" },
+          { id: "3", en: "3" },
+          { id: "5", en: "5" },
+          { id: "9", en: "9" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Setelah node 3 diproses, queue berisi 4, 5, 6, 7, jadi 4. Recursion hanya menyimpan satu jalur: paling dalam 1, 3, 6, 8, 9, jadi 5 pemanggilan. Queue mengikuti lebar tree, sedangkan recursion mengikuti tingginya.",
+      en: "After node 3 is processed the queue holds 4, 5, 6 and 7, so 4. Recursion only keeps one path: the deepest is 1, 3, 6, 8, 9, so 5 calls. The queue follows the width of the tree, while recursion follows its height.",
+    },
+    task: { type: "choice", answers: [0, 2] },
+  },
+  {
+    ...base,
+    id: "python-binary-tree-1-fix-level-order",
+    prompt: {
+      id: "level_order(root) seharusnya mengembalikan value dari atas ke bawah, kiri ke kanan, tetapi urutannya salah. Cari dan perbaiki bugnya. Tree kosong menghasilkan list kosong.",
+      en: "level_order(root) should return the values from top to bottom, left to right, but the order is wrong. Find and fix the bug. An empty tree gives an empty list.",
+    },
+    starter: `${helpers}
+def level_order(root):
+    result = []
+    if root is None:
+        return result
+    queue = [root]
+    while queue:
+        node = queue.pop()
+        result.append(node.value)
+        if node.left is not None:
+            queue.append(node.left)
+        if node.right is not None:
+            queue.append(node.right)
+    return result`,
+    solution: `from collections import deque
+
+${helpers}
+def level_order(root):
+    result = []
+    if root is None:
+        return result
+    queue = deque([root])
+    while queue:
+        node = queue.popleft()
+        result.append(node.value)
+        if node.left is not None:
+            queue.append(node.left)
+        if node.right is not None:
+            queue.append(node.right)
+    return result`,
+    explanation: {
+      id: "pop() mengambil dari belakang, jadi list itu berperilaku sebagai stack. Queue harus diambil dari depan. popleft() pada deque melakukannya dengan cepat, dan pop(0) pada list juga benar, hanya lebih mahal.",
+      en: "pop() takes from the back, so the list behaves as a stack. A queue must be read from the front. popleft() on a deque does that fast, and pop(0) on a list is also correct, only more costly.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "level_order(TreeNode(1, TreeNode(2), TreeNode(3)))", expected: "[1, 2, 3]" },
+        { call: "level_order(TreeNode(1, TreeNode(2, TreeNode(4)), TreeNode(3)))", expected: "[1, 2, 3, 4]" },
+        { call: "level_order(None)", expected: "[]", hidden: true },
+        { call: "level_order(TreeNode(6))", expected: "[6]", hidden: true },
+        { call: "level_order(TreeNode(5, TreeNode(4, None, TreeNode(2)), TreeNode(8, TreeNode(7), TreeNode(9))))", expected: "[5, 4, 8, 2, 7, 9]", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-binary-tree-1-value-at-path",
+    prompt: {
+      id: "Lengkapi value_at(root, path). path berisi huruf L (ke kiri) dan R (ke kanan), dibaca dari akar. Kembalikan value node tujuan. path kosong berarti akar. Jika jalurnya keluar dari tree, atau tree kosong, kembalikan -1. Semua value ≥ 0.",
+      en: "Complete value_at(root, path). path holds the letters L (go left) and R (go right), read from the root. Return the value of the node you reach. An empty path means the root. If the path leaves the tree, or the tree is empty, return -1. All values are ≥ 0.",
+    },
+    starter: `${helpers}
+def value_at(root, path):
+    pass`,
+    solution: `${helpers}
+def value_at(root, path):
+    node = root
+    for step in path:
+        if node is None:
+            return -1
+        node = node.left if step == "L" else node.right
+    return -1 if node is None else node.value`,
+    explanation: {
+      id: "Pindahkan referensi satu edge untuk setiap huruf. Periksa None sebelum membaca anak, dan periksa sekali lagi setelah loop, karena langkah terakhir juga bisa berakhir di tempat kosong.",
+      en: "Move the reference one edge for every letter. Check for None before reading a child, and check once more after the loop, because the last step can also end on an empty spot.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: 'value_at(TreeNode(1, TreeNode(2), TreeNode(3)), "R")', expected: "3" },
+        { call: 'value_at(TreeNode(1, TreeNode(2, None, TreeNode(4))), "LR")', expected: "4" },
+        { call: 'value_at(TreeNode(9), "")', expected: "9", hidden: true },
+        { call: 'value_at(TreeNode(9), "L")', expected: "-1", hidden: true },
+        { call: 'value_at(TreeNode(1, TreeNode(2)), "RLL")', expected: "-1", hidden: true },
+        { call: 'value_at(None, "")', expected: "-1", hidden: true },
       ],
     },
   },

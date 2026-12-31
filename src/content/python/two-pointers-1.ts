@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "two-pointers-1" };
 
@@ -258,6 +259,337 @@ print(left, right)`,
         en: "Every sum with 9 is too large, so `right` keeps moving until it meets `left` at index 0. The 9 is never dropped. The reason for dropping an element holds only when the data is sorted.",
       },
       task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "python-two-pointers-1-pairs-visited",
+      prompt: {
+        id: "Tulis semua output program, satu baris per `print()`.",
+        en: "Write everything the program prints, one line per `print()`.",
+      },
+      ...varying(
+        [62, 71, 85, 93, 104, 117],
+        (int) => [int(60, 69), int(70, 79), int(80, 89), int(90, 99), int(100, 109), int(110, 119)],
+        ([a, b, c, d, e, f]) => ({
+          explanation: {
+            id: `Loop mencetak pasangan ${a} ${f}, ${b} ${e}, lalu ${c} ${d}. Setelah itu \`left\` = 3 dan \`right\` = 2. Keduanya sudah bersilangan, sehingga \`left < right\` salah. Pada panjang genap tidak ada elemen tengah, dan output terakhir adalah index 3 2, bukan 3 3.`,
+            en: `The loop prints the pairs ${a} ${f}, ${b} ${e}, then ${c} ${d}. After that \`left\` = 3 and \`right\` = 2. They have crossed, so \`left < right\` is false. An even length has no middle element, and the last output is the indexes 3 2, not 3 3.`,
+          },
+          task: {
+            type: "output",
+            code: `xs = [${a}, ${b}, ${c}, ${d}, ${e}, ${f}]
+left = 0
+right = len(xs) - 1
+while left < right:
+    print(xs[left], xs[right])
+    left += 1
+    right -= 1
+print(left, right)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-two-pointers-1-same-element",
+      prompt: {
+        id: "Function ini mirip `has_pair` di pelajaran, tetapi kondisi loopnya `left <= right`. List sudah urut naik.",
+        en: "This function is like `has_pair` from the lesson, but its loop condition is `left <= right`. The list is sorted in ascending order.",
+      },
+      code: `def has_pair(xs, target):
+    left = 0
+    right = len(xs) - 1
+    while left <= right:
+        pair = xs[left] + xs[right]
+        if pair == target:
+            return True
+        if pair < target:
+            left += 1
+        else:
+            right -= 1
+    return False
+
+print(has_pair([3, 7, 12], 14))`,
+      choices: [
+        {
+          prompt: { id: "Output program", en: "Program output" },
+          options: [
+            { id: "`False`", en: "`False`" },
+            { id: "`True`", en: "`True`" },
+            { id: "Error", en: "Error" },
+          ],
+        },
+        {
+          prompt: { id: "Banyak jumlah yang dihitung", en: "Number of sums computed" },
+          options: [
+            { id: "1", en: "1" },
+            { id: "2", en: "2" },
+            { id: "3", en: "3" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "3 + 12 = 15 terlalu besar, lalu 3 + 7 = 10 terlalu kecil. Sekarang `left` dan `right` sama-sama 1. Kondisi `<=` masih benar, sehingga 7 + 7 = 14 dan hasilnya `True`, padahal angka 7 hanya ada satu. Karena itu kondisinya harus `left < right`.",
+        en: "3 + 12 = 15 is too large, then 3 + 7 = 10 is too small. Now `left` and `right` are both 1. The condition `<=` still holds, so 7 + 7 = 14 and the result is `True`, although there is only one 7. That is why the condition must be `left < right`.",
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "python-two-pointers-1-squares",
+      prompt: {
+        id: "List urut naik dan berisi angka negatif. Tulis semua output program, satu baris per `print()`.",
+        en: "The list is in ascending order and holds negative numbers. Write everything the program prints, one line per `print()`.",
+      },
+      ...varying(
+        [9, 1, 4, 5],
+        (int) => [int(7, 9), int(1, 2), int(3, 4), int(5, 6)],
+        ([p, q, r, s]) => ({
+          explanation: {
+            id: `Kuadrat terbesar selalu ada di salah satu ujung, jadi outputnya ${p * p}, ${s * s}, ${r * r}, lalu ${q * q}. Pada putaran terakhir \`left\` dan \`right\` menunjuk -${q} yang sama. Kondisi \`<=\` membuat elemen itu tetap dicetak, sedangkan \`<\` akan melewatkannya.`,
+            en: `The largest square is always at one of the ends, so the output is ${p * p}, ${s * s}, ${r * r}, then ${q * q}. In the last turn \`left\` and \`right\` point at the same -${q}. The condition \`<=\` still prints that element, while \`<\` would skip it.`,
+          },
+          task: {
+            type: "output",
+            code: `xs = [-${p}, -${q}, ${r}, ${s}]
+left = 0
+right = len(xs) - 1
+while left <= right:
+    a = xs[left] * xs[left]
+    b = xs[right] * xs[right]
+    if a > b:
+        print(a)
+        left += 1
+    else:
+        print(b)
+        right -= 1`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-two-pointers-1-partition",
+      prompt: {
+        id: "Program ini memindahkan angka genap ke depan. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].",
+        en: "This program moves the even numbers to the front. Fill in the variables right after the given line has run. Write a list like [1, 2].",
+      },
+      ...varying(
+        [5, 4, 13, 10],
+        (int) => [int(1, 4) * 2 + 1, int(1, 4) * 2, int(5, 8) * 2 + 1, int(5, 8) * 2],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `Pada putaran pertama ${a} ganjil dan ${d} genap, jadi keduanya ditukar tanpa menggeser pointer. Lalu \`left\` maju melewati ${d} dan ${b}. Di index 2 ada ${c} yang ganjil, dan ujung kanan ${a} juga ganjil, sehingga \`right\` mundur sampai bertemu \`left\`. Tiap putaran hanya menjalankan satu cabang.`,
+            en: `In the first turn ${a} is odd and ${d} is even, so they are swapped and no pointer moves. Then \`left\` moves past ${d} and ${b}. Index 2 holds the odd ${c}, and the right end ${a} is odd too, so \`right\` moves back until it meets \`left\`. Every turn runs only one branch.`,
+          },
+          task: {
+            type: "trace",
+            code: `xs = [${a}, ${b}, ${c}, ${d}]
+left = 0
+right = len(xs) - 1
+while left < right:
+    if xs[left] % 2 == 0:
+        left += 1
+    elif xs[right] % 2 != 0:
+        right -= 1
+    else:
+        xs[left], xs[right] = xs[right], xs[left]
+print(xs)`,
+            checkpoints: [
+              { line: 10, visit: 1, variables: ["left", "right", "xs"] },
+              { line: 6, visit: 2, variables: ["left", "right"] },
+              { line: 8, visit: 1, variables: ["left", "right", "xs"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-two-pointers-1-skip-spaces",
+      prompt: {
+        id: "Program ini memeriksa apakah teks terbaca sama dari dua arah tanpa menghitung spasi. Tulis semua output program, satu baris per `print()`.",
+        en: "This program checks whether a text reads the same both ways, ignoring spaces. Write everything the program prints, one line per `print()`.",
+      },
+      ...varying(
+        [3, 1, 6],
+        (int) => [int(0, 7), int(1, 3), int(4, 7)],
+        ([i, j, k]) => {
+          const x = "kmnprstu"[i];
+          const y = "kmnprstu"[(i + j) % 8];
+          const z = "kmnprstu"[(i + k) % 8];
+          return {
+            explanation: {
+              id: `Spasi dilewati dengan menggeser hanya pointer yang menunjuknya, tanpa mencetak apa pun. Yang dibandingkan hanya ${x} dengan ${x} dan ${y} dengan ${y}. Huruf ${z} ada di tengah, di index 3, jadi loop berhenti saat \`left\` dan \`right\` sama-sama 3.`,
+              en: `A space is skipped by moving only the pointer that points at it, and nothing is printed. The only comparisons are ${x} with ${x} and ${y} with ${y}. The letter ${z} is in the middle, at index 3, so the loop stops when \`left\` and \`right\` are both 3.`,
+            },
+            task: {
+              type: "output",
+              code: `text = "${x}${y} ${z}${y}  ${x}"
+left = 0
+right = len(text) - 1
+while left < right:
+    if text[left] == " ":
+        left += 1
+    elif text[right] == " ":
+        right -= 1
+    else:
+        print(text[left], text[right])
+        if text[left] != text[right]:
+            break
+        left += 1
+        right -= 1
+print(left, right)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-two-pointers-1-descending",
+      prompt: {
+        id: "List `[20, 14, 9, 6, 2]` urut turun. Kita mencari dua elemen berjumlah 15, dengan `left` di awal dan `right` di akhir. Pointer mana yang harus digeser ke tengah?",
+        en: "The list `[20, 14, 9, 6, 2]` is in descending order. We look for two elements that add up to 15, with `left` at the start and `right` at the end. Which pointer must move toward the middle?",
+      },
+      choices: [
+        {
+          prompt: { id: "Kalau jumlahnya terlalu kecil", en: "When the sum is too small" },
+          options: [
+            { id: "`left += 1`", en: "`left += 1`" },
+            { id: "`right -= 1`", en: "`right -= 1`" },
+            { id: "Keduanya", en: "Both" },
+          ],
+        },
+        {
+          prompt: { id: "Kalau jumlahnya terlalu besar", en: "When the sum is too large" },
+          options: [
+            { id: "`left += 1`", en: "`left += 1`" },
+            { id: "`right -= 1`", en: "`right -= 1`" },
+            { id: "Keduanya", en: "Both" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Pada list urut turun, nilai besar ada di kiri. Jumlah yang terlalu kecil dibesarkan dengan `right -= 1`, dan jumlah yang terlalu besar dikecilkan dengan `left += 1`. Ini kebalikan dari list urut naik. Menghafal gerakannya tanpa melihat urutan data adalah kesalahan umum.",
+        en: "In a descending list the large values are on the left. A sum that is too small grows with `right -= 1`, and a sum that is too large shrinks with `left += 1`. This is the reverse of an ascending list. Memorizing the moves without looking at the order of the data is a common mistake.",
+      },
+      task: { type: "choice", answers: [1, 0] },
+    },
+    {
+      ...base,
+      id: "python-two-pointers-1-reverse-range",
+      prompt: {
+        id: "`reverse_range(xs, start, end)` harus membalik hanya elemen dari index `start` sampai index `end` (termasuk keduanya), langsung di `xs`. `start` dan `end` selalu index yang sah. Kalau `start >= end`, tidak ada yang berubah. Kode ini salah. Perbaiki.",
+        en: "`reverse_range(xs, start, end)` must reverse only the elements from index `start` through index `end` (both included), inside `xs` itself. `start` and `end` are always valid indexes. When `start >= end`, nothing changes. This code is wrong. Fix it.",
+      },
+      starter: `def reverse_range(xs, start, end):
+    left = start
+    right = len(xs) - 1 - start
+    while left < right:
+        xs[left], xs[right] = xs[right], xs[left]
+        left += 1
+        right -= 1`,
+      solution: `def reverse_range(xs, start, end):
+    left = start
+    right = end
+    while left < right:
+        xs[left], xs[right] = xs[right], xs[left]
+        left += 1
+        right -= 1`,
+      explanation: {
+        id: "Pointer tidak harus mulai dari ujung list. Di sini keduanya mulai dari ujung bagian yang dibalik, jadi `right = end`. Rumus `len(xs) - 1 - start` hanya kebetulan benar kalau bagian itu berada tepat di tengah list.",
+        en: "Pointers do not have to start at the ends of the list. Here both start at the ends of the part to reverse, so `right = end`. The formula `len(xs) - 1 - start` is only right by chance, when that part sits exactly in the middle of the list.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "(lambda a: (reverse_range(a, 1, 3), a)[1])([1, 2, 3, 4, 5, 6])", expected: "[1, 4, 3, 2, 5, 6]" },
+          { call: "(lambda a: (reverse_range(a, 0, 2), a)[1])([7, 8, 9])", expected: "[9, 8, 7]" },
+          { call: "(lambda a: (reverse_range(a, 2, 2), a)[1])([1, 2, 3, 4, 5, 6])", expected: "[1, 2, 3, 4, 5, 6]", hidden: true },
+          { call: "(lambda a: (reverse_range(a, 0, 1), a)[1])([4, 6, 8, 10])", expected: "[6, 4, 8, 10]", hidden: true },
+          { call: "(lambda a: (reverse_range(a, 3, 1), a)[1])([1, 2, 3, 4, 5])", expected: "[1, 2, 3, 4, 5]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-two-pointers-1-closest",
+      prompt: {
+        id: "Program ini mencari jumlah dua elemen yang paling dekat dengan target. `abs(x)` memberi `x` tanpa tanda minus. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "This program looks for the sum of two elements closest to a target. `abs(x)` gives `x` without its minus sign. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [0],
+        (int) => [int(0, 30)],
+        ([s]) => {
+          const target = 15 + 2 * s;
+          return {
+            explanation: {
+              id: `Jumlah pertama ${18 + 2 * s} berjarak 3 dari target ${target}. Jumlah kedua ${11 + 2 * s} berjarak 4, jadi \`best\` tidak berubah. Jumlah ketiga ${14 + 2 * s} berjarak 1 dan menjadi \`best\` baru. Pointer tetap digeser menurut \`pair\` dibanding target, bukan dibanding \`best\`.`,
+              en: `The first sum ${18 + 2 * s} is 3 away from the target ${target}. The second sum ${11 + 2 * s} is 4 away, so \`best\` does not change. The third sum ${14 + 2 * s} is 1 away and becomes the new \`best\`. The pointers still move by comparing \`pair\` with the target, not with \`best\`.`,
+            },
+            task: {
+              type: "trace",
+              code: `xs = [${2 + s}, ${5 + s}, ${9 + s}, ${16 + s}]
+left = 0
+right = len(xs) - 1
+best = xs[left] + xs[right]
+while left < right:
+    pair = xs[left] + xs[right]
+    if abs(pair - ${target}) < abs(best - ${target}):
+        best = pair
+    if pair < ${target}:
+        left += 1
+    else:
+        right -= 1
+print(best)`,
+              checkpoints: [
+                { line: 6, visit: 2, variables: ["left", "right", "pair", "best"] },
+                { line: 8, visit: 1, variables: ["left", "right", "best"] },
+                { line: 13, visit: 1, variables: ["left", "right", "best"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-two-pointers-1-max-area",
+      prompt: {
+        id: "`heights` berisi tinggi beberapa dinding yang berjarak 1. Luas air di antara dinding `i` dan `j` (`i < j`) adalah `(j - i)` dikali tinggi yang lebih pendek. Tulis `max_area(heights)` yang mengembalikan luas terbesar. Kurang dari dua dinding menghasilkan 0. Mulai dari kedua ujung, lalu geser dinding yang lebih pendek. Waktunya harus O(n): ada test dengan 10000 dinding.",
+        en: "`heights` holds the heights of walls that stand 1 apart. The water area between walls `i` and `j` (`i < j`) is `(j - i)` times the shorter height. Write `max_area(heights)`, which returns the largest area. Fewer than two walls give 0. Start at both ends, then move the shorter wall. It must run in O(n): one test has 10000 walls.",
+      },
+      starter: `def max_area(heights):
+    return 0`,
+      solution: `def max_area(heights):
+    left = 0
+    right = len(heights) - 1
+    best = 0
+    while left < right:
+        area = (right - left) * min(heights[left], heights[right])
+        best = max(best, area)
+        if heights[left] < heights[right]:
+            left += 1
+        else:
+            right -= 1
+    return best`,
+      explanation: {
+        id: "Luas dibatasi dinding yang lebih pendek. Kalau dinding yang lebih tinggi digeser, lebarnya berkurang dan tingginya tidak bisa naik melebihi dinding pendek itu. Jadi dinding pendek aman dibuang, dan setiap langkah membuang satu dinding.",
+        en: "The area is limited by the shorter wall. Moving the taller one makes the width smaller, and the height can never rise above that short wall. So the short wall is safe to drop, and every step drops one wall.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "max_area([1, 8, 6, 2, 5, 4, 8, 3, 7])", expected: "49" },
+          { call: "max_area([4, 4])", expected: "4" },
+          { call: "[max_area([]), max_area([5])]", expected: "[0, 0]", hidden: true },
+          { call: "max_area([2, 1])", expected: "1", hidden: true },
+          { call: "max_area([1, 100, 100, 1])", expected: "100", hidden: true },
+          { call: "max_area([1] * 10000)", expected: "9999", hidden: true },
+        ],
+      },
     },
   ],
 };

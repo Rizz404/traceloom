@@ -1,4 +1,5 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "binary-tree-1" };
 const predict = {
@@ -233,6 +234,407 @@ func valuesAtDepth(root *TreeNode, depth int) []int {
           expected: "[]int{4, 5}",
           hidden: true,
         },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-binary-tree-1-move-subtree",
+    prompt: predict,
+    ...varying(
+      [81, 62, 43, 24, 95],
+      (int) => [int(80, 89), int(60, 69), int(40, 49), int(20, 29), int(90, 99)],
+      ([r, b, c, d, e]) => ({
+        explanation: {
+          id: `Baris root.Right = root.Left membuat dua sisi root menunjuk node ${b}. Lalu root.Left dipindah ke anak kanan node itu, yaitu ${e}. Node ${b} sendiri tidak berubah, jadi anaknya tetap ${d} dan ${e}. Node ${c} tidak lagi terhubung ke tree.`,
+          en: `The line root.Right = root.Left makes both sides of the root point to node ${b}. Then root.Left moves to the right child of that node, which is ${e}. Node ${b} itself does not change, so its children are still ${d} and ${e}. Node ${c} is no longer connected to the tree.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+${helpers}
+func main() {
+	b := &TreeNode{Value: ${b}, Left: &TreeNode{Value: ${d}}, Right: &TreeNode{Value: ${e}}}
+	root := &TreeNode{Value: ${r}, Left: b, Right: &TreeNode{Value: ${c}}}
+	root.Right = root.Left
+	root.Left = root.Right.Right
+	fmt.Println(root.Left.Value)
+	fmt.Println(root.Right.Left.Value)
+	fmt.Println(root.Right.Value)
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-binary-tree-1-right-first",
+    prompt: predict,
+    ...varying(
+      [35, 26, 17, 8, 49, 54],
+      (int) => [int(30, 39), int(20, 29), int(10, 19), int(1, 9), int(40, 49), int(50, 59)],
+      ([r, b, c, d, e, f]) => ({
+        explanation: {
+          id: `walk di sini memanggil kanan dulu, lalu mencetak node, baru ke kiri. Subtree kanan memberi ${f} lalu ${c}, kemudian akar ${r}, lalu subtree kiri memberi ${e}, ${b}, ${d}. Hasilnya adalah inorder yang dibaca terbalik.`,
+          en: `walk here calls the right child first, then prints the node, and only then goes left. The right subtree gives ${f} then ${c}, then comes the root ${r}, and the left subtree gives ${e}, ${b}, ${d}. The result is the inorder read backwards.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+${helpers}
+func walk(node *TreeNode) {
+	if node == nil {
+		return
+	}
+	walk(node.Right)
+	fmt.Println(node.Value)
+	walk(node.Left)
+}
+
+func main() {
+	left := &TreeNode{Value: ${b}, Left: &TreeNode{Value: ${d}}, Right: &TreeNode{Value: ${e}}}
+	right := &TreeNode{Value: ${c}, Right: &TreeNode{Value: ${f}}}
+	walk(&TreeNode{Value: ${r}, Left: left, Right: right})
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-binary-tree-1-stack-walk",
+    prompt: predict,
+    ...varying(
+      [4, 13, 22, 37, 48, 59],
+      (int) => [int(1, 9), int(10, 19), int(20, 29), int(30, 39), int(40, 49), int(50, 59)],
+      ([r, b, c, d, e, f]) => ({
+        explanation: {
+          id: `stack[len(stack)-1] mengambil node yang paling akhir masuk, jadi slice ini stack, bukan queue. Anak kanan ${c} masuk terakhir dan diambil dulu, beserta seluruh subtree-nya (${f}, lalu ${e}). Baru setelah itu ${b} dan ${d}.`,
+          en: `stack[len(stack)-1] takes the node that was added last, so this slice is a stack, not a queue. The right child ${c} is added last and taken first, with its whole subtree (${f}, then ${e}). Only after that come ${b} and ${d}.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+${helpers}
+func main() {
+	left := &TreeNode{Value: ${b}, Left: &TreeNode{Value: ${d}}}
+	right := &TreeNode{Value: ${c}, Left: &TreeNode{Value: ${e}}, Right: &TreeNode{Value: ${f}}}
+	stack := []*TreeNode{{Value: ${r}, Left: left, Right: right}}
+	for len(stack) > 0 {
+		node := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		fmt.Println(node.Value)
+		if node.Left != nil {
+			stack = append(stack, node.Left)
+		}
+		if node.Right != nil {
+			stack = append(stack, node.Right)
+		}
+	}
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-binary-tree-1-follow-path",
+    prompt: {
+      id: "Program ini turun dari akar mengikuti huruf di string: R ke kanan, L ke kiri. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "This program goes down from the root by following the letters in a string: R goes right, L goes left. Fill in the variables right after the given line has run.",
+    },
+    ...varying(
+      [72, 83, 94, 15, 26],
+      (int) => [int(70, 79), int(80, 89), int(90, 99), int(10, 19), int(20, 29)],
+      ([r, b, c, d, e]) => ({
+        explanation: {
+          id: `Dari akar ${r}: L menuju ${b}, L menuju ${d}, lalu R menuju ${e}. depth naik satu setiap melewati satu edge, jadi node ${e} punya depth 3, walaupun ia node keempat di jalur itu.`,
+          en: `From the root ${r}: L leads to ${b}, L leads to ${d}, then R leads to ${e}. depth grows by one for every edge, so node ${e} has depth 3, although it is the fourth node on that path.`,
+        },
+        task: {
+          type: "trace",
+          code: `package main
+
+import "fmt"
+
+${helpers}
+func main() {
+	d := &TreeNode{Value: ${d}, Right: &TreeNode{Value: ${e}}}
+	b := &TreeNode{Value: ${b}, Left: d}
+	current := &TreeNode{Value: ${r}, Left: b, Right: &TreeNode{Value: ${c}}}
+	depth := 0
+	seen := current.Value
+	for _, step := range "LLR" {
+		if step == 'L' {
+			current = current.Left
+		} else {
+			current = current.Right
+		}
+		depth++
+		seen = current.Value
+	}
+	fmt.Println(seen, depth)
+}`,
+          checkpoints: [
+            { line: 23, visit: 1, variables: ["depth", "seen"] },
+            { line: 23, visit: 2, variables: ["depth", "seen"] },
+            { line: 23, visit: 3, variables: ["depth", "seen"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-binary-tree-1-open-calls",
+    prompt: {
+      id: "path dipakai untuk mencatat node yang pemanggilannya belum selesai. Isi nilai path tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2].",
+      en: "path records the nodes whose calls are not finished yet. Fill in path right after the given line has run. Write a slice like [1 2].",
+    },
+    explanation: {
+      id: "append menambah node saat pemanggilan mulai, dan path = path[:len(path)-1] membuangnya saat selesai. Jadi path selalu berisi jalur dari akar ke node sekarang. Setelah 90 dan 70 selesai, keduanya sudah hilang ketika 80 masuk. Panjang path dikurangi 1 adalah depth node sekarang.",
+      en: "append adds a node when its call starts, and path = path[:len(path)-1] removes it when the call ends. So path always holds the way from the root to the current node. After 90 and 70 finish, both are gone when 80 is added. The length of path minus 1 is the depth of the current node.",
+    },
+    task: {
+      type: "trace",
+      code: `package main
+
+import "fmt"
+
+${helpers}
+var path = []int{}
+
+func walk(node *TreeNode) {
+	if node == nil {
+		return
+	}
+	path = append(path, node.Value)
+	walk(node.Left)
+	walk(node.Right)
+	path = path[:len(path)-1]
+}
+
+func main() {
+	left := &TreeNode{Value: 70, Right: &TreeNode{Value: 90}}
+	walk(&TreeNode{Value: 60, Left: left, Right: &TreeNode{Value: 80}})
+	fmt.Println(len(path))
+}`,
+      checkpoints: [
+        { line: 16, visit: 3, variables: ["path"] },
+        { line: 19, visit: 1, variables: ["path"] },
+        { line: 16, visit: 4, variables: ["path"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-binary-tree-1-depth-height",
+    prompt: {
+      id: "&TreeNode{...} membuat node, dan field Left atau Right yang tidak diisi bernilai nil. Depth dan height dihitung dalam edge. Berapa depth node 70 dan height node 20?",
+      en: "&TreeNode{...} creates a node, and a Left or Right field that is not set is nil. Depth and height are counted in edges. What are the depth of node 70 and the height of node 20?",
+    },
+    code: `package main
+
+${helpers}
+var root = &TreeNode{Value: 10,
+	Left: &TreeNode{Value: 20,
+		Left:  &TreeNode{Value: 40},
+		Right: &TreeNode{Value: 50, Right: &TreeNode{Value: 80, Left: &TreeNode{Value: 90}}},
+	},
+	Right: &TreeNode{Value: 30, Left: &TreeNode{Value: 60, Right: &TreeNode{Value: 70}}},
+}
+
+func main() {
+}`,
+    choices: [
+      {
+        prompt: { id: "Depth node 70", en: "Depth of node 70" },
+        options: [
+          { id: "2", en: "2" },
+          { id: "4", en: "4" },
+          { id: "7", en: "7" },
+          { id: "3", en: "3" },
+        ],
+      },
+      {
+        prompt: { id: "Height node 20", en: "Height of node 20" },
+        options: [
+          { id: "3", en: "3" },
+          { id: "1", en: "1" },
+          { id: "4", en: "4" },
+          { id: "2", en: "2" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Depth node 70 dihitung dari akar: 10 ke 30, 30 ke 60, 60 ke 70, jadi 3 edge. Height node 20 dihitung ke bawah sampai leaf terjauh: 20, 50, 80, 90, jadi 3 edge. Anak 40 yang dekat tidak menentukan height.",
+      en: "The depth of node 70 is counted from the root: 10 to 30, 30 to 60, 60 to 70, so 3 edges. The height of node 20 is counted down to the farthest leaf: 20, 50, 80, 90, so 3 edges. The nearby child 40 does not decide the height.",
+    },
+    task: { type: "choice", answers: [3, 0] },
+  },
+  {
+    ...base,
+    id: "go-binary-tree-1-memory-use",
+    prompt: {
+      id: "Tree ini ditelusuri dengan dua cara: per tingkat memakai queue, dan dengan fungsi rekursif yang langsung kembali saat node nil. Seberapa banyak yang harus disimpan?",
+      en: "This tree is walked in two ways: level by level with a queue, and with a recursive function that returns at once for a nil node. How much has to be stored?",
+    },
+    code: `package main
+
+${helpers}
+var root = &TreeNode{Value: 1,
+	Left: &TreeNode{Value: 2,
+		Left:  &TreeNode{Value: 4, Left: &TreeNode{Value: 8, Left: &TreeNode{Value: 9}}},
+		Right: &TreeNode{Value: 5},
+	},
+	Right: &TreeNode{Value: 3, Left: &TreeNode{Value: 6}, Right: &TreeNode{Value: 7}},
+}
+
+func main() {
+}`,
+    choices: [
+      {
+        prompt: { id: "Isi queue paling banyak, dilihat di akhir setiap putaran", en: "Largest queue size, checked at the end of each round" },
+        options: [
+          { id: "3", en: "3" },
+          { id: "2", en: "2" },
+          { id: "4", en: "4" },
+          { id: "9", en: "9" },
+        ],
+      },
+      {
+        prompt: { id: "Paling banyak pemanggilan untuk node (bukan nil) yang belum selesai bersamaan", en: "Most calls for nodes (not nil) unfinished at the same time" },
+        options: [
+          { id: "4", en: "4" },
+          { id: "5", en: "5" },
+          { id: "3", en: "3" },
+          { id: "9", en: "9" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Setelah node 3 diproses, queue berisi 4, 5, 6, 7, jadi 4. Recursion hanya menyimpan satu jalur: paling dalam 1, 2, 4, 8, 9, jadi 5 pemanggilan. Queue mengikuti lebar tree, sedangkan recursion mengikuti tingginya.",
+      en: "After node 3 is processed the queue holds 4, 5, 6 and 7, so 4. Recursion only keeps one path: the deepest is 1, 2, 4, 8, 9, so 5 calls. The queue follows the width of the tree, while recursion follows its height.",
+    },
+    task: { type: "choice", answers: [2, 1] },
+  },
+  {
+    ...base,
+    id: "go-binary-tree-1-fix-level-order",
+    prompt: {
+      id: "levelOrder(root) seharusnya mengembalikan Value dari atas ke bawah, kiri ke kanan, tetapi urutannya salah. Cari dan perbaiki bugnya. Tree kosong menghasilkan slice kosong. Tree berisi paling banyak 100 node.",
+      en: "levelOrder(root) should return the values from top to bottom, left to right, but the order is wrong. Find and fix the bug. An empty tree gives an empty slice. The tree has at most 100 nodes.",
+    },
+    starter: `${helpers}
+func levelOrder(root *TreeNode) []int {
+	result := []int{}
+	if root == nil {
+		return result
+	}
+	queue := []*TreeNode{root}
+	for len(queue) > 0 {
+		node := queue[len(queue)-1]
+		queue = queue[:len(queue)-1]
+		result = append(result, node.Value)
+		if node.Left != nil {
+			queue = append(queue, node.Left)
+		}
+		if node.Right != nil {
+			queue = append(queue, node.Right)
+		}
+	}
+	return result
+}`,
+    solution: `${helpers}
+func levelOrder(root *TreeNode) []int {
+	result := []int{}
+	if root == nil {
+		return result
+	}
+	queue := []*TreeNode{root}
+	for len(queue) > 0 {
+		node := queue[0]
+		queue = queue[1:]
+		result = append(result, node.Value)
+		if node.Left != nil {
+			queue = append(queue, node.Left)
+		}
+		if node.Right != nil {
+			queue = append(queue, node.Right)
+		}
+	}
+	return result
+}`,
+    explanation: {
+      id: "Kode awal mengambil elemen terakhir, tempat append baru saja menaruh node, jadi slice itu berperilaku sebagai stack. Queue harus diambil dari depan dengan queue[0] lalu queue = queue[1:].",
+      en: "The starting code takes the last element, where append has just put a node, so the slice behaves as a stack. A queue must be read from the front with queue[0] and then queue = queue[1:].",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "levelOrder(&TreeNode{Value: 1, Left: &TreeNode{Value: 2}, Right: &TreeNode{Value: 3}})", expected: "[]int{1, 2, 3}" },
+        { call: "levelOrder(&TreeNode{Value: 1, Left: &TreeNode{Value: 2, Left: &TreeNode{Value: 4}}, Right: &TreeNode{Value: 3}})", expected: "[]int{1, 2, 3, 4}" },
+        { call: "levelOrder(nil)", expected: "[]int{}", hidden: true },
+        { call: "levelOrder(&TreeNode{Value: 6})", expected: "[]int{6}", hidden: true },
+        {
+          call: "levelOrder(&TreeNode{Value: 5, Left: &TreeNode{Value: 4, Right: &TreeNode{Value: 2}}, Right: &TreeNode{Value: 8, Left: &TreeNode{Value: 7}, Right: &TreeNode{Value: 9}}})",
+          expected: "[]int{5, 4, 8, 2, 7, 9}",
+          hidden: true,
+        },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-binary-tree-1-value-at-path",
+    prompt: {
+      id: "Lengkapi valueAt(root, path). path berisi huruf L (ke kiri) dan R (ke kanan), dibaca dari akar. Kembalikan Value node tujuan. path kosong berarti akar. Jika jalurnya keluar dari tree, atau tree kosong, kembalikan -1. Semua Value ≥ 0, dan path berisi paling banyak 100 huruf.",
+      en: "Complete valueAt(root, path). path holds the letters L (go left) and R (go right), read from the root. Return the value of the node you reach. An empty path means the root. If the path leaves the tree, or the tree is empty, return -1. All values are ≥ 0, and path has at most 100 letters.",
+    },
+    starter: `${helpers}
+func valueAt(root *TreeNode, path string) int {
+	return -1
+}`,
+    solution: `${helpers}
+func valueAt(root *TreeNode, path string) int {
+	node := root
+	for _, step := range path {
+		if node == nil {
+			return -1
+		}
+		if step == 'L' {
+			node = node.Left
+		} else {
+			node = node.Right
+		}
+	}
+	if node == nil {
+		return -1
+	}
+	return node.Value
+}`,
+    explanation: {
+      id: "Pindahkan pointer satu edge untuk setiap huruf. Periksa nil sebelum membaca anak, dan periksa sekali lagi setelah loop, karena langkah terakhir juga bisa berakhir di tempat kosong.",
+      en: "Move the pointer one edge for every letter. Check for nil before reading a child, and check once more after the loop, because the last step can also end on an empty spot.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: 'valueAt(&TreeNode{Value: 1, Left: &TreeNode{Value: 2}, Right: &TreeNode{Value: 3}}, "R")', expected: "3" },
+        { call: 'valueAt(&TreeNode{Value: 1, Left: &TreeNode{Value: 2, Right: &TreeNode{Value: 4}}}, "LR")', expected: "4" },
+        { call: 'valueAt(&TreeNode{Value: 9}, "")', expected: "9", hidden: true },
+        { call: 'valueAt(&TreeNode{Value: 9}, "L")', expected: "-1", hidden: true },
+        { call: 'valueAt(&TreeNode{Value: 1, Left: &TreeNode{Value: 2}}, "RLL")', expected: "-1", hidden: true },
+        { call: 'valueAt(nil, "")', expected: "-1", hidden: true },
       ],
     },
   },

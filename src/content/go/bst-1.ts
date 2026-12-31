@@ -1,6 +1,11 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "bst-1" };
+const predict = {
+  id: "Tulis semua output program, satu baris per fmt.Println().",
+  en: "Write everything the program prints, one line per fmt.Println().",
+};
 
 const helpers = `type TreeNode struct {
 	Value       int
@@ -255,6 +260,378 @@ func countInRange(root *TreeNode, low int, high int) int {
         { call: "countInRange(&TreeNode{Value: 4}, 4, 4)", expected: "1", hidden: true },
         { call: "countInRange(&TreeNode{Value: 0, Left: &TreeNode{Value: -5, Right: &TreeNode{Value: -2}}, Right: &TreeNode{Value: 5}}, -3, 0)", expected: "2", hidden: true },
         { call: "countInRange(&TreeNode{Value: 10, Left: &TreeNode{Value: 5, Left: &TreeNode{Value: 2}, Right: &TreeNode{Value: 7}}, Right: &TreeNode{Value: 15}}, 6, 20)", expected: "3", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-bst-1-min-max",
+    prompt: predict,
+    ...varying(
+      [18, 21, 39, 51, 76, 88, 92],
+      (int) => [int(10, 19), int(20, 29), int(30, 39), int(50, 59), int(70, 79), int(80, 89), int(90, 99)],
+      ([low, a2, b, r, c, d2, high]) => ({
+        explanation: {
+          id: `Minimum ada di ujung jalur kiri: ${r}, ${b}, ${low}. Node ${low} masih punya anak kanan ${a2}, yang lebih besar darinya, jadi minimum tidak harus leaf. Begitu juga maksimum ${high}, yang punya anak kiri ${d2}.`,
+          en: `The minimum is at the end of the left path: ${r}, ${b}, ${low}. Node ${low} still has a right child ${a2}, which is larger, so the minimum need not be a leaf. The same holds for the maximum ${high}, which has a left child ${d2}.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+${helpers}
+func main() {
+	a := &TreeNode{Value: ${low}, Right: &TreeNode{Value: ${a2}}}
+	d := &TreeNode{Value: ${high}, Left: &TreeNode{Value: ${d2}}}
+	left := &TreeNode{Value: ${b}, Left: a}
+	root := &TreeNode{Value: ${r}, Left: left, Right: &TreeNode{Value: ${c}, Right: d}}
+	low := root
+	for low.Left != nil {
+		low = low.Left
+	}
+	high := root
+	for high.Right != nil {
+		high = high.Right
+	}
+	fmt.Println(low.Value)
+	fmt.Println(high.Value)
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bst-1-duplicates",
+    prompt: predict,
+    ...varying(
+      [23, 17, 34, 41],
+      (int) => [int(20, 29), int(10, 19), int(30, 39), int(40, 49)],
+      ([a, b, c, d]) => ({
+        explanation: {
+          id: `Value yang sudah ada tidak masuk ke cabang < maupun >, jadi add tidak membuat node baru. Dari enam angka hanya ${a}, ${b}, ${c}, dan ${d} yang tersimpan, jadi jumlahnya ${a + b + c + d}. Menjumlahkan keenam angka adalah kesalahannya.`,
+          en: `A value that is already there takes neither the < nor the > branch, so add creates no new node. Of the six numbers only ${a}, ${b}, ${c} and ${d} are stored, so the sum is ${a + b + c + d}. Adding up all six numbers is the mistake.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+${helpers}
+func add(t *TreeNode, v int) *TreeNode {
+	if t == nil {
+		return &TreeNode{Value: v}
+	}
+	if v < t.Value {
+		t.Left = add(t.Left, v)
+	} else if v > t.Value {
+		t.Right = add(t.Right, v)
+	}
+	return t
+}
+
+func sum(t *TreeNode) int {
+	if t == nil {
+		return 0
+	}
+	return t.Value + sum(t.Left) + sum(t.Right)
+}
+
+func main() {
+	var root *TreeNode
+	for _, v := range []int{${a}, ${b}, ${c}, ${b}, ${a}, ${d}} {
+		root = add(root, v)
+	}
+	fmt.Println(sum(root))
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bst-1-lost-insert",
+    prompt: predict,
+    ...varying(
+      [48, 12, 67, 58, 85],
+      (int) => [int(40, 49), int(10, 39), int(60, 69), int(50, 59), int(70, 99)],
+      ([r, small, big, middle, bigger]) => ({
+        explanation: {
+          id: `Cabang kiri memanggil add tetapi tidak menyimpan hasilnya ke t.Left. ${small} hilang karena tempatnya di kiri ${r}. ${middle} juga hilang: ia ke kanan ${r}, lalu ke kiri ${big}. Yang tersambung hanya ${r}, ${big}, dan ${bigger}.`,
+          en: `The left branch calls add but does not store the result in t.Left. ${small} is lost because its place is left of ${r}. ${middle} is lost too: it goes right of ${r} and then left of ${big}. Only ${r}, ${big} and ${bigger} are attached.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+${helpers}
+func add(t *TreeNode, v int) *TreeNode {
+	if t == nil {
+		return &TreeNode{Value: v}
+	}
+	if v < t.Value {
+		add(t.Left, v)
+	} else {
+		t.Right = add(t.Right, v)
+	}
+	return t
+}
+
+func show(t *TreeNode) {
+	if t == nil {
+		return
+	}
+	show(t.Left)
+	fmt.Println(t.Value)
+	show(t.Right)
+}
+
+func main() {
+	var root *TreeNode
+	for _, v := range []int{${r}, ${small}, ${big}, ${middle}, ${bigger}} {
+		root = add(root, v)
+	}
+	show(root)
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bst-1-floor-trace",
+    prompt: {
+      id: "Program ini mencari value terbesar yang tidak melebihi target di sebuah BST. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "This program looks for the largest value that is not above target in a BST. Fill in the variables right after the given line has run.",
+    },
+    ...varying(
+      [41, 77, 50, 63, 55],
+      (int) => [int(40, 49), int(70, 79), int(50, 54), int(60, 69), int(55, 59)],
+      ([r, s, t, u, target]) => ({
+        explanation: {
+          id: `${r} tidak melebihi ${target}, jadi dicatat dan pindah ke kanan. ${s} terlalu besar, jadi ke kiri tanpa mencatat. ${t} dicatat, lalu ke kanan. ${u} terlalu besar lagi. Hasilnya ${t}, yaitu catatan terakhir, bukan node terakhir yang dikunjungi.`,
+          en: `${r} is not above ${target}, so it is recorded and the walk goes right. ${s} is too large, so it goes left without recording. ${t} is recorded, then it goes right. ${u} is too large again. The result is ${t}, the last record, not the last node visited.`,
+        },
+        task: {
+          type: "trace",
+          code: `package main
+
+import "fmt"
+
+${helpers}
+func main() {
+	t := &TreeNode{Value: ${t}, Right: &TreeNode{Value: ${u}}}
+	node := &TreeNode{Value: ${r}, Right: &TreeNode{Value: ${s}, Left: t}}
+	target := ${target}
+	best := -1
+	seen := 0
+	for node != nil {
+		seen = node.Value
+		if node.Value <= target {
+			best = node.Value
+			node = node.Right
+		} else {
+			node = node.Left
+		}
+	}
+	fmt.Println(seen, best)
+}`,
+          checkpoints: [
+            { line: 17, visit: 2, variables: ["seen", "best"] },
+            { line: 17, visit: 3, variables: ["seen", "best"] },
+            { line: 17, visit: 4, variables: ["seen", "best"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bst-1-split-point",
+    prompt: {
+      id: "Program ini mencari node terbawah yang subtree-nya memuat p dan q sekaligus. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "This program looks for the lowest node whose subtree holds both p and q. Fill in the variables right after the given line has run.",
+    },
+    ...varying(
+      [54, 73, 64, 2, 1],
+      (int) => [int(50, 59), int(70, 79), int(63, 66), int(1, 3), int(1, 3)],
+      ([r, b, c, down, up]) => ({
+        explanation: {
+          id: `Di ${r}, p dan q sama-sama lebih besar, jadi ke kanan. Di ${b}, keduanya lebih kecil, jadi ke kiri. Di ${c}, ${c - down} ada di kiri dan ${c + up} di kanan, jadi jalur mereka berpisah dan loop berhenti. Tidak perlu turun sampai p atau q.`,
+          en: `At ${r}, both p and q are larger, so go right. At ${b}, both are smaller, so go left. At ${c}, ${c - down} is on the left and ${c + up} is on the right, so their paths split and the loop stops. There is no need to walk down to p or q.`,
+        },
+        task: {
+          type: "trace",
+          code: `package main
+
+import "fmt"
+
+${helpers}
+func main() {
+	c := &TreeNode{Value: ${c}, Left: &TreeNode{Value: ${c - down}}, Right: &TreeNode{Value: ${c + up}}}
+	node := &TreeNode{Value: ${r}, Right: &TreeNode{Value: ${b}, Left: c}}
+	p, q := ${c - down}, ${c + up}
+	here := 0
+	for node != nil {
+		here = node.Value
+		if p < here && q < here {
+			node = node.Left
+		} else if p > here && q > here {
+			node = node.Right
+		} else {
+			break
+		}
+	}
+	fmt.Println(here)
+}`,
+          checkpoints: [
+            { line: 16, visit: 1, variables: ["here"] },
+            { line: 16, visit: 2, variables: ["here"] },
+            { line: 16, visit: 3, variables: ["here"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bst-1-chain-order",
+    prompt: {
+      id: "Lima angka dimasukkan ke BST kosong tanpa penyeimbangan. Urutan mana yang menghasilkan rantai, yaitu tree yang setiap node-nya punya paling banyak satu anak?",
+      en: "Five numbers are inserted into an empty BST with no balancing. Which order produces a chain, a tree where every node has at most one child?",
+    },
+    choices: [
+      {
+        prompt: { id: "Urutan penyisipan", en: "Insertion order" },
+        options: [
+          { id: "88, 11, 77, 22, 33", en: "88, 11, 77, 22, 33" },
+          { id: "44, 22, 66, 11, 33", en: "44, 22, 66, 11, 33" },
+          { id: "55, 44, 66, 33, 22", en: "55, 44, 66, 33, 22" },
+          { id: "12, 34, 23, 56, 45", en: "12, 34, 23, 56, 45" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "88, 11, 77, 22, 33 selalu memilih angka terbesar atau terkecil dari yang tersisa, sehingga semua angka berikutnya ada di satu sisi. Rantainya berbelok kiri dan kanan. Jadi data tidak harus urut untuk membuat BST selambat linked list.",
+      en: "88, 11, 77, 22, 33 always takes the largest or smallest of the numbers left, so all later numbers fall on one side. The chain turns left and right. So data does not have to be sorted to make a BST as slow as a linked list.",
+    },
+    task: { type: "choice", answers: [0] },
+  },
+  {
+    ...base,
+    id: "go-bst-1-impossible-path",
+    prompt: {
+      id: "Saat mencari 65 di sebuah BST, value yang dilewati dicatat berurutan. Catatan mana yang tidak mungkin terjadi?",
+      en: "While searching for 65 in a BST, the values passed are written down in order. Which record is impossible?",
+    },
+    choices: [
+      {
+        prompt: { id: "Catatan yang tidak mungkin", en: "The impossible record" },
+        options: [
+          { id: "70, 40, 80, 60, 65", en: "70, 40, 80, 60, 65" },
+          { id: "30, 90, 50, 75, 65", en: "30, 90, 50, 75, 65" },
+          { id: "99, 20, 80, 40, 65", en: "99, 20, 80, 40, 65" },
+          { id: "10, 85, 60, 70, 65", en: "10, 85, 60, 70, 65" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Di 70, target 65 lebih kecil, jadi pencarian masuk ke subtree kiri 70. Semua value di sana lebih kecil dari 70, sehingga 80 tidak mungkin muncul. Catatan lain selalu mempersempit rentang tanpa melanggarnya, walaupun angkanya melompat naik turun.",
+      en: "At 70 the target 65 is smaller, so the search enters the left subtree of 70. Every value there is smaller than 70, so 80 cannot appear. The other records keep narrowing the range without breaking it, although their numbers jump up and down.",
+    },
+    task: { type: "choice", answers: [0] },
+  },
+  {
+    ...base,
+    id: "go-bst-1-kth-smallest",
+    prompt: {
+      id: "Lengkapi kthSmallest(root, k) agar mengembalikan value terkecil ke-k di BST. k = 1 berarti minimum. k bilangan bulat ≥ 1, semua value ≥ 0, dan tree berisi paling banyak 100 node. Jika tree punya kurang dari k node, kembalikan -1.",
+      en: "Complete kthSmallest(root, k) so it returns the k-th smallest value in the BST. k = 1 means the minimum. k is a whole number ≥ 1, all values are ≥ 0, and the tree has at most 100 nodes. Return -1 when the tree has fewer than k nodes.",
+    },
+    starter: `${helpers}
+func kthSmallest(root *TreeNode, k int) int {
+	return -1
+}`,
+    solution: `${helpers}
+func kthSmallest(root *TreeNode, k int) int {
+	values := []int{}
+	var walk func(node *TreeNode)
+	walk = func(node *TreeNode) {
+		if node == nil {
+			return
+		}
+		walk(node.Left)
+		values = append(values, node.Value)
+		walk(node.Right)
+	}
+	walk(root)
+	if k <= len(values) {
+		return values[k-1]
+	}
+	return -1
+}`,
+    explanation: {
+      id: "Inorder mengunjungi BST dari value terkecil ke terbesar, jadi elemen di indeks k - 1 adalah jawabannya. Kamu juga boleh berhenti begitu sudah menghitung k node.",
+      en: "Inorder visits a BST from the smallest value to the largest, so the element at index k - 1 is the answer. You may also stop as soon as k nodes are counted.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "kthSmallest(&TreeNode{Value: 5, Left: &TreeNode{Value: 3}, Right: &TreeNode{Value: 8}}, 1)", expected: "3" },
+        { call: "kthSmallest(&TreeNode{Value: 5, Left: &TreeNode{Value: 3, Left: &TreeNode{Value: 1}, Right: &TreeNode{Value: 4}}, Right: &TreeNode{Value: 8}}, 3)", expected: "4" },
+        { call: "kthSmallest(nil, 1)", expected: "-1", hidden: true },
+        { call: "kthSmallest(&TreeNode{Value: 7}, 2)", expected: "-1", hidden: true },
+        { call: "kthSmallest(&TreeNode{Value: 5, Left: &TreeNode{Value: 3}, Right: &TreeNode{Value: 8, Left: &TreeNode{Value: 6}}}, 4)", expected: "8", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-bst-1-closest",
+    prompt: {
+      id: "Lengkapi closest(root, target) agar mengembalikan value BST yang paling dekat dengan target. Jika dua value sama dekat, kembalikan yang lebih kecil. Semua value dan target ada di antara 0 dan 1000, dan tree berisi paling banyak 100 node. Tree kosong menghasilkan -1.",
+      en: "Complete closest(root, target) so it returns the BST value nearest to target. If two values are equally near, return the smaller one. All values and target are between 0 and 1000, and the tree has at most 100 nodes. An empty tree gives -1.",
+    },
+    starter: `${helpers}
+func closest(root *TreeNode, target int) int {
+	return -1
+}`,
+    solution: `${helpers}
+func closest(root *TreeNode, target int) int {
+	best := -1
+	node := root
+	for node != nil {
+		gap := max(node.Value-target, target-node.Value)
+		bestGap := max(best-target, target-best)
+		if best == -1 || gap < bestGap || (gap == bestGap && node.Value < best) {
+			best = node.Value
+		}
+		if target < node.Value {
+			node = node.Left
+		} else {
+			node = node.Right
+		}
+	}
+	return best
+}`,
+    explanation: {
+      id: "Ikuti jalur pencarian target dan simpan value terdekat sejauh ini. Value terdekat pasti ada di jalur itu. Node terakhir belum tentu yang terdekat, jadi setiap node di jalur harus dibandingkan.",
+      en: "Follow the search path for target and keep the nearest value so far. The nearest value is always on that path. The last node is not always the nearest, so compare every node on the path.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "closest(&TreeNode{Value: 10, Left: &TreeNode{Value: 5}, Right: &TreeNode{Value: 15}}, 14)", expected: "15" },
+        { call: "closest(&TreeNode{Value: 10, Left: &TreeNode{Value: 5}, Right: &TreeNode{Value: 20, Left: &TreeNode{Value: 14}}}, 11)", expected: "10" },
+        { call: "closest(nil, 3)", expected: "-1", hidden: true },
+        { call: "closest(&TreeNode{Value: 10, Left: &TreeNode{Value: 6}, Right: &TreeNode{Value: 14}}, 8)", expected: "6", hidden: true },
+        { call: "closest(&TreeNode{Value: 10, Left: &TreeNode{Value: 6}, Right: &TreeNode{Value: 14}}, 12)", expected: "10", hidden: true },
+        { call: "closest(&TreeNode{Value: 8, Left: &TreeNode{Value: 2}, Right: &TreeNode{Value: 30, Left: &TreeNode{Value: 20}}}, 9)", expected: "8", hidden: true },
       ],
     },
   },

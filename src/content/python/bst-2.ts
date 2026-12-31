@@ -1,6 +1,11 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "bst-2" };
+const predict = {
+  id: "Tulis semua output program, satu baris per print().",
+  en: "Write everything the program prints, one line per print().",
+};
 
 const helpers = `class TreeNode:
     def __init__(self, value, left=None, right=None):
@@ -214,6 +219,297 @@ def remove(root, value):
           hidden: true,
         },
         { call: "preorder(remove(TreeNode(5, TreeNode(3, TreeNode(2), TreeNode(4)), TreeNode(8)), 3))", expected: "[5, 4, 2, 8]", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-bst-2-unlink",
+    prompt: predict,
+    ...varying(
+      [44, 17, 66],
+      (int) => [int(40, 59), int(10, 39), int(60, 99)],
+      ([r, low, high]) => ({
+        explanation: {
+          id: `Baris target = None hanya mengubah variabel target, bukan field di tree, jadi ${low} masih terpasang. Baris root.right = target memberi None ke field milik root, sehingga ${high} lepas. Menghapus node berarti mengubah sambungan di induknya.`,
+          en: `The line target = None only changes the variable target, not a field in the tree, so ${low} is still attached. The line root.right = target gives None to a field of the root, so ${high} comes off. Removing a node means changing the link in its parent.`,
+        },
+        task: {
+          type: "output",
+          code: `${helpers}
+def show(t):
+    if t is None:
+        return
+    show(t.left)
+    print(t.value)
+    show(t.right)
+
+root = TreeNode(${r}, TreeNode(${low}), TreeNode(${high}))
+target = root.left
+target = None
+root.right = target
+show(root)`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bst-2-open-slot",
+    prompt: { id: "TreeNode(value, left, right) membuat node, dan anak yang tidak ditulis bernilai None. Tree ini BST. Satu node baru akan dipasang, dan tree harus tetap BST.", en: "TreeNode(value, left, right) creates a node, and an omitted child is None. This tree is a BST. One new node is going to be attached, and the tree must stay a BST." },
+    code: `root = TreeNode(50,
+    TreeNode(25, None, TreeNode(35)),
+    TreeNode(80))`,
+    choices: [
+      {
+        prompt: { id: "Value yang boleh menjadi anak kanan dari 35", en: "A value allowed as the right child of 35" },
+        options: [
+          { id: "45", en: "45" },
+          { id: "30", en: "30" },
+          { id: "55", en: "55" },
+          { id: "85", en: "85" },
+        ],
+      },
+      {
+        prompt: { id: "Semua value v yang boleh menjadi anak kiri dari 80", en: "All values v allowed as the left child of 80" },
+        options: [
+          { id: "v < 80", en: "v < 80" },
+          { id: "25 < v < 80", en: "25 < v < 80" },
+          { id: "50 < v < 80", en: "50 < v < 80" },
+          { id: "v > 35", en: "v > 35" },
+        ],
+      },
+    ],
+    explanation: { id: "Anak kanan 35 berada di kiri 50 dan di kanan 35, jadi harus di antara 35 dan 50: 45. Anak kiri 80 berada di kanan 50 dan di kiri 80, jadi 50 < v < 80. Melupakan batas dari leluhur adalah kesalahannya.", en: "The right child of 35 is left of 50 and right of 35, so it must lie between 35 and 50: 45. The left child of 80 is right of 50 and left of 80, so 50 < v < 80. Forgetting the bound from an ancestor is the mistake." },
+    task: { type: "choice", answers: [0, 2] },
+  },
+  {
+    ...base,
+    id: "python-bst-2-bounds-trace",
+    prompt: { id: "Program ini memeriksa apakah tree adalah BST dengan membawa batas low dan high. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan, milik pemanggilan yang menjalankannya.", en: "This program checks whether a tree is a BST by carrying the bounds low and high. Fill in the variables right after the given line has run, for the call that runs it." },
+    ...varying(
+      [56, 21, 38, 75, 41],
+      (int) => [int(50, 59), int(20, 29), int(30, 39), int(70, 79), int(40, 49)],
+      ([r, a, b, c, d]) => ({
+        explanation: {
+          id: `Batas diwariskan ke bawah. Node ${b} harus ada di antara ${a} dan ${r}, dan itu benar. Node ${d} harus ada di antara ${r} dan ${c}. Ia lebih kecil dari induknya ${c}, tetapi tidak lebih besar dari ${r}, jadi ok bernilai False.`,
+          en: `The bounds are passed down. Node ${b} must lie between ${a} and ${r}, and it does. Node ${d} must lie between ${r} and ${c}. It is smaller than its parent ${c}, but not larger than ${r}, so ok is False.`,
+        },
+        task: {
+          type: "trace",
+          code: `${helpers}
+def check(t, low, high):
+    if t is None:
+        return True
+    ok = low < t.value < high
+    return ok and check(t.left, low, t.value) and check(t.right, t.value, high)
+
+a = TreeNode(${a}, None, TreeNode(${b}))
+c = TreeNode(${c}, TreeNode(${d}))
+print(check(TreeNode(${r}, a, c), 0, 100))`,
+          checkpoints: [
+            { line: 10, visit: 3, variables: ["low", "high", "ok"] },
+            { line: 10, visit: 4, variables: ["low", "high", "ok"] },
+            { line: 10, visit: 5, variables: ["low", "high", "ok"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bst-2-predecessor",
+    prompt: { id: "Penghapusan juga bisa memakai predecessor: value terbesar di subtree kiri. Program ini menghapus akar dengan cara itu. Tulis semua output program, satu baris per perintah cetak.", en: "Deletion can also use the predecessor: the largest value in the left subtree. This program deletes the root that way. Write everything the program prints, one line per print statement." },
+    ...varying(
+      [51, 24, 37, 28, 72],
+      (int) => [int(50, 59), int(20, 25), int(30, 39), int(26, 29), int(70, 79)],
+      ([r, a, b, c, d]) => ({
+        explanation: {
+          id: `Yang dipakai adalah value terbesar di subtree kiri: dari ${a} ke kanan sampai ${b}. Value itu disalin ke akar. Anak kiri milik node ${b}, yaitu ${c}, naik menjadi anak kanan ${a}. Preorder-nya ${b}, ${a}, ${c}, ${d}.`,
+          en: `The value used is the largest in the left subtree: from ${a} go right to ${b}. That value is copied to the root. The left child of node ${b}, which is ${c}, moves up to be the right child of ${a}. The preorder is ${b}, ${a}, ${c}, ${d}.`,
+        },
+        task: {
+          type: "output",
+          code: `${helpers}
+def show(t):
+    if t is None:
+        return
+    print(t.value)
+    show(t.left)
+    show(t.right)
+
+a = TreeNode(${a}, None, TreeNode(${b}, TreeNode(${c})))
+root = TreeNode(${r}, a, TreeNode(${d}))
+parent = root
+current = root.left
+while current.right is not None:
+    parent = current
+    current = current.right
+root.value = current.value
+parent.right = current.left
+show(root)`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bst-2-inorder-check",
+    prompt: { id: "Program ini memeriksa tree lewat traversal inorder dan menghitung berapa kali urutannya tidak naik. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.", en: "This program checks a tree with an inorder traversal and counts how often the order does not rise. Fill in the variables right after the given line has run." },
+    ...varying(
+      [52, 37, 61, 78],
+      (int) => [int(50, 59), int(30, 39), int(60, 69), int(70, 79)],
+      ([r, a, b, c]) => ({
+        explanation: {
+          id: `Inorder pada BST yang valid selalu naik. Urutannya di sini ${a}, ${b}, ${r}, ${c}. Turunnya baru terlihat saat akar ${r} dibandingkan dengan ${b}, walaupun node yang salah tempat adalah ${b}. Karena itu bad menjadi 1.`,
+          en: `The inorder of a valid BST always rises. Here it is ${a}, ${b}, ${r}, ${c}. The drop only shows when the root ${r} is compared with ${b}, although the misplaced node is ${b}. So bad becomes 1.`,
+        },
+        task: {
+          type: "trace",
+          code: `${helpers}
+prev = -1
+bad = 0
+
+def walk(t):
+    global prev, bad
+    if t is None:
+        return
+    walk(t.left)
+    if t.value <= prev:
+        bad += 1
+    prev = t.value
+    walk(t.right)
+
+a = TreeNode(${a}, None, TreeNode(${b}))
+walk(TreeNode(${r}, a, TreeNode(${c})))
+print(bad)`,
+          checkpoints: [
+            { line: 17, visit: 2, variables: ["prev", "bad"] },
+            { line: 17, visit: 3, variables: ["prev", "bad"] },
+            { line: 17, visit: 4, variables: ["prev", "bad"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bst-2-delete-reinsert",
+    prompt: { id: "Angka 60, 35, 80, 15, 45 dimasukkan berurutan ke BST kosong. Lalu 35 dihapus dengan memakai successor, yaitu value terkecil di subtree kanannya. Setelah itu 35 dimasukkan lagi. Di mana 35 sekarang?", en: "The numbers 60, 35, 80, 15, 45 are inserted in order into an empty BST. Then 35 is deleted using its successor, the smallest value in its right subtree. After that 35 is inserted again. Where is 35 now?" },
+    choices: [
+      {
+        prompt: { id: "Posisi 35", en: "Position of 35" },
+        options: [
+          { id: "Anak kanan dari 15", en: "Right child of 15" },
+          { id: "Anak kiri dari 60", en: "Left child of 60" },
+          { id: "Anak kiri dari 45", en: "Left child of 45" },
+          { id: "Anak kanan dari 45", en: "Right child of 45" },
+        ],
+      },
+    ],
+    explanation: { id: "Saat 35 dihapus, 45 naik menempati posisinya, dengan 15 sebagai anak kiri. 35 yang dimasukkan lagi lebih kecil dari 60 dan 45, tetapi lebih besar dari 15. Ia menjadi leaf baru, jadi menghapus lalu memasukkan lagi tidak mengembalikan bentuk semula.", en: "When 35 is deleted, 45 moves into its place, with 15 as its left child. The 35 inserted again is smaller than 60 and 45 but larger than 15. It becomes a new leaf, so deleting and inserting again does not restore the old shape." },
+    task: { type: "choice", answers: [0] },
+  },
+  {
+    ...base,
+    id: "python-bst-2-successor-above",
+    prompt: { id: "Node target tidak punya subtree kanan. Dalam kasus itu successor-nya ada di atas: node terakhir tempat jalur dari akar belok ke kiri. Tulis semua output program, satu baris per perintah cetak.", en: "The target node has no right subtree. In that case its successor is higher up: the last node where the path from the root turns left. Write everything the program prints, one line per print statement." },
+    ...varying(
+      [58, 21, 41, 34, 38],
+      (int) => [int(50, 59), int(20, 29), int(40, 45), int(30, 35), int(36, 39)],
+      ([r, a, b, c, d]) => ({
+        explanation: {
+          id: `successor hanya berubah saat belok kiri, karena node itu lebih besar dari target. Di ${r} belok kiri, lalu di ${b} belok kiri lagi, yang lebih dekat. Belok kanan di ${a} dan ${c} tidak mengubahnya. Successor dari ${d} adalah ${b}, bukan induknya ${c}.`,
+          en: `successor changes only on a left turn, because that node is larger than the target. The walk turns left at ${r}, then left again at ${b}, which is closer. The right turns at ${a} and ${c} do not change it. The successor of ${d} is ${b}, not its parent ${c}.`,
+        },
+        task: {
+          type: "output",
+          code: `${helpers}
+c = TreeNode(${c}, None, TreeNode(${d}))
+a = TreeNode(${a}, None, TreeNode(${b}, c))
+node = TreeNode(${r}, a)
+target = ${d}
+successor = -1
+while node.value != target:
+    here = node.value
+    if target < here:
+        successor = here
+        node = node.left
+    else:
+        node = node.right
+    print(here, successor)
+print(successor)`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bst-2-next-larger",
+    prompt: { id: "Lengkapi next_larger(root, value) agar mengembalikan value terkecil di BST yang lebih besar dari value. value belum tentu ada di tree. Semua value di tree ≥ 0. Jika tidak ada yang lebih besar, atau tree kosong, kembalikan -1.", en: "Complete next_larger(root, value) so it returns the smallest value in the BST that is larger than value. value may not be in the tree. All values in the tree are ≥ 0. If none is larger, or the tree is empty, return -1." },
+    starter: `${helpers}
+def next_larger(root, value):
+    pass`,
+    solution: `${helpers}
+def next_larger(root, value):
+    best = -1
+    node = root
+    while node is not None:
+        if node.value > value:
+            best = node.value
+            node = node.left
+        else:
+            node = node.right
+    return best`,
+    explanation: { id: "Ikuti jalur pencarian dari akar. Jika value node lebih besar, simpan sebagai calon lalu ke kiri untuk mencari yang lebih kecil. Jika tidak, ke kanan. Cara ini juga benar saat value tidak ada di tree atau node-nya tidak punya subtree kanan.", en: "Follow the search path from the root. If the node value is larger, keep it as a candidate and go left to find a smaller one. Otherwise go right. This also works when value is not in the tree or its node has no right subtree." },
+    task: {
+      type: "code",
+      tests: [
+        { call: "next_larger(TreeNode(20, TreeNode(10), TreeNode(30)), 10)", expected: "20" },
+        { call: "next_larger(TreeNode(50, TreeNode(30, TreeNode(20), TreeNode(40)), TreeNode(70, TreeNode(60))), 40)", expected: "50" },
+        { call: "next_larger(None, 5)", expected: "-1", hidden: true },
+        { call: "next_larger(TreeNode(20, TreeNode(10), TreeNode(30)), 30)", expected: "-1", hidden: true },
+        { call: "next_larger(TreeNode(50, TreeNode(30, TreeNode(20), TreeNode(40)), TreeNode(70, TreeNode(60))), 55)", expected: "60", hidden: true },
+        { call: "next_larger(TreeNode(50, TreeNode(30, TreeNode(20), TreeNode(40)), TreeNode(70, TreeNode(60))), 0)", expected: "20", hidden: true },
+        { call: "next_larger(TreeNode(8, TreeNode(3, None, TreeNode(6, TreeNode(4)))), 6)", expected: "8", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-bst-2-fix-trim",
+    prompt: { id: "trim(root, low, high) seharusnya membuang semua node dengan value di luar low sampai high (batasnya ikut disimpan), lalu mengembalikan akar BST hasilnya. Sebagian node yang harus disimpan ikut hilang. Cari dan perbaiki bugnya. Jika tidak ada yang tersisa, hasilnya tree kosong. preorder hanya untuk memeriksa bentuk tree.", en: "trim(root, low, high) should remove every node whose value is outside low to high (the limits are kept), and return the root of the resulting BST. Some nodes that should stay are lost. Find and fix the bug. If nothing is left, the result is an empty tree. preorder is only used to check the shape." },
+    starter: `${helpers}${preorder}
+def trim(root, low, high):
+    if root is None:
+        return None
+    if root.value < low or root.value > high:
+        return None
+    root.left = trim(root.left, low, high)
+    root.right = trim(root.right, low, high)
+    return root`,
+    solution: `${helpers}${preorder}
+def trim(root, low, high):
+    if root is None:
+        return None
+    if root.value < low:
+        return trim(root.right, low, high)
+    if root.value > high:
+        return trim(root.left, low, high)
+    root.left = trim(root.left, low, high)
+    root.right = trim(root.right, low, high)
+    return root`,
+    explanation: { id: "Node di bawah low memang harus dibuang, tetapi subtree kanannya berisi value yang lebih besar dan sebagian bisa masuk rentang. Jadi kembalikan hasil trim dari subtree kanan. Sebaliknya untuk node di atas high.", en: "A node below low must go, but its right subtree holds larger values and some of them may be in range. So return the trimmed right subtree. The reverse holds for a node above high." },
+    task: {
+      type: "code",
+      tests: [
+        { call: "preorder(trim(TreeNode(20, TreeNode(10), TreeNode(30)), 15, 35))", expected: "[20, 30]" },
+        { call: "preorder(trim(TreeNode(10, TreeNode(4, TreeNode(2), TreeNode(8)), TreeNode(15)), 5, 20))", expected: "[10, 8, 15]" },
+        { call: "preorder(trim(None, 1, 2))", expected: "[]", hidden: true },
+        { call: "preorder(trim(TreeNode(20, TreeNode(10), TreeNode(30)), 40, 50))", expected: "[]", hidden: true },
+        { call: "preorder(trim(TreeNode(50, TreeNode(30, TreeNode(20), TreeNode(40)), TreeNode(70, TreeNode(60))), 0, 100))", expected: "[50, 30, 20, 40, 70, 60]", hidden: true },
+        { call: "preorder(trim(TreeNode(30, TreeNode(10), TreeNode(50, TreeNode(40), TreeNode(60))), 35, 45))", expected: "[40]", hidden: true },
+        { call: "preorder(trim(TreeNode(50, TreeNode(30, TreeNode(20), TreeNode(40)), TreeNode(70, TreeNode(60))), 40, 60))", expected: "[50, 40, 60]", hidden: true },
       ],
     },
   },

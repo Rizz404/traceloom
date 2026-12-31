@@ -145,7 +145,10 @@ Semua level terbuka untuk pengguna baru. Aplikasi menyarankan urutan tanpa mengu
 - Level `SKIP` dan `BELUM` tidak muncul pada random sesuai progress.
 - Random bebas memberi tahu bahwa soal dapat melampaui materi yang sudah dipelajari. Tautan teori tersedia, tetapi teori tidak wajib dibuka dulu.
 - Putaran random tetap berisi tiga soal dan boleh mencampur beberapa level. Fase dan topiknya baru ditampilkan setelah dikirim, kecuali pengguna memilihnya lewat filter. **[Usulan]**
-- Soal yang belum pernah dikerjakan didahulukan. Satu putaran tidak memuat soal yang sama dua kali. **[Usulan]**
+- Soal yang paling jarang dikerjakan didahulukan, lalu diacak. Satu putaran tidak memuat soal yang sama dua kali. **[Disepakati]**
+- Kombinasi tiga soal yang sudah pernah dikirim tidak muncul lagi selama masih ada kombinasi lain. **[Disepakati]**
+- Soal predict output dan trace dapat memakai nilai baru di setiap putaran. Kuncinya dihitung engine, dan penjelasannya mengikuti nilai itu. History menyimpan nilai yang dikerjakan. **[Disepakati]**
+- Editor kode memberi saran sesuai bahasa soal. Saran bisa dimatikan, dan pilihannya diingat di perangkat itu. **[Disepakati]**
 - Jika filter menghasilkan kurang dari tiga soal, aplikasi meminta pengguna melonggarkannya. **[Usulan]**
 - Putaran lanjut dan random yang belum dikirim disimpan terpisah, sehingga memulai random tidak menghapus putaran aktif. **[Usulan]**
 - Kedua mode dapat memakai soal kurasi dan AI. Aturan skor soal AI pada F8 tetap berlaku.

@@ -14,7 +14,7 @@ import { auth, currentUser } from "@/lib/auth";
 import { currentLanguage, parseLanguage, rememberLanguage } from "@/lib/language";
 import { decideLevel, openRoundId, startRound } from "@/rounds";
 import { backlogOf, putInBacklog, removeFromBacklog, topicOf } from "@/rounds/backlog";
-import { pickQuestions, timesSeen } from "@/rounds/pick";
+import { pickQuestions, playedRounds } from "@/rounds/pick";
 import { progressOf } from "@/rounds/progress";
 import { parseFilter, randomPool } from "@/rounds/random";
 
@@ -55,7 +55,8 @@ async function requireUser() {
 
 export async function startLevel(level: string) {
   const user = await requireUser();
-  const picked = pickQuestions(questionsOf(level, await currentLanguage()), await timesSeen(db, user.id));
+  const pool = randomPool(questionsOf(level, await currentLanguage()), { scope: "free" }, () => undefined);
+  const picked = pickQuestions(pool, await playedRounds(db, user.id));
   if (!picked) throw new Error(`No round for level ${level}`);
   const id = await startRound(db, user.id, {
     mode: "continue",
@@ -78,7 +79,7 @@ export async function startRandom(form: FormData) {
   const pool = randomPool(questionsIn(await currentLanguage()), filter, (level) => progress.get(level)?.status, (q) =>
     backlog.has(topicOf(q.level) ?? ""),
   );
-  const picked = pickQuestions(pool, await timesSeen(db, user.id));
+  const picked = pickQuestions(pool, await playedRounds(db, user.id));
   if (!picked) {
     const query = {
       few: "1",
@@ -105,8 +106,8 @@ export async function practiceTopic(topic: string) {
   const locale = await getLocale();
   let id = await openRoundId(db, user.id, "random");
   if (!id) {
-    const pool = questionsIn(await currentLanguage()).filter((q) => topicOf(q.level) === topic);
-    const picked = pickQuestions(pool, await timesSeen(db, user.id));
+    const pool = randomPool(questionsIn(await currentLanguage()), { scope: "free", topic }, () => undefined);
+    const picked = pickQuestions(pool, await playedRounds(db, user.id));
     if (!picked) throw new Error(`No round for topic ${topic}`);
     id = await startRound(db, user.id, {
       mode: "random",

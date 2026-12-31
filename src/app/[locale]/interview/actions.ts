@@ -12,7 +12,7 @@ import { redirect } from "@/i18n/navigation";
 import { currentUser } from "@/lib/auth";
 import { currentLanguage } from "@/lib/language";
 import { openRoundId, saveNotes, startRound } from "@/rounds";
-import { pickQuestions, timesSeen } from "@/rounds/pick";
+import { pickQuestions, playedRounds } from "@/rounds/pick";
 import { progressOf } from "@/rounds/progress";
 import { randomPool } from "@/rounds/random";
 
@@ -37,7 +37,7 @@ export async function startInterview(form: FormData) {
     const progress = await progressOf(db, user.id);
     const coding = questionsIn(await currentLanguage()).filter((q) => interviewLevels.has(q.level));
     const pool = randomPool(coding, { scope, type: "code" }, (level) => progress.get(level)?.status);
-    const picked = pickQuestions(pool, await timesSeen(db, user.id), 1);
+    const picked = pickQuestions(pool, await playedRounds(db, user.id), 1);
     if (!picked) return redirect({ href: { pathname: "/interview", query: { few: "1" } }, locale });
     id = await startRound(db, user.id, { mode: "interview", level: null, minutes, ...picked });
   }

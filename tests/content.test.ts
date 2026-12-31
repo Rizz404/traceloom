@@ -5,6 +5,7 @@ import { levels, phases } from "@/content/roadmap";
 import { run } from "@/engine";
 import { type Answer, grade } from "@/grading";
 import { runInNode } from "./engine/node";
+import { withVariants } from "./variants";
 
 describe("roadmap", () => {
   it("has the agreed phases, topics and phase 1 levels", () => {
@@ -48,7 +49,7 @@ describe.each(lessons)("lesson $level", ({ level, sections }) => {
   });
 });
 
-describe.each(questions)("$id", (question) => {
+describe.each(questions.flatMap(withVariants))("$id", (question) => {
   const { task, prompt, explanation, choices, solution, starter } = question;
 
   it("is written in both languages", () => {

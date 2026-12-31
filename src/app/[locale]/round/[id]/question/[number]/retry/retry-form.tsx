@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { AnswerFields } from "@/components/answer-fields";
 import { Inline } from "@/components/prose";
+import { SubmitHint, submitKeys, useSubmitKey } from "@/components/submit-key";
 import type { PublicQuestion } from "@/content/public";
 import { blankAnswer, hasBlank, missingTrace } from "@/grading/answer";
 import { useRouter } from "@/i18n/navigation";
@@ -28,6 +29,8 @@ export function RetryForm({ roundId, position, question }: { roundId: string; po
     }
   }
 
+  useSubmitKey(phase === "sending" ? undefined : () => void send());
+
   return (
     <section className="question">
       <p className="why"><Inline text={question.prompt[locale]} /></p>
@@ -44,9 +47,10 @@ export function RetryForm({ roundId, position, question }: { roundId: string; po
         />
       </fieldset>
       <div className="actions answer-bar">
-        <button type="button" className="primary" disabled={phase === "sending"} onClick={() => void send()}>
+        <button type="button" className="primary" {...submitKeys} disabled={phase === "sending"} onClick={() => void send()}>
           {phase === "sending" ? t("sending") : t("send")}
         </button>
+        <SubmitHint />
         <p role="alert">
           {phase === "blank" && t("blank")}
           {phase === "failed" && t("failed")}

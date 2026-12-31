@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnswerFields } from "@/components/answer-fields";
 import { Inline } from "@/components/prose";
 import { QuestionSteps, useQuestion } from "@/components/question-steps";
+import { SubmitHint, submitKeys, useSubmitKey } from "@/components/submit-key";
 import type { PublicQuestion } from "@/content/public";
 import type { Answer } from "@/grading";
 import { blankAnswer, hasBlank, missingTrace } from "@/grading/answer";
@@ -139,6 +140,7 @@ export function RoundForm({ roundId, items }: { roundId: string; items: Item[] }
   const status = statuses[current];
   const sending = phase === "sending";
   const last = current === items.length - 1;
+  useSubmitKey(sending ? undefined : last ? () => void finish() : () => move(current + 1));
 
   return (
     <>
@@ -194,12 +196,13 @@ export function RoundForm({ roundId, items }: { roundId: string; items: Item[] }
           <button type="button" disabled={sending} onClick={() => move(current - 1)}>{t("back")}</button>
         )}
         {last ? (
-          <button type="button" className="primary" disabled={sending} onClick={() => void finish()}>
+          <button type="button" className="primary" {...submitKeys} disabled={sending} onClick={() => void finish()}>
             {sending ? t("sending") : phase === "confirm" ? t("submitAnyway") : t(items.length === 1 ? "submitOne" : "submit")}
           </button>
         ) : (
-          <button type="button" className="primary" onClick={() => move(current + 1)}>{t("next")}</button>
+          <button type="button" className="primary" {...submitKeys} onClick={() => move(current + 1)}>{t("next")}</button>
         )}
+        <SubmitHint />
         <p role="alert">
           {phase === "confirm" && t("blank", { questions: list(blanks) })}
           {phase === "untraced" && t("untraced", { questions: list(untraced) })}

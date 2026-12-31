@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { questions as typescript, questionsOf } from "@/content";
 import { contentLanguages } from "@/content/languages";
+import { java } from "@/content/java";
 import { python } from "@/content/python";
 import { levels } from "@/content/roadmap";
 import type { LevelContent, Question } from "@/content/types";
 import { type Language, run } from "@/engine";
 import { type Answer, grade } from "@/grading";
+import { runInJava } from "./engine/java/java";
 import { printed, runInPython } from "./engine/python/python";
 
 type Real = { output: string; error: string | null };
@@ -26,6 +28,14 @@ const languages: Partial<Record<Language, Setup>> = {
     index: python,
     real: runInPython,
     called: (code, call, n) => `${code}\n(lambda n: ${call})(${n})`,
+  },
+  java: {
+    files: import.meta.glob<Record<string, LevelContent>>(["../src/content/java/*.ts", "!**/index.ts"], { eager: true }),
+    index: java,
+    real: (programs) =>
+      runInJava(programs).map(({ refused, output, thrown }) => ({ output: output.replaceAll("\r\n", "\n"), error: refused || thrown || null })),
+    // The class body may use everything the program declares; only its main is replaced.
+    called: (code, call, n) => `${code}\nvoid main() { int n = ${n}; ${call}; }`,
   },
 };
 

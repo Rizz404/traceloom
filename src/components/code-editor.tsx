@@ -1,5 +1,6 @@
 "use client";
 
+import { java } from "@codemirror/lang-java";
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
 import { HighlightStyle, indentUnit, type LanguageSupport, syntaxHighlighting } from "@codemirror/language";
@@ -24,6 +25,7 @@ const MAX_LENGTH = 20_000;
 const support: Record<Language, () => LanguageSupport> = {
   typescript: () => javascript({ typescript: true }),
   python,
+  java,
 };
 
 // Colors come from the page, so both themes follow. The Tab key keeps moving the focus on purpose.
@@ -67,7 +69,7 @@ export default function CodeEditor({ language = "typescript", value, onChange, l
       extensions: [
         basicSetup,
         support[language](),
-        indentUnit.of(language === "python" ? "    " : "  "),
+        indentUnit.of(language === "typescript" ? "  " : "    "),
         syntaxHighlighting(colors),
         look,
         EditorView.contentAttributes.of({ "aria-labelledby": labelledBy }),

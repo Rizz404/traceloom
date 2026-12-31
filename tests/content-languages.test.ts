@@ -7,6 +7,7 @@ import { python } from "@/content/python";
 import { levels } from "@/content/roadmap";
 import type { LevelContent, Question } from "@/content/types";
 import { type Language, run } from "@/engine";
+import { packagePaths } from "@/engine/go/library";
 import { type Answer, grade } from "@/grading";
 import { mistakesInGo, runInGo } from "./engine/go/go";
 import { runInJava } from "./engine/java/java";
@@ -23,6 +24,8 @@ interface Setup {
   real: (programs: string[]) => Real[];
   /** A program that also makes the call of a complexity question. */
   called: (code: string, call: string, n: number) => string;
+  /** A program with only the functions of a code question. */
+  alone: (code: string) => string;
 }
 
 const languages: Partial<Record<Language, Setup>> = {
@@ -31,6 +34,7 @@ const languages: Partial<Record<Language, Setup>> = {
     index: python,
     real: runInPython,
     called: (code, call, n) => `${code}\n(lambda n: ${call})(${n})`,
+    alone: (code) => code,
   },
   java: {
     files: import.meta.glob<Record<string, LevelContent>>(["../src/content/java/*.ts", "!**/index.ts"], { eager: true }),
@@ -39,14 +43,23 @@ const languages: Partial<Record<Language, Setup>> = {
       runInJava(programs).map(({ refused, output, thrown }) => ({ output: output.replaceAll("\r\n", "\n"), error: refused || thrown || null })),
     // The class body may use everything the program declares; only its main is replaced.
     called: (code, call, n) => `${code}\nvoid main() { int n = ${n}; ${call}; }`,
+    alone: (code) => `${code}\nvoid main() {}`,
   },
   go: {
     files: import.meta.glob<Record<string, LevelContent>>(["../src/content/go/*.ts", "!**/index.ts"], { eager: true }),
     index: go,
     real: realGo,
     called: (code, call, n) => `package main\n\nimport "fmt"\n\n${code}\n\nfunc main() {\n\tn := ${n}\n\t${call}\n}`,
+    alone: (code) => `package main\n\n${missingImports(code)}${code}\n\nfunc main() {}`,
   },
 };
+
+/** Code questions may use a package without importing it, which real Go does not allow. */
+const missingImports = (code: string): string =>
+  [...packagePaths]
+    .filter(([name, path]) => new RegExp(`\\b${name}\\.[A-Z]`).test(code) && !code.includes(`"${path}"`))
+    .map(([, path]) => `import "${path}"\n`)
+    .join("");
 
 /** One program that does not compile stops the whole build, so those are taken out first when that happens. */
 function realGo(programs: string[]): Real[] {
@@ -65,7 +78,7 @@ it("offers only languages that have every level", () => {
       if (typescript.some((q) => q.level === id)) expect(questionsOf(id, language), `${language} ${id}`).toHaveLength(questionCount(id));
 });
 
-describe.each(Object.entries(languages))("%s", (name, { files, index, real, called }) => {
+describe.each(Object.entries(languages))("%s", (name, { files, index, real, called, alone }) => {
   const language = name as Language;
   const found = Object.entries(files).map(([path, exports]) => [path, Object.values(exports)[0]] as const);
   const all = found.map(([, level]) => level);
@@ -78,8 +91,9 @@ describe.each(Object.entries(languages))("%s", (name, { files, index, real, call
 
   const programOf = ({ task }: Question) =>
     task.type === "complexity" ? called(task.code, task.call, task.n) : "code" in task ? task.code : undefined;
+  const codeOf = ({ task, starter, solution }: Question) => (task.type === "code" ? [starter ?? "", solution ?? ""].map(alone) : []);
   const programs = [
-    ...new Set(all.flatMap(({ lesson, questions }) => [...lesson.sections.map((s) => s.code), ...questions.flatMap(withVariants).map(programOf)]).filter((p) => p !== undefined)),
+    ...new Set(all.flatMap(({ lesson, questions }) => [...lesson.sections.map((s) => s.code), ...questions.flatMap(withVariants).map(programOf), ...questions.flatMap(codeOf)]).filter((p) => p !== undefined)),
   ];
   const results = real(programs);
   const really = (program: string) => results[programs.indexOf(program)];
@@ -136,6 +150,7 @@ describe.each(Object.entries(languages))("%s", (name, { files, index, real, call
 
       const program = programOf(q);
       if (program !== undefined) expect(really(program).error).toBeNull();
+      for (const own of codeOf(q)) expect(really(own).error).toBeNull();
       if (task.type === "output" || task.type === "trace")
         expect(printed(run(task.code, { language }).output)).toBe(really(task.code).output);
 

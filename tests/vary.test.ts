@@ -2,7 +2,20 @@ import { expect, it } from "vitest";
 import { questionsIn } from "@/content";
 import { contentLanguages } from "@/content/languages";
 import { variantOf } from "@/content/vary";
-import { grade } from "@/grading";
+import { type Answer, grade, type Task } from "@/grading";
+
+function blankOf(task: Task): Answer {
+  switch (task.type) {
+    case "output":
+      return { type: "output", text: "" };
+    case "trace":
+      return { type: "trace", values: [] };
+    case "complexity":
+      return { type: "complexity", count: "", formula: "", growth: null };
+    default:
+      throw new Error(`No check for a ${task.type} question`);
+  }
+}
 
 const varied = contentLanguages.flatMap((language) => questionsIn(language).filter((q) => q.vary));
 
@@ -19,11 +32,10 @@ it.each(varied.map((q) => [q.id, q] as const))("%s stays sound with other values
     expect(variant.task.language).toBe(question.task.language);
     expect(variant.vary).toBeUndefined();
     const { task } = variant;
-    if (task.type !== "output" && task.type !== "trace") throw new Error(`No check for a ${task.type} question`);
-    // Grading runs the code and reaches every checkpoint, or throws.
-    const { parts } = grade(task, task.type === "output" ? { type: "output", text: "" } : { type: "trace", values: [] });
+    // Grading runs the code, reaches every checkpoint and checks the formula, or throws.
+    const { parts } = grade(task, blankOf(task));
     expect(parts.length).toBeGreaterThan(0);
-    codes.add(task.code);
+    codes.add(JSON.stringify(task));
   }
   expect(codes.size).toBeGreaterThan(10);
 });

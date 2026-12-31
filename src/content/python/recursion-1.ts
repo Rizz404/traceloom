@@ -105,9 +105,10 @@ print(add(7))`,
     {
       ...base,
       id: "python-recursion-1-power",
+      version: 2,
       prompt: {
-        id: "Lengkapi `power(base, exp)` secara rekursif agar mengembalikan `base` pangkat `exp`. `base` bilangan bulat (boleh negatif) dan `exp` bilangan bulat ≥ 0. Pangkat 0 selalu menghasilkan 1.",
-        en: "Complete `power(base, exp)` with recursion so it returns `base` raised to `exp`. `base` is a whole number (it may be negative) and `exp` is a whole number ≥ 0. Any base to the power 0 gives 1.",
+        id: "Lengkapi `power(base, exp)` secara rekursif agar mengembalikan `base` pangkat `exp`. `base` bilangan bulat (boleh negatif) dan `exp` bilangan bulat dari 0 sampai 100. Pangkat 0 selalu menghasilkan 1.",
+        en: "Complete `power(base, exp)` with recursion so it returns `base` raised to `exp`. `base` is a whole number (it may be negative) and `exp` is a whole number from 0 to 100. Any base to the power 0 gives 1.",
       },
       starter: `def power(base, exp):
     pass`,

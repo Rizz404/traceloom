@@ -150,9 +150,10 @@ print(items)`,
     {
       ...base,
       id: "python-quick-sort-2-duplicates",
+      version: 2,
       prompt: {
-        id: "quick_sort(items) harus mengembalikan list terurut naik berisi semua elemen, tanpa mengubah items. List boleh kosong, berisi duplikat, atau angka negatif. Kode ini kehilangan elemen. Perbaiki.",
-        en: "quick_sort(items) must return an ascending list with all elements, without changing items. The list may be empty or contain duplicates or negative numbers. This code loses elements. Fix it.",
+        id: "quick_sort(items) harus mengembalikan list terurut naik berisi semua elemen, tanpa mengubah items. List boleh kosong, berisi duplikat, atau angka negatif, dan panjangnya paling banyak 100. Kode ini kehilangan elemen. Perbaiki.",
+        en: "quick_sort(items) must return an ascending list with all elements, without changing items. The list may be empty or contain duplicates or negative numbers, and has at most 100 elements. This code loses elements. Fix it.",
       },
       starter: `def quick_sort(items):
     if len(items) <= 1:

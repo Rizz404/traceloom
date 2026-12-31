@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "sliding-window-2" };
 const predict = {
@@ -281,6 +282,428 @@ func main() {
           { call: "longestTwoKinds([]int{7})", expected: "1", hidden: true },
           { call: "longestTwoKinds([]int{1, 2, 3, 2, 2, 3})", expected: "5", hidden: true },
           { call: "longestTwoKinds([]int{-1, 0, -1, 0, 5})", expected: "4", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-sliding-window-2-rising-run",
+      prompt: {
+        id: `Window ini harus selalu naik: tiap elemen lebih besar dari sebelumnya. Tulis semua output program, satu baris per \`fmt.Println()\`.`,
+        en: `This window must always rise: every element is larger than the one before. Write everything the program prints, one line per \`fmt.Println()\`.`,
+      },
+      ...varying(
+        [3, 2, 8, 4],
+        (int) => [int(2, 4), int(1, 3), int(5, 9), int(1, 4)],
+        ([m, pick, s, t]) => {
+          const second = m + pick;
+          const nums = [...Array.from({ length: m }, (_, i) => s + 2 * i), ...Array.from({ length: second }, (_, i) => t + 3 * i)];
+          return {
+            explanation: {
+              id: `Saat elemen tidak naik, tidak ada window yang boleh berisi elemen itu bersama elemen sebelumnya. Karena itu \`left\` langsung lompat ke \`right\`, tanpa loop dalam. Ini terjadi sekali, di index ${m}. Bagian naik pertama panjangnya ${m} dan yang kedua ${second}, jadi \`best\` = ${second}.`,
+              en: `When an element does not rise, no window may hold it together with the element before it. So \`left\` jumps straight to \`right\`, with no inner loop. This happens once, at index ${m}. The first rising part has length ${m} and the second ${second}, so \`best\` = ${second}.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	nums := []int{${nums.join(", ")}}
+	left := 0
+	best := 1
+	for right := 1; right < len(nums); right++ {
+		if nums[right] <= nums[right-1] {
+			left = right
+		}
+		best = max(best, right-left+1)
+	}
+	fmt.Println(left, best)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-sliding-window-2-count-subarrays",
+      prompt: {
+        id: `Semua angka positif. Untuk tiap \`right\`, ada \`right - left + 1\` subarray sah yang berakhir di \`right\`. Tulis semua output program, satu baris per \`fmt.Println()\`.`,
+        en: `All numbers are positive. For every \`right\` there are \`right - left + 1\` valid subarrays that end at \`right\`. Write everything the program prints, one line per \`fmt.Println()\`.`,
+      },
+      ...varying(
+        [2, 2, 1, 3, 5],
+        (int) => [int(2, 3), int(1, 2), int(1, 2), int(3, 5), int(5, 6)],
+        ([a, b, c, d, limit]) => {
+          const xs = [a, b, c, d];
+          const added: number[] = [];
+          let from = 0;
+          for (let to = 0; to < 4; to++) {
+            while (xs.slice(from, to + 1).reduce((x, y) => x + y, 0) > limit) from++;
+            added.push(to - from + 1);
+          }
+          return {
+            explanation: {
+              id: `Setelah loop dalam, window adalah yang terpanjang dengan jumlah paling banyak ${limit} yang berakhir di \`right\`. Semua akhiran window itu juga sah. Yang ditambahkan berturut-turut adalah ${added.join(", ")}, totalnya ${added.reduce((x, y) => x + y, 0)}. Ini menghitung banyaknya subarray, bukan panjang terpanjang.`,
+              en: `After the inner loop, the window is the longest one with a sum of at most ${limit} that ends at \`right\`. Every ending part of that window is valid too. The amounts added are ${added.join(", ")}, ${added.reduce((x, y) => x + y, 0)} in total. This counts subarrays, not the longest length.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	nums := []int{${a}, ${b}, ${c}, ${d}}
+	left := 0
+	total := 0
+	count := 0
+	for right := range len(nums) {
+		total += nums[right]
+		for total > ${limit} {
+			total -= nums[left]
+			left++
+		}
+		count += right - left + 1
+	}
+	fmt.Println(count)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-sliding-window-2-record-early",
+      prompt: {
+        id: `Program ini ingin mencari window terpanjang yang jumlahnya tidak melewati angka di kondisi loop dalam, tetapi satu baris ada di tempat yang salah. Tulis semua output program, satu baris per \`fmt.Println()\`.`,
+        en: `This program wants the longest window whose sum does not exceed the number in the inner loop condition, but one line is in the wrong place. Write everything the program prints, one line per \`fmt.Println()\`.`,
+      },
+      ...varying(
+        [2, 2, 1, 6, 1],
+        (int) => [int(1, 2), int(1, 2), int(1, 2), int(6, 9), int(1, 2)],
+        ([a, b, c, big, d]) => {
+          return {
+            explanation: {
+              id: `\`best\` dicatat sebelum loop dalam membuang elemen. Saat ${big} masuk, window ${a}, ${b}, ${c}, ${big} berjumlah ${a + b + c + big}, lebih dari ${big}, tetapi panjangnya 4 sudah tercatat. Jawaban yang benar adalah 3. Untuk yang terpanjang, catat setelah window sah lagi.`,
+              en: `\`best\` is recorded before the inner loop drops anything. When ${big} comes in, the window ${a}, ${b}, ${c}, ${big} adds up to ${a + b + c + big}, above ${big}, yet its length 4 is already recorded. The right answer is 3. For the longest, record after the window is valid again.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	nums := []int{${a}, ${b}, ${c}, ${big}, ${d}}
+	left := 0
+	total := 0
+	best := 0
+	for right := range len(nums) {
+		total += nums[right]
+		best = max(best, right-left+1)
+		for total > ${big} {
+			total -= nums[left]
+			left++
+		}
+	}
+	fmt.Println(best)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-sliding-window-2-close-values",
+      prompt: {
+        id: `Slice ini urut naik. Window sah kalau nilai terbesar dikurangi nilai terkecil tidak melewati batas. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.`,
+        en: `This slice is in ascending order. A window is valid when its largest value minus its smallest one does not exceed the limit. Fill in the variables right after the given line has run.`,
+      },
+      ...varying(
+        [5, 4, 2, 2, 5, 5],
+        (int) => [int(1, 20), int(2, 5), int(2, 5), int(2, 5), int(2, 5), int(5, 6)],
+        ([start, g1, g2, g3, g4, limit]) => {
+          const nums = [start];
+          for (const g of [g1, g2, g3, g4]) nums.push(nums[nums.length - 1] + g);
+          const lefts: number[] = [];
+          let from = 0;
+          for (const value of nums) {
+            while (value - nums[from] > limit) from++;
+            lefts.push(from);
+          }
+          return {
+            explanation: {
+              id: `Karena urut, nilai terkecil window adalah \`nums[left]\` dan yang terbesar \`nums[right]\`, jadi tidak perlu mencarinya. Selama selisihnya lebih dari ${limit}, \`left\` maju. Nilai \`left\` di tiap putaran \`for\` adalah ${lefts.join(", ")}. \`left\` tidak pernah mundur, sehingga totalnya O(n).`,
+              en: `Because it is sorted, the smallest value of the window is \`nums[left]\` and the largest is \`nums[right]\`, so there is nothing to search for. While their difference is above ${limit}, \`left\` moves. The values of \`left\` over the turns of the \`for\` loop are ${lefts.join(", ")}. \`left\` never goes back, so the total is O(n).`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	nums := []int{${nums.join(", ")}}
+	left := 0
+	best := 0
+	for right := range len(nums) {
+		for nums[right]-nums[left] > ${limit} {
+			left++
+		}
+		gap := nums[right] - nums[left]
+		best = max(best, right-left+1)
+		_ = gap
+	}
+	fmt.Println(best)
+}`,
+              checkpoints: [
+                  { line: 14, visit: 3, variables: ["left", "gap", "best"] },
+                  { line: 14, visit: 4, variables: ["left", "gap", "best"] },
+                  { line: 14, visit: 5, variables: ["left", "gap", "best"] },
+                ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-sliding-window-2-two-copies",
+      prompt: {
+        id: `Program ini mencari window terpendek yang berisi dua angka yang sama dengan nilai pada \`if\`. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.`,
+        en: `This program looks for the shortest window holding two numbers equal to the value in the \`if\`. Fill in the variables right after the given line has run.`,
+      },
+      ...varying(
+        [3, 4, 2, 7, 1],
+        (int) => [int(1, 3), int(3, 4), int(1, 2), int(7, 9), int(1, 5)],
+        ([lead, first, second, t, other]) => {
+          const a = lead;
+          const b = a + first;
+          const c = b + second;
+          const nums = Array.from({ length: c + 1 }, (_, i) => (i === a || i === b || i === c ? t : other));
+          return {
+            explanation: {
+              id: `Nilai ${t} ada di index ${a}, ${b}, dan ${c}. Saat ${t} kedua masuk, loop dalam mencatat panjang window lalu membuang dari kiri sampai ${t} pertama keluar, dan \`best\` menjadi ${first + 1}. Saat ${t} ketiga masuk, hal yang sama terjadi lagi dan \`best\` turun menjadi ${second + 1}. Panjang dicatat di dalam loop dalam, sebelum elemen kiri dibuang.`,
+              en: `The value ${t} is at indexes ${a}, ${b} and ${c}. When the second ${t} comes in, the inner loop records the window length and drops from the left until the first ${t} leaves, and \`best\` becomes ${first + 1}. When the third ${t} comes in, the same happens again and \`best\` falls to ${second + 1}. The length is recorded inside the inner loop, before the left element is dropped.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+func main() {
+	nums := []int{${nums.join(", ")}}
+	left := 0
+	count := 0
+	best := 99
+	for right := range len(nums) {
+		if nums[right] == ${t} {
+			count++
+		}
+		for count >= 2 {
+			best = min(best, right-left+1)
+			if nums[left] == ${t} {
+				count--
+			}
+			left++
+		}
+	}
+	fmt.Println(best)
+}`,
+              checkpoints: [1, a + 1, b + 1].map((visit) => ({ line: 19, visit, variables: ["left", "count", "best"] })),
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-sliding-window-2-negative",
+      prompt: {
+        id: `Program ini mencari window terpanjang dengan jumlah paling banyak 8, tetapi ada angka negatif.`,
+        en: `This program looks for the longest window with a sum of at most 8, but there is a negative number.`,
+      },
+      code: `package main
+
+import "fmt"
+
+func main() {
+	nums := []int{7, 2, -6}
+	left := 0
+	total := 0
+	best := 0
+	for right := range len(nums) {
+		total += nums[right]
+		for total > 8 {
+			total -= nums[left]
+			left++
+		}
+		best = max(best, right-left+1)
+	}
+	fmt.Println(best)
+}`,
+      choices: [
+        {
+          prompt: { id: `Output program`, en: `Program output` },
+          options: [
+            { id: `1`, en: `1` },
+            { id: `2`, en: `2` },
+            { id: `3`, en: `3` },
+          ],
+        },
+        {
+          prompt: { id: `Panjang subarray terpanjang yang sebenarnya sah`, en: `Length of the longest subarray that is really valid` },
+          options: [
+            { id: `1`, en: `1` },
+            { id: `2`, en: `2` },
+            { id: `3`, en: `3` },
+          ],
+        },
+      ],
+      explanation: {
+        id: `7 dibuang saat jumlahnya 9. Setelah itu -6 masuk dan window 2, -6 panjangnya 2. Padahal seluruhnya berjumlah 3, jadi jawaban benarnya 3. Dengan angka negatif, elemen yang sudah dibuang bisa saja sah lagi nanti.`,
+        en: `7 is dropped when the sum is 9. Then -6 comes in and the window 2, -6 has length 2. Yet all three add up to 3, so the right answer is 3. With negative numbers, a dropped element may become valid again later.`,
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "go-sliding-window-2-shortest-rule",
+      prompt: {
+        id: `Kamu mencari subarray terpendek yang berisi minimal 5 angka 0. \`zeros\` menghitung angka 0 di window, dan \`right\` menambah elemen satu per satu.`,
+        en: `You look for the shortest subarray with at least 5 zeros. \`zeros\` counts the zeros in the window, and \`right\` adds one element at a time.`,
+      },
+      choices: [
+        {
+          prompt: { id: `Kondisi loop dalam yang membuang dari kiri`, en: `Condition of the inner loop that drops from the left` },
+          options: [
+            { id: `zeros < 5`, en: `zeros < 5` },
+            { id: `zeros >= 5`, en: `zeros >= 5` },
+            { id: `zeros > 5`, en: `zeros > 5` },
+          ],
+        },
+        {
+          prompt: { id: `Tempat mencatat panjang window`, en: `Where to record the window length` },
+          options: [
+            { id: `Setelah loop dalam selesai`, en: `After the inner loop ends` },
+            { id: `Di dalam loop dalam, sebelum membuang`, en: `Inside the inner loop, before dropping` },
+            { id: `Sebelum loop dalam, untuk setiap \`right\``, en: `Before the inner loop, for every \`right\`` },
+          ],
+        },
+      ],
+      explanation: {
+        id: `Untuk yang terpendek, window dikecilkan selama masih memenuhi aturan, yaitu \`zeros >= 5\`. Panjangnya dicatat di dalam loop itu sebelum elemen kiri dibuang. Setelah loop selesai, window sudah tidak memenuhi lagi, jadi panjangnya tidak boleh dipakai. Memakai \`>\` akan melewatkan window dengan tepat 5 angka 0.`,
+        en: `For the shortest, the window shrinks while it still meets the rule, \`zeros >= 5\`. The length is recorded inside that loop before the left element is dropped. After the loop the window no longer qualifies, so its length must not be used. Using \`>\` would miss windows with exactly 5 zeros.`,
+      },
+      task: { type: "choice", answers: [1, 1] },
+    },
+    {
+      ...base,
+      id: "go-sliding-window-2-flip-zeros",
+      prompt: {
+        id: `\`nums\` hanya berisi 0 dan 1. Kamu boleh mengubah paling banyak \`k\` angka 0 menjadi 1 (\`k\` >= 0). Tulis \`longestOnes(nums []int, k int) int\` yang mengembalikan panjang deret angka 1 berurutan terpanjang yang bisa didapat. Jangan ubah \`nums\`. Slice kosong menghasilkan 0. Waktunya harus O(n): ada test dengan 10000 angka.`,
+        en: `\`nums\` holds only 0s and 1s. You may turn at most \`k\` zeros into ones (\`k\` >= 0). Write \`longestOnes(nums []int, k int) int\`, which returns the length of the longest run of consecutive ones you can get. Do not change \`nums\`. An empty slice gives 0. It must run in O(n): one test has 10000 numbers.`,
+      },
+      starter: `func longestOnes(nums []int, k int) int {
+	return k
+}`,
+      solution: `func longestOnes(nums []int, k int) int {
+	left := 0
+	zeros := 0
+	best := 0
+	for right := range len(nums) {
+		if nums[right] == 0 {
+			zeros++
+		}
+		for zeros > k {
+			if nums[left] == 0 {
+				zeros--
+			}
+			left++
+		}
+		best = max(best, right-left+1)
+	}
+	return best
+}`,
+      explanation: {
+        id: `Soal ini sama dengan mencari window terpanjang yang berisi paling banyak \`k\` angka 0. Tidak ada yang perlu diubah di data. Cukup hitung angka 0 di window, dan buang dari kiri selama jumlahnya lebih dari \`k\`.`,
+        en: `This is the same as finding the longest window with at most \`k\` zeros. Nothing in the data needs to change. Just count the zeros in the window, and drop from the left while there are more than \`k\`.`,
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "longestOnes([]int{1, 0, 1, 1, 0, 1}, 1)", expected: "4" },
+          { call: "longestOnes([]int{1, 1, 0, 0, 1, 1, 1}, 0)", expected: "3" },
+          { call: "longestOnes([]int{}, 2)", expected: "0", hidden: true },
+          { call: "longestOnes([]int{0, 0, 0}, 0)", expected: "0", hidden: true },
+          { call: "longestOnes([]int{0, 0}, 5)", expected: "2", hidden: true },
+          { call: "longestOnes([]int{1, 0, 0, 1, 0, 1, 1}, 2)", expected: "5", hidden: true },
+          { call: "longestOnes(func() []int { xs := make([]int, 10000); for i := range xs { xs[i] = 1 }; return xs }(), 0)", expected: "10000", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-sliding-window-2-max-copies",
+      prompt: {
+        id: `\`longestLimited(items []int, limit int) int\` harus mengembalikan panjang subarray berurutan terpanjang di mana setiap nilai muncul paling banyak \`limit\` kali (\`limit\` >= 1). Slice kosong menghasilkan 0. Kode ini memakai aturan window yang salah. Perbaiki.`,
+        en: `\`longestLimited(items []int, limit int) int\` must return the length of the longest consecutive subarray in which every value appears at most \`limit\` times (\`limit\` >= 1). An empty slice gives 0. This code uses the wrong window rule. Fix it.`,
+      },
+      starter: `func longestLimited(items []int, limit int) int {
+	counts := map[int]int{}
+	left := 0
+	best := 0
+	for right := range len(items) {
+		counts[items[right]]++
+		for len(counts) > limit {
+			out := items[left]
+			counts[out]--
+			if counts[out] == 0 {
+				delete(counts, out)
+			}
+			left++
+		}
+		best = max(best, right-left+1)
+	}
+	return best
+}`,
+      solution: `func longestLimited(items []int, limit int) int {
+	counts := map[int]int{}
+	left := 0
+	best := 0
+	for right := range len(items) {
+		counts[items[right]]++
+		for counts[items[right]] > limit {
+			out := items[left]
+			counts[out]--
+			if counts[out] == 0 {
+				delete(counts, out)
+			}
+			left++
+		}
+		best = max(best, right-left+1)
+	}
+	return best
+}`,
+      explanation: {
+        id: `Ukuran \`counts\` adalah banyak nilai yang berbeda, bukan berapa kali satu nilai muncul. Hanya nilai yang baru masuk yang bisa melewati \`limit\`, jadi kondisinya cukup memeriksa hitungan \`items[right]\`, lalu buang dari kiri sampai hitungan itu turun.`,
+        en: `The size of \`counts\` is the number of different values, not how often one value appears. Only the value that just came in can pass \`limit\`, so the condition only needs to check the count of \`items[right]\`, then drop from the left until that count falls.`,
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "longestLimited([]int{1, 1, 1, 2}, 2)", expected: "3" },
+          { call: "longestLimited([]int{1, 2, 3, 4}, 1)", expected: "4" },
+          { call: "longestLimited([]int{}, 2)", expected: "0", hidden: true },
+          { call: "longestLimited([]int{5}, 1)", expected: "1", hidden: true },
+          { call: "longestLimited([]int{3, 3, 3}, 1)", expected: "1", hidden: true },
+          { call: "longestLimited([]int{1, 2, 1, 2, 1, 3}, 2)", expected: "5", hidden: true },
         ],
       },
     },

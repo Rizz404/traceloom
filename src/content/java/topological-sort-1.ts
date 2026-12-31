@@ -1,4 +1,5 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "topological-sort-1" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
@@ -183,6 +184,338 @@ const questions: Question[] = [
         { call: "topoOrder(0, new int[][]{})", expected: "List.of()", hidden: true },
         { call: "topoOrder(3, new int[][]{{0, 1}, {1, 2}, {2, 1}})", expected: "List.of()", hidden: true },
         { call: "topoOrder(3, new int[][]{{1, 0}, {1, 0}, {0, 2}})", expected: "List.of(1, 0, 2)", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-topological-sort-1-start-nodes",
+    prompt: { id: "Edge [x, y] berarah dari x ke y, dan node-nya 0 sampai 4. Tulis semua output program, satu baris per IO.println().", en: "Edge [x, y] points from x to y, and the nodes are 0 to 4. Write everything the program prints, one line per IO.println()." },
+    ...varying(
+      [3, 1, 4, 0],
+      (int) => {
+        const nodes = Array.from({ length: 5 }, (_, i) => i);
+        return Array.from({ length: 4 }, () => nodes.splice(int(0, nodes.length - 1), 1)[0]);
+      },
+      ([a, b, c, d]) => ({
+        explanation: {
+          id: `Hanya node tujuan yang indegree-nya naik: ${b} menjadi 1 dan ${c} menjadi 2. Tiga node lain bernilai 0, termasuk node yang tidak muncul di edge mana pun. Semuanya harus masuk queue awal, dicetak dari nomor terkecil.`,
+          en: `Only targets gain indegree: ${b} gets 1 and ${c} gets 2. The other three nodes stay at 0, including the one that appears in no edge. All of them belong in the starting queue, printed from the smallest number.`,
+        },
+        task: {
+          type: "output",
+          code: `void main() {
+    int[][] edges = {{${a}, ${b}}, {${b}, ${c}}, {${d}, ${c}}};
+    int[] indegree = new int[5];
+    for (int[] edge : edges) {
+        indegree[edge[1]]++;
+    }
+    IO.println(Arrays.toString(indegree));
+    for (int node = 0; node < 5; node++) {
+        if (indegree[node] == 0) IO.println("start " + node);
+    }
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-topological-sort-1-freed-after",
+    prompt: { id: "Program ini menjalankan algoritma Kahn dan mencetak node yang menjadi bebas beserta node yang sedang diproses. Tulis semua output program, satu baris per IO.println().", en: "This program runs Kahn's algorithm and prints each node that becomes free, together with the node being processed. Write everything the program prints, one line per IO.println()." },
+    ...varying(
+      [2, 0, 4, 1, 3],
+      (int) => {
+        const nodes = Array.from({ length: 5 }, (_, i) => i);
+        return Array.from({ length: 5 }, () => nodes.splice(int(0, nodes.length - 1), 1)[0]);
+      },
+      ([a, b, c, d, e]) => ({
+        explanation: {
+          id: `Node baru bebas setelah syarat terakhirnya diproses. ${c} hanya menunggu ${a}. ${d} menunggu ${a} dan ${b}, jadi bebas saat ${b}. ${e} menunggu ${c} dan ${d}: saat ${c} diproses ia masih kurang satu, dan baru bebas saat ${d}.`,
+          en: `A node becomes free only after its last prerequisite is processed. ${c} waits only for ${a}. ${d} waits for ${a} and ${b}, so it is freed at ${b}. ${e} waits for ${c} and ${d}: after ${c} it still misses one, and it is freed only at ${d}.`,
+        },
+        task: {
+          type: "output",
+          code: `void main() {
+    int[][] edges = {{${a}, ${c}}, {${a}, ${d}}, {${b}, ${d}}, {${c}, ${e}}, {${d}, ${e}}};
+    List<List<Integer>> next = new ArrayList<>();
+    for (int i = 0; i < 5; i++) {
+        next.add(new ArrayList<>());
+    }
+    int[] indegree = new int[5];
+    for (int[] edge : edges) {
+        next.get(edge[0]).add(edge[1]);
+        indegree[edge[1]]++;
+    }
+    List<Integer> queue = new ArrayList<>();
+    queue.add(${a});
+    queue.add(${b});
+    for (int head = 0; head < queue.size(); head++) {
+        for (int to : next.get(queue.get(head))) {
+            indegree[to]--;
+            if (indegree[to] == 0) {
+                IO.println(to + " after " + queue.get(head));
+                queue.add(to);
+            }
+        }
+    }
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-topological-sort-1-dfs-order",
+    prompt: { id: "Selain Kahn, topological sort bisa dibuat dengan DFS: catat node setelah semua tetangganya selesai, lalu balik catatan itu. Tulis semua output program, satu baris per IO.println().", en: "Besides Kahn, a topological sort can be built with DFS: record a node after all its neighbors are done, then reverse that record. Write everything the program prints, one line per IO.println()." },
+    explanation: { id: "Sebuah node baru dicatat setelah semua yang harus datang sesudahnya sudah dicatat. Karena itu catatan pertama adalah urutan terbalik, dan baris kedua output adalah urutan yang valid. DFS yang dimulai belakangan berakhir di ujung catatan, sehingga pindah ke depan setelah dibalik.", en: "A node is recorded only after everything that must follow it has been recorded. So the first record is backwards, and the second output line is a valid order. A DFS started later ends at the tail of the record, so it moves to the front after reversing." },
+    task: {
+      type: "output",
+      code: `void visit(int[][] next, boolean[] seen, List<Integer> finished, int u) {
+    seen[u] = true;
+    for (int v : next[u]) {
+        if (!seen[v]) visit(next, seen, finished, v);
+    }
+    finished.add(u);
+}
+
+void main() {
+    int[][] next = {{3, 2}, {0}, {4}, {4}, {}};
+    boolean[] seen = new boolean[next.length];
+    List<Integer> finished = new ArrayList<>();
+    for (int u = 0; u < next.length; u++) {
+        if (!seen[u]) visit(next, seen, finished, u);
+    }
+    IO.println(finished);
+    Collections.reverse(finished);
+    IO.println(finished);
+}`,
+    },
+  },
+  {
+    ...base,
+    id: "java-topological-sort-1-queue-trace",
+    prompt: { id: "Program ini menjalankan algoritma Kahn. indegree awal sudah sesuai dengan graph. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].", en: "This program runs Kahn's algorithm. The starting indegree already matches the graph. Fill in the variables right after the given line has run. Write a list like [1, 2]." },
+    explanation: { id: "Memproses sebuah node hanya mengurangi indegree tetangganya. Tetangga masuk ke belakang queue tepat saat nilainya menjadi 0, sesuai urutan daftar tetangga. Node yang sudah diproses tetap ada di queue, sehingga queue pada akhirnya menjadi hasil urutan.", en: "Processing a node only lowers the indegree of its neighbors. A neighbor joins the back of the queue exactly when its value reaches 0, in neighbor list order. Processed nodes stay in the queue, so in the end the queue is the resulting order." },
+    task: {
+      type: "trace",
+      code: `void main() {
+    int[][] next = {{4}, {4, 2}, {}, {1, 0}, {2}};
+    int[] indegree = {1, 1, 2, 0, 2};
+    List<Integer> queue = new ArrayList<>();
+    queue.add(3);
+    for (int head = 0; head < queue.size(); head++) {
+        int node = queue.get(head);
+        for (int to : next[node]) {
+            indegree[to]--;
+            if (indegree[to] == 0) queue.add(to);
+        }
+        IO.println(node);
+    }
+}`,
+      checkpoints: [
+        { line: 12, visit: 1, variables: ["node", "indegree", "queue"] },
+        { line: 12, visit: 2, variables: ["node", "indegree", "queue"] },
+        { line: 12, visit: 3, variables: ["node", "indegree", "queue"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-topological-sort-1-prerequisite-pairs",
+    prompt: { id: "Di sini setiap pasangan ditulis [course, needed]: needed harus selesai sebelum course. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].", en: "Here every pair is written [course, needed]: needed must be finished before course. Fill in the variables right after the given line has run. Write a list like [1, 2]." },
+    ...varying(
+      [2, 0, 3],
+      (int) => {
+        const nodes = Array.from({ length: 4 }, (_, i) => i);
+        return Array.from({ length: 3 }, () => nodes.splice(int(0, nodes.length - 1), 1)[0]);
+      },
+      ([a, b, c]) => ({
+        explanation: {
+          id: `Edge berjalan dari needed ke course, kebalikan dari urutan penulisan pasangan. Jadi ${a} menunjuk ${b} lalu ${c}, dan ${b} menunjuk ${c}. Indegree naik pada course: ${b} menjadi 1 dan ${c} menjadi 2, sedangkan ${a} tetap 0 dan bisa diambil pertama.`,
+          en: `The edge goes from needed to course, the reverse of how the pair is written. So ${a} points to ${b} and then ${c}, and ${b} points to ${c}. Indegree grows on course: ${b} gets 1 and ${c} gets 2, while ${a} stays at 0 and can be taken first.`,
+        },
+        task: {
+          type: "trace",
+          code: `void main() {
+    int[][] pairs = {{${b}, ${a}}, {${c}, ${a}}, {${c}, ${b}}};
+    List<List<Integer>> next = new ArrayList<>();
+    for (int i = 0; i < 4; i++) {
+        next.add(new ArrayList<>());
+    }
+    int[] indegree = new int[4];
+    for (int[] pair : pairs) {
+        int course = pair[0];
+        int needed = pair[1];
+        next.get(needed).add(course);
+        indegree[course]++;
+    }
+    IO.println(next + " " + Arrays.toString(indegree));
+}`,
+          checkpoints: [
+        { line: 12, visit: 1, variables: ["next", "indegree"] },
+        { line: 12, visit: 2, variables: ["next", "indegree"] },
+        { line: 12, visit: 3, variables: ["next", "indegree"] },
+      ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-topological-sort-1-count-orders",
+    prompt: { id: "Edge x -> y berarti x sebelum y. Node-nya A, B, C, D dengan edge A -> B, A -> C, B -> D.", en: "An edge x -> y means x before y. The nodes are A, B, C, D with the edges A -> B, A -> C, B -> D." },
+    choices: [
+      {
+        prompt: { id: "Banyak urutan yang valid", en: "Number of valid orders" },
+        options: [
+          { id: "2", en: "2" },
+          { id: "6", en: "6" },
+          { id: "3", en: "3" },
+        ],
+      },
+      {
+        prompt: { id: "Banyak urutan valid setelah ditambah node E tanpa edge", en: "Number of valid orders after adding a node E with no edges" },
+        options: [
+          { id: "6", en: "6" },
+          { id: "15", en: "15" },
+          { id: "4", en: "4" },
+        ],
+      },
+    ],
+    explanation: { id: "A harus pertama, lalu C bisa diletakkan sebelum B, di antara B dan D, atau setelah D. Node E tidak punya syarat, jadi di setiap urutan lama ia bisa disisipkan di 5 posisi: 3 kali 5 = 15.", en: "A must be first, then C can go before B, between B and D, or after D. Node E has no rules, so it can be inserted at 5 positions in every old order: 3 times 5 = 15." },
+    task: { type: "choice", answers: [2, 1] },
+  },
+  {
+    ...base,
+    id: "java-topological-sort-1-closing-edge",
+    prompt: { id: "Edge x -> y berarti x sebelum y. Node 0 sampai 4 punya edge 2 -> 0, 0 -> 4, 2 -> 3, 3 -> 1.", en: "An edge x -> y means x before y. Nodes 0 to 4 have the edges 2 -> 0, 0 -> 4, 2 -> 3, 3 -> 1." },
+    choices: [
+      {
+        prompt: { id: "Edge tambahan mana yang membuat tidak ada urutan valid?", en: "Which extra edge leaves no valid order?" },
+        options: [
+          { id: "4 -> 1", en: "4 -> 1" },
+          { id: "0 -> 3", en: "0 -> 3" },
+          { id: "1 -> 2", en: "1 -> 2" },
+        ],
+      },
+      {
+        prompt: { id: "Pada graph asli, pasangan mana yang urutannya bebas?", en: "In the original graph, which pair may appear in either order?" },
+        options: [
+          { id: "4 dan 3", en: "4 and 3" },
+          { id: "2 dan 1", en: "2 and 1" },
+          { id: "0 dan 4", en: "0 and 4" },
+        ],
+      },
+    ],
+    explanation: { id: "Cycle muncul jika edge baru x -> y ditambahkan padahal sudah ada jalur dari y ke x. Edge 1 -> 2 menutup jalur 2, 3, 1. Node 4 dan 3 tidak punya jalur dari yang satu ke yang lain, jadi keduanya boleh di urutan mana pun.", en: "A cycle appears when a new edge x -> y is added while there is already a path from y to x. The edge 1 -> 2 closes the path 2, 3, 1. Nodes 4 and 3 have no path from one to the other, so either may come first." },
+    task: { type: "choice", answers: [2, 0] },
+  },
+  {
+    ...base,
+    id: "java-topological-sort-1-fix-can-order",
+    prompt: { id: "canOrder(n, edges) harus mengembalikan true jika ada urutan valid untuk node 0 sampai n - 1, dengan n paling banyak 100. Edge [x, y] berarti x sebelum y. Untuk n = 0 hasilnya true. Kode ini salah, perbaiki.", en: "canOrder(n, edges) should return true when a valid order exists for the nodes 0 to n - 1, with n at most 100. Edge [x, y] means x before y. For n = 0 the result is true. This code is wrong, fix it." },
+    starter: `boolean canOrder(int n, int[][] edges) {
+    List<List<Integer>> next = new ArrayList<>();
+    for (int i = 0; i < n; i++) {
+        next.add(new ArrayList<>());
+    }
+    int[] indegree = new int[n];
+    for (int[] edge : edges) {
+        next.get(edge[0]).add(edge[1]);
+        indegree[edge[1]]++;
+    }
+    List<Integer> queue = new ArrayList<>();
+    for (int i = 0; i < n; i++) {
+        if (indegree[i] == 0) queue.add(i);
+    }
+    for (int head = 0; head < queue.size(); head++) {
+        for (int to : next.get(queue.get(head))) {
+            indegree[to]--;
+            if (indegree[to] == 0) queue.add(to);
+        }
+    }
+    return queue.size() > 0;
+}`,
+    solution: `boolean canOrder(int n, int[][] edges) {
+    List<List<Integer>> next = new ArrayList<>();
+    for (int i = 0; i < n; i++) {
+        next.add(new ArrayList<>());
+    }
+    int[] indegree = new int[n];
+    for (int[] edge : edges) {
+        next.get(edge[0]).add(edge[1]);
+        indegree[edge[1]]++;
+    }
+    List<Integer> queue = new ArrayList<>();
+    for (int i = 0; i < n; i++) {
+        if (indegree[i] == 0) queue.add(i);
+    }
+    for (int head = 0; head < queue.size(); head++) {
+        for (int to : next.get(queue.get(head))) {
+            indegree[to]--;
+            if (indegree[to] == 0) queue.add(to);
+        }
+    }
+    return queue.size() == n;
+}`,
+    explanation: { id: "Queue yang tidak kosong hanya berarti ada node tanpa syarat. Urutan lengkap ada hanya jika semua n node pernah masuk queue. Node di dalam cycle, dan node yang menunggunya, tidak pernah masuk.", en: "A queue that is not empty only means some node had no prerequisite. A full order exists only when all n nodes entered the queue. Nodes in a cycle, and nodes waiting for them, never enter." },
+    task: {
+      type: "code",
+      tests: [
+        { call: "canOrder(3, new int[][]{{0, 1}, {1, 2}})", expected: "true" },
+        { call: "canOrder(3, new int[][]{{0, 1}, {1, 2}, {2, 1}})", expected: "false" },
+        { call: "canOrder(0, new int[][]{})", expected: "true", hidden: true },
+        { call: "canOrder(2, new int[][]{{0, 1}, {1, 0}})", expected: "false", hidden: true },
+        { call: "canOrder(4, new int[][]{{1, 2}, {2, 3}, {3, 1}})", expected: "false", hidden: true },
+        { call: "canOrder(4, new int[][]{{3, 0}, {2, 0}})", expected: "true", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-topological-sort-1-rounds",
+    prompt: { id: "Ada n tugas bernomor 0 sampai n - 1, dengan n paling banyak 50. Edge [x, y] berarti x harus selesai di ronde yang lebih awal daripada y, dan edge yang sama boleh muncul lebih dari sekali. Dalam satu ronde kamu boleh mengerjakan sebanyak apa pun tugas yang syaratnya sudah selesai. Tulis minRounds(n, edges) yang mengembalikan jumlah ronde paling sedikit, atau -1 jika ada cycle. Untuk n = 0 hasilnya 0.", en: "There are n tasks numbered 0 to n - 1, with n at most 50. Edge [x, y] means x must be finished in an earlier round than y, and the same edge may appear more than once. In one round you may do any number of tasks whose prerequisites are done. Write minRounds(n, edges), which returns the fewest rounds, or -1 when there is a cycle. For n = 0 the result is 0." },
+    starter: `int minRounds(int n, int[][] edges) {
+    return 0;
+}`,
+    solution: `int minRounds(int n, int[][] edges) {
+    int[] indegree = new int[n];
+    for (int[] edge : edges) {
+        indegree[edge[1]]++;
+    }
+    List<Integer> level = new ArrayList<>();
+    for (int i = 0; i < n; i++) {
+        if (indegree[i] == 0) level.add(i);
+    }
+    int rounds = 0;
+    int done = 0;
+    while (!level.isEmpty()) {
+        rounds++;
+        done += level.size();
+        List<Integer> following = new ArrayList<>();
+        for (int node : level) {
+            for (int[] edge : edges) {
+                if (edge[0] != node) continue;
+                indegree[edge[1]]--;
+                if (indegree[edge[1]] == 0) following.add(edge[1]);
+            }
+        }
+        level = following;
+    }
+    return done == n ? rounds : -1;
+}`,
+    explanation: { id: "Jalankan Kahn per level: semua node yang bebas sekarang membentuk satu ronde, dan node yang baru bebas menunggu ronde berikutnya. Jumlah ronde sama dengan panjang rantai syarat terpanjang, bukan jumlah edge. Jika ada node yang tidak pernah selesai, ada cycle.", en: "Run Kahn level by level: every node free now forms one round, and newly freed nodes wait for the next one. The number of rounds equals the longest chain of prerequisites, not the number of edges. When some node is never done, there is a cycle." },
+    task: {
+      type: "code",
+      tests: [
+        { call: "minRounds(4, new int[][]{{0, 2}, {1, 2}, {2, 3}})", expected: "3" },
+        { call: "minRounds(3, new int[][]{})", expected: "1" },
+        { call: "minRounds(0, new int[][]{})", expected: "0", hidden: true },
+        { call: "minRounds(3, new int[][]{{0, 1}, {1, 2}, {2, 0}})", expected: "-1", hidden: true },
+        { call: "minRounds(4, new int[][]{{0, 1}, {0, 2}, {1, 3}, {2, 3}, {0, 3}})", expected: "3", hidden: true },
+        { call: "minRounds(5, new int[][]{{4, 3}, {3, 2}, {2, 1}, {1, 0}})", expected: "5", hidden: true },
+        { call: "minRounds(3, new int[][]{{0, 1}, {0, 1}, {1, 2}})", expected: "3", hidden: true },
       ],
     },
   },

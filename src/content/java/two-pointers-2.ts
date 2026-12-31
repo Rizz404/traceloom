@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "two-pointers-2" };
 const predict = {
@@ -272,6 +273,387 @@ int removeDuplicates(int[] values) {
           { call: "check(new int[]{-3, -3, -3, 0, 0})", expected: '"2 [-3, 0]"', hidden: true },
           { call: "removeDuplicates(new int[8000])", expected: "1", hidden: true },
           { call: "removeDuplicates(IntStream.range(0, 8000).toArray())", expected: "8000", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-two-pointers-2-zeros-to-end",
+      prompt: {
+        id: `Tulis semua output program, satu baris per \`IO.println()\`.`,
+        en: `Write everything the program prints, one line per \`IO.println()\`.`,
+      },
+      ...varying(
+        [6, 1, 7],
+        (int) => [int(1, 9), int(1, 9), int(1, 9)],
+        ([p, q, r]) => {
+          return {
+            explanation: {
+              id: `Loop pertama hanya menyalin nilai bukan nol ke depan: ${p}, ${q}, ${r}. Index 3 sampai 5 masih berisi nilai lama, yaitu 0, ${q}, ${r}. Loop kedua mulai dari \`write\` = 3 dan menimpa sisa itu dengan 0. Tanpa loop kedua, sisa nilai lama itu akan ikut tercetak.`,
+              en: `The first loop only copies the values that are not zero to the front: ${p}, ${q}, ${r}. Indexes 3 to 5 still hold the old values 0, ${q}, ${r}. The second loop starts at \`write\` = 3 and overwrites that rest with 0. Without the second loop those old values would be printed too.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    int[] a = {0, ${p}, 0, 0, ${q}, ${r}};
+    int write = 0;
+    for (int read = 0; read < a.length; read++) {
+        if (a[read] != 0) {
+            a[write] = a[read];
+            write++;
+        }
+    }
+    for (int i = write; i < a.length; i++) {
+        a[i] = 0;
+    }
+    IO.println(Arrays.toString(a));
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-two-pointers-2-swap-keep",
+      prompt: {
+        id: `Tulis semua output program, satu baris per \`IO.println()\`.`,
+        en: `Write everything the program prints, one line per \`IO.println()\`.`,
+      },
+      ...varying(
+        [7, 8, 15, 10],
+        (int) => [int(1, 4) * 2 + 1, int(1, 4) * 2, int(5, 8) * 2 + 1, int(5, 8) * 2],
+        ([p, q, r, s]) => {
+          return {
+            explanation: {
+              id: `Karena ditukar, tidak ada nilai yang hilang atau jadi dobel. ${q} ditukar dengan ${p}, lalu ${s} ditukar dengan ${p} yang sekarang ada di index 1. Angka genap tetap berurutan ${q}, ${s}, tetapi urutan angka ganjil berubah menjadi ${r}, ${p}.`,
+              en: `Because the values are swapped, none is lost or doubled. ${q} swaps with ${p}, then ${s} swaps with ${p}, which is now at index 1. The even numbers keep their order ${q}, ${s}, but the order of the odd numbers changes to ${r}, ${p}.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    int[] a = {${p}, ${q}, ${r}, ${s}};
+    int write = 0;
+    for (int read = 0; read < a.length; read++) {
+        if (a[read] % 2 == 0) {
+            int temp = a[write];
+            a[write] = a[read];
+            a[read] = temp;
+            write++;
+        }
+    }
+    IO.println(Arrays.toString(a));
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-two-pointers-2-records",
+      prompt: {
+        id: `Tulis semua output program, satu baris per \`IO.println()\`.`,
+        en: `Write everything the program prints, one line per \`IO.println()\`.`,
+      },
+      ...varying(
+        [8, 1, 3, 11, 14],
+        (int) => [int(6, 8), int(1, 2), int(3, 5), int(9, 11), int(12, 14)],
+        ([p, l, m, q, s]) => {
+          return {
+            explanation: {
+              id: `Elemen dibandingkan dengan nilai terakhir yang disimpan, yaitu \`a[write - 1]\`, bukan dengan tetangga kirinya. ${m} lebih besar dari ${l}, tetapi tidak lebih besar dari ${p}, jadi dibuang. Yang disimpan ${p}, ${q}, ${s}, sehingga \`write\` = 3. Index 3 dan 4 tetap berisi nilai lama.`,
+              en: `Each element is compared with the last kept value, \`a[write - 1]\`, not with its left neighbor. ${m} is larger than ${l} but not larger than ${p}, so it is dropped. The kept values are ${p}, ${q}, ${s}, so \`write\` = 3. Indexes 3 and 4 still hold old values.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    int[] a = {${p}, ${l}, ${m}, ${q}, ${s}};
+    int write = 1;
+    for (int read = 1; read < a.length; read++) {
+        if (a[read] > a[write - 1]) {
+            a[write] = a[read];
+            write++;
+        }
+    }
+    IO.println(write);
+    IO.println(Arrays.toString(a));
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-two-pointers-2-two-copies",
+      prompt: {
+        id: `Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2].`,
+        en: `Fill in the variables right after the given line has run. Write an array like [1, 2].`,
+      },
+      ...varying(
+        [4, 2, 2],
+        (int) => [int(1, 9), int(1, 5), int(1, 5)],
+        ([p, gap, step]) => {
+          const q = p + gap;
+          const r = q + step;
+          return {
+            explanation: {
+              id: `Sebuah nilai dibuang hanya kalau sama dengan elemen dua posisi sebelum \`write\`, artinya sudah ada dua salinan. Jadi ${p} ketiga dan ${r} ketiga tidak disimpan. ${q} dan dua ${r} pertama digeser ke depan, dan \`write\` berakhir di 5. Membandingkan dengan \`a[write - 1]\` akan membuang salinan kedua dari nilai yang datang sesudahnya.`,
+              en: `A value is dropped only when it equals the element two places before \`write\`, which means two copies are already kept. So the third ${p} and the third ${r} are not kept. ${q} and the first two ${r} move forward, and \`write\` ends at 5. Comparing with \`a[write - 1]\` would drop the second copy of the values that come later.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    int[] a = {${p}, ${p}, ${p}, ${q}, ${r}, ${r}, ${r}};
+    int write = 0;
+    for (int read = 0; read < a.length; read++) {
+        if (write < 2 || a[read] != a[write - 2]) {
+            a[write] = a[read];
+            write++;
+        }
+    }
+    IO.println(write);
+}`,
+              checkpoints: [
+                  { line: 7, visit: 3, variables: ["read", "write", "a"] },
+                  { line: 7, visit: 4, variables: ["read", "write", "a"] },
+                  { line: 7, visit: 5, variables: ["read", "write", "a"] },
+                ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-two-pointers-2-subsequence",
+      prompt: {
+        id: `Program ini memeriksa apakah huruf \`word\` muncul di \`text\` dengan urutan yang sama, tidak harus bersebelahan. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.`,
+        en: `This program checks whether the letters of \`word\` appear in \`text\` in the same order, not necessarily next to each other. Fill in the variables right after the given line has run.`,
+      },
+      ...varying(
+        [3, 3],
+        (int) => [int(0, 15), int(1, 5)],
+        ([start, gap]) => {
+          const [x, y, z, f] = [0, 1, 2, 3].map((k) => "abcdefghkmnprstu"[(start + k * gap) % 16]);
+          return {
+            explanation: {
+              id: `\`j\` maju di setiap putaran, sedangkan \`i\` hanya maju saat huruf yang ditunggu muncul. ${y} di index 0 dilewati karena yang ditunggu masih ${x}. ${x} cocok di index 1 dan ${y} di index 4. ${z} hanya ada sebelum ${y} itu, jadi \`i\` berhenti di 2 dan hasilnya false. Semua huruf ada, tetapi urutannya salah.`,
+              en: `\`j\` moves every turn, while \`i\` moves only when the letter it waits for appears. The ${y} at index 0 is skipped because \`i\` still waits for ${x}. ${x} matches at index 1 and ${y} at index 4. ${z} only appears before that ${y}, so \`i\` stops at 2 and the result is false. All letters are there, but in the wrong order.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    String word = "${x}${y}${z}";
+    String text = "${y}${x}${f}${z}${y}${f}";
+    int i = 0;
+    for (int j = 0; j < text.length(); j++) {
+        if (i < word.length() && text.charAt(j) == word.charAt(i)) {
+            i++;
+        }
+    }
+    IO.println(i == word.length());
+}`,
+              checkpoints: [
+                  { line: 7, visit: 1, variables: ["i", "j"] },
+                  { line: 7, visit: 2, variables: ["i", "j"] },
+                  { line: 10, visit: 1, variables: ["i"] },
+                ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-two-pointers-2-not-sorted",
+      prompt: {
+        id: `Pola membuang duplikat ini dirancang untuk array terurut, tetapi array di sini tidak terurut.`,
+        en: `This pattern for removing duplicates is made for a sorted array, but the array here is not sorted.`,
+      },
+      code: `void main() {
+    int[] a = {8, 8, 3, 8, 8};
+    int slow = 0;
+    for (int fast = 1; fast < a.length; fast++) {
+        if (a[fast] != a[slow]) {
+            slow++;
+            a[slow] = a[fast];
+        }
+    }
+    IO.println(slow + 1);
+}`,
+      choices: [
+        {
+          prompt: { id: `Output program`, en: `Program output` },
+          options: [
+            { id: `2`, en: `2` },
+            { id: `3`, en: `3` },
+            { id: `4`, en: `4` },
+          ],
+        },
+        {
+          prompt: { id: `Bagian hasil di depan array`, en: `The result part at the front of the array` },
+          options: [
+            { id: `[8, 3]`, en: `[8, 3]` },
+            { id: `[8, 3, 8]`, en: `[8, 3, 8]` },
+            { id: `[8, 8, 3]`, en: `[8, 8, 3]` },
+          ],
+        },
+      ],
+      explanation: {
+        id: `Setiap elemen hanya dibandingkan dengan nilai terakhir yang disimpan. 8 kedua dan 8 terakhir dibuang karena sama dengan nilai itu. 8 di index 3 berbeda dari 3, jadi disimpan lagi. Hasilnya [8, 3, 8]. Pola ini hanya membuang nilai kembar yang bersebelahan.`,
+        en: `Each element is only compared with the last kept value. The second 8 and the last 8 are dropped because they equal it. The 8 at index 3 differs from 3, so it is kept again. The result is [8, 3, 8]. The pattern only removes equal values that are next to each other.`,
+      },
+      task: { type: "choice", answers: [1, 1] },
+    },
+    {
+      ...base,
+      id: "java-two-pointers-2-write-first",
+      prompt: {
+        id: `Di program ini dua baris di dalam \`if\` tertukar: nilai ditulis sebelum \`slow\` maju.`,
+        en: `In this program the two lines inside the \`if\` are swapped: the value is written before \`slow\` moves.`,
+      },
+      code: `void main() {
+    int[] a = {2, 2, 6, 7};
+    int slow = 0;
+    for (int fast = 1; fast < a.length; fast++) {
+        if (a[fast] != a[slow]) {
+            a[slow] = a[fast];
+            slow++;
+        }
+    }
+    IO.println(slow + 1);
+}`,
+      choices: [
+        {
+          prompt: { id: `Tiga elemen pertama array setelah loop`, en: `The first three elements of the array after the loop` },
+          options: [
+            { id: `[2, 6, 7]`, en: `[2, 6, 7]` },
+            { id: `[2, 2, 6]`, en: `[2, 2, 6]` },
+            { id: `[6, 7, 6]`, en: `[6, 7, 6]` },
+          ],
+        },
+        {
+          prompt: { id: `Perbaikan yang benar`, en: `The correct fix` },
+          options: [
+            { id: `\`slow++\` sebelum menulis`, en: `\`slow++\` before writing` },
+            { id: `\`fast\` mulai dari 0`, en: `\`fast\` starts at 0` },
+            { id: `\`!=\` diganti \`==\``, en: `Change \`!=\` to \`==\`` },
+          ],
+        },
+      ],
+      explanation: {
+        id: `\`slow\` menunjuk nilai unik terakhir, jadi menulis di \`a[slow]\` menimpanya. Saat 6 ditemukan, 2 di index 0 hilang. Saat 7 ditemukan, 7 ditulis di index 1. Isinya menjadi [6, 7, 6, 7]. Majukan \`slow\` dulu, baru tulis.`,
+        en: `\`slow\` points at the last unique value, so writing to \`a[slow]\` overwrites it. When 6 is found, the 2 at index 0 is lost. When 7 is found, 7 is written at index 1. The content becomes [6, 7, 6, 7]. Move \`slow\` first, then write.`,
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "java-two-pointers-2-common-values",
+      prompt: {
+        id: `\`a\` dan \`b\` terurut menaik. Tulis \`commonValues(int[] a, int[] b)\` yang mengembalikan List baru berisi nilai yang ada di keduanya, urut menaik. Setiap elemen hanya boleh dipasangkan sekali: [2, 2] dan [2, 2, 2] menghasilkan [2, 2]. Kalau tidak ada yang sama atau salah satunya kosong, hasilnya List kosong. Pakai satu pointer untuk tiap array. \`check\` hanya untuk tes.`,
+        en: `\`a\` and \`b\` are sorted in ascending order. Write \`commonValues(int[] a, int[] b)\`, which returns a new List with the values found in both, in ascending order. Each element may be matched only once: [2, 2] and [2, 2, 2] give [2, 2]. When nothing is shared or one of them is empty, the result is an empty List. Use one pointer for each array. \`check\` is only for the tests.`,
+      },
+      starter: `// Only for the tests: the result as text.
+String check(int[] a, int[] b) {
+    return commonValues(a, b).toString();
+}
+
+List<Integer> commonValues(int[] a, int[] b) {
+    return new ArrayList<>();
+}`,
+      solution: `// Only for the tests: the result as text.
+String check(int[] a, int[] b) {
+    return commonValues(a, b).toString();
+}
+
+List<Integer> commonValues(int[] a, int[] b) {
+    List<Integer> result = new ArrayList<>();
+    int i = 0;
+    int j = 0;
+    while (i < a.length && j < b.length) {
+        if (a[i] == b[j]) {
+            result.add(a[i]);
+            i++;
+            j++;
+        } else if (a[i] < b[j]) {
+            i++;
+        } else {
+            j++;
+        }
+    }
+    return result;
+}`,
+      explanation: {
+        id: `Kedua pointer berjalan ke arah yang sama. Kalau kedua nilai sama, simpan lalu majukan keduanya. Kalau tidak, majukan pointer pada nilai yang lebih kecil, karena nilai itu tidak mungkin muncul lagi di sisa yang lain. Loop berhenti saat salah satu habis.`,
+        en: `Both pointers walk in the same direction. When the two values are equal, keep one and move both. Otherwise move the pointer at the smaller value, because that value cannot appear in the rest of the other one. The loop stops when either one runs out.`,
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "check(new int[]{1, 3, 5, 7}, new int[]{3, 4, 7})", expected: "\"[3, 7]\"" },
+          { call: "check(new int[]{1, 2, 2, 3}, new int[]{2, 2, 2})", expected: "\"[2, 2]\"" },
+          { call: "check(new int[]{}, new int[]{1, 2})", expected: "\"[]\"", hidden: true },
+          { call: "check(new int[]{4, 5}, new int[]{})", expected: "\"[]\"", hidden: true },
+          { call: "check(new int[]{1, 2}, new int[]{3, 4})", expected: "\"[]\"", hidden: true },
+          { call: "check(new int[]{8, 9}, new int[]{1, 9})", expected: "\"[9]\"", hidden: true },
+          { call: "check(new int[]{-5, 0, 6}, new int[]{-5, 6, 10})", expected: "\"[-5, 6]\"", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-two-pointers-2-remove-skips",
+      prompt: {
+        id: `\`removeMatching(List<Integer> a, int target)\` harus membuang setiap elemen yang sama dengan \`target\` dari List \`a\` itu sendiri, dengan urutan sisanya tetap. Kalau tidak ada yang tersisa, hasilnya kosong. Kode ini melewatkan sebagian elemen. Perbaiki. \`check\` hanya untuk tes.`,
+        en: `\`removeMatching(List<Integer> a, int target)\` must remove every element equal to \`target\` from the List \`a\` itself, keeping the order of the rest. When nothing remains, the result is empty. This code misses some elements. Fix it. \`check\` is only for the tests.`,
+      },
+      starter: `// Only for the tests: the list after the call.
+String check(List<Integer> a, int target) {
+    removeMatching(a, target);
+    return a.toString();
+}
+
+void removeMatching(List<Integer> a, int target) {
+    for (int i = 0; i < a.size(); i++) {
+        if (a.get(i) == target) {
+            a.remove(i);
+        }
+    }
+}`,
+      solution: `// Only for the tests: the list after the call.
+String check(List<Integer> a, int target) {
+    removeMatching(a, target);
+    return a.toString();
+}
+
+void removeMatching(List<Integer> a, int target) {
+    int write = 0;
+    for (int read = 0; read < a.size(); read++) {
+        if (a.get(read) != target) {
+            a.set(write, a.get(read));
+            write++;
+        }
+    }
+    while (a.size() > write) {
+        a.remove(a.size() - 1);
+    }
+}`,
+      explanation: {
+        id: `Menghapus di tengah loop menggeser elemen berikutnya ke posisi yang baru saja diperiksa, lalu loop melewatinya. Dua nilai \`target\` yang bersebelahan tidak terbuang semua. Dengan pointer \`read\` dan \`write\` tidak ada elemen yang bergeser saat dibaca, dan sisanya dipotong sekali di akhir.`,
+        en: `Deleting inside the loop shifts the next element into the position that was just checked, and then the loop skips it. Two \`target\` values next to each other are not both removed. With \`read\` and \`write\` pointers nothing shifts while being read, and the rest is cut off once at the end.`,
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "check(new ArrayList<>(List.of(1, 3, 3, 2)), 3)", expected: "\"[1, 2]\"" },
+          { call: "check(new ArrayList<>(List.of(4, 1, 4)), 4)", expected: "\"[1]\"" },
+          { call: "check(new ArrayList<>(List.of(7, 7, 7)), 7)", expected: "\"[]\"", hidden: true },
+          { call: "check(new ArrayList<>(), 1)", expected: "\"[]\"", hidden: true },
+          { call: "check(new ArrayList<>(List.of(1, 2)), 9)", expected: "\"[1, 2]\"", hidden: true },
+          { call: "check(new ArrayList<>(List.of(5, 5, 6, 5, 5)), 5)", expected: "\"[6]\"", hidden: true },
         ],
       },
     },

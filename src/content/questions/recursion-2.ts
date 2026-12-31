@@ -1,4 +1,5 @@
 import type { Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "recursion-2" };
 const predict = {
@@ -169,6 +170,315 @@ console.log(total(tree));`,
         { call: "countSigns([], 2)", expected: "0", hidden: true },
         { call: "countSigns([0, 0], 0)", expected: "4", hidden: true },
         { call: "countSigns([5, -2], -7)", expected: "1", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "recursion-2-uneven-steps",
+    prompt: predict,
+    ...varying(
+      [1, 1],
+      (int) => [int(1, 9), int(1, 8)],
+      ([x, shift]) => {
+        const y = ((x - 1 + shift) % 9) + 1;
+        return {
+          explanation: {
+            id: `Cabang pertama memakai 1 jatah dan menambah ${x}, cabang kedua memakai 2 jatah dan menambah ${y}. Semua string yang diawali ${x} selesai dulu, baru yang diawali ${y}. Saat left = 1, cabang kedua menjadi -1 dan berhenti tanpa mencetak.`,
+            en: `The first branch uses 1 unit and adds ${x}, the second uses 2 units and adds ${y}. All strings that start with ${x} finish first, then those that start with ${y}. When left = 1, the second branch gets -1 and stops without printing.`,
+          },
+          task: {
+            type: "output",
+            code: `function fill(text: string, left: number): void {
+  if (left < 0) return;
+  if (left === 0) {
+    console.log(text);
+    return;
+  }
+  fill(text + "${x}", left - 1);
+  fill(text + "${y}", left - 2);
+}
+fill("", 4);`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "recursion-2-combine-halves",
+    prompt: predict,
+    ...varying(
+      [6, 4, 2, 3],
+      (int) => [int(4, 9), int(4, 9), int(1, 3), int(1, 3)],
+      ([a, b, c, d]) => ({
+        explanation: {
+          id: `Setiap bagian dibelah dua, dan jumlahnya baru dicetak setelah kedua cabang selesai. Separuh kiri selesai seluruhnya: ${a}, ${b}, lalu ${a + b}. Baru separuh kanan: ${c}, ${d}, ${c + d}. Terakhir ${a + b + c + d}.`,
+          en: `Each part is split in two, and its sum is printed only after both branches finish. The left half finishes completely: ${a}, ${b}, then ${a + b}. Only then the right half: ${c}, ${d}, ${c + d}. Last comes ${a + b + c + d}.`,
+        },
+        task: {
+          type: "output",
+          code: `const xs = [${a}, ${b}, ${c}, ${d}];
+function total(lo: number, hi: number): number {
+  if (lo === hi) {
+    console.log(xs[lo]);
+    return xs[lo];
+  }
+  const mid = Math.floor((lo + hi) / 2);
+  const sum = total(lo, mid) + total(mid + 1, hi);
+  console.log(sum);
+  return sum;
+}
+total(0, 3);`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "recursion-2-stop-early",
+    prompt: predict,
+    ...varying(
+      [3, 2, 2],
+      (int) => [int(1, 5), int(1, 5), int(1, 3)],
+      ([a, c, extra]) => {
+        const b = c + extra;
+        return {
+          explanation: {
+            id: `Cabang pertama mengambil angka, cabang kedua melewatinya. Operator || hanya menjalankan cabang kedua kalau cabang pertama memberi false. Begitu total ${a + c} ditemukan, true naik terus dan cabang yang belum dicoba tidak pernah dipanggil.`,
+            en: `The first branch takes the number, the second skips it. The || operator runs the second branch only when the first gives false. Once the total ${a + c} is found, true travels up and the branches not tried yet are never called.`,
+          },
+          task: {
+            type: "output",
+            code: `const xs = [${a}, ${b}, ${c}];
+function find(i: number, sum: number): boolean {
+  console.log(sum);
+  if (sum === ${a + c}) return true;
+  if (i === xs.length) return false;
+  return find(i + 1, sum + xs[i]) || find(i + 1, sum);
+}
+console.log(find(0, 0));`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "recursion-2-trace-best-child",
+    prompt: {
+      id: "Array ini dibaca sebagai pohon: anak dari posisi i ada di 2*i+1 dan 2*i+2. Fungsi mencari jumlah terbesar dari atas sampai ujung. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan, milik pemanggilan yang menjalankannya.",
+      en: "This array is read as a tree: the children of position i are at 2*i+1 and 2*i+2. The function finds the largest sum from the top to an end. Fill in the variables right after the given line has run, for the call that runs it.",
+    },
+    ...varying(
+      [2, 8, 1, 3, 1, 17, 4],
+      (int) => {
+        const d = int(1, 4);
+        return [int(1, 9), int(7, 9), int(1, 3), d, d + int(1, 2), int(16, 19), int(1, 5)];
+      },
+      ([a, b, c, d, e, f, g]) => ({
+        explanation: {
+          id: `Posisi 1 selesai dulu: ${b} + ${e} = ${b + e}. Lalu posisi 2: ${c} + ${f} = ${c + f}. Akar memilih yang lebih besar, ${c + f}. Memilih anak ${b} hanya karena lebih besar dari ${c} akan salah, karena isi di bawahnya belum dihitung.`,
+          en: `Position 1 finishes first: ${b} + ${e} = ${b + e}. Then position 2: ${c} + ${f} = ${c + f}. The root picks the larger one, ${c + f}. Picking the child ${b} only because it is larger than ${c} is wrong, since what lies below is not counted yet.`,
+        },
+        task: {
+          type: "trace",
+          code: `const xs = [${a}, ${b}, ${c}, ${d}, ${e}, ${f}, ${g}];
+function best(i: number): number {
+  if (2 * i + 1 >= xs.length) return xs[i];
+  const left = best(2 * i + 1);
+  const right = best(2 * i + 2);
+  const total = xs[i] + Math.max(left, right);
+  return total;
+}
+console.log(best(0));`,
+          checkpoints: [
+            { line: 6, visit: 1, variables: ["i", "left", "right", "total"] },
+            { line: 6, visit: 2, variables: ["i", "left", "right", "total"] },
+            { line: 6, visit: 3, variables: ["i", "left", "right", "total"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "recursion-2-trace-cheapest",
+    prompt: {
+      id: "cost(n) mencari biaya termurah untuk mengubah n menjadi 1: kurangi 1, atau bagi 2 kalau n genap. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan, milik pemanggilan yang menjalankannya.",
+      en: "cost(n) finds the cheapest price to turn n into 1: subtract 1, or halve when n is even. Fill in the variables right after the given line has run, for the call that runs it.",
+    },
+    ...varying(
+      [5, 2],
+      (int) => {
+        const p = int(3, 9);
+        return [p, int(1, p - 1)];
+      },
+      ([p, more]) => {
+        const q = p + more;
+        return {
+          explanation: {
+            id: `Di n = 2, mengurangi (${p}) lebih murah daripada membagi (${q}). Di n = 4, membagi menang: ${q} + ${p} = ${q + p}, lebih kecil dari ${p} + ${2 * p} = ${3 * p}. cost(2) dipanggil dua kali, satu kali dari tiap cabang.`,
+            en: `At n = 2, subtracting (${p}) is cheaper than halving (${q}). At n = 4, halving wins: ${q} + ${p} = ${q + p}, which is less than ${p} + ${2 * p} = ${3 * p}. cost(2) is called twice, once from each branch.`,
+          },
+          task: {
+            type: "trace",
+            code: `function cost(n: number): number {
+  if (n === 1) return 0;
+  let best = ${p} + cost(n - 1);
+  if (n % 2 === 0) best = Math.min(best, ${q} + cost(n / 2));
+  return best;
+}
+console.log(cost(4));`,
+            checkpoints: [
+              { line: 5, visit: 1, variables: ["n", "best"] },
+              { line: 5, visit: 2, variables: ["n", "best"] },
+              { line: 5, visit: 3, variables: ["n", "best"] },
+              { line: 5, visit: 4, variables: ["n", "best"] },
+            ],
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "recursion-2-time-and-stack",
+    prompt: {
+      id: "Misalkan g(10) butuh kira-kira 1 detik, dan waktunya sebanding dengan banyaknya pemanggilan. Jawab dua pertanyaan.",
+      en: "Say g(10) takes about 1 second, and the time is proportional to the number of calls. Answer two questions.",
+    },
+    code: `function g(n: number): number {
+  if (n === 0) return 1;
+  return g(n - 1) + g(n - 1);
+}`,
+    choices: [
+      {
+        prompt: { id: "Kira-kira berapa lama g(13)?", en: "About how long does g(13) take?" },
+        options: [
+          { id: "1,3 detik", en: "1.3 seconds" },
+          { id: "3 detik", en: "3 seconds" },
+          { id: "8 detik", en: "8 seconds" },
+          { id: "1000 detik", en: "1000 seconds" },
+        ],
+      },
+      {
+        prompt: { id: "Paling banyak berapa frame g ada di call stack saat g(10)?", en: "At most how many g frames are on the call stack during g(10)?" },
+        options: [
+          { id: "10", en: "10" },
+          { id: "11", en: "11" },
+          { id: "1023", en: "1023" },
+          { id: "2047", en: "2047" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Setiap kenaikan 1 pada n menggandakan pemanggilan, jadi naik 3 berarti sekitar 2 × 2 × 2 = 8 kali lebih lama. Call stack hanya memuat satu jalur, g(10) sampai g(0), yaitu 11 frame. Semua 2047 pemanggilan tidak pernah menumpuk sekaligus.",
+      en: "Each step of 1 in n doubles the calls, so 3 more means about 2 × 2 × 2 = 8 times longer. The call stack holds only one path, g(10) down to g(0), which is 11 frames. The 2047 calls are never stacked all at once.",
+    },
+    task: { type: "choice", answers: [2, 1] },
+  },
+  {
+    ...base,
+    id: "recursion-2-missing-base",
+    prompt: { id: "Jawab dua pertanyaan tentang fungsi ini.", en: "Answer two questions about this function." },
+    code: `function count(n: number): number {
+  if (n === 0) return 1;
+  return count(n - 1) + count(n - 2);
+}
+console.log(count(3));`,
+    choices: [
+      {
+        prompt: { id: "Apa yang terjadi saat program dijalankan?", en: "What happens when the program runs?" },
+        options: [
+          { id: "Mencetak 3", en: "Prints 3" },
+          { id: "Mencetak 5", en: "Prints 5" },
+          { id: "Error karena pemanggilan terlalu dalam", en: "Fails because the calls go too deep" },
+          { id: "Mencetak 0", en: "Prints 0" },
+        ],
+      },
+      {
+        prompt: { id: "Satu perubahan mana yang membuat program mencetak 3?", en: "Which single change makes the program print 3?" },
+        options: [
+          { id: "Tambah: jika n === 1, kembalikan 0", en: "Add: if n === 1, return 0" },
+          { id: "Tambah di baris pertama fungsi: jika n < 0, kembalikan 1", en: "Add as the first line of the function: if n < 0, return 1" },
+          { id: "Ubah hasil base case n === 0 menjadi 0", en: "Change the result of the base case n === 0 to 0" },
+          { id: "Tambah di baris pertama fungsi: jika n < 0, kembalikan 0", en: "Add as the first line of the function: if n < 0, return 0" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "count(1) memanggil count(-1), yang turun terus karena cabang kedua melompati 0. Dengan n < 0 bernilai 0, count(1) = 1, count(2) = 2, dan count(3) = 3. Kalau n < 0 bernilai 1 hasilnya 5, dan kalau n === 1 bernilai 0 hasilnya 1.",
+      en: "count(1) calls count(-1), which keeps going down because the second branch jumps over 0. With n < 0 worth 0, count(1) = 1, count(2) = 2 and count(3) = 3. With n < 0 worth 1 the result is 5, and with n === 1 worth 0 it is 1.",
+    },
+    task: { type: "choice", answers: [2, 3] },
+  },
+  {
+    ...base,
+    id: "recursion-2-no-neighbors",
+    prompt: {
+      id: "Setiap angka di xs adalah isi satu kotak. Kamu tidak boleh mengambil dua kotak yang bersebelahan. Lengkapi bestSum(xs) secara rekursif agar mengembalikan jumlah terbesar yang bisa diambil. Tidak mengambil apa pun berjumlah 0. xs berisi paling banyak 12 bilangan bulat dari 0 sampai 1000.",
+      en: "Each number in xs is the content of one box. You may not take two boxes that are next to each other. Complete bestSum(xs) with recursion so it returns the largest total you can take. Taking nothing gives 0. xs holds at most 12 whole numbers from 0 to 1000.",
+    },
+    starter: `function bestSum(xs: number[]): number {
+  return 0;
+}`,
+    solution: `function bestSum(xs: number[]): number {
+  function go(i: number): number {
+    if (i >= xs.length) return 0;
+    return Math.max(go(i + 1), xs[i] + go(i + 2));
+  }
+  return go(0);
+}`,
+    explanation: {
+      id: "Di setiap posisi ada dua cabang: lewati, atau ambil lalu lompat dua posisi. Ambil yang lebih besar. Menjumlahkan posisi selang-seling saja tidak cukup, karena kadang harus melewati dua kotak berturut-turut.",
+      en: "Each position has two branches: skip it, or take it and jump two positions. Keep the larger one. Adding every other position is not enough, because sometimes you have to skip two boxes in a row.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "bestSum([2, 7, 9, 3, 1])", expected: "12" },
+        { call: "bestSum([5, 1, 1, 5])", expected: "10" },
+        { call: "bestSum([])", expected: "0", hidden: true },
+        { call: "bestSum([4])", expected: "4", hidden: true },
+        { call: "bestSum([2, 9, 2])", expected: "9", hidden: true },
+        { call: "bestSum([3, 4, 3])", expected: "6", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "recursion-2-fix-closed-point",
+    prompt: {
+      id: "paths(right, down, closedRight, closedDown) menghitung jalan di kisi yang hanya bergerak ke kanan atau bawah. right dan down adalah langkah yang masih harus ditempuh. Titik dengan sisa persis closedRight dan closedDown tidak boleh dilewati, termasuk titik awal dan tujuan. Kode ini salah. Perbaiki. Semua argumen dari 0 sampai 8.",
+      en: "paths(right, down, closedRight, closedDown) counts routes in a grid where you only move right or down. right and down are the steps still to go. The point with exactly closedRight and closedDown left may not be passed, and that includes the start and the goal. This code is wrong. Fix it. All arguments are from 0 to 8.",
+    },
+    starter: `function paths(right: number, down: number, closedRight: number, closedDown: number): number {
+  if (right === closedRight && down === closedDown) return 0;
+  if (right === 0 || down === 0) return 1;
+  return paths(right - 1, down, closedRight, closedDown) + paths(right, down - 1, closedRight, closedDown);
+}`,
+    solution: `function paths(right: number, down: number, closedRight: number, closedDown: number): number {
+  if (right === closedRight && down === closedDown) return 0;
+  if (right === 0 && down === 0) return 1;
+  let total = 0;
+  if (right > 0) total += paths(right - 1, down, closedRight, closedDown);
+  if (down > 0) total += paths(right, down - 1, closedRight, closedDown);
+  return total;
+}`,
+    explanation: {
+      id: "Base case lama berhenti di tepi dan langsung menghitung 1, padahal titik tertutup bisa ada di sisa jalan lurus itu. Berhentilah hanya di tujuan, dan panggil cabang hanya untuk arah yang masih punya langkah.",
+      en: "The old base case stops at the edge and counts 1 right away, but the closed point may lie on the straight line that is left. Stop only at the goal, and call a branch only for a direction that still has steps.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "paths(2, 2, 1, 1)", expected: "2" },
+        { call: "paths(2, 2, 0, 1)", expected: "3" },
+        { call: "paths(2, 3, 8, 8)", expected: "10" },
+        { call: "paths(3, 0, 1, 0)", expected: "0", hidden: true },
+        { call: "paths(1, 1, 0, 0)", expected: "0", hidden: true },
+        { call: "paths(0, 0, 0, 0)", expected: "0", hidden: true },
       ],
     },
   },

@@ -1,4 +1,5 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "bfs-2" };
 
@@ -253,6 +254,435 @@ func main() {
         { call: "gridSteps([][]int{{1, 0}})", expected: "-1", hidden: true },
         { call: "gridSteps([][]int{{0, 0}, {0, 1}})", expected: "-1", hidden: true },
         { call: "gridSteps([][]int{{0, 1, 0, 0, 0}, {0, 1, 0, 1, 0}, {0, 0, 0, 1, 0}})", expected: "10", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-bfs-2-shortcut-path",
+    prompt: {
+      id: "Graph ini rantai tidak berarah 0, 1, 2, dan seterusnya, ditambah satu edge pintas dari 0 ke k. Program mencari jalur terpendek ke vertex terakhir. Tulis semua output program, satu baris per fmt.Println().",
+      en: "This graph is an undirected chain 0, 1, 2 and so on, plus one shortcut edge from 0 to k. The program looks for the shortest path to the last vertex. Write everything the program prints, one line per fmt.Println().",
+    },
+    ...varying(
+      [8, 5],
+      (int) => {
+        const n = int(7, 11);
+        return [n, int(3, n - 2)];
+      },
+      ([n, k]) => ({
+        explanation: {
+          id: `Lewat edge pintas, BFS menemukan ${k} hanya satu langkah dari 0, lalu maju sampai ${n - 1}. Jalurnya punya ${n - k} edge, padahal lewat rantai saja ${n - 1} edge. Vertex 1 ada di rantai tetapi tidak ada di jalur terpendek.`,
+          en: `Through the shortcut, BFS finds ${k} just one step from 0, then moves on to ${n - 1}. That path has ${n - k} edges, while the chain alone needs ${n - 1}. Vertex 1 is on the chain but not on the shortest path.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+func main() {
+	n := ${n}
+	k := ${k}
+	graph := make([][]int, n)
+	for i := 1; i < n; i++ {
+		graph[i-1] = append(graph[i-1], i)
+		graph[i] = append(graph[i], i-1)
+	}
+	graph[0] = append(graph[0], k)
+	graph[k] = append(graph[k], 0)
+	parent := make([]int, n)
+	for i := range n {
+		parent[i] = -1
+	}
+	queue := []int{0}
+	for head := 0; head < len(queue); head++ {
+		for _, v := range graph[queue[head]] {
+			if v == 0 || parent[v] != -1 {
+				continue
+			}
+			parent[v] = queue[head]
+			queue = append(queue, v)
+		}
+	}
+	path := []int{n - 1}
+	for v := n - 1; parent[v] != -1; v = parent[v] {
+		path = append([]int{parent[v]}, path...)
+	}
+	fmt.Println(path)
+	fmt.Println(len(path) - 1)
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bfs-2-one-way",
+    prompt: {
+      id: "Edge graph ini berarah dan hanya menunjuk dari i ke i + 1. BFS mulai dari s. Tulis semua output program, satu baris per fmt.Println().",
+      en: "The edges of this graph are directed and only point from i to i + 1. BFS starts at s. Write everything the program prints, one line per fmt.Println().",
+    },
+    ...varying(
+      [6, 3],
+      (int) => {
+        const n = int(5, 10);
+        return [n, int(2, n - 2)];
+      },
+      ([n, s]) => ({
+        explanation: {
+          id: `Vertex di bawah ${s} tidak bisa dicapai karena edge hanya menunjuk ke angka yang lebih besar, jadi jaraknya tetap -1. Jarak ${s} ke dirinya sendiri adalah 0, dan vertex ${n - 1} berjarak ${n - 1 - s}.`,
+          en: `Vertices below ${s} cannot be reached because edges only point to larger numbers, so their distance stays -1. The distance from ${s} to itself is 0, and vertex ${n - 1} is ${n - 1 - s} away.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+func main() {
+	n := ${n}
+	s := ${s}
+	graph := make([][]int, n)
+	for i := range n - 1 {
+		graph[i] = []int{i + 1}
+	}
+	dist := make([]int, n)
+	for i := range n {
+		dist[i] = -1
+	}
+	dist[s] = 0
+	queue := []int{s}
+	for head := 0; head < len(queue); head++ {
+		for _, v := range graph[queue[head]] {
+			if dist[v] == -1 {
+				dist[v] = dist[queue[head]] + 1
+				queue = append(queue, v)
+			}
+		}
+	}
+	fmt.Println(dist)
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bfs-2-two-sources",
+    prompt: {
+      id: "BFS ini mulai dengan dua vertex sekaligus di queue: 0 dan b, keduanya berjarak 0. Graph-nya rantai 0 sampai n - 1. Tulis semua output program, satu baris per fmt.Println().",
+      en: "This BFS starts with two vertices in the queue at once: 0 and b, both at distance 0. The graph is a chain from 0 to n - 1. Write everything the program prints, one line per fmt.Println().",
+    },
+    ...varying(
+      [9, 6],
+      (int) => {
+        const n = int(7, 11);
+        return [n, int(3, n - 2)];
+      },
+      ([n, b]) => ({
+        explanation: {
+          id: `Karena kedua sumber masuk queue dengan jarak 0, tiap vertex mendapat jarak ke sumber yang paling dekat. Vertex 1 berjarak 1 dari 0, sedangkan vertex ${n - 1} berjarak ${n - 1 - b} dari ${b}. Cukup satu BFS, tidak perlu dua.`,
+          en: `Because both sources enter the queue at distance 0, every vertex gets the distance to the nearest source. Vertex 1 is 1 away from 0, while vertex ${n - 1} is ${n - 1 - b} away from ${b}. One BFS is enough, two are not needed.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+func main() {
+	n := ${n}
+	b := ${b}
+	dist := make([]int, n)
+	for i := range n {
+		dist[i] = -1
+	}
+	dist[0] = 0
+	dist[b] = 0
+	queue := []int{0, b}
+	for head := 0; head < len(queue); head++ {
+		u := queue[head]
+		for _, v := range []int{u - 1, u + 1} {
+			if v < 0 || v >= n || dist[v] != -1 {
+				continue
+			}
+			dist[v] = dist[u] + 1
+			queue = append(queue, v)
+		}
+	}
+	fmt.Println(dist)
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-bfs-2-parent-trace",
+    prompt: {
+      id: "Graph ini berarah. parent[v] bernilai -1 selama v belum ditemukan, dan neighbor diperiksa sesuai urutan daftar. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2].",
+      en: "This graph is directed. parent[v] is -1 while v has not been found, and neighbors are checked in list order. Fill in the variables right after the given line has run. Write a slice like [1 2].",
+    },
+    explanation: {
+      id: "parent diisi sekali, oleh vertex yang pertama menemukan. Vertex 3 ditemukan dari vertex 2. Vertex lain yang juga punya edge ke sana datang belakangan dan tidak mengubahnya.",
+      en: "parent is set once, by the vertex that finds it first. Vertex 3 is found from vertex 2. Another vertex with an edge to it comes later and does not change it.",
+    },
+    task: {
+      type: "trace",
+      code: `package main
+
+import "fmt"
+
+func main() {
+	graph := [][]int{{2, 4}, {}, {1, 3}, {}, {3, 1}}
+	parent := []int{-1, -1, -1, -1, -1}
+	seen := make([]bool, 5)
+	seen[0] = true
+	queue := []int{0}
+	for head := 0; head < len(queue); head++ {
+		u := queue[head]
+		for _, v := range graph[u] {
+			if !seen[v] {
+				seen[v] = true
+				parent[v] = u
+				queue = append(queue, v)
+			}
+		}
+	}
+	fmt.Println(parent)
+}`,
+      checkpoints: [
+        { line: 17, visit: 2, variables: ["parent", "queue"] },
+        { line: 17, visit: 3, variables: ["parent", "queue"] },
+        { line: 17, visit: 4, variables: ["parent", "queue"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-bfs-2-walk-back",
+    prompt: {
+      id: "parent sudah diisi oleh BFS dari vertex 0. Program membaca jalur ke sebuah tujuan. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1 2].",
+      en: "parent has been filled by a BFS from vertex 0. The program reads the path to a goal. Fill in the variables right after the given line has run. Write a slice like [1 2].",
+    },
+    explanation: {
+      id: "Jalur dibaca mundur: dari tujuan 3, ikuti parent sampai -1. Karena itu path terisi dari tujuan ke awal, yaitu 3 1 2 4 5 0. Jika dibalik, itulah jalur 0 5 4 2 1 3. Index slice adalah vertex, isinya vertex sebelumnya.",
+      en: "The path is read backwards: from the goal 3, follow parent until -1. So path fills from goal to start: 3 1 2 4 5 0. Reversed, that is the path 0 5 4 2 1 3. The slice index is a vertex, the value is the one before it.",
+    },
+    task: {
+      type: "trace",
+      code: `package main
+
+import "fmt"
+
+func main() {
+	parent := []int{-1, 2, 4, 1, 5, 0}
+	path := []int{}
+	v := 3
+	for v != -1 {
+		path = append(path, v)
+		v = parent[v]
+	}
+	fmt.Println(path)
+}`,
+      checkpoints: [
+        { line: 11, visit: 2, variables: ["v", "path"] },
+        { line: 11, visit: 3, variables: ["v", "path"] },
+        { line: 11, visit: 4, variables: ["v", "path"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-bfs-2-direction",
+    prompt: {
+      id: "Graph ini berarah dan tanpa bobot. Jarak dihitung dalam jumlah edge.",
+      en: "This graph is directed and unweighted. Distance is counted in edges.",
+    },
+    code: `package main
+
+var graph = [][]int{
+	{2},    // 0
+	{0, 4}, // 1
+	{3},    // 2
+	{4},    // 3
+	{1},    // 4
+}
+
+func main() {
+}`,
+    choices: [
+      {
+        prompt: { id: "Jarak dari 1 ke 0", en: "Distance from 1 to 0" },
+        options: [
+          { id: "1", en: "1" },
+          { id: "4", en: "4" },
+          { id: "Tidak bisa dicapai", en: "Cannot be reached" },
+        ],
+      },
+      {
+        prompt: { id: "Jarak dari 0 ke 1", en: "Distance from 0 to 1" },
+        options: [
+          { id: "1", en: "1" },
+          { id: "Tidak bisa dicapai", en: "Cannot be reached" },
+          { id: "4", en: "4" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Ada edge langsung 1 -> 0, jadi jaraknya 1. Arah sebaliknya tidak boleh memakai edge itu dan harus lewat 0, 2, 3, 4, 1, yaitu 4 edge. Pada graph berarah jarak bolak-balik bisa berbeda.",
+      en: "There is a direct edge 1 -> 0, so that distance is 1. The other way cannot use that edge and has to go 0, 2, 3, 4, 1, which is 4 edges. In a directed graph the two distances can differ.",
+    },
+    task: { type: "choice", answers: [0, 2] },
+  },
+  {
+    ...base,
+    id: "go-bfs-2-number-puzzle",
+    prompt: {
+      id: "Mulai dari angka 1. Satu langkah adalah tambah 1 atau kali 2. Berapa langkah paling sedikit untuk sampai ke 13? Anggap tiap angka sebagai vertex dan tiap langkah sebagai edge.",
+      en: "Start at the number 1. One step is either add 1 or multiply by 2. What is the fewest number of steps to reach 13? Treat every number as a vertex and every step as an edge.",
+    },
+    choices: [
+      {
+        prompt: { id: "Jumlah langkah paling sedikit", en: "Fewest number of steps" },
+        options: [
+          { id: "8", en: "8" },
+          { id: "5", en: "5" },
+          { id: "12", en: "12" },
+        ],
+      },
+      {
+        prompt: { id: "Jalur yang terpendek", en: "The shortest path" },
+        options: [
+          { id: "1, 2, 4, 8, 9, ..., 13", en: "1, 2, 4, 8, 9, ..., 13" },
+          { id: "1, 3, 6, 12, 13", en: "1, 3, 6, 12, 13" },
+          { id: "1, 2, 3, 6, 12, 13", en: "1, 2, 3, 6, 12, 13" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "BFS memeriksa semua angka yang berjarak 1 langkah, lalu 2, dan seterusnya, sehingga menemukan 1, 2, 3, 6, 12, 13 dengan 5 langkah. Mengalikan sedini mungkin (1, 2, 4, 8, 9, ..., 13) butuh 8 langkah. Pilihan kedua memakai lompatan 1 ke 3, yang bukan satu langkah.",
+      en: "BFS checks every number 1 step away, then 2, and so on, so it finds 1, 2, 3, 6, 12, 13 with 5 steps. Multiplying as early as possible (1, 2, 4, 8, 9, ..., 13) takes 8 steps. The second option jumps from 1 to 3, which is not one step.",
+    },
+    task: { type: "choice", answers: [1, 2] },
+  },
+  {
+    ...base,
+    id: "go-bfs-2-fix-path",
+    prompt: {
+      id: "shortestPath(graph, start, goal) harus mengembalikan jalur terpendek dari start ke goal, termasuk keduanya, dengan neighbor diperiksa sesuai urutan daftar. Jika goal tidak bisa dicapai, hasilnya kosong. Graph punya paling banyak 100 vertex. Kode ini salah, perbaiki.",
+      en: "shortestPath(graph, start, goal) should return the shortest path from start to goal, including both, with neighbors checked in list order. If goal cannot be reached, the result is empty. The graph has at most 100 vertices. This code is wrong, fix it.",
+    },
+    starter: `func shortestPath(graph [][]int, start int, goal int) []int {
+	parent := make([]int, len(graph))
+	for i := range len(graph) {
+		parent[i] = -1
+	}
+	seen := make([]bool, len(graph))
+	seen[start] = true
+	queue := []int{start}
+	for head := 0; head < len(queue); head++ {
+		for _, v := range graph[queue[head]] {
+			if !seen[v] {
+				seen[v] = true
+				parent[v] = queue[head]
+				queue = append(queue, v)
+			}
+		}
+	}
+	path := []int{}
+	for v := goal; v != start && v != -1; v = parent[v] {
+		path = append([]int{v}, path...)
+	}
+	return path
+}`,
+    solution: `func shortestPath(graph [][]int, start int, goal int) []int {
+	parent := make([]int, len(graph))
+	for i := range len(graph) {
+		parent[i] = -1
+	}
+	seen := make([]bool, len(graph))
+	seen[start] = true
+	queue := []int{start}
+	for head := 0; head < len(queue); head++ {
+		for _, v := range graph[queue[head]] {
+			if !seen[v] {
+				seen[v] = true
+				parent[v] = queue[head]
+				queue = append(queue, v)
+			}
+		}
+	}
+	path := []int{}
+	if !seen[goal] {
+		return path
+	}
+	for v := goal; v != -1; v = parent[v] {
+		path = append([]int{v}, path...)
+	}
+	return path
+}`,
+    explanation: {
+      id: "Loop yang berhenti di start tidak pernah memasukkan start ke jalur. Ikuti parent sampai -1. Tetapi parent milik tujuan yang tidak ditemukan juga -1, jadi periksa dulu apakah goal pernah ditemukan.",
+      en: "A loop that stops at start never adds start to the path. Follow parent until -1. But a goal that was never found also has parent -1, so first check whether goal was found.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "shortestPath([][]int{{1}, {2}, {}}, 0, 2)", expected: "[]int{0, 1, 2}" },
+        { call: "shortestPath([][]int{{2, 1}, {3}, {3}, {}}, 0, 3)", expected: "[]int{0, 2, 3}" },
+        { call: "shortestPath([][]int{{}}, 0, 0)", expected: "[]int{0}", hidden: true },
+        { call: "shortestPath([][]int{{1}, {}, {}}, 0, 2)", expected: "[]int{}", hidden: true },
+        { call: "shortestPath([][]int{{1}, {0}, {1}}, 2, 0)", expected: "[]int{2, 1, 0}", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-bfs-2-count-at-distance",
+    prompt: {
+      id: "graph adalah adjacency list tanpa bobot dengan paling banyak 100 vertex, boleh berarah. Tulis countAtDistance(graph, start, k) yang mengembalikan banyaknya vertex yang jarak terpendeknya dari start tepat k edge. Jarak start ke dirinya sendiri adalah 0, dan k tidak negatif.",
+      en: "graph is an unweighted adjacency list with at most 100 vertices and may be directed. Write countAtDistance(graph, start, k), which returns how many vertices have a shortest distance of exactly k edges from start. The distance from start to itself is 0, and k is not negative.",
+    },
+    starter: `func countAtDistance(graph [][]int, start int, k int) int {
+	return 0
+}`,
+    solution: `func countAtDistance(graph [][]int, start int, k int) int {
+	dist := make([]int, len(graph))
+	for i := range len(graph) {
+		dist[i] = -1
+	}
+	dist[start] = 0
+	queue := []int{start}
+	count := 0
+	for head := 0; head < len(queue); head++ {
+		u := queue[head]
+		if dist[u] == k {
+			count++
+		}
+		for _, v := range graph[u] {
+			if dist[v] == -1 {
+				dist[v] = dist[u] + 1
+				queue = append(queue, v)
+			}
+		}
+	}
+	return count
+}`,
+    explanation: {
+      id: "Hitung vertex yang dist-nya sama dengan k. Jarak diisi sekali, yaitu saat pertama ditemukan, sehingga vertex yang juga bisa dicapai lewat jalur lebih panjang tidak dihitung pada jarak yang panjang itu.",
+      en: "Count the vertices whose dist equals k. A distance is set once, when the vertex is first found, so a vertex that can also be reached by a longer route is not counted at that longer distance.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "countAtDistance([][]int{{1, 2}, {3}, {3}, {}}, 0, 1)", expected: "2" },
+        { call: "countAtDistance([][]int{{1, 2}, {2}, {}}, 0, 2)", expected: "0" },
+        { call: "countAtDistance([][]int{{1, 2}, {3}, {4}, {}, {}}, 0, 2)", expected: "2", hidden: true },
+        { call: "countAtDistance([][]int{{}}, 0, 0)", expected: "1", hidden: true },
+        { call: "countAtDistance([][]int{{1}, {2}, {0}}, 1, 2)", expected: "1", hidden: true },
+        { call: "countAtDistance([][]int{{1}, {}}, 0, 5)", expected: "0", hidden: true },
       ],
     },
   },

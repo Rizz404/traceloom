@@ -1,6 +1,11 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "bst-1" };
+const predict = {
+  id: "Tulis semua output program, satu baris per print().",
+  en: "Write everything the program prints, one line per print().",
+};
 
 const helpers = `class TreeNode:
     def __init__(self, value, left=None, right=None):
@@ -207,6 +212,312 @@ def count_in_range(root, low, high):
         { call: "count_in_range(TreeNode(4), 4, 4)", expected: "1", hidden: true },
         { call: "count_in_range(TreeNode(0, TreeNode(-5, None, TreeNode(-2)), TreeNode(5)), -3, 0)", expected: "2", hidden: true },
         { call: "count_in_range(TreeNode(10, TreeNode(5, TreeNode(2), TreeNode(7)), TreeNode(15)), 6, 20)", expected: "3", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-bst-1-min-max",
+    prompt: predict,
+    ...varying(
+      [15, 26, 37, 58, 74, 85, 93],
+      (int) => [int(10, 19), int(20, 29), int(30, 39), int(50, 59), int(70, 79), int(80, 89), int(90, 99)],
+      ([low, a2, b, r, c, d2, high]) => ({
+        explanation: {
+          id: `Minimum ada di ujung jalur kiri: ${r}, ${b}, ${low}. Node ${low} masih punya anak kanan ${a2}, yang lebih besar darinya, jadi minimum tidak harus leaf. Begitu juga maksimum ${high}, yang punya anak kiri ${d2}.`,
+          en: `The minimum is at the end of the left path: ${r}, ${b}, ${low}. Node ${low} still has a right child ${a2}, which is larger, so the minimum need not be a leaf. The same holds for the maximum ${high}, which has a left child ${d2}.`,
+        },
+        task: {
+          type: "output",
+          code: `${helpers}
+a = TreeNode(${low}, None, TreeNode(${a2}))
+d = TreeNode(${high}, TreeNode(${d2}))
+root = TreeNode(${r}, TreeNode(${b}, a), TreeNode(${c}, None, d))
+low = root
+while low.left is not None:
+    low = low.left
+high = root
+while high.right is not None:
+    high = high.right
+print(low.value)
+print(high.value)`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bst-1-duplicates",
+    prompt: predict,
+    ...varying(
+      [24, 13, 36, 47],
+      (int) => [int(20, 29), int(10, 19), int(30, 39), int(40, 49)],
+      ([a, b, c, d]) => ({
+        explanation: {
+          id: `Value yang sudah ada tidak masuk ke cabang < maupun >, jadi add tidak membuat node baru. Dari enam angka hanya ${a}, ${b}, ${c}, dan ${d} yang tersimpan, jadi jumlahnya ${a + b + c + d}. Menjumlahkan keenam angka adalah kesalahannya.`,
+          en: `A value that is already there takes neither the < nor the > branch, so add creates no new node. Of the six numbers only ${a}, ${b}, ${c} and ${d} are stored, so the sum is ${a + b + c + d}. Adding up all six numbers is the mistake.`,
+        },
+        task: {
+          type: "output",
+          code: `${helpers}
+def add(t, v):
+    if t is None:
+        return TreeNode(v)
+    if v < t.value:
+        t.left = add(t.left, v)
+    elif v > t.value:
+        t.right = add(t.right, v)
+    return t
+
+def total(t):
+    if t is None:
+        return 0
+    return t.value + total(t.left) + total(t.right)
+
+root = None
+for v in [${a}, ${b}, ${c}, ${b}, ${a}, ${d}]:
+    root = add(root, v)
+print(total(root))`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bst-1-lost-insert",
+    prompt: predict,
+    ...varying(
+      [45, 30, 65, 55, 90],
+      (int) => [int(40, 49), int(10, 39), int(60, 69), int(50, 59), int(70, 99)],
+      ([r, small, big, middle, bigger]) => ({
+        explanation: {
+          id: `Cabang kiri memanggil add tetapi tidak menyimpan hasilnya ke t.left. ${small} hilang karena tempatnya di kiri ${r}. ${middle} juga hilang: ia ke kanan ${r}, lalu ke kiri ${big}. Yang tersambung hanya ${r}, ${big}, dan ${bigger}.`,
+          en: `The left branch calls add but does not store the result in t.left. ${small} is lost because its place is left of ${r}. ${middle} is lost too: it goes right of ${r} and then left of ${big}. Only ${r}, ${big} and ${bigger} are attached.`,
+        },
+        task: {
+          type: "output",
+          code: `${helpers}
+def add(t, v):
+    if t is None:
+        return TreeNode(v)
+    if v < t.value:
+        add(t.left, v)
+    else:
+        t.right = add(t.right, v)
+    return t
+
+def show(t):
+    if t is None:
+        return
+    show(t.left)
+    print(t.value)
+    show(t.right)
+
+root = None
+for v in [${r}, ${small}, ${big}, ${middle}, ${bigger}]:
+    root = add(root, v)
+show(root)`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bst-1-floor-trace",
+    prompt: {
+      id: "Program ini mencari value terbesar yang tidak melebihi target di sebuah BST. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "This program looks for the largest value that is not above target in a BST. Fill in the variables right after the given line has run.",
+    },
+    ...varying(
+      [44, 72, 51, 68, 59],
+      (int) => [int(40, 49), int(70, 79), int(50, 54), int(60, 69), int(55, 59)],
+      ([r, s, t, u, target]) => ({
+        explanation: {
+          id: `${r} tidak melebihi ${target}, jadi dicatat dan pindah ke kanan. ${s} terlalu besar, jadi ke kiri tanpa mencatat. ${t} dicatat, lalu ke kanan. ${u} terlalu besar lagi. Hasilnya ${t}, yaitu catatan terakhir, bukan node terakhir yang dikunjungi.`,
+          en: `${r} is not above ${target}, so it is recorded and the walk goes right. ${s} is too large, so it goes left without recording. ${t} is recorded, then it goes right. ${u} is too large again. The result is ${t}, the last record, not the last node visited.`,
+        },
+        task: {
+          type: "trace",
+          code: `${helpers}
+t = TreeNode(${t}, None, TreeNode(${u}))
+node = TreeNode(${r}, None, TreeNode(${s}, t))
+target = ${target}
+best = -1
+seen = 0
+while node is not None:
+    seen = node.value
+    if node.value <= target:
+        best = node.value
+    node = node.right if node.value <= target else node.left
+print(best)`,
+          checkpoints: [
+            { line: 16, visit: 2, variables: ["seen", "best"] },
+            { line: 16, visit: 3, variables: ["seen", "best"] },
+            { line: 16, visit: 4, variables: ["seen", "best"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bst-1-split-point",
+    prompt: {
+      id: "Program ini mencari node terbawah yang subtree-nya memuat p dan q sekaligus. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "This program looks for the lowest node whose subtree holds both p and q. Fill in the variables right after the given line has run.",
+    },
+    ...varying(
+      [52, 71, 65, 3, 2],
+      (int) => [int(50, 59), int(70, 79), int(63, 66), int(1, 3), int(1, 3)],
+      ([r, b, c, down, up]) => ({
+        explanation: {
+          id: `Di ${r}, p dan q sama-sama lebih besar, jadi ke kanan. Di ${b}, keduanya lebih kecil, jadi ke kiri. Di ${c}, ${c - down} ada di kiri dan ${c + up} di kanan, jadi jalur mereka berpisah dan loop berhenti. Tidak perlu turun sampai p atau q.`,
+          en: `At ${r}, both p and q are larger, so go right. At ${b}, both are smaller, so go left. At ${c}, ${c - down} is on the left and ${c + up} is on the right, so their paths split and the loop stops. There is no need to walk down to p or q.`,
+        },
+        task: {
+          type: "trace",
+          code: `${helpers}
+c = TreeNode(${c}, TreeNode(${c - down}), TreeNode(${c + up}))
+node = TreeNode(${r}, None, TreeNode(${b}, c))
+p = ${c - down}
+q = ${c + up}
+here = 0
+while node is not None:
+    here = node.value
+    if p < here and q < here:
+        node = node.left
+    elif p > here and q > here:
+        node = node.right
+    else:
+        break
+print(here)`,
+          checkpoints: [
+            { line: 13, visit: 1, variables: ["here"] },
+            { line: 13, visit: 2, variables: ["here"] },
+            { line: 13, visit: 3, variables: ["here"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bst-1-chain-order",
+    prompt: {
+      id: "Lima angka dimasukkan ke BST kosong tanpa penyeimbangan. Urutan mana yang menghasilkan rantai, yaitu tree yang setiap node-nya punya paling banyak satu anak?",
+      en: "Five numbers are inserted into an empty BST with no balancing. Which order produces a chain, a tree where every node has at most one child?",
+    },
+    choices: [
+      {
+        prompt: { id: "Urutan penyisipan", en: "Insertion order" },
+        options: [
+          { id: "3, 1, 2, 5, 4", en: "3, 1, 2, 5, 4" },
+          { id: "9, 2, 8, 3, 5", en: "9, 2, 8, 3, 5" },
+          { id: "4, 2, 6, 1, 3", en: "4, 2, 6, 1, 3" },
+          { id: "2, 1, 3, 4, 5", en: "2, 1, 3, 4, 5" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "9, 2, 8, 3, 5 selalu memilih angka terbesar atau terkecil dari yang tersisa, sehingga semua angka berikutnya ada di satu sisi. Rantainya berbelok kiri dan kanan. Jadi data tidak harus urut untuk membuat BST selambat linked list.",
+      en: "9, 2, 8, 3, 5 always takes the largest or smallest of the numbers left, so all later numbers fall on one side. The chain turns left and right. So data does not have to be sorted to make a BST as slow as a linked list.",
+    },
+    task: { type: "choice", answers: [1] },
+  },
+  {
+    ...base,
+    id: "python-bst-1-impossible-path",
+    prompt: {
+      id: "Saat mencari 55 di sebuah BST, value yang dilewati dicatat berurutan. Catatan mana yang tidak mungkin terjadi?",
+      en: "While searching for 55 in a BST, the values passed are written down in order. Which record is impossible?",
+    },
+    choices: [
+      {
+        prompt: { id: "Catatan yang tidak mungkin", en: "The impossible record" },
+        options: [
+          { id: "20, 70, 40, 60, 55", en: "20, 70, 40, 60, 55" },
+          { id: "80, 30, 70, 50, 55", en: "80, 30, 70, 50, 55" },
+          { id: "40, 90, 50, 30, 55", en: "40, 90, 50, 30, 55" },
+          { id: "99, 10, 65, 45, 55", en: "99, 10, 65, 45, 55" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Di 50, target 55 lebih besar, jadi pencarian masuk ke subtree kanan 50. Semua value di sana lebih besar dari 50, sehingga 30 tidak mungkin muncul. Catatan lain selalu mempersempit rentang tanpa melanggarnya, walaupun angkanya melompat naik turun.",
+      en: "At 50 the target 55 is larger, so the search enters the right subtree of 50. Every value there is larger than 50, so 30 cannot appear. The other records keep narrowing the range without breaking it, although their numbers jump up and down.",
+    },
+    task: { type: "choice", answers: [2] },
+  },
+  {
+    ...base,
+    id: "python-bst-1-kth-smallest",
+    prompt: {
+      id: "Lengkapi kth_smallest(root, k) agar mengembalikan value terkecil ke-k di BST. k = 1 berarti minimum. k bilangan bulat ≥ 1 dan semua value ≥ 0. Jika tree punya kurang dari k node, kembalikan -1.",
+      en: "Complete kth_smallest(root, k) so it returns the k-th smallest value in the BST. k = 1 means the minimum. k is a whole number ≥ 1 and all values are ≥ 0. Return -1 when the tree has fewer than k nodes.",
+    },
+    starter: `${helpers}
+def kth_smallest(root, k):
+    pass`,
+    solution: `${helpers}
+def kth_smallest(root, k):
+    values = []
+    def walk(node):
+        if node is None:
+            return
+        walk(node.left)
+        values.append(node.value)
+        walk(node.right)
+    walk(root)
+    return values[k - 1] if k <= len(values) else -1`,
+    explanation: {
+      id: "Inorder mengunjungi BST dari value terkecil ke terbesar, jadi elemen di indeks k - 1 adalah jawabannya. Kamu juga boleh berhenti begitu sudah menghitung k node.",
+      en: "Inorder visits a BST from the smallest value to the largest, so the element at index k - 1 is the answer. You may also stop as soon as k nodes are counted.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "kth_smallest(TreeNode(5, TreeNode(3), TreeNode(8)), 1)", expected: "3" },
+        { call: "kth_smallest(TreeNode(5, TreeNode(3, TreeNode(1), TreeNode(4)), TreeNode(8)), 3)", expected: "4" },
+        { call: "kth_smallest(None, 1)", expected: "-1", hidden: true },
+        { call: "kth_smallest(TreeNode(7), 2)", expected: "-1", hidden: true },
+        { call: "kth_smallest(TreeNode(5, TreeNode(3), TreeNode(8, TreeNode(6))), 4)", expected: "8", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-bst-1-closest",
+    prompt: {
+      id: "Lengkapi closest(root, target) agar mengembalikan value BST yang paling dekat dengan target. Jika dua value sama dekat, kembalikan yang lebih kecil. Semua value ≥ 0. Tree kosong menghasilkan -1.",
+      en: "Complete closest(root, target) so it returns the BST value nearest to target. If two values are equally near, return the smaller one. All values are ≥ 0. An empty tree gives -1.",
+    },
+    starter: `${helpers}
+def closest(root, target):
+    pass`,
+    solution: `${helpers}
+def closest(root, target):
+    best = -1
+    node = root
+    while node is not None:
+        gap = abs(node.value - target)
+        best_gap = abs(best - target)
+        if best == -1 or gap < best_gap or (gap == best_gap and node.value < best):
+            best = node.value
+        node = node.left if target < node.value else node.right
+    return best`,
+    explanation: {
+      id: "Ikuti jalur pencarian target dan simpan value terdekat sejauh ini. Value terdekat pasti ada di jalur itu. Node terakhir belum tentu yang terdekat, jadi setiap node di jalur harus dibandingkan.",
+      en: "Follow the search path for target and keep the nearest value so far. The nearest value is always on that path. The last node is not always the nearest, so compare every node on the path.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "closest(TreeNode(10, TreeNode(5), TreeNode(15)), 14)", expected: "15" },
+        { call: "closest(TreeNode(10, TreeNode(5), TreeNode(20, TreeNode(14))), 11)", expected: "10" },
+        { call: "closest(None, 3)", expected: "-1", hidden: true },
+        { call: "closest(TreeNode(10, TreeNode(6), TreeNode(14)), 8)", expected: "6", hidden: true },
+        { call: "closest(TreeNode(10, TreeNode(6), TreeNode(14)), 12)", expected: "10", hidden: true },
+        { call: "closest(TreeNode(8, TreeNode(2), TreeNode(30, TreeNode(20))), 9)", expected: "8", hidden: true },
       ],
     },
   },

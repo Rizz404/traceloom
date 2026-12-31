@@ -1,4 +1,5 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "bfs-1" };
 const rules = {
@@ -207,6 +208,339 @@ def work(n):
         { call: "level_groups([[]], 0)", expected: "[[0]]", hidden: true },
         { call: "level_groups([[2, 1], [], [3], [], []], 0)", expected: "[[0], [2, 1], [3]]", hidden: true },
         { call: "level_groups([[1], [2], [0]], 2)", expected: "[[2], [0], [1]]", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-bfs-1-late-mark",
+    prompt: {
+      id: "BFS ini baru menandai vertex saat ia keluar dari queue. Tulis semua output program, satu baris per print().",
+      en: "This BFS marks a vertex only when it leaves the queue. Write everything the program prints, one line per print().",
+    },
+    ...varying(
+      [4, 2],
+      (int) => [int(3, 8), int(2, 5)],
+      ([k, s]) => ({
+        explanation: {
+          id: `Vertex 0 punya ${k} neighbor, dan masing-masing menunjuk ke ${s} vertex yang sama di level 2. Vertex level 2 belum ditandai selama level 1 diproses, jadi tiap vertex itu masuk ${k} kali. Total yang masuk queue 1 + ${k} + ${k * s} = ${1 + k + k * s}, padahal vertex berbeda hanya ${1 + k + s}. Tandai saat masuk queue agar tidak terjadi.`,
+          en: `Vertex 0 has ${k} neighbors, and each of them points at the same vertices on level 2 (${s} of them). A level 2 vertex is still unmarked while level 1 is processed, so each one enters ${k} times. In total 1 + ${k} + ${k * s} = ${1 + k + k * s} entries go into the queue, while there are only ${1 + k + s} different vertices. Mark on entry to avoid this.`,
+        },
+        task: {
+          type: "output",
+          code: `k = ${k}
+s = ${s}
+graph = [[]]
+for i in range(1, k + 1):
+    graph[0].append(i)
+    graph.append([])
+    for j in range(1, s + 1):
+        graph[i].append(k + j)
+for j in range(s):
+    graph.append([])
+seen = set()
+queue = [0]
+head = 0
+while head < len(queue):
+    seen.add(queue[head])
+    for v in graph[queue[head]]:
+        if v not in seen:
+            queue.append(v)
+    head += 1
+print(len(queue))
+print(len(seen))`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bfs-1-chain-middle",
+    prompt: {
+      id: "Graph ini berupa rantai tidak berarah 0, 1, 2, dan seterusnya, dan BFS mulai dari tengahnya. Tulis output program.",
+      en: "This graph is an undirected chain 0, 1, 2 and so on, and BFS starts in its middle. Write the output of the program.",
+    },
+    ...varying(
+      [8, 4],
+      (int) => {
+        const n = int(5, 10);
+        return [n, int(2, n - 2)];
+      },
+      ([n, s]) => ({
+        explanation: {
+          id: `List neighbor vertex di tengah rantai berisi vertex kiri lalu vertex kanan, jadi level 1 berisi ${s - 1} lalu ${s + 1}. BFS terus bergantian ke dua sisi selama keduanya masih punya vertex. Ia tidak menghabiskan satu sisi dulu.`,
+          en: `The neighbor list of a vertex inside the chain holds the left vertex and then the right one, so level 1 is ${s - 1} then ${s + 1}. BFS keeps taking turns between the two sides while both still have vertices. It does not finish one side first.`,
+        },
+        task: {
+          type: "output",
+          code: `from collections import deque
+
+n = ${n}
+graph = [[] for _ in range(n)]
+for i in range(1, n):
+    graph[i - 1].append(i)
+    graph[i].append(i - 1)
+seen = {${s}}
+queue = deque([${s}])
+order = []
+while queue:
+    u = queue.popleft()
+    order.append(u)
+    for v in graph[u]:
+        if v not in seen:
+            seen.add(v)
+            queue.append(v)
+print(order)`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bfs-1-waiting",
+    prompt: {
+      id: "Setelah memproses sebuah vertex, program mencetak vertex itu dan banyaknya vertex yang masih menunggu di queue. Tulis semua output program, satu baris per print().",
+      en: "After processing a vertex, the program prints it and the number of vertices still waiting in the queue. Write everything the program prints, one line per print().",
+    },
+    explanation: {
+      id: "len(queue) setelah popleft() dan penambahan neighbor adalah banyaknya yang masih antre. Saat 2 diproses, 1 masih menunggu, lalu 3 dan 5 bergabung di belakangnya. Karena itu angkanya naik menjadi 3.",
+      en: "len(queue) after popleft() and after adding the neighbors is the number still in line. When 2 is processed, 1 is still waiting, and 3 and 5 join behind it. That is why the number rises to 3.",
+    },
+    task: {
+      type: "output",
+      code: `from collections import deque
+
+graph = [[2, 1], [4], [3, 5], [], [6], [], []]
+seen = {0}
+queue = deque([0])
+while queue:
+    u = queue.popleft()
+    for v in graph[u]:
+        if v not in seen:
+            seen.add(v)
+            queue.append(v)
+    print(u, len(queue))`,
+    },
+  },
+  {
+    ...base,
+    id: "python-bfs-1-number-graph",
+    prompt: {
+      id: "Graph ini tidak disimpan: neighbor dari angka u adalah u + s lalu u * 2. Loop hanya memproses 4 vertex pertama. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].",
+      en: "This graph is not stored: the neighbors of a number u are u + s and then u * 2. The loop processes only the first 4 vertices. Fill in the variables right after the given line has run. Write a list like [1, 2].",
+    },
+    ...varying(
+      [6],
+      (int) => [int(2, 30)],
+      ([s]) => ({
+        explanation: {
+          id: `Vertex bisa berupa angka apa saja, dan neighbornya dihitung saat diperlukan. Dari ${s}, kedua langkah sama-sama menghasilkan ${2 * s}, jadi ia masuk sekali. Dari ${3 * s}, angka ${4 * s} sudah ada di seen dan hanya ${6 * s} yang masuk.`,
+          en: `A vertex can be any number, and its neighbors are worked out when needed. From ${s}, both moves give ${2 * s}, so it enters once. From ${3 * s}, the number ${4 * s} is already in seen and only ${6 * s} enters.`,
+        },
+        task: {
+          type: "trace",
+          code: `s = ${s}
+seen = {s}
+queue = [s]
+for head in range(4):
+    u = queue[head]
+    for v in [u + s, u * 2]:
+        if v not in seen:
+            seen.add(v)
+            queue.append(v)
+    print(u)`,
+          checkpoints: [
+            { line: 10, visit: 2, variables: ["u", "queue"] },
+            { line: 10, visit: 3, variables: ["u", "queue"] },
+            { line: 10, visit: 4, variables: ["u", "queue"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bfs-1-level-size",
+    prompt: {
+      id: "Program ini mencatat ukuran level sebelum memprosesnya. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].",
+      en: "This program notes the size of a level before processing it. Fill in the variables right after the given line has run. Write a list like [1, 2].",
+    },
+    explanation: {
+      id: "size dihitung sekali di awal level, sehingga vertex yang ditambahkan selama level itu tidak ikut diproses sekarang. Setiap putaran while menghabiskan tepat satu level, dan head bertambah sebanyak size.",
+      en: "size is computed once at the start of a level, so vertices added during that level are not processed yet. Every turn of the while loop uses up exactly one level, and head grows by size.",
+    },
+    task: {
+      type: "trace",
+      code: `graph = [[3, 2, 1], [], [5, 4], [4], [6], [], []]
+seen = {0}
+queue = [0]
+head = 0
+while head < len(queue):
+    size = len(queue) - head
+    for _ in range(size):
+        for v in graph[queue[head]]:
+            if v not in seen:
+                seen.add(v)
+                queue.append(v)
+        head += 1
+    print(size)`,
+      checkpoints: [
+        { line: 13, visit: 1, variables: ["size", "head", "queue"] },
+        { line: 13, visit: 2, variables: ["size", "head", "queue"] },
+        { line: 13, visit: 3, variables: ["size", "head", "queue"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-bfs-1-stack-swap",
+    prompt: {
+      id: "Program ini mirip BFS, tetapi mengambil vertex dengan pop(), yaitu dari belakang list.",
+      en: "This program looks like BFS, but takes vertices with pop(), from the back of the list.",
+    },
+    code: `graph = [[2, 1], [3], [4], [], []]
+seen = {0}
+todo = [0]
+while todo:
+    u = todo.pop()
+    print(u)
+    for v in graph[u]:
+        if v not in seen:
+            seen.add(v)
+            todo.append(v)`,
+    choices: [
+      {
+        prompt: { id: "Urutan yang dicetak", en: "The order printed" },
+        options: [
+          { id: "0, 1, 3, 2, 4", en: "0, 1, 3, 2, 4" },
+          { id: "0, 2, 1, 4, 3", en: "0, 2, 1, 4, 3" },
+          { id: "0, 2, 4, 1, 3", en: "0, 2, 4, 1, 3" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "pop() membuat list menjadi stack: yang terakhir ditemukan diproses lebih dulu. Setelah 0, vertex 1 diambil sebelum 2, lalu langsung turun ke 3. Urutannya tidak lagi level demi level, karena itu BFS harus memakai queue.",
+      en: "pop() turns the list into a stack: what was found last is processed first. After 0, vertex 1 is taken before 2, and then it goes straight down to 3. The order is no longer level by level, which is why BFS needs a queue.",
+    },
+    task: { type: "choice", answers: [0] },
+  },
+  {
+    ...base,
+    id: "python-bfs-1-level-of",
+    prompt: {
+      id: "Graph ini berarah. BFS mulai dari vertex 0.",
+      en: "This graph is directed. BFS starts at vertex 0.",
+    },
+    code: `graph = [
+    [2, 1],  # 0
+    [3],     # 1
+    [4],     # 2
+    [0],     # 3
+    [1],     # 4
+]`,
+    choices: [
+      {
+        prompt: { id: "Level vertex 3", en: "The level of vertex 3" },
+        options: [
+          { id: "4", en: "4" },
+          { id: "1", en: "1" },
+          { id: "2", en: "2" },
+        ],
+      },
+      {
+        prompt: { id: "Vertex di level 2", en: "The vertices on level 2" },
+        options: [
+          { id: "Hanya 4", en: "Only 4" },
+          { id: "4 dan 3", en: "4 and 3" },
+          { id: "4 dan 1", en: "4 and 1" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Level adalah jumlah edge paling sedikit. Ada edge langsung 0 -> 1, jadi 1 di level 1 dan 3 di level 2, walaupun jalur 0, 2, 4, 1, 3 lebih panjang. Vertex 4 juga di level 2, lewat 2.",
+      en: "A level is the fewest number of edges. There is a direct edge 0 -> 1, so 1 is on level 1 and 3 on level 2, although the route 0, 2, 4, 1, 3 is longer. Vertex 4 is on level 2 too, through 2.",
+    },
+    task: { type: "choice", answers: [2, 1] },
+  },
+  {
+    ...base,
+    id: "python-bfs-1-fix-start-mark",
+    prompt: {
+      id: "count_reachable(graph, start) harus mengembalikan banyaknya vertex yang bisa dicapai dari start, termasuk start. Graph boleh punya cycle. Kode ini salah, perbaiki.",
+      en: "count_reachable(graph, start) should return the number of vertices reachable from start, including start. The graph may have cycles. This code is wrong, fix it.",
+    },
+    starter: `def count_reachable(graph, start):
+    seen = set()
+    queue = [start]
+    head = 0
+    while head < len(queue):
+        for v in graph[queue[head]]:
+            if v not in seen:
+                seen.add(v)
+                queue.append(v)
+        head += 1
+    return len(queue)`,
+    solution: `def count_reachable(graph, start):
+    seen = {start}
+    queue = [start]
+    head = 0
+    while head < len(queue):
+        for v in graph[queue[head]]:
+            if v not in seen:
+                seen.add(v)
+                queue.append(v)
+        head += 1
+    return len(queue)`,
+    explanation: {
+      id: "start sudah ada di queue tetapi belum ditandai. Kalau ada jalan kembali ke start, ia masuk queue untuk kedua kalinya dan terhitung dua kali. Masukkan start ke seen sejak awal.",
+      en: "start is already in the queue but not marked. When some path leads back to it, it enters the queue a second time and is counted twice. Put start in seen from the beginning.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "count_reachable([[1], [0]], 0)", expected: "2" },
+        { call: "count_reachable([[1], [2], []], 0)", expected: "3" },
+        { call: "count_reachable([[]], 0)", expected: "1", hidden: true },
+        { call: "count_reachable([[0]], 0)", expected: "1", hidden: true },
+        { call: "count_reachable([[1, 2], [0, 2], [0, 1], []], 1)", expected: "3", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-bfs-1-nearest-target",
+    prompt: {
+      id: `${rules.id} Tulis nearest_target(graph, start, targets) yang mengembalikan vertex pertama dalam urutan BFS dari start yang ada di targets. start sendiri juga dihitung. Jika tidak ada target yang bisa dicapai, kembalikan -1.`,
+      en: `${rules.en} Write nearest_target(graph, start, targets), which returns the first vertex in BFS order from start that is in targets. start itself counts too. If no target can be reached, return -1.`,
+    },
+    starter: `def nearest_target(graph, start, targets):
+    pass`,
+    solution: `def nearest_target(graph, start, targets):
+    seen = {start}
+    queue = [start]
+    head = 0
+    while head < len(queue):
+        u = queue[head]
+        if u in targets:
+            return u
+        for v in graph[u]:
+            if v not in seen:
+                seen.add(v)
+                queue.append(v)
+        head += 1
+    return -1`,
+    explanation: {
+      id: "BFS memproses vertex dari yang terdekat, jadi target pertama yang keluar dari queue adalah yang paling dekat. Urutan isi targets tidak menentukan apa-apa. Pencarian ke dalam bisa lebih dulu menemukan target yang jauh.",
+      en: "BFS processes vertices from the nearest one, so the first target to leave the queue is a closest one. The order inside targets decides nothing. A depth first search could find a far target first.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "nearest_target([[1, 2], [3], [], []], 0, [3, 2])", expected: "2" },
+        { call: "nearest_target([[1], [], [0]], 0, [2])", expected: "-1" },
+        { call: "nearest_target([[1], [0]], 0, [0])", expected: "0", hidden: true },
+        { call: "nearest_target([[2, 1], [], []], 0, [1, 2])", expected: "2", hidden: true },
+        { call: "nearest_target([[1], [2], [3], []], 0, [])", expected: "-1", hidden: true },
       ],
     },
   },

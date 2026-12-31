@@ -1,6 +1,15 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "backtracking-2" };
+const predict = {
+  id: "Tulis semua output program, satu baris per `print()`.",
+  en: "Write everything the program prints, one line per `print()`.",
+};
+const fill = {
+  id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+  en: "Fill in the variables right after the given line has run.",
+};
 
 export const backtracking2: LevelContent = {
   lesson: {
@@ -250,6 +259,341 @@ print(found)`,
           { call: "brackets(3)", expected: '["((()))", "(()())", "(())()", "()(())", "()()()"]' },
           { call: "brackets(0)", expected: '[""]', hidden: true },
           { call: "brackets(1)", expected: '["()"]', hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-backtracking-2-check-at-start",
+      prompt: predict,
+      ...varying(
+        [4, 5, 0],
+        (int) => [int(2, 8), int(2, 8), int(0, 1)],
+        ([a, b, d]) => {
+          const cap = Math.max(a, b) + d;
+          return {
+            explanation: {
+              id: `Pemeriksaan ada di awal function, jadi pemanggilan dengan total ${a + b} tetap terjadi. Ia mencetak ${a + b} dulu, baru berhenti karena lebih dari ${cap}. Jadi angka 1 tidak pernah ditambahkan ke total itu. Kalau pemeriksaan dilakukan sebelum memanggil, ${a + b} tidak akan muncul sama sekali.`,
+              en: `The check sits at the start of the function, so the call with total ${a + b} still happens. It prints ${a + b} first and only then stops, because it is above ${cap}. So the 1 is never added to that total. With a check before the call, ${a + b} would not appear at all.`,
+            },
+            task: {
+              type: "output",
+              code: `weights = [${a}, ${b}, 1]
+def pack(i, total):
+    print(total)
+    if total > ${cap} or i == len(weights):
+        return
+    pack(i + 1, total + weights[i])
+    pack(i + 1, total)
+
+pack(0, 0)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-backtracking-2-sorted-break",
+      prompt: predict,
+      ...varying(
+        [3, 1, 3],
+        (int) => [int(2, 6), int(1, 3), int(1, 4)],
+        ([a, gap, extra]) => {
+          const b = a + gap;
+          const c = a + b + extra;
+          return {
+            explanation: {
+              id: `Setiap angka dicetak sebelum diperiksa. List sudah terurut, jadi saat ${c} terlalu besar, \`break\` menghentikan seluruh loop itu. Angka ${c + 1} tidak pernah dicetak. \`continue\` akan tetap mencobanya walau percuma.`,
+              en: `Each number is printed before it is checked. The list is sorted, so once ${c} is too big, \`break\` ends that whole loop. ${c + 1} is never printed. \`continue\` would still try it for nothing.`,
+            },
+            task: {
+              type: "output",
+              code: `prices = [${a}, ${b}, ${c}, ${c + 1}]
+def shop(start, spent):
+    for i in range(start, len(prices)):
+        print(prices[i])
+        if spent + prices[i] > ${a + b}:
+            break
+        shop(i + 1, spent + prices[i])
+
+shop(0, 0)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-backtracking-2-first-answer",
+      prompt: predict,
+      ...varying(
+        4,
+        (int) => int(2, 30),
+        (a) => ({
+          explanation: {
+            id: `Begitu total ${2 * a + 2} ditemukan, \`True\` diteruskan ke atas. \`or\` tidak menjalankan sisi kanannya kalau sisi kiri sudah \`True\`, jadi cabang lain tidak dijelajahi. Termasuk cabang yang melewati ${a} di pemanggilan pertama.`,
+            en: `As soon as the total ${2 * a + 2} is found, \`True\` is passed upwards. \`or\` does not run its right side when the left side is already \`True\`, so no other branch is explored. That includes the branch that skips ${a} in the first call.`,
+          },
+          task: {
+            type: "output",
+            code: `nums = [${a}, ${a + 1}, ${a + 2}]
+def search(i, total):
+    print(total)
+    if total == ${2 * a + 2}:
+        return True
+    if i == len(nums) or total > ${2 * a + 2}:
+        return False
+    return search(i + 1, total + nums[i]) or search(i + 1, total)
+
+print(search(0, 0))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-backtracking-2-gap-trace",
+      prompt: {
+        id: "Aturannya: dua angka bersebelahan harus berselisih minimal 2. `abs` memberi selisih tanpa tanda minus. " + fill.id,
+        en: "The rule: two neighbors must differ by at least 2. `abs` gives the difference without a minus sign. " + fill.en,
+      },
+      ...varying(
+        5,
+        (int) => int(2, 30),
+        (x) => ({
+          explanation: {
+            id: `\`skipped\` bertambah setiap kali sebuah pilihan ditolak. Setelah ${x}, angka ${x} dan ${x + 1} ditolak. Setelah ${x + 1}, ketiga angka ditolak, jadi cabang itu buntu. Setelah ${x + 2}, hanya ${x} yang lolos.`,
+            en: `\`skipped\` goes up every time a choice is rejected. After ${x}, both ${x} and ${x + 1} are rejected. After ${x + 1}, all three numbers are rejected, so that branch is a dead end. After ${x + 2}, only ${x} passes.`,
+          },
+          task: {
+            type: "trace",
+            code: `digits = [${x}, ${x + 1}, ${x + 2}]
+skipped = 0
+def go(last, size):
+    global skipped
+    if size == 2:
+        return
+    for d in digits:
+        if size > 0 and abs(d - last) < 2:
+            skipped += 1
+            continue
+        go(d, size + 1)
+
+go(0, 0)`,
+            checkpoints: [
+              { line: 9, visit: 2, variables: ["d", "last", "skipped"] },
+              { line: 9, visit: 4, variables: ["d", "last", "skipped"] },
+              { line: 9, visit: 6, variables: ["d", "last", "skipped"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-backtracking-2-cannot-reach",
+      prompt: {
+        id: "Program mencari subset dengan total minimal `target`. `rest` adalah jumlah angka yang belum diputuskan. " + fill.id,
+        en: "The program looks for subsets with a total of at least `target`. `rest` is the sum of the numbers not decided yet. " + fill.en,
+      },
+      ...varying(
+        [7, 6, 3],
+        (int) => [int(5, 9), int(5, 9), int(1, 4)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `\`total + rest\` adalah total terbesar yang masih bisa dicapai. Melewati ${b} membuat batas itu ${a + c}, kurang dari ${a + b}, jadi cabang dipangkas. Melewati ${a} membuat batasnya ${b + c}, juga terlalu kecil. Di sini yang dipangkas adalah total yang tidak mungkin cukup, bukan yang kebesaran.`,
+            en: `\`total + rest\` is the largest total still possible. Skipping ${b} makes that limit ${a + c}, below ${a + b}, so the branch is cut. Skipping ${a} makes it ${b + c}, also too small. Here the cut is for totals that can never be enough, not for totals that are too big.`,
+          },
+          task: {
+            type: "trace",
+            code: `nums = [${a}, ${b}, ${c}]
+target = ${a + b}
+cut = 0
+def go(i, total, rest):
+    global cut
+    if total + rest < target:
+        cut += 1
+        return
+    if i == len(nums):
+        return
+    go(i + 1, total + nums[i], rest - nums[i])
+    go(i + 1, total, rest - nums[i])
+
+go(0, 0, ${a + b + c})`,
+            checkpoints: [
+              { line: 7, visit: 1, variables: ["i", "total", "rest"] },
+              { line: 7, visit: 2, variables: ["i", "total", "rest"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-backtracking-2-call-count",
+      prompt: {
+        id: "Hitung berapa kali `go` dipanggil, termasuk pemanggilan pertama.",
+        en: "Count how many times `go` is called, including the first call.",
+      },
+      code: `def go(text):
+    if len(text) == 4:
+        return
+    go(text + "0")
+    if not text.endswith("1"):
+        go(text + "1")
+
+go("")`,
+      choices: [
+        {
+          prompt: {
+            id: "Kalau syarat `if not text.endswith(\"1\")` dihapus, sehingga `go(text + \"1\")` selalu jalan",
+            en: "If the condition `if not text.endswith(\"1\")` is removed, so `go(text + \"1\")` always runs",
+          },
+          options: [
+            { id: "16", en: "16" },
+            { id: "30", en: "30" },
+            { id: "31", en: "31" },
+          ],
+        },
+        {
+          prompt: { id: "Program seperti yang tertulis", en: "The program as written" },
+          options: [
+            { id: "19", en: "19" },
+            { id: "8", en: "8" },
+            { id: "24", en: "24" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Tanpa syarat, tiap pemanggilan sampai panjang 4 bercabang dua: 1 + 2 + 4 + 8 + 16 = 31 pemanggilan. Dengan pruning, jumlah teks per panjang adalah 1, 2, 3, 5, dan 8, totalnya 19. Yang hilang bukan hanya teks akhir, tetapi juga pemanggilan di atasnya.",
+        en: "Without the condition every call below length 4 splits in two: 1 + 2 + 4 + 8 + 16 = 31 calls. With pruning the number of texts per length is 1, 2, 3, 5 and 8, which makes 19. Not only final texts disappear, but the calls above them too.",
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "python-backtracking-2-early-rule",
+      prompt: {
+        id: "Sebuah backtracking menyusun string dari 0 dan 1, satu karakter per pemanggilan, sampai panjang 5. Untuk aturan mana string yang belum lengkap aman dibuang begitu ia melanggar?",
+        en: "A backtracking search builds strings from 0 and 1, one character per call, up to length 5. For which rule is it safe to drop an unfinished string as soon as it breaks the rule?",
+      },
+      choices: [
+        {
+          prompt: { id: "Aturan", en: "Rule" },
+          options: [
+            { id: "Ada tepat dua angka 1", en: "There are exactly two 1s" },
+            { id: "Karakter pertama dan terakhir sama", en: "The first and last characters are equal" },
+            { id: "Ada paling banyak dua angka 1", en: "There are at most two 1s" },
+            { id: "Jumlah angka 0 ganjil", en: "The number of 0s is odd" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Kalau angka 1 sudah tiga, menambah karakter tidak akan menguranginya. Aturan lain masih bisa terpenuhi nanti. Misalnya string tanpa angka 1 belum punya \"tepat dua\", tetapi bisa mendapatkannya.",
+        en: "Once there are three 1s, adding characters never lowers the count. The other rules can still be met later. For example a string with no 1 does not have \"exactly two\" yet, but it can get there.",
+      },
+      task: { type: "choice", answers: [2] },
+    },
+    {
+      ...base,
+      id: "python-backtracking-2-break-bug",
+      prompt: {
+        id: "`count_sums(nums, target)` harus mengembalikan banyaknya subset (dipilih per posisi) yang jumlahnya tepat `target`. Semua angka positif, urutannya acak, dan `nums` boleh kosong. `target` ≥ 0, dan untuk `target` = 0 hasilnya 1 (subset kosong). Cari dan perbaiki bug pada pemangkasannya.",
+        en: "`count_sums(nums, target)` must return how many subsets (picked by position) add up to exactly `target`. All numbers are positive, in no particular order, and `nums` may be empty. `target` ≥ 0, and for `target` = 0 the result is 1 (the empty subset). Find and fix the bug in the pruning.",
+      },
+      starter: `def count_sums(nums, target):
+    count = 0
+
+    def go(start, total):
+        nonlocal count
+        if total == target:
+            count += 1
+            return
+        for i in range(start, len(nums)):
+            if total + nums[i] > target:
+                break
+            go(i + 1, total + nums[i])
+
+    go(0, 0)
+    return count`,
+      solution: `def count_sums(nums, target):
+    count = 0
+
+    def go(start, total):
+        nonlocal count
+        if total == target:
+            count += 1
+            return
+        for i in range(start, len(nums)):
+            if total + nums[i] > target:
+                continue
+            go(i + 1, total + nums[i])
+
+    go(0, 0)
+    return count`,
+      explanation: {
+        id: "`break` hanya aman kalau angkanya terurut naik: baru saat itu semua angka berikutnya pasti juga terlalu besar. Di list acak, angka kecil bisa ada di belakang angka besar. Pakai `continue`, atau urutkan dulu.",
+        en: "`break` is safe only when the numbers are sorted ascending: only then are all later numbers too big as well. In an unsorted list a small number can sit behind a big one. Use `continue`, or sort first.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "count_sums([5, 1, 2], 3)", expected: "1" },
+          { call: "count_sums([1, 2, 3], 3)", expected: "2" },
+          { call: "count_sums([4, 2, 3, 1], 5)", expected: "2", hidden: true },
+          { call: "count_sums([], 0)", expected: "1", hidden: true },
+          { call: "count_sums([7, 8], 6)", expected: "0", hidden: true },
+          { call: "count_sums([2, 2, 2], 4)", expected: "3", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-backtracking-2-queens",
+      prompt: {
+        id: "`count_queens(n)` harus mengembalikan banyaknya cara menaruh `n` ratu di papan `n` × `n` sehingga tidak ada dua ratu di baris, kolom, atau diagonal yang sama. `n` dari 1 sampai 6. Kalau tidak ada cara, hasilnya 0.",
+        en: "`count_queens(n)` must return the number of ways to place `n` queens on an `n` × `n` board so that no two share a row, column or diagonal. `n` is from 1 to 6. If there is no way, the result is 0.",
+      },
+      starter: `def count_queens(n):
+    return 0`,
+      solution: `def count_queens(n):
+    cols = []
+    count = 0
+
+    def safe(col):
+        row = len(cols)
+        for r in range(row):
+            if cols[r] == col or abs(cols[r] - col) == row - r:
+                return False
+        return True
+
+    def go():
+        nonlocal count
+        if len(cols) == n:
+            count += 1
+            return
+        for col in range(n):
+            if not safe(col):
+                continue
+            cols.append(col)
+            go()
+            cols.pop()
+
+    go()
+    return count`,
+      explanation: {
+        id: "Isi satu baris per level, jadi aturan baris otomatis terpenuhi. Sebelum memanggil, periksa kolom dan diagonal terhadap ratu yang sudah ada. Dua ratu satu diagonal kalau selisih kolomnya sama dengan selisih barisnya.",
+        en: "Fill one row per level, so the row rule holds by itself. Before the call, check the column and diagonals against the queens already placed. Two queens share a diagonal when their column difference equals their row difference.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "count_queens(4)", expected: "2" },
+          { call: "count_queens(1)", expected: "1" },
+          { call: "count_queens(2)", expected: "0", hidden: true },
+          { call: "count_queens(5)", expected: "10", hidden: true },
+          { call: "count_queens(6)", expected: "4", hidden: true },
         ],
       },
     },

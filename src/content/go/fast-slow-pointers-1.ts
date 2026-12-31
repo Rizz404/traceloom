@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "fast-slow-pointers-1" };
 const predict = {
@@ -327,6 +328,440 @@ func cycleLength(head *Node) int {
           { call: "cycleLength(makeList([]int{9}, 0))", expected: "1", hidden: true },
           { call: "cycleLength(makeList([]int{2, 2, 2, 2}, 0))", expected: "4", hidden: true },
           { call: "cycleLength(makeList(make([]int, 5000), 10))", expected: "4990", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-fast-slow-pointers-1-fast-end",
+      prompt: predict,
+      ...varying(
+        [7, 3, 7],
+        (int) => [int(1, 9), int(2, 9), int(0, 1) * 2 + 5],
+        ([start, step, n]) => {
+          const values = Array.from({ length: n + 1 }, (_, i) => start + i * step);
+          const half = (n - 1) / 2;
+          return {
+            explanation: {
+              id: `Pada list dengan panjang ganjil (${n} node), \`fast\` berhenti di node terakhir, ${values[n - 1]}, dan \`slow\` tepat di tengah, ${values[half]}. Pada panjang genap (${n + 1} node), \`fast\` melompat keluar list menjadi \`nil\`, dan \`slow\` berada di tengah kedua, ${values[half + 1]}.`,
+              en: `With an odd length (${n} nodes), \`fast\` stops on the last node, ${values[n - 1]}, and \`slow\` is exactly in the middle, ${values[half]}. With an even length (${n + 1} nodes), \`fast\` jumps off the list and becomes \`nil\`, and \`slow\` is on the second middle, ${values[half + 1]}.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+${node}
+func show(values []int) {
+	var head *Node
+	for i := len(values) - 1; i >= 0; i-- {
+		head = &Node{Value: values[i], Next: head}
+	}
+	slow := head
+	fast := head
+	for fast != nil && fast.Next != nil {
+		slow = slow.Next
+		fast = fast.Next.Next
+	}
+	if fast == nil {
+		fmt.Println(slow.Value, "nil")
+	} else {
+		fmt.Println(slow.Value, fast.Value)
+	}
+}
+
+func main() {
+	show([]int{${values.slice(0, n).join(", ")}})
+	show([]int{${values.join(", ")}})
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-fast-slow-pointers-1-delete-middle",
+      prompt: predict,
+      ...varying(
+        [6, 4],
+        (int) => [int(1, 9), int(1, 9)],
+        ([s, d]) => {
+          const values = [3, 0, 5, 1, 4, 2].map((k) => s + k * d);
+          return {
+            explanation: {
+              id: `\`prev\` selalu berada satu node di belakang \`slow\`. Loop berhenti dengan \`slow\` di node keempat, ${values[3]}, yaitu tengah kedua dari 6 node. \`prev.Next = slow.Next\` melewati node itu, jadi ${values[3]} tidak dicetak.`,
+              en: `\`prev\` always stays one node behind \`slow\`. The loop stops with \`slow\` on the fourth node, ${values[3]}, the second middle of 6 nodes. \`prev.Next = slow.Next\` skips that node, so ${values[3]} is not printed.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+${node}
+func main() {
+	values := []int{${values.join(", ")}}
+	var head *Node
+	for i := len(values) - 1; i >= 0; i-- {
+		head = &Node{Value: values[i], Next: head}
+	}
+	var prev *Node
+	slow := head
+	fast := head
+	for fast != nil && fast.Next != nil {
+		prev = slow
+		slow = slow.Next
+		fast = fast.Next.Next
+	}
+	prev.Next = slow.Next
+	for current := head; current != nil; current = current.Next {
+		fmt.Println(current.Value)
+	}
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-fast-slow-pointers-1-three-steps",
+      prompt: predict,
+      ...varying(
+        [2, 5, 8],
+        (int) => [int(1, 9), int(2, 5), int(7, 12)],
+        ([start, step, n]) => {
+          const values = Array.from({ length: n }, (_, i) => start + i * step);
+          const turns = Math.floor(n / 3);
+          return {
+            explanation: {
+              id: `Di sini \`fast\` maju tiga node setiap \`slow\` maju satu, jadi \`slow\` berhenti di sekitar sepertiga list, bukan di tengah. Loop berjalan ${turns} kali, dan \`slow\` berada di index ${turns}, yaitu ${values[turns]}.`,
+              en: `Here \`fast\` moves three nodes each time \`slow\` moves one, so \`slow\` stops about a third of the way, not in the middle. The loop runs ${turns} times, and \`slow\` is at index ${turns}, which holds ${values[turns]}.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+${node}
+func main() {
+	values := []int{${values.join(", ")}}
+	var head *Node
+	for i := len(values) - 1; i >= 0; i-- {
+		head = &Node{Value: values[i], Next: head}
+	}
+	slow := head
+	fast := head
+	for fast != nil && fast.Next != nil && fast.Next.Next != nil {
+		slow = slow.Next
+		fast = fast.Next.Next.Next
+	}
+	fmt.Println(slow.Value)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-fast-slow-pointers-1-cycle-start",
+      prompt: {
+        id: "`nextPos[i]` adalah posisi setelah posisi `i`. Setelah `slow` dan `fast` bertemu, penunjuk `a` mulai dari 0 dan `b` dari titik temu, lalu keduanya maju SATU langkah sampai bertemu. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "`nextPos[i]` is the position that follows position `i`. After `slow` and `fast` meet, pointer `a` starts at 0 and `b` at the meeting point, then both move ONE step until they meet. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [3, 4],
+        (int) => [int(3, 6), int(1, 6)],
+        ([tail, extra]) => {
+          const size = tail + extra;
+          const next = Array.from({ length: tail + size }, (_, i) => (i + 1 < tail + size ? i + 1 : tail));
+          const code = `package main
+
+import "fmt"
+
+func main() {
+	nextPos := []int{${next.join(", ")}}
+	slow := 0
+	fast := 0
+	for {
+		slow = nextPos[slow]
+		fast = nextPos[nextPos[fast]]
+		if slow == fast {
+			break
+		}
+	}
+	a := 0
+	b := slow
+	for a != b {
+		a = nextPos[a]
+		b = nextPos[b]
+	}
+	fmt.Println(a)
+}`;
+          const line = code.split("\n").indexOf("		b = nextPos[b]") + 1;
+          return {
+            explanation: {
+              id: `\`slow\` dan \`fast\` bertemu di posisi ${size}, masih di tengah cycle. Dari sana, \`b\` dan \`a\` yang sama-sama maju satu langkah bertemu di posisi ${tail}, yaitu awal cycle. Ini berlaku untuk bentuk list apa pun yang punya cycle.`,
+              en: `\`slow\` and \`fast\` meet at position ${size}, somewhere inside the cycle. From there, \`b\` and \`a\`, both moving one step, meet at position ${tail}, the start of the cycle. This works for any list shape that has a cycle.`,
+            },
+            task: {
+              type: "trace",
+              code,
+              checkpoints: [
+                { line, visit: 1, variables: ["a", "b"] },
+                { line, visit: 2, variables: ["a", "b"] },
+                { line, visit: 3, variables: ["a", "b"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-fast-slow-pointers-1-first-half-sum",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [8, 5, 1, 3, 9, 2, 6],
+        (int) => Array.from({ length: 7 }, () => int(1, 9)),
+        (values) => {
+          const code = `package main
+
+import "fmt"
+
+${node}
+func main() {
+	values := []int{${values.join(", ")}}
+	var head *Node
+	for i := len(values) - 1; i >= 0; i-- {
+		head = &Node{Value: values[i], Next: head}
+	}
+	slow := head
+	fast := head
+	sum := 0
+	for fast != nil && fast.Next != nil {
+		v := slow.Value
+		sum += v
+		slow = slow.Next
+		fast = fast.Next.Next
+	}
+	fmt.Println(sum)
+}`;
+          const line = code.split("\n").indexOf("		sum += v") + 1;
+          return {
+            explanation: {
+              id: `\`slow\` dibaca sebelum maju, jadi \`sum\` mengumpulkan node di depan tengah. Loop berjalan 3 kali untuk 7 node, sehingga hasil akhirnya ${values[0] + values[1] + values[2]}. Node tengah, ${values[3]}, tidak ikut dijumlahkan.`,
+              en: `\`slow\` is read before it moves, so \`sum\` collects the nodes before the middle. The loop runs 3 times for 7 nodes, so the final result is ${values[0] + values[1] + values[2]}. The middle node, ${values[3]}, is not added.`,
+            },
+            task: {
+              type: "trace",
+              code,
+              checkpoints: [
+                { line, visit: 1, variables: ["v", "sum"] },
+                { line, visit: 2, variables: ["v", "sum"] },
+                { line, visit: 3, variables: ["v", "sum"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-fast-slow-pointers-1-two-bugs",
+      prompt: {
+        id: "Dua function deteksi cycle di bawah ini salah. `slow` dan `fast` mulai di `head`.",
+        en: "Both cycle detection functions below are wrong. `slow` and `fast` start at `head`.",
+      },
+      code: `package main
+
+${node}
+func checkA(head *Node) bool {
+	slow := head
+	fast := head
+	for fast != nil && fast.Next != nil {
+		slow = slow.Next
+		fast = fast.Next.Next
+		if fast != nil && slow.Value == fast.Value {
+			return true
+		}
+	}
+	return false
+}
+
+func checkB(head *Node) bool {
+	slow := head
+	fast := head
+	for fast != nil && fast.Next != nil {
+		if slow == fast {
+			return true
+		}
+		slow = slow.Next
+		fast = fast.Next.Next
+	}
+	return false
+}
+
+func main() {}`,
+      choices: [
+        {
+          prompt: { id: "Hasil `checkA` untuk list 2, 6, 2, 6, 2 tanpa cycle", en: "Result of `checkA` for the list 2, 6, 2, 6, 2 with no cycle" },
+          options: [
+            { id: "`false`", en: "`false`" },
+            { id: "`true`", en: "`true`" },
+            { id: "Loop tidak pernah berhenti", en: "The loop never ends" },
+          ],
+        },
+        {
+          prompt: { id: "List mana yang membuat `checkB` mengembalikan `true`?", en: "For which lists does `checkB` return `true`?" },
+          options: [
+            { id: "Hanya list yang punya cycle", en: "Only lists with a cycle" },
+            { id: "Hanya list dengan panjang genap", en: "Only lists of even length" },
+            { id: "Tidak ada list", en: "No list" },
+            { id: "Semua list dengan minimal 2 node", en: "Every list with at least 2 nodes" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`checkA` membandingkan `Value`, jadi dua node berbeda yang sama-sama berisi 2 dianggap bertemu pada putaran kedua. `checkB` membandingkan sebelum bergerak, padahal keduanya mulai di node yang sama, jadi langsung `true` begitu loop dimasuki.",
+        en: "`checkA` compares `Value`, so two different nodes that both hold 2 count as a meeting in the second turn. `checkB` compares before moving, but both start on the same node, so it returns `true` as soon as the loop is entered.",
+      },
+      task: { type: "choice", answers: [1, 3] },
+    },
+    {
+      ...base,
+      id: "go-fast-slow-pointers-1-turns",
+      prompt: {
+        id: "`slow` maju 1 node dan `fast` maju 2 node per putaran.",
+        en: "`slow` moves 1 node and `fast` moves 2 nodes per turn.",
+      },
+      choices: [
+        {
+          prompt: { id: "Keduanya sudah di dalam cycle berisi 12 node. Dengan mengikuti `Next`, `fast` perlu 5 langkah untuk sampai ke node `slow`. Berapa putaran lagi sampai bertemu?", en: "Both are inside a cycle of 12 nodes. Following `Next`, `fast` is 5 steps behind the node of `slow`. How many more turns until they meet?" },
+          options: [
+            { id: "3", en: "3" },
+            { id: "7", en: "7" },
+            { id: "5", en: "5" },
+            { id: "12", en: "12" },
+          ],
+        },
+        {
+          prompt: { id: "List tanpa cycle berisi 15 node. Berapa kali loop pencari tengah berjalan?", en: "A list with no cycle has 15 nodes. How many times does the middle finding loop run?" },
+          options: [
+            { id: "8", en: "8" },
+            { id: "14", en: "14" },
+            { id: "15", en: "15" },
+            { id: "7", en: "7" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Setiap putaran, `fast` mendekat tepat 1 langkah (maju 2, sementara `slow` maju 1), jadi jarak 5 habis dalam 5 putaran. Pada 15 node, `fast` berada di index 0, 2, 4, 6, 8, 10, 12, 14, yaitu 7 kali melompat.",
+        en: "Each turn `fast` gains exactly 1 step (it moves 2 while `slow` moves 1), so a gap of 5 is gone in 5 turns. With 15 nodes, `fast` is at index 0, 2, 4, 6, 8, 10, 12, 14, which is 7 jumps.",
+      },
+      task: { type: "choice", answers: [2, 3] },
+    },
+    {
+      ...base,
+      id: "go-fast-slow-pointers-1-happy",
+      prompt: {
+        id: "Ganti sebuah angka dengan jumlah kuadrat digitnya, berulang-ulang (19 menjadi 82, lalu 68, 100, 1). Angka disebut happy jika akhirnya mencapai 1. Kalau tidak, deretnya berputar terus dalam sebuah cycle. Tulis `isHappy(n int) bool` untuk `n` >= 1. `squareSum` sudah disediakan. Latih teknik fast dan slow pada deret angka ini.",
+        en: "Replace a number with the sum of the squares of its digits, again and again (19 becomes 82, then 68, 100, 1). A number is happy when this reaches 1. Otherwise the sequence goes around a cycle forever. Write `isHappy(n int) bool` for `n` >= 1. `squareSum` is given. Practice the fast and slow technique on this sequence.",
+      },
+      starter: `func squareSum(x int) int {
+	total := 0
+	for x > 0 {
+		total += (x % 10) * (x % 10)
+		x /= 10
+	}
+	return total
+}
+
+func isHappy(n int) bool {
+	return false
+}`,
+      solution: `func squareSum(x int) int {
+	total := 0
+	for x > 0 {
+		total += (x % 10) * (x % 10)
+		x /= 10
+	}
+	return total
+}
+
+func isHappy(n int) bool {
+	slow := n
+	fast := squareSum(n)
+	for fast != 1 && slow != fast {
+		slow = squareSum(slow)
+		fast = squareSum(squareSum(fast))
+	}
+	return fast == 1
+}`,
+      explanation: {
+        id: "Deret angka ini seperti linked list: `squareSum` berperan sebagai `Next`. Kalau `fast` sampai ke 1, angkanya happy. Kalau `slow` bertemu `fast` sebelum itu, deretnya terjebak di cycle.",
+        en: "This sequence is like a linked list: `squareSum` plays the part of `Next`. When `fast` reaches 1 the number is happy. When `slow` meets `fast` before that, the sequence is stuck in a cycle.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "isHappy(19)", expected: "true" },
+          { call: "isHappy(2)", expected: "false" },
+          { call: "isHappy(1)", expected: "true", hidden: true },
+          { call: "isHappy(7)", expected: "true", hidden: true },
+          { call: "isHappy(4)", expected: "false", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-fast-slow-pointers-1-fix-middle",
+      prompt: {
+        id: "`middleValue(head *Node) int` harus mengembalikan `Value` node tengah (tengah kedua jika panjangnya genap), atau -1 jika list kosong. List tidak punya cycle. Kode ini berhenti dengan panic pada sebagian list. Perbaiki. `makeList` hanya untuk tes.",
+        en: "`middleValue(head *Node) int` must return the `Value` of the middle node (the second middle for an even length), or -1 when the list is empty. The list has no cycle. This code panics on some lists. Fix it. `makeList` is only for the tests.",
+      },
+      starter: `${helpers}
+func middleValue(head *Node) int {
+	slow := head
+	fast := head
+	for fast.Next != nil {
+		slow = slow.Next
+		fast = fast.Next.Next
+	}
+	return slow.Value
+}`,
+      solution: `${helpers}
+func middleValue(head *Node) int {
+	if head == nil {
+		return -1
+	}
+	slow := head
+	fast := head
+	for fast != nil && fast.Next != nil {
+		slow = slow.Next
+		fast = fast.Next.Next
+	}
+	return slow.Value
+}`,
+      explanation: {
+        id: "Pada panjang genap, `fast` menjadi `nil`, lalu `fast.Next` membuat panic karena nil pointer. Periksa `fast != nil` dulu, baru `fast.Next`. List kosong tidak punya node, jadi ditangani sebelum loop.",
+        en: "With an even length `fast` becomes `nil`, and then `fast.Next` panics on a nil pointer. Check `fast != nil` first, then `fast.Next`. An empty list has no node, so it is handled before the loop.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "middleValue(makeList([]int{1, 2, 3}, -1))", expected: "2" },
+          { call: "middleValue(makeList([]int{1, 2, 3, 4}, -1))", expected: "3" },
+          { call: "middleValue(nil)", expected: "-1", hidden: true },
+          { call: "middleValue(makeList([]int{7}, -1))", expected: "7", hidden: true },
+          { call: "middleValue(makeList([]int{4, 9}, -1))", expected: "9", hidden: true },
         ],
       },
     },

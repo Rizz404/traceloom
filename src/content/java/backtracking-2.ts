@@ -1,6 +1,15 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "backtracking-2" };
+const predict = {
+  id: "Tulis semua output program, satu baris per `IO.println()`.",
+  en: "Write everything the program prints, one line per `IO.println()`.",
+};
+const fill = {
+  id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+  en: "Fill in the variables right after the given line has run.",
+};
 
 export const backtracking2: LevelContent = {
   lesson: {
@@ -285,6 +294,375 @@ void go(int n, String text, int opened, int closed, List<String> result) {
           { call: "brackets(3)", expected: 'List.of("((()))", "(()())", "(())()", "()(())", "()()()")' },
           { call: "brackets(0)", expected: 'List.of("")', hidden: true },
           { call: "brackets(1)", expected: 'List.of("()")', hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-backtracking-2-check-at-start",
+      prompt: predict,
+      ...varying(
+        [5, 3, 1],
+        (int) => [int(2, 8), int(2, 8), int(0, 1)],
+        ([a, b, d]) => {
+          const cap = Math.max(a, b) + d;
+          return {
+            explanation: {
+              id: `Pemeriksaan ada di awal method, jadi pemanggilan dengan total ${a + b} tetap terjadi. Ia mencetak ${a + b} dulu, baru berhenti karena lebih dari ${cap}. Jadi angka 1 tidak pernah ditambahkan ke total itu. Kalau pemeriksaan dilakukan sebelum memanggil, ${a + b} tidak akan muncul sama sekali.`,
+              en: `The check sits at the start of the method, so the call with total ${a + b} still happens. It prints ${a + b} first and only then stops, because it is above ${cap}. So the 1 is never added to that total. With a check before the call, ${a + b} would not appear at all.`,
+            },
+            task: {
+              type: "output",
+              code: `void pack(int[] weights, int i, int total) {
+    IO.println(total);
+    if (total > ${cap} || i == weights.length) {
+        return;
+    }
+    pack(weights, i + 1, total + weights[i]);
+    pack(weights, i + 1, total);
+}
+
+void main() {
+    pack(new int[]{${a}, ${b}, 1}, 0, 0);
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-backtracking-2-sorted-break",
+      prompt: predict,
+      ...varying(
+        [4, 2, 1],
+        (int) => [int(2, 6), int(1, 3), int(1, 4)],
+        ([a, gap, extra]) => {
+          const b = a + gap;
+          const c = a + b + extra;
+          return {
+            explanation: {
+              id: `Setiap angka dicetak sebelum diperiksa. Array sudah terurut, jadi saat ${c} terlalu besar, \`break\` menghentikan seluruh loop itu. Angka ${c + 1} tidak pernah dicetak. \`continue\` akan tetap mencobanya walau percuma.`,
+              en: `Each number is printed before it is checked. The array is sorted, so once ${c} is too big, \`break\` ends that whole loop. ${c + 1} is never printed. \`continue\` would still try it for nothing.`,
+            },
+            task: {
+              type: "output",
+              code: `void shop(int[] prices, int start, int spent) {
+    for (int i = start; i < prices.length; i++) {
+        IO.println(prices[i]);
+        if (spent + prices[i] > ${a + b}) {
+            break;
+        }
+        shop(prices, i + 1, spent + prices[i]);
+    }
+}
+
+void main() {
+    shop(new int[]{${a}, ${b}, ${c}, ${c + 1}}, 0, 0);
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-backtracking-2-first-answer",
+      prompt: predict,
+      ...varying(
+        5,
+        (int) => int(2, 30),
+        (a) => ({
+          explanation: {
+            id: `Begitu total ${2 * a + 2} ditemukan, \`true\` diteruskan ke atas. Operator \`||\` tidak menjalankan sisi kanannya kalau sisi kiri sudah \`true\`, jadi cabang lain tidak dijelajahi. Termasuk cabang yang melewati ${a} di pemanggilan pertama.`,
+            en: `As soon as the total ${2 * a + 2} is found, \`true\` is passed upwards. The \`||\` operator does not run its right side when the left side is already \`true\`, so no other branch is explored. That includes the branch that skips ${a} in the first call.`,
+          },
+          task: {
+            type: "output",
+            code: `boolean search(int[] nums, int i, int total) {
+    IO.println(total);
+    if (total == ${2 * a + 2}) {
+        return true;
+    }
+    if (i == nums.length || total > ${2 * a + 2}) {
+        return false;
+    }
+    return search(nums, i + 1, total + nums[i]) || search(nums, i + 1, total);
+}
+
+void main() {
+    IO.println(search(new int[]{${a}, ${a + 1}, ${a + 2}}, 0, 0));
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-backtracking-2-gap-trace",
+      prompt: {
+        id: "Aturannya: dua angka bersebelahan harus berselisih minimal 2. `Math.abs` memberi selisih tanpa tanda minus. " + fill.id,
+        en: "The rule: two neighbors must differ by at least 2. `Math.abs` gives the difference without a minus sign. " + fill.en,
+      },
+      ...varying(
+        6,
+        (int) => int(2, 30),
+        (x) => ({
+          explanation: {
+            id: `\`skipped\` bertambah setiap kali sebuah pilihan ditolak. Setelah ${x}, angka ${x} dan ${x + 1} ditolak. Setelah ${x + 1}, ketiga angka ditolak, jadi cabang itu buntu. Setelah ${x + 2}, hanya ${x} yang lolos.`,
+            en: `\`skipped\` goes up every time a choice is rejected. After ${x}, both ${x} and ${x + 1} are rejected. After ${x + 1}, all three numbers are rejected, so that branch is a dead end. After ${x + 2}, only ${x} passes.`,
+          },
+          task: {
+            type: "trace",
+            code: `int[] digits = {${x}, ${x + 1}, ${x + 2}};
+int skipped = 0;
+
+void go(int last, int size) {
+    if (size == 2) {
+        return;
+    }
+    for (int d : digits) {
+        if (size > 0 && Math.abs(d - last) < 2) {
+            skipped++;
+            continue;
+        }
+        go(d, size + 1);
+    }
+}
+
+void main() {
+    go(0, 0);
+}`,
+            checkpoints: [
+              { line: 10, visit: 2, variables: ["d", "last", "skipped"] },
+              { line: 10, visit: 4, variables: ["d", "last", "skipped"] },
+              { line: 10, visit: 6, variables: ["d", "last", "skipped"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-backtracking-2-cannot-reach",
+      prompt: {
+        id: "Program mencari subset dengan total minimal `target`. `rest` adalah jumlah angka yang belum diputuskan. " + fill.id,
+        en: "The program looks for subsets with a total of at least `target`. `rest` is the sum of the numbers not decided yet. " + fill.en,
+      },
+      ...varying(
+        [8, 5, 4],
+        (int) => [int(5, 9), int(5, 9), int(1, 4)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `\`total + rest\` adalah total terbesar yang masih bisa dicapai. Melewati ${b} membuat batas itu ${a + c}, kurang dari ${a + b}, jadi cabang dipangkas. Melewati ${a} membuat batasnya ${b + c}, juga terlalu kecil. Di sini yang dipangkas adalah total yang tidak mungkin cukup, bukan yang kebesaran.`,
+            en: `\`total + rest\` is the largest total still possible. Skipping ${b} makes that limit ${a + c}, below ${a + b}, so the branch is cut. Skipping ${a} makes it ${b + c}, also too small. Here the cut is for totals that can never be enough, not for totals that are too big.`,
+          },
+          task: {
+            type: "trace",
+            code: `int[] nums = {${a}, ${b}, ${c}};
+int target = ${a + b};
+int cut = 0;
+
+void go(int i, int total, int rest) {
+    if (total + rest < target) {
+        cut++;
+        return;
+    }
+    if (i == nums.length) {
+        return;
+    }
+    go(i + 1, total + nums[i], rest - nums[i]);
+    go(i + 1, total, rest - nums[i]);
+}
+
+void main() {
+    go(0, 0, ${a + b + c});
+}`,
+            checkpoints: [
+              { line: 7, visit: 1, variables: ["i", "total", "rest"] },
+              { line: 7, visit: 2, variables: ["i", "total", "rest"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-backtracking-2-call-count",
+      prompt: {
+        id: "Hitung berapa kali `go` dipanggil, termasuk pemanggilan dari `main`.",
+        en: "Count how many times `go` is called, including the call from `main`.",
+      },
+      code: `void go(String text) {
+    if (text.length() == 5) {
+        return;
+    }
+    go(text + "0");
+    if (!text.endsWith("1")) {
+        go(text + "1");
+    }
+}
+
+void main() {
+    go("");
+}`,
+      choices: [
+        {
+          prompt: {
+            id: "Kalau `go(text + \"1\")` selalu jalan, tanpa syarat `if`",
+            en: "If `go(text + \"1\")` always runs, without the `if` condition",
+          },
+          options: [
+            { id: "32", en: "32" },
+            { id: "62", en: "62" },
+            { id: "63", en: "63" },
+          ],
+        },
+        {
+          prompt: { id: "Program seperti yang tertulis", en: "The program as written" },
+          options: [
+            { id: "32", en: "32" },
+            { id: "13", en: "13" },
+            { id: "48", en: "48" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Tanpa syarat, tiap pemanggilan sampai panjang 5 bercabang dua: 1 + 2 + 4 + 8 + 16 + 32 = 63 pemanggilan. Dengan pruning, jumlah teks per panjang adalah 1, 2, 3, 5, 8, dan 13, totalnya 32. Yang hilang bukan hanya teks akhir, tetapi juga pemanggilan di atasnya.",
+        en: "Without the condition every call below length 5 splits in two: 1 + 2 + 4 + 8 + 16 + 32 = 63 calls. With pruning the number of texts per length is 1, 2, 3, 5, 8 and 13, which makes 32. Not only final texts disappear, but the calls above them too.",
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "java-backtracking-2-early-rule",
+      prompt: {
+        id: "Sebuah backtracking menyusun `String` dari huruf a dan b, satu huruf per pemanggilan, sampai panjang 4. Untuk aturan mana teks yang belum lengkap aman dibuang begitu ia melanggar?",
+        en: "A backtracking search builds a `String` from the letters a and b, one letter per call, up to length 4. For which rule is it safe to drop an unfinished text as soon as it breaks the rule?",
+      },
+      choices: [
+        {
+          prompt: { id: "Aturan", en: "Rule" },
+          options: [
+            { id: "Teks memuat \"ab\"", en: "The text contains \"ab\"" },
+            { id: "Huruf pertama berbeda dari huruf terakhir", en: "The first letter differs from the last one" },
+            { id: "Jumlah huruf a genap", en: "The number of a letters is even" },
+            { id: "Teks tidak memuat \"ab\"", en: "The text does not contain \"ab\"" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Kalau \"ab\" sudah ada, menambah huruf di belakang tidak akan menghapusnya, jadi teks yang melanggar \"tidak memuat ab\" tidak bisa diperbaiki. Aturan lain masih bisa terpenuhi setelah huruf berikutnya ditambahkan.",
+        en: "Once \"ab\" is there, adding letters at the end never removes it, so a text that breaks \"does not contain ab\" cannot be repaired. The other rules can still be met after more letters are added.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "java-backtracking-2-break-bug",
+      prompt: {
+        id: "`countSums(int[] nums, int target)` harus mengembalikan banyaknya subset (dipilih per posisi) yang jumlahnya tepat `target`. Semua angka positif, urutannya acak, dan `nums` boleh kosong. `target` ≥ 0, dan untuk `target` = 0 hasilnya 1 (subset kosong). Cari dan perbaiki bug pada pemangkasannya.",
+        en: "`countSums(int[] nums, int target)` must return how many subsets (picked by position) add up to exactly `target`. All numbers are positive, in no particular order, and `nums` may be empty. `target` ≥ 0, and for `target` = 0 the result is 1 (the empty subset). Find and fix the bug in the pruning.",
+      },
+      starter: `int countSums(int[] nums, int target) {
+    return go(nums, target, 0, 0);
+}
+
+int go(int[] nums, int target, int start, int total) {
+    if (total == target) {
+        return 1;
+    }
+    int count = 0;
+    for (int i = start; i < nums.length; i++) {
+        if (total + nums[i] > target) {
+            break;
+        }
+        count += go(nums, target, i + 1, total + nums[i]);
+    }
+    return count;
+}`,
+      solution: `int countSums(int[] nums, int target) {
+    return go(nums, target, 0, 0);
+}
+
+int go(int[] nums, int target, int start, int total) {
+    if (total == target) {
+        return 1;
+    }
+    int count = 0;
+    for (int i = start; i < nums.length; i++) {
+        if (total + nums[i] > target) {
+            continue;
+        }
+        count += go(nums, target, i + 1, total + nums[i]);
+    }
+    return count;
+}`,
+      explanation: {
+        id: "`break` hanya aman kalau angkanya terurut naik: baru saat itu semua angka berikutnya pasti juga terlalu besar. Di array acak, angka kecil bisa ada di belakang angka besar. Pakai `continue`, atau urutkan dulu.",
+        en: "`break` is safe only when the numbers are sorted ascending: only then are all later numbers too big as well. In an unsorted array a small number can sit behind a big one. Use `continue`, or sort first.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "countSums(new int[]{5, 1, 2}, 3)", expected: "1" },
+          { call: "countSums(new int[]{1, 2, 3}, 3)", expected: "2" },
+          { call: "countSums(new int[]{4, 2, 3, 1}, 5)", expected: "2", hidden: true },
+          { call: "countSums(new int[]{}, 0)", expected: "1", hidden: true },
+          { call: "countSums(new int[]{7, 8}, 6)", expected: "0", hidden: true },
+          { call: "countSums(new int[]{2, 2, 2}, 4)", expected: "3", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-backtracking-2-queens",
+      prompt: {
+        id: "`countQueens(int n)` harus mengembalikan banyaknya cara menaruh `n` ratu di papan `n` × `n` sehingga tidak ada dua ratu di baris, kolom, atau diagonal yang sama. `n` dari 1 sampai 6. Kalau tidak ada cara, hasilnya 0. Kamu boleh menambah method bantu.",
+        en: "`countQueens(int n)` must return the number of ways to place `n` queens on an `n` × `n` board so that no two share a row, column or diagonal. `n` is from 1 to 6. If there is no way, the result is 0. You may add helper methods.",
+      },
+      starter: `int countQueens(int n) {
+    return 0;
+}`,
+      solution: `int countQueens(int n) {
+    return place(n, new int[n], 0);
+}
+
+boolean safe(int[] cols, int row, int col) {
+    for (int r = 0; r < row; r++) {
+        if (cols[r] == col || Math.abs(cols[r] - col) == row - r) {
+            return false;
+        }
+    }
+    return true;
+}
+
+int place(int n, int[] cols, int row) {
+    if (row == n) {
+        return 1;
+    }
+    int count = 0;
+    for (int col = 0; col < n; col++) {
+        if (!safe(cols, row, col)) {
+            continue;
+        }
+        cols[row] = col;
+        count += place(n, cols, row + 1);
+    }
+    return count;
+}`,
+      explanation: {
+        id: "Isi satu baris per level, jadi aturan baris otomatis terpenuhi. Sebelum memanggil, periksa kolom dan diagonal terhadap ratu yang sudah ada. Dua ratu satu diagonal kalau selisih kolomnya sama dengan selisih barisnya.",
+        en: "Fill one row per level, so the row rule holds by itself. Before the call, check the column and diagonals against the queens already placed. Two queens share a diagonal when their column difference equals their row difference.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "countQueens(4)", expected: "2" },
+          { call: "countQueens(1)", expected: "1" },
+          { call: "countQueens(2)", expected: "0", hidden: true },
+          { call: "countQueens(5)", expected: "10", hidden: true },
+          { call: "countQueens(6)", expected: "4", hidden: true },
         ],
       },
     },

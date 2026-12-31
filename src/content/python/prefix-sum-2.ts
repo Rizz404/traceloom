@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "prefix-sum-2" };
 const predict = {
@@ -225,6 +226,328 @@ for i in range(len(nums)):
           { call: "[longest_balanced([]), longest_balanced([1]), longest_balanced([0, 0, 0])]", expected: "[0, 0, 0]", hidden: true },
           { call: "longest_balanced([1, 1, 0, 0, 1, 1, 1])", expected: "4", hidden: true },
           { call: "longest_balanced([0, 0, 1, 0, 1, 1])", expected: "6", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-2-record-order",
+      prompt: predict,
+      ...varying(
+        [5, 2, 2],
+        (int) => [int(1, 9), int(1, 9), int(0, 3)],
+        ([a, extra, zeros]) => {
+          const nums = [a, -a, ...Array<number>(zeros).fill(0), a + extra];
+          const right = ((zeros + 2) * (zeros + 1)) / 2;
+          return {
+            explanation: {
+              id: `Yang dicari subarray berjumlah 0, jadi yang dibaca adalah total yang sama dengan \`total\`. \`right\` membaca dulu baru mencatat, hasilnya ${right}. \`wrong\` mencatat dulu, sehingga di setiap putaran total saat ini menemukan dirinya sendiri. Itu menambah satu subarray kosong per elemen: ${right} + ${nums.length} = ${right + nums.length}.`,
+              en: `We look for subarrays with sum 0, so the total we read is \`total\` itself. \`right\` reads first and records afterwards, giving ${right}. \`wrong\` records first, so in every turn the current total finds itself. That adds one empty subarray per element: ${right} + ${nums.length} = ${right + nums.length}.`,
+            },
+            task: {
+              type: "output",
+              code: `nums = [${nums.join(", ")}]
+early = {0: 1}
+late = {0: 1}
+total = 0
+right = 0
+wrong = 0
+for x in nums:
+    total += x
+    right += early.get(total, 0)
+    early[total] = early.get(total, 0) + 1
+    late[total] = late.get(total, 0) + 1
+    wrong += late[total]
+print(right, wrong)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-2-set-exists",
+      prompt: predict,
+      ...varying(
+        [4, 2, 3, 5],
+        (int) => [int(1, 9), int(1, 9), int(1, 5), int(1, 5)],
+        ([b, c, p, q]) => {
+          const k = b + c;
+          const total = k + p + b + c;
+          return {
+            explanation: {
+              id: `Di index 2, \`total\` = ${total} dan \`total - ${k}\` = ${total - k} sudah ada di \`seen\`, jadi elemen index 1 sampai 2 berjumlah ${k}. Tidak ada putaran lain yang cocok. Kalau pertanyaannya hanya ada atau tidak, \`set\` sudah cukup.`,
+              en: `At index 2, \`total\` = ${total} and \`total - ${k}\` = ${total - k} is already in \`seen\`, so the elements at index 1 to 2 add up to ${k}. No other turn matches. When the question is only yes or no, a \`set\` is enough.`,
+            },
+            task: {
+              type: "output",
+              code: `nums = [${k + p}, ${b}, ${c}, ${k + q}]
+seen = {0}
+total = 0
+for i in range(len(nums)):
+    total += nums[i]
+    if total - ${k} in seen:
+        print(i, total)
+    seen.add(total)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-2-overwrite",
+      prompt: predict,
+      ...varying(
+        [6, 1, 3],
+        (int) => [int(1, 9), int(1, 5), int(1, 4)],
+        ([x, extra, zeros]) => {
+          const k = x + extra;
+          const nums = [x, ...Array<number>(zeros).fill(0), k];
+          return {
+            explanation: {
+              id: `Total ${x} muncul ${zeros + 1} kali. \`first\` menyimpan index pertamanya, yaitu 0, sehingga di akhir panjangnya ${zeros + 1}. \`last\` menimpanya sampai index ${zeros}, sehingga hanya mendapat 1. Untuk subarray terpanjang, jangan timpa index yang sudah ada.`,
+              en: `The total ${x} appears ${zeros + 1} times. \`first\` keeps its first index, 0, so at the end the length is ${zeros + 1}. \`last\` overwrites it up to index ${zeros}, so it only gets 1. For the longest subarray, do not overwrite an existing index.`,
+            },
+            task: {
+              type: "output",
+              code: `nums = [${nums.join(", ")}]
+first = {0: -1}
+last = {0: -1}
+total = 0
+a = 0
+b = 0
+for i in range(len(nums)):
+    total += nums[i]
+    if total - ${k} in first:
+        a = max(a, i - first[total - ${k}])
+    if total - ${k} in last:
+        b = max(b, i - last[total - ${k}])
+    if total not in first:
+        first[total] = i
+    last[total] = i
+print(a, b)`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-2-odd-count",
+      prompt: {
+        id: "Program ini menghitung subarray yang berisi tepat 2 angka ganjil. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "This program counts the subarrays that hold exactly 2 odd numbers. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [0, 1, 5, 9, 3, 6],
+        (int) => [int(0, 2), int(0, 1), int(0, 4) * 2 + 1, int(0, 4) * 2 + 1, int(0, 4) * 2 + 1, int(1, 5) * 2],
+        ([lead, lastOdd, p, q, r, even]) => {
+          const nums = [...[even + 2, even + 4].slice(0, lead), p, even, q, r, lastOdd ? p + 2 : even + 6];
+          return {
+            explanation: {
+              id: `\`x % 2\` bernilai 1 untuk angka ganjil, jadi \`total\` adalah banyaknya angka ganjil sejauh ini. Yang ditambahkan ke \`count\` adalah berapa kali \`total - 2\` pernah muncul, bisa lebih dari 1. Di checkpoint kedua, total 1 sudah tercatat dua kali, jadi \`count\` naik 2.`,
+              en: `\`x % 2\` is 1 for an odd number, so \`total\` is how many odd numbers there are so far. What is added to \`count\` is how often \`total - 2\` has appeared, which can be more than 1. At the second checkpoint the total 1 has been recorded twice, so \`count\` rises by 2.`,
+            },
+            task: {
+              type: "trace",
+              code: `nums = [${nums.join(", ")}]
+seen = {0: 1}
+total = 0
+count = 0
+for x in nums:
+    total += x % 2
+    count += seen.get(total - 2, 0)
+    seen[total] = seen.get(total, 0) + 1`,
+              checkpoints: [
+                { line: 7, visit: lead + 3, variables: ["total", "count"] },
+                { line: 7, visit: lead + 4, variables: ["total", "count"] },
+                { line: 7, visit: lead + 5, variables: ["total", "count"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-2-shortest",
+      prompt: {
+        id: "Program ini mencari subarray TERPENDEK berjumlah k, jadi \`dict\` menyimpan index terakhir tiap total. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "This program looks for the SHORTEST subarray with sum k, so the \`dict\` keeps the last index of each total. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [1, 5, 4, 3],
+        (int) => [int(1, 2), int(3, 9), int(3, 9), int(1, 5)],
+        ([b, c, d, extra]) => {
+          const k = c + d;
+          const a = k + extra;
+          return {
+            explanation: {
+              id: `Total ${a} muncul di index 0 dan lagi di index 2, dan yang baru menimpa yang lama. Di index 4, \`total - ${k}\` = ${a}, jadi panjangnya 4 - 2 = 2. Dengan index pertama hasilnya 4, terlalu panjang.`,
+              en: `The total ${a} appears at index 0 and again at index 2, and the newer one overwrites the older one. At index 4, \`total - ${k}\` = ${a}, so the length is 4 - 2 = 2. With the first index it would be 4, which is too long.`,
+            },
+            task: {
+              type: "trace",
+              code: `nums = [${a}, ${b}, ${-b}, ${c}, ${d}]
+last = {0: -1}
+total = 0
+best = len(nums) + 1
+for i in range(len(nums)):
+    total += nums[i]
+    if total - ${k} in last:
+        best = min(best, i - last[total - ${k}])
+    last[total] = i`,
+              checkpoints: [
+                { line: 9, visit: 3, variables: ["total", "best"] },
+                { line: 9, visit: 4, variables: ["total", "best"] },
+                { line: 9, visit: 5, variables: ["total", "best"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-2-what-to-store",
+      prompt: {
+        id: "Kamu memakai running total untuk mencari subarray berjumlah \`k\`. Pilih isi paling hemat yang cukup untuk tiap soal.",
+        en: "You use a running total to find subarrays with sum \`k\`. Pick the smallest thing that is enough to store for each problem.",
+      },
+      choices: [
+        {
+          prompt: { id: "Apakah ada subarray berjumlah \`k\`?", en: "Is there any subarray with sum \`k\`?" },
+          options: [
+            { id: "\`set\` berisi total", en: "A \`set\` of totals" },
+            { id: "\`dict\` dari total ke banyaknya kemunculan", en: "A \`dict\` from total to how often it appeared" },
+            { id: "\`dict\` dari total ke index pertama", en: "A \`dict\` from total to its first index" },
+            { id: "Satu variabel berisi total sebelumnya", en: "One variable with the previous total" },
+          ],
+        },
+        {
+          prompt: { id: "Berapa panjang subarray terpanjang berjumlah \`k\`?", en: "How long is the longest subarray with sum \`k\`?" },
+          options: [
+            { id: "\`set\` berisi total", en: "A \`set\` of totals" },
+            { id: "\`dict\` dari total ke banyaknya kemunculan", en: "A \`dict\` from total to how often it appeared" },
+            { id: "\`dict\` dari total ke index pertama", en: "A \`dict\` from total to its first index" },
+            { id: "\`dict\` dari total ke index terakhir", en: "A \`dict\` from total to its last index" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Soal ada atau tidak hanya butuh tahu total lama pernah muncul, jadi \`set\` cukup. Panjang butuh posisi, dan posisi pertama memberi jarak terjauh. Satu total sebelumnya tidak cukup, karena awal subarray bisa di mana saja.",
+        en: "A yes or no problem only needs to know that an earlier total appeared, so a \`set\` is enough. A length needs a position, and the first one gives the longest distance. One previous total is not enough, because the subarray can start anywhere.",
+      },
+      task: { type: "choice", answers: [0, 2] },
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-2-boundaries",
+      prompt: {
+        id: "Running total tepat setelah index 1 adalah 9. Setelah index 4 totalnya juga 9, dan setelah index 7 totalnya 15.",
+        en: "The running total right after index 1 is 9. After index 4 it is also 9, and after index 7 it is 15.",
+      },
+      choices: [
+        {
+          prompt: { id: "Rentang mana yang pasti berjumlah 0?", en: "Which range surely adds up to 0?" },
+          options: [
+            { id: "Index 1 sampai 4", en: "Index 1 to 4" },
+            { id: "Index 1 sampai 3", en: "Index 1 to 3" },
+            { id: "Index 2 sampai 4", en: "Index 2 to 4" },
+            { id: "Index 2 sampai 3", en: "Index 2 to 3" },
+          ],
+        },
+        {
+          prompt: { id: "Berapa jumlah index 5 sampai 7?", en: "What do indexes 5 to 7 add up to?" },
+          options: [
+            { id: "15", en: "15" },
+            { id: "6", en: "6" },
+            { id: "24", en: "24" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Selisih dua total adalah jumlah elemen SETELAH posisi total lama sampai posisi total baru. 9 - 9 = 0 untuk index 2 sampai 4, dan 15 - 9 = 6 untuk index 5 sampai 7. Kesalahan umum adalah ikut menghitung elemen di posisi total lama.",
+        en: "The difference of two totals is the sum of the elements AFTER the earlier position up to the later one. 9 - 9 = 0 for index 2 to 4, and 15 - 9 = 6 for index 5 to 7. The common mistake is to include the element at the earlier position.",
+      },
+      task: { type: "choice", answers: [2, 1] },
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-2-longest-code",
+      prompt: {
+        id: "Tulis \`longest_with_sum(nums, k)\` yang mengembalikan panjang subarray berurutan dan tidak kosong terpanjang yang jumlahnya tepat \`k\`, atau 0 jika tidak ada. Angka boleh negatif atau 0. Solusimu harus O(n) rata-rata.",
+        en: "Write \`longest_with_sum(nums, k)\`, which returns the length of the longest non-empty consecutive subarray adding up to exactly \`k\`, or 0 when there is none. Numbers may be negative or 0. Your solution must be O(n) on average.",
+      },
+      starter: `def longest_with_sum(nums, k):
+    return 0`,
+      solution: `def longest_with_sum(nums, k):
+    first = {0: -1}
+    total = 0
+    best = 0
+    for i in range(len(nums)):
+        total += nums[i]
+        if total - k in first:
+            best = max(best, i - first[total - k])
+        if total not in first:
+            first[total] = i
+    return best`,
+      explanation: {
+        id: "Simpan index pertama tiap total, mulai dengan total 0 di index -1. Di tiap posisi, cari \`total - k\` dan bandingkan jaraknya. Jangan timpa index yang sudah ada.",
+        en: "Store the first index of each total, starting with total 0 at index -1. At each position look up \`total - k\` and compare the distance. Do not overwrite an existing index.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "longest_with_sum([1, 2, 1, 1, 1], 3)", expected: "3" },
+          { call: "longest_with_sum([5, 1], 3)", expected: "0" },
+          { call: "longest_with_sum([], 0)", expected: "0", hidden: true },
+          { call: "longest_with_sum([2, -2, 2, -2], 0)", expected: "4", hidden: true },
+          { call: "longest_with_sum([-3, 1, 1, 1], -1)", expected: "3", hidden: true },
+          { call: "longest_with_sum([1] * 8000, 4000)", expected: "4000", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-prefix-sum-2-fix-equal-bits",
+      prompt: {
+        id: "\`bits\` hanya berisi 0 dan 1. \`count_equal(bits)\` harus mengembalikan BANYAKNYA subarray berurutan dan tidak kosong dengan jumlah 0 dan 1 yang sama. Kode ini menghitung terlalu sedikit. Perbaiki. Solusimu harus O(n) rata-rata.",
+        en: "\`bits\` holds only 0 and 1. \`count_equal(bits)\` must return HOW MANY non-empty consecutive subarrays have as many 0s as 1s. This code counts too few. Fix it. Your solution must be O(n) on average.",
+      },
+      starter: `def count_equal(bits):
+    seen = {0}
+    total = 0
+    count = 0
+    for bit in bits:
+        total += 1 if bit == 1 else -1
+        if total in seen:
+            count += 1
+        seen.add(total)
+    return count`,
+      solution: `def count_equal(bits):
+    seen = {0: 1}
+    total = 0
+    count = 0
+    for bit in bits:
+        total += 1 if bit == 1 else -1
+        count += seen.get(total, 0)
+        seen[total] = seen.get(total, 0) + 1
+    return count`,
+      explanation: {
+        id: "Setiap kemunculan lama dari total yang sama adalah satu awal subarray yang berbeda. \`set\` hanya memberi paling banyak 1 per posisi, jadi simpan banyaknya kemunculan di \`dict\`.",
+        en: "Every earlier appearance of the same total is one more possible start. A \`set\` gives at most 1 per position, so store the number of appearances in a \`dict\`.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "count_equal([0, 1, 0, 1])", expected: "4" },
+          { call: "count_equal([1, 1, 1])", expected: "0" },
+          { call: "count_equal([])", expected: "0", hidden: true },
+          { call: "count_equal([1, 0, 1, 0, 1, 0])", expected: "9", hidden: true },
+          { call: "count_equal([0, 0, 1, 1])", expected: "2", hidden: true },
+          { call: "count_equal([i % 2 for i in range(8000)])", expected: "16000000", hidden: true },
         ],
       },
     },

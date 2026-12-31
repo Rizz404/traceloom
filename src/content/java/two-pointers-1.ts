@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "two-pointers-1" };
 
@@ -294,6 +295,391 @@ void main() {
         en: "Every sum with 9 is too large, so `right` keeps moving until it meets `left` at index 0. The 9 is never dropped. The reason for dropping an element holds only when the data is sorted.",
       },
       task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "java-two-pointers-1-pairs-visited",
+      prompt: {
+        id: "Tulis semua output program, satu baris per `IO.println()`.",
+        en: "Write everything the program prints, one line per `IO.println()`.",
+      },
+      ...varying(
+        [25, 33, 48, 56, 61, 74],
+        (int) => [int(20, 29), int(30, 39), int(40, 49), int(50, 59), int(60, 69), int(70, 79)],
+        ([a, b, c, d, e, f]) => ({
+          explanation: {
+            id: `Loop mencetak pasangan ${a} ${f}, ${b} ${e}, lalu ${c} ${d}. Setelah itu \`left\` = 3 dan \`right\` = 2. Keduanya sudah bersilangan, sehingga \`left < right\` salah. Pada panjang genap tidak ada elemen tengah, dan output terakhir adalah index 3 2, bukan 3 3.`,
+            en: `The loop prints the pairs ${a} ${f}, ${b} ${e}, then ${c} ${d}. After that \`left\` = 3 and \`right\` = 2. They have crossed, so \`left < right\` is false. An even length has no middle element, and the last output is the indexes 3 2, not 3 3.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int[] xs = {${a}, ${b}, ${c}, ${d}, ${e}, ${f}};
+    int left = 0;
+    int right = xs.length - 1;
+    while (left < right) {
+        IO.println(xs[left] + " " + xs[right]);
+        left++;
+        right--;
+    }
+    IO.println(left + " " + right);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-two-pointers-1-same-element",
+      prompt: {
+        id: "Method ini mirip `hasPair` di pelajaran, tetapi kondisi loopnya `left <= right`. Array sudah urut naik.",
+        en: "This method is like `hasPair` from the lesson, but its loop condition is `left <= right`. The array is sorted in ascending order.",
+      },
+      code: `boolean hasPair(int[] xs, int target) {
+    int left = 0;
+    int right = xs.length - 1;
+    while (left <= right) {
+        int pair = xs[left] + xs[right];
+        if (pair == target) {
+            return true;
+        }
+        if (pair < target) {
+            left++;
+        } else {
+            right--;
+        }
+    }
+    return false;
+}
+
+void main() {
+    IO.println(hasPair(new int[]{1, 4, 9}, 8));
+}`,
+      choices: [
+        {
+          prompt: { id: "Output program", en: "Program output" },
+          options: [
+            { id: "`true`", en: "`true`" },
+            { id: "`false`", en: "`false`" },
+            { id: "Error", en: "Error" },
+          ],
+        },
+        {
+          prompt: { id: "Banyak jumlah yang dihitung", en: "Number of sums computed" },
+          options: [
+            { id: "2", en: "2" },
+            { id: "3", en: "3" },
+            { id: "1", en: "1" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "1 + 9 = 10 terlalu besar, lalu 1 + 4 = 5 terlalu kecil. Sekarang `left` dan `right` sama-sama 1. Kondisi `<=` masih benar, sehingga 4 + 4 = 8 dan hasilnya `true`, padahal angka 4 hanya ada satu. Karena itu kondisinya harus `left < right`.",
+        en: "1 + 9 = 10 is too large, then 1 + 4 = 5 is too small. Now `left` and `right` are both 1. The condition `<=` still holds, so 4 + 4 = 8 and the result is `true`, although there is only one 4. That is why the condition must be `left < right`.",
+      },
+      task: { type: "choice", answers: [0, 1] },
+    },
+    {
+      ...base,
+      id: "java-two-pointers-1-squares",
+      prompt: {
+        id: "Array urut naik dan berisi angka negatif. Tulis semua output program, satu baris per `IO.println()`.",
+        en: "The array is in ascending order and holds negative numbers. Write everything the program prints, one line per `IO.println()`.",
+      },
+      ...varying(
+        [7, 2, 4, 6],
+        (int) => [int(7, 9), int(1, 2), int(3, 4), int(5, 6)],
+        ([p, q, r, s]) => ({
+          explanation: {
+            id: `Kuadrat terbesar selalu ada di salah satu ujung, jadi outputnya ${p * p}, ${s * s}, ${r * r}, lalu ${q * q}. Pada putaran terakhir \`left\` dan \`right\` menunjuk -${q} yang sama. Kondisi \`<=\` membuat elemen itu tetap dicetak, sedangkan \`<\` akan melewatkannya.`,
+            en: `The largest square is always at one of the ends, so the output is ${p * p}, ${s * s}, ${r * r}, then ${q * q}. In the last turn \`left\` and \`right\` point at the same -${q}. The condition \`<=\` still prints that element, while \`<\` would skip it.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int[] xs = {-${p}, -${q}, ${r}, ${s}};
+    int left = 0;
+    int right = xs.length - 1;
+    while (left <= right) {
+        int a = xs[left] * xs[left];
+        int b = xs[right] * xs[right];
+        if (a > b) {
+            IO.println(a);
+            left++;
+        } else {
+            IO.println(b);
+            right--;
+        }
+    }
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-two-pointers-1-partition",
+      prompt: {
+        id: "Program ini memindahkan angka genap ke depan. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2].",
+        en: "This program moves the even numbers to the front. Fill in the variables right after the given line has run. Write an array like [1, 2].",
+      },
+      ...varying(
+        [7, 6, 15, 14],
+        (int) => [int(1, 4) * 2 + 1, int(1, 4) * 2, int(5, 8) * 2 + 1, int(5, 8) * 2],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `Pada putaran pertama ${a} ganjil dan ${d} genap, jadi keduanya ditukar tanpa menggeser pointer. Lalu \`left\` maju melewati ${d} dan ${b}. Di index 2 ada ${c} yang ganjil, dan ujung kanan ${a} juga ganjil, sehingga \`right\` mundur sampai bertemu \`left\`. Tiap putaran hanya menjalankan satu cabang.`,
+            en: `In the first turn ${a} is odd and ${d} is even, so they are swapped and no pointer moves. Then \`left\` moves past ${d} and ${b}. Index 2 holds the odd ${c}, and the right end ${a} is odd too, so \`right\` moves back until it meets \`left\`. Every turn runs only one branch.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    int[] xs = {${a}, ${b}, ${c}, ${d}};
+    int left = 0;
+    int right = xs.length - 1;
+    while (left < right) {
+        if (xs[left] % 2 == 0) {
+            left++;
+        } else if (xs[right] % 2 != 0) {
+            right--;
+        } else {
+            int temp = xs[left];
+            xs[left] = xs[right];
+            xs[right] = temp;
+        }
+    }
+    IO.println(Arrays.toString(xs));
+}`,
+            checkpoints: [
+              { line: 13, visit: 1, variables: ["left", "right", "xs"] },
+              { line: 7, visit: 2, variables: ["left", "right"] },
+              { line: 9, visit: 1, variables: ["left", "right", "xs"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-two-pointers-1-skip-spaces",
+      prompt: {
+        id: "Program ini memeriksa apakah teks terbaca sama dari dua arah tanpa menghitung spasi. Tulis semua output program, satu baris per `IO.println()`.",
+        en: "This program checks whether a text reads the same both ways, ignoring spaces. Write everything the program prints, one line per `IO.println()`.",
+      },
+      ...varying(
+        [1, 3, 4],
+        (int) => [int(0, 7), int(1, 3), int(4, 7)],
+        ([i, j, k]) => {
+          const x = "defghijk"[i];
+          const y = "defghijk"[(i + j) % 8];
+          const z = "defghijk"[(i + k) % 8];
+          return {
+            explanation: {
+              id: `Spasi dilewati dengan menggeser hanya pointer yang menunjuknya, tanpa mencetak apa pun. Yang dibandingkan hanya ${x} dengan ${x} dan ${y} dengan ${y}. Huruf ${z} ada di tengah, di index 3, jadi loop berhenti saat \`left\` dan \`right\` sama-sama 3.`,
+              en: `A space is skipped by moving only the pointer that points at it, and nothing is printed. The only comparisons are ${x} with ${x} and ${y} with ${y}. The letter ${z} is in the middle, at index 3, so the loop stops when \`left\` and \`right\` are both 3.`,
+            },
+            task: {
+              type: "output",
+              code: `void main() {
+    String text = "${x}${y} ${z}${y}  ${x}";
+    int left = 0;
+    int right = text.length() - 1;
+    while (left < right) {
+        if (text.charAt(left) == ' ') {
+            left++;
+        } else if (text.charAt(right) == ' ') {
+            right--;
+        } else {
+            IO.println(text.charAt(left) + " " + text.charAt(right));
+            if (text.charAt(left) != text.charAt(right)) {
+                break;
+            }
+            left++;
+            right--;
+        }
+    }
+    IO.println(left + " " + right);
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-two-pointers-1-descending",
+      prompt: {
+        id: "Array `{18, 13, 9, 5, 3}` urut turun. Kita mencari dua elemen berjumlah 14, dengan `left` di awal dan `right` di akhir. Pointer mana yang harus digeser ke tengah?",
+        en: "The array `{18, 13, 9, 5, 3}` is in descending order. We look for two elements that add up to 14, with `left` at the start and `right` at the end. Which pointer must move toward the middle?",
+      },
+      choices: [
+        {
+          prompt: { id: "Kalau jumlahnya terlalu besar", en: "When the sum is too large" },
+          options: [
+            { id: "`right--`", en: "`right--`" },
+            { id: "Keduanya", en: "Both" },
+            { id: "`left++`", en: "`left++`" },
+          ],
+        },
+        {
+          prompt: { id: "Kalau jumlahnya terlalu kecil", en: "When the sum is too small" },
+          options: [
+            { id: "`right--`", en: "`right--`" },
+            { id: "Keduanya", en: "Both" },
+            { id: "`left++`", en: "`left++`" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Pada array urut turun, nilai besar ada di kiri. Jumlah yang terlalu besar dikecilkan dengan `left++`, dan jumlah yang terlalu kecil dibesarkan dengan `right--`. Ini kebalikan dari array urut naik. Menghafal gerakannya tanpa melihat urutan data adalah kesalahan umum.",
+        en: "In a descending array the large values are on the left. A sum that is too large shrinks with `left++`, and a sum that is too small grows with `right--`. This is the reverse of an ascending array. Memorizing the moves without looking at the order of the data is a common mistake.",
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "java-two-pointers-1-reverse-range",
+      prompt: {
+        id: "`reverseRange(int[] xs, int from, int to)` harus membalik hanya elemen dari index `from` sampai index `to` (termasuk keduanya), langsung di `xs`. `from` dan `to` selalu index yang sah. Kalau `from >= to`, tidak ada yang berubah. Kode ini salah. Perbaiki. `check` hanya untuk tes.",
+        en: "`reverseRange(int[] xs, int from, int to)` must reverse only the elements from index `from` through index `to` (both included), inside `xs` itself. `from` and `to` are always valid indexes. When `from >= to`, nothing changes. This code is wrong. Fix it. `check` is only for the tests.",
+      },
+      starter: `// Only for the tests: the array after the call.
+String check(int[] xs, int from, int to) {
+    reverseRange(xs, from, to);
+    return Arrays.toString(xs);
+}
+
+void reverseRange(int[] xs, int from, int to) {
+    int left = from;
+    int right = xs.length - 1 - from;
+    while (left < right) {
+        int temp = xs[left];
+        xs[left] = xs[right];
+        xs[right] = temp;
+        left++;
+        right--;
+    }
+}`,
+      solution: `// Only for the tests: the array after the call.
+String check(int[] xs, int from, int to) {
+    reverseRange(xs, from, to);
+    return Arrays.toString(xs);
+}
+
+void reverseRange(int[] xs, int from, int to) {
+    int left = from;
+    int right = to;
+    while (left < right) {
+        int temp = xs[left];
+        xs[left] = xs[right];
+        xs[right] = temp;
+        left++;
+        right--;
+    }
+}`,
+      explanation: {
+        id: "Pointer tidak harus mulai dari ujung array. Di sini keduanya mulai dari ujung bagian yang dibalik, jadi `right = to`. Rumus `xs.length - 1 - from` hanya kebetulan benar kalau bagian itu berada tepat di tengah array.",
+        en: "Pointers do not have to start at the ends of the array. Here both start at the ends of the part to reverse, so `right = to`. The formula `xs.length - 1 - from` is only right by chance, when that part sits exactly in the middle of the array.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "check(new int[]{1, 2, 3, 4, 5, 6}, 1, 3)", expected: '"[1, 4, 3, 2, 5, 6]"' },
+          { call: "check(new int[]{7, 8, 9}, 0, 2)", expected: '"[9, 8, 7]"' },
+          { call: "check(new int[]{1, 2, 3, 4, 5, 6}, 2, 2)", expected: '"[1, 2, 3, 4, 5, 6]"', hidden: true },
+          { call: "check(new int[]{4, 6, 8, 10}, 0, 1)", expected: '"[6, 4, 8, 10]"', hidden: true },
+          { call: "check(new int[]{1, 2, 3, 4, 5}, 3, 1)", expected: '"[1, 2, 3, 4, 5]"', hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-two-pointers-1-closest",
+      prompt: {
+        id: "Program ini mencari jumlah dua elemen yang paling dekat dengan target. `Math.abs(x)` memberi `x` tanpa tanda minus. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "This program looks for the sum of two elements closest to a target. `Math.abs(x)` gives `x` without its minus sign. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [0],
+        (int) => [int(0, 30)],
+        ([s]) => {
+          const target = 13 + 2 * s;
+          return {
+            explanation: {
+              id: `Jumlah pertama ${16 + 2 * s} berjarak 3 dari target ${target}. Lalu ${11 + 2 * s} berjarak 2 dan ${14 + 2 * s} berjarak 1, sehingga \`best\` berubah dua kali, sekali ke bawah target dan sekali ke atasnya. Yang dibandingkan adalah jarak, bukan besar jumlahnya.`,
+              en: `The first sum ${16 + 2 * s} is 3 away from the target ${target}. Then ${11 + 2 * s} is 2 away and ${14 + 2 * s} is 1 away, so \`best\` changes twice, once below the target and once above it. What is compared is the distance, not the size of the sum.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    int[] xs = {${3 + s}, ${6 + s}, ${8 + s}, ${13 + s}};
+    int left = 0;
+    int right = xs.length - 1;
+    int best = xs[left] + xs[right];
+    while (left < right) {
+        int pair = xs[left] + xs[right];
+        if (Math.abs(pair - ${target}) < Math.abs(best - ${target})) {
+            best = pair;
+        }
+        if (pair < ${target}) {
+            left++;
+        } else {
+            right--;
+        }
+    }
+    IO.println(best);
+}`,
+              checkpoints: [
+                { line: 9, visit: 1, variables: ["left", "right", "best"] },
+                { line: 9, visit: 2, variables: ["left", "right", "best"] },
+                { line: 17, visit: 1, variables: ["left", "right", "best"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-two-pointers-1-max-area",
+      prompt: {
+        id: "`heights` berisi tinggi beberapa dinding yang berjarak 1. Luas air di antara dinding `i` dan `j` (`i < j`) adalah `(j - i)` dikali tinggi yang lebih pendek. Tulis `maxArea(int[] heights)` yang mengembalikan luas terbesar. Kurang dari dua dinding menghasilkan 0. Semua luas muat di `int`. Mulai dari kedua ujung, lalu geser dinding yang lebih pendek. Waktunya harus O(n): ada test dengan 10000 dinding.",
+        en: "`heights` holds the heights of walls that stand 1 apart. The water area between walls `i` and `j` (`i < j`) is `(j - i)` times the shorter height. Write `maxArea(int[] heights)`, which returns the largest area. Fewer than two walls give 0. Every area fits in an `int`. Start at both ends, then move the shorter wall. It must run in O(n): one test has 10000 walls.",
+      },
+      starter: `int maxArea(int[] heights) {
+    return 0;
+}`,
+      solution: `int maxArea(int[] heights) {
+    int left = 0;
+    int right = heights.length - 1;
+    int best = 0;
+    while (left < right) {
+        int area = (right - left) * Math.min(heights[left], heights[right]);
+        best = Math.max(best, area);
+        if (heights[left] < heights[right]) {
+            left++;
+        } else {
+            right--;
+        }
+    }
+    return best;
+}`,
+      explanation: {
+        id: "Luas dibatasi dinding yang lebih pendek. Kalau dinding yang lebih tinggi digeser, lebarnya berkurang dan tingginya tidak bisa naik melebihi dinding pendek itu. Jadi dinding pendek aman dibuang, dan setiap langkah membuang satu dinding.",
+        en: "The area is limited by the shorter wall. Moving the taller one makes the width smaller, and the height can never rise above that short wall. So the short wall is safe to drop, and every step drops one wall.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "maxArea(new int[]{1, 8, 6, 2, 5, 4, 8, 3, 7})", expected: "49" },
+          { call: "maxArea(new int[]{4, 4})", expected: "4" },
+          { call: "maxArea(new int[]{})", expected: "0", hidden: true },
+          { call: "maxArea(new int[]{5})", expected: "0", hidden: true },
+          { call: "maxArea(new int[]{2, 1})", expected: "1", hidden: true },
+          { call: "maxArea(new int[]{1, 100, 100, 1})", expected: "100", hidden: true },
+          { call: "maxArea(IntStream.range(0, 10000).map(i -> 1).toArray())", expected: "9999", hidden: true },
+        ],
+      },
     },
   ],
 };

@@ -1,6 +1,11 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "bst-2" };
+const predict = {
+  id: "Tulis semua output program, satu baris per IO.println().",
+  en: "Write everything the program prints, one line per IO.println().",
+};
 
 const helpers = `class TreeNode {
     int value;
@@ -246,6 +251,313 @@ TreeNode remove(TreeNode root, int value) {
           expected: "List.of(5, 4, 2, 8)",
           hidden: true,
         },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-bst-2-unlink",
+    prompt: predict,
+    ...varying(
+      [56, 31, 72],
+      (int) => [int(40, 59), int(10, 39), int(60, 99)],
+      ([r, low, high]) => ({
+        explanation: {
+          id: `Baris target = null hanya mengubah variabel target, bukan field di tree, jadi ${low} masih terpasang. Baris root.right = target memberi null ke field milik root, sehingga ${high} lepas. Menghapus node berarti mengubah sambungan di induknya.`,
+          en: `The line target = null only changes the variable target, not a field in the tree, so ${low} is still attached. The line root.right = target gives null to a field of the root, so ${high} comes off. Removing a node means changing the link in its parent.`,
+        },
+        task: {
+          type: "output",
+          code: `${helpers}
+void show(TreeNode t) {
+    if (t == null) return;
+    show(t.left);
+    IO.println(t.value);
+    show(t.right);
+}
+
+void main() {
+    TreeNode root = new TreeNode(${r}, new TreeNode(${low}), new TreeNode(${high}));
+    TreeNode target = root.left;
+    target = null;
+    root.right = target;
+    show(root);
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-bst-2-open-slot",
+    prompt: { id: "new TreeNode(value, left, right) membuat node, dan new TreeNode(value) membuat node tanpa anak. Tree ini BST. Satu node baru akan dipasang, dan tree harus tetap BST.", en: "new TreeNode(value, left, right) creates a node, and new TreeNode(value) creates a node without children. This tree is a BST. One new node is going to be attached, and the tree must stay a BST." },
+    code: `${helpers}
+TreeNode root = new TreeNode(70,
+    new TreeNode(30, null, new TreeNode(50)),
+    new TreeNode(90));
+
+void main() {
+}`,
+    choices: [
+      {
+        prompt: { id: "Value yang boleh menjadi anak kanan dari 50", en: "A value allowed as the right child of 50" },
+        options: [
+          { id: "40", en: "40" },
+          { id: "75", en: "75" },
+          { id: "60", en: "60" },
+          { id: "95", en: "95" },
+        ],
+      },
+      {
+        prompt: { id: "Semua value v yang boleh menjadi anak kiri dari 90", en: "All values v allowed as the left child of 90" },
+        options: [
+          { id: "70 < v < 90", en: "70 < v < 90" },
+          { id: "v < 90", en: "v < 90" },
+          { id: "v > 50", en: "v > 50" },
+          { id: "30 < v < 90", en: "30 < v < 90" },
+        ],
+      },
+    ],
+    explanation: { id: "Anak kanan 50 berada di kiri 70 dan di kanan 50, jadi harus di antara 50 dan 70: 60. Anak kiri 90 berada di kanan 70 dan di kiri 90, jadi 70 < v < 90. Melupakan batas dari leluhur adalah kesalahannya.", en: "The right child of 50 is left of 70 and right of 50, so it must lie between 50 and 70: 60. The left child of 90 is right of 70 and left of 90, so 70 < v < 90. Forgetting the bound from an ancestor is the mistake." },
+    task: { type: "choice", answers: [2, 0] },
+  },
+  {
+    ...base,
+    id: "java-bst-2-bounds-trace",
+    prompt: { id: "Program ini memeriksa apakah tree adalah BST dengan membawa batas low dan high. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan, milik pemanggilan yang menjalankannya.", en: "This program checks whether a tree is a BST by carrying the bounds low and high. Fill in the variables right after the given line has run, for the call that runs it." },
+    ...varying(
+      [51, 27, 32, 78, 46],
+      (int) => [int(50, 59), int(20, 29), int(30, 39), int(70, 79), int(40, 49)],
+      ([r, a, b, c, d]) => ({
+        explanation: {
+          id: `Batas diwariskan ke bawah. Node ${b} harus ada di antara ${a} dan ${r}, dan itu benar. Node ${d} harus ada di antara ${r} dan ${c}. Ia lebih kecil dari induknya ${c}, tetapi tidak lebih besar dari ${r}, jadi ok bernilai false.`,
+          en: `The bounds are passed down. Node ${b} must lie between ${a} and ${r}, and it does. Node ${d} must lie between ${r} and ${c}. It is smaller than its parent ${c}, but not larger than ${r}, so ok is false.`,
+        },
+        task: {
+          type: "trace",
+          code: `${helpers}
+boolean check(TreeNode t, int low, int high) {
+    if (t == null) return true;
+    boolean ok = t.value > low && t.value < high;
+    return ok && check(t.left, low, t.value) && check(t.right, t.value, high);
+}
+
+void main() {
+    TreeNode a = new TreeNode(${a}, null, new TreeNode(${b}));
+    TreeNode c = new TreeNode(${c}, new TreeNode(${d}), null);
+    IO.println(check(new TreeNode(${r}, a, c), 0, 100));
+}`,
+          checkpoints: [
+            { line: 18, visit: 3, variables: ["low", "high", "ok"] },
+            { line: 18, visit: 4, variables: ["low", "high", "ok"] },
+            { line: 18, visit: 5, variables: ["low", "high", "ok"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-bst-2-predecessor",
+    prompt: { id: "Penghapusan juga bisa memakai predecessor: value terbesar di subtree kiri. Program ini menghapus akar dengan cara itu. Tulis semua output program, satu baris per perintah cetak.", en: "Deletion can also use the predecessor: the largest value in the left subtree. This program deletes the root that way. Write everything the program prints, one line per print statement." },
+    ...varying(
+      [57, 21, 33, 26, 78],
+      (int) => [int(50, 59), int(20, 25), int(30, 39), int(26, 29), int(70, 79)],
+      ([r, a, b, c, d]) => ({
+        explanation: {
+          id: `Yang dipakai adalah value terbesar di subtree kiri: dari ${a} ke kanan sampai ${b}. Value itu disalin ke akar. Anak kiri milik node ${b}, yaitu ${c}, naik menjadi anak kanan ${a}. Preorder-nya ${b}, ${a}, ${c}, ${d}.`,
+          en: `The value used is the largest in the left subtree: from ${a} go right to ${b}. That value is copied to the root. The left child of node ${b}, which is ${c}, moves up to be the right child of ${a}. The preorder is ${b}, ${a}, ${c}, ${d}.`,
+        },
+        task: {
+          type: "output",
+          code: `${helpers}
+void show(TreeNode t) {
+    if (t == null) return;
+    IO.println(t.value);
+    show(t.left);
+    show(t.right);
+}
+
+void main() {
+    TreeNode a = new TreeNode(${a}, null, new TreeNode(${b}, new TreeNode(${c}), null));
+    TreeNode root = new TreeNode(${r}, a, new TreeNode(${d}));
+    TreeNode parent = root;
+    TreeNode current = root.left;
+    while (current.right != null) {
+        parent = current;
+        current = current.right;
+    }
+    root.value = current.value;
+    parent.right = current.left;
+    show(root);
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-bst-2-inorder-check",
+    prompt: { id: "Program ini memeriksa tree lewat traversal inorder dan menghitung berapa kali urutannya tidak naik. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.", en: "This program checks a tree with an inorder traversal and counts how often the order does not rise. Fill in the variables right after the given line has run." },
+    ...varying(
+      [54, 31, 68, 72],
+      (int) => [int(50, 59), int(30, 39), int(60, 69), int(70, 79)],
+      ([r, a, b, c]) => ({
+        explanation: {
+          id: `Inorder pada BST yang valid selalu naik. Urutannya di sini ${a}, ${b}, ${r}, ${c}. Turunnya baru terlihat saat akar ${r} dibandingkan dengan ${b}, walaupun node yang salah tempat adalah ${b}. Karena itu bad menjadi 1.`,
+          en: `The inorder of a valid BST always rises. Here it is ${a}, ${b}, ${r}, ${c}. The drop only shows when the root ${r} is compared with ${b}, although the misplaced node is ${b}. So bad becomes 1.`,
+        },
+        task: {
+          type: "trace",
+          code: `${helpers}
+int prev = -1;
+int bad = 0;
+
+void walk(TreeNode t) {
+    if (t == null) return;
+    walk(t.left);
+    if (t.value <= prev) bad++;
+    prev = t.value;
+    walk(t.right);
+}
+
+void main() {
+    TreeNode a = new TreeNode(${a}, null, new TreeNode(${b}));
+    walk(new TreeNode(${r}, a, new TreeNode(${c})));
+    IO.println(bad);
+}`,
+          checkpoints: [
+            { line: 23, visit: 2, variables: ["prev", "bad"] },
+            { line: 23, visit: 3, variables: ["prev", "bad"] },
+            { line: 23, visit: 4, variables: ["prev", "bad"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-bst-2-delete-reinsert",
+    prompt: { id: "Angka 45, 25, 65, 10, 35 dimasukkan berurutan ke BST kosong. Lalu 25 dihapus dengan memakai successor, yaitu value terkecil di subtree kanannya. Setelah itu 25 dimasukkan lagi. Di mana 25 sekarang?", en: "The numbers 45, 25, 65, 10, 35 are inserted in order into an empty BST. Then 25 is deleted using its successor, the smallest value in its right subtree. After that 25 is inserted again. Where is 25 now?" },
+    choices: [
+      {
+        prompt: { id: "Posisi 25", en: "Position of 25" },
+        options: [
+          { id: "Anak kiri dari 45", en: "Left child of 45" },
+          { id: "Anak kiri dari 35", en: "Left child of 35" },
+          { id: "Anak kanan dari 35", en: "Right child of 35" },
+          { id: "Anak kanan dari 10", en: "Right child of 10" },
+        ],
+      },
+    ],
+    explanation: { id: "Saat 25 dihapus, 35 naik menempati posisinya, dengan 10 sebagai anak kiri. 25 yang dimasukkan lagi lebih kecil dari 45 dan 35, tetapi lebih besar dari 10. Ia menjadi leaf baru, jadi menghapus lalu memasukkan lagi tidak mengembalikan bentuk semula.", en: "When 25 is deleted, 35 moves into its place, with 10 as its left child. The 25 inserted again is smaller than 45 and 35 but larger than 10. It becomes a new leaf, so deleting and inserting again does not restore the old shape." },
+    task: { type: "choice", answers: [3] },
+  },
+  {
+    ...base,
+    id: "java-bst-2-successor-above",
+    prompt: { id: "Node target tidak punya subtree kanan. Dalam kasus itu successor-nya ada di atas: node terakhir tempat jalur dari akar belok ke kiri. Tulis semua output program, satu baris per perintah cetak.", en: "The target node has no right subtree. In that case its successor is higher up: the last node where the path from the root turns left. Write everything the program prints, one line per print statement." },
+    ...varying(
+      [55, 27, 44, 31, 39],
+      (int) => [int(50, 59), int(20, 29), int(40, 45), int(30, 35), int(36, 39)],
+      ([r, a, b, c, d]) => ({
+        explanation: {
+          id: `next hanya berubah saat belok kiri, karena node itu lebih besar dari target. Di ${r} belok kiri, lalu di ${b} belok kiri lagi, yang lebih dekat. Belok kanan di ${a} dan ${c} tidak mengubahnya. Successor dari ${d} adalah ${b}, bukan induknya ${c}.`,
+          en: `next changes only on a left turn, because that node is larger than the target. The walk turns left at ${r}, then left again at ${b}, which is closer. The right turns at ${a} and ${c} do not change it. The successor of ${d} is ${b}, not its parent ${c}.`,
+        },
+        task: {
+          type: "output",
+          code: `${helpers}
+void main() {
+    TreeNode c = new TreeNode(${c}, null, new TreeNode(${d}));
+    TreeNode a = new TreeNode(${a}, null, new TreeNode(${b}, c, null));
+    TreeNode node = new TreeNode(${r}, a, null);
+    int target = ${d};
+    int next = -1;
+    while (node.value != target) {
+        int here = node.value;
+        if (target < here) {
+            next = here;
+            node = node.left;
+        } else {
+            node = node.right;
+        }
+        IO.println(here + " " + next);
+    }
+    IO.println(next);
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-bst-2-next-larger",
+    prompt: { id: "Lengkapi nextLarger(root, value) agar mengembalikan value terkecil di BST yang lebih besar dari value. value belum tentu ada di tree. Semua value di tree ≥ 0. Jika tidak ada yang lebih besar, atau tree kosong, kembalikan -1. Tree berisi paling banyak 100 node.", en: "Complete nextLarger(root, value) so it returns the smallest value in the BST that is larger than value. value may not be in the tree. All values in the tree are ≥ 0. If none is larger, or the tree is empty, return -1. The tree has at most 100 nodes." },
+    starter: `${helpers}
+int nextLarger(TreeNode root, int value) {
+    return -1;
+}`,
+    solution: `${helpers}
+int nextLarger(TreeNode root, int value) {
+    int best = -1;
+    TreeNode node = root;
+    while (node != null) {
+        if (node.value > value) {
+            best = node.value;
+            node = node.left;
+        } else {
+            node = node.right;
+        }
+    }
+    return best;
+}`,
+    explanation: { id: "Ikuti jalur pencarian dari akar. Jika value node lebih besar, simpan sebagai calon lalu ke kiri untuk mencari yang lebih kecil. Jika tidak, ke kanan. Cara ini juga benar saat value tidak ada di tree atau node-nya tidak punya subtree kanan.", en: "Follow the search path from the root. If the node value is larger, keep it as a candidate and go left to find a smaller one. Otherwise go right. This also works when value is not in the tree or its node has no right subtree." },
+    task: {
+      type: "code",
+      tests: [
+        { call: "nextLarger(new TreeNode(20, new TreeNode(10), new TreeNode(30)), 10)", expected: "20" },
+        { call: "nextLarger(new TreeNode(50, new TreeNode(30, new TreeNode(20), new TreeNode(40)), new TreeNode(70, new TreeNode(60), null)), 40)", expected: "50" },
+        { call: "nextLarger(null, 5)", expected: "-1", hidden: true },
+        { call: "nextLarger(new TreeNode(20, new TreeNode(10), new TreeNode(30)), 30)", expected: "-1", hidden: true },
+        { call: "nextLarger(new TreeNode(50, new TreeNode(30, new TreeNode(20), new TreeNode(40)), new TreeNode(70, new TreeNode(60), null)), 55)", expected: "60", hidden: true },
+        { call: "nextLarger(new TreeNode(50, new TreeNode(30, new TreeNode(20), new TreeNode(40)), new TreeNode(70, new TreeNode(60), null)), 0)", expected: "20", hidden: true },
+        { call: "nextLarger(new TreeNode(8, new TreeNode(3, null, new TreeNode(6, new TreeNode(4), null)), null), 6)", expected: "8", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-bst-2-fix-trim",
+    prompt: { id: "trim(root, low, high) seharusnya membuang semua node dengan value di luar low sampai high (batasnya ikut disimpan), lalu mengembalikan akar BST hasilnya. Sebagian node yang harus disimpan ikut hilang. Cari dan perbaiki bugnya. Jika tidak ada yang tersisa, hasilnya tree kosong. Tree berisi paling banyak 100 node. preorder hanya untuk memeriksa bentuk tree.", en: "trim(root, low, high) should remove every node whose value is outside low to high (the limits are kept), and return the root of the resulting BST. Some nodes that should stay are lost. Find and fix the bug. If nothing is left, the result is an empty tree. The tree has at most 100 nodes. preorder is only used to check the shape." },
+    starter: `${helpers}${preorder}
+TreeNode trim(TreeNode root, int low, int high) {
+    if (root == null) return null;
+    if (root.value < low || root.value > high) return null;
+    root.left = trim(root.left, low, high);
+    root.right = trim(root.right, low, high);
+    return root;
+}`,
+    solution: `${helpers}${preorder}
+TreeNode trim(TreeNode root, int low, int high) {
+    if (root == null) return null;
+    if (root.value < low) return trim(root.right, low, high);
+    if (root.value > high) return trim(root.left, low, high);
+    root.left = trim(root.left, low, high);
+    root.right = trim(root.right, low, high);
+    return root;
+}`,
+    explanation: { id: "Node di bawah low memang harus dibuang, tetapi subtree kanannya berisi value yang lebih besar dan sebagian bisa masuk rentang. Jadi kembalikan hasil trim dari subtree kanan. Sebaliknya untuk node di atas high.", en: "A node below low must go, but its right subtree holds larger values and some of them may be in range. So return the trimmed right subtree. The reverse holds for a node above high." },
+    task: {
+      type: "code",
+      tests: [
+        { call: "preorder(trim(new TreeNode(20, new TreeNode(10), new TreeNode(30)), 15, 35))", expected: "List.of(20, 30)" },
+        { call: "preorder(trim(new TreeNode(10, new TreeNode(4, new TreeNode(2), new TreeNode(8)), new TreeNode(15)), 5, 20))", expected: "List.of(10, 8, 15)" },
+        { call: "preorder(trim(null, 1, 2))", expected: "List.of()", hidden: true },
+        { call: "preorder(trim(new TreeNode(20, new TreeNode(10), new TreeNode(30)), 40, 50))", expected: "List.of()", hidden: true },
+        { call: "preorder(trim(new TreeNode(50, new TreeNode(30, new TreeNode(20), new TreeNode(40)), new TreeNode(70, new TreeNode(60), null)), 0, 100))", expected: "List.of(50, 30, 20, 40, 70, 60)", hidden: true },
+        { call: "preorder(trim(new TreeNode(30, new TreeNode(10), new TreeNode(50, new TreeNode(40), new TreeNode(60))), 35, 45))", expected: "List.of(40)", hidden: true },
+        { call: "preorder(trim(new TreeNode(50, new TreeNode(30, new TreeNode(20), new TreeNode(40)), new TreeNode(70, new TreeNode(60), null)), 40, 60))", expected: "List.of(50, 40, 60)", hidden: true },
       ],
     },
   },

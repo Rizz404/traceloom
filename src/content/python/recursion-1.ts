@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "recursion-1" };
 const predict = {
@@ -207,6 +208,292 @@ print(spell("cat", 0))`,
           { call: 'is_palindrome("x")', expected: "True", hidden: true },
           { call: 'is_palindrome("abba")', expected: "True", hidden: true },
           { call: 'is_palindrome("Aa")', expected: "False", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-recursion-1-halving",
+      prompt: predict,
+      ...varying(
+        [53],
+        (int) => [int(20, 99)],
+        ([start]) => {
+          const chain = [start];
+          while (chain[chain.length - 1] > 1) chain.push(Math.floor(chain[chain.length - 1] / 2));
+          const shown = chain.slice(0, -1);
+          return {
+            explanation: {
+              id: `\`n\` berjalan ${chain.join(", ")}. Saat \`n\` = 1, base case langsung mengembalikan 0 tanpa mencetak. Jadi yang tercetak adalah ${shown.join(", ")}, lalu hasilnya ${shown.length}, yaitu banyaknya pembagian sampai menjadi 1. \`//\` membuang sisa bagi.`,
+              en: `\`n\` goes ${chain.join(", ")}. At \`n\` = 1 the base case returns 0 without printing. So ${shown.join(", ")} are printed, then the result ${shown.length}, which is the number of halvings needed to reach 1. \`//\` drops the remainder.`,
+            },
+            task: {
+              type: "output",
+              code: `def halve(n):
+    if n == 1:
+        return 0
+    print(n)
+    return 1 + halve(n // 2)
+
+print(halve(${start}))`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-recursion-1-digit-order",
+      prompt: predict,
+      ...varying(
+        [6, 2, 5],
+        (int) => [int(1, 9), int(0, 9), int(1, 9)],
+        ([x, y, shift]) => {
+          const z = (x + shift) % 10;
+          const n = 100 * x + 10 * y + z;
+          return {
+            explanation: {
+              id: `Pemanggilan turun dengan ${n}, ${10 * x + y}, lalu ${x}. Hanya ${x} yang langsung dicetak. Saat kembali, tiap pemanggilan mencetak digit terakhirnya: ${y}, lalu ${z}. Jadi digit muncul dalam urutan aslinya, bukan terbalik.`,
+              en: `The calls go down with ${n}, ${10 * x + y} and then ${x}. Only ${x} is printed right away. On the way back each call prints its last digit: ${y}, then ${z}. So the digits come out in their original order, not reversed.`,
+            },
+            task: {
+              type: "output",
+              code: `def digits(n):
+    if n < 10:
+        print(n)
+        return
+    digits(n // 10)
+    print(n % 10)
+
+digits(${n})`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-recursion-1-nested-subtract",
+      prompt: predict,
+      ...varying(
+        [18, 7, 2],
+        (int) => [int(10, 19), int(6, 9), int(1, 5)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Pengurangan dikerjakan dari yang terdalam. \`diff(2)\` = ${c} - 0 = ${c}, \`diff(1)\` = ${b} - ${c} = ${b - c}, dan \`diff(0)\` = ${a} - ${b - c} = ${a - b + c}. Menghitung ${a} - ${b} - ${c} dari kiri ke kanan memberi hasil yang salah.`,
+            en: `The subtractions are done from the deepest call. \`diff(2)\` = ${c} - 0 = ${c}, \`diff(1)\` = ${b} - ${c} = ${b - c}, and \`diff(0)\` = ${a} - ${b - c} = ${a - b + c}. Computing ${a} - ${b} - ${c} from left to right gives the wrong result.`,
+          },
+          task: {
+            type: "output",
+            code: `xs = [${a}, ${b}, ${c}]
+
+def diff(i):
+    if i == len(xs):
+        return 0
+    return xs[i] - diff(i + 1)
+
+print(diff(1))
+print(diff(0))`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-recursion-1-trace-accumulator",
+      prompt: {
+        id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan, milik pemanggilan yang menjalankan baris itu.",
+        en: "Fill in the variables right after the given line has run, for the call that runs that line.",
+      },
+      ...varying(
+        [5, 1, 4],
+        (int) => [int(1, 9), int(1, 9), int(1, 8)],
+        ([x, y, shift]) => {
+          const z = ((x - 1 + shift) % 9) + 1;
+          const n = 100 * x + 10 * y + z;
+          return {
+            explanation: {
+              id: `Di sini perhitungan terjadi saat turun: \`built\` dibuat sebelum pemanggilan berikutnya, lalu dikirim sebagai \`acc\`. Nilainya ${z}, lalu ${10 * z + y}, lalu ${100 * z + 10 * y + x}. Base case tinggal mengembalikan \`acc\` yang sudah jadi.`,
+              en: `Here the work happens on the way down: \`built\` is made before the next call and then passed on as \`acc\`. It is ${z}, then ${10 * z + y}, then ${100 * z + 10 * y + x}. The base case only returns the finished \`acc\`.`,
+            },
+            task: {
+              type: "trace",
+              code: `def flip(n, acc):
+    if n == 0:
+        return acc
+    built = acc * 10 + n % 10
+    return flip(n // 10, built)
+
+print(flip(${n}, 0))`,
+              checkpoints: [
+                { line: 4, visit: 1, variables: ["n", "acc", "built"] },
+                { line: 4, visit: 2, variables: ["n", "acc", "built"] },
+                { line: 4, visit: 3, variables: ["n", "acc", "built"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-recursion-1-trace-largest",
+      prompt: {
+        id: "Function ini mencari nilai terbesar mulai dari index `i`. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan, milik pemanggilan yang menjalankannya.",
+        en: "This function finds the largest value from index `i` onwards. Fill in the variables right after the given line has run, for the call that runs it.",
+      },
+      ...varying(
+        [13, 19, 3, 10],
+        (int) => [int(10, 14), int(15, 19), int(2, 6), int(8, 12)],
+        ([a, b, c, d]) => ({
+          explanation: {
+            id: `Baris 5 pertama kali berjalan pada \`i\` = 2, bukan \`i\` = 0. Di sana \`rest\` = ${d} dan \`best\` = ${d}. Pada \`i\` = 1, ${b} mengalahkan ${d}. Pada \`i\` = 0, \`rest\` = ${b} lebih besar dari ${a}, jadi hasilnya tetap ${b}.`,
+            en: `Line 5 first runs at \`i\` = 2, not at \`i\` = 0. There \`rest\` = ${d} and \`best\` = ${d}. At \`i\` = 1, ${b} beats ${d}. At \`i\` = 0, \`rest\` = ${b} is larger than ${a}, so the result stays ${b}.`,
+          },
+          task: {
+            type: "trace",
+            code: `def largest(xs, i):
+    if i == len(xs) - 1:
+        return xs[i]
+    rest = largest(xs, i + 1)
+    best = max(xs[i], rest)
+    return best
+
+print(largest([${a}, ${b}, ${c}, ${d}], 0))`,
+            checkpoints: [
+              { line: 5, visit: 1, variables: ["i", "rest", "best"] },
+              { line: 5, visit: 2, variables: ["i", "rest", "best"] },
+              { line: 5, visit: 3, variables: ["i", "rest", "best"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-recursion-1-bad-input",
+      prompt: {
+        id: "`count(n)` seharusnya mengembalikan `n`. Jawab dua pertanyaan tentang base case-nya.",
+        en: "`count(n)` is meant to return `n`. Answer two questions about its base case.",
+      },
+      code: `def count(n):
+    if n == 1:
+        return 1
+    return 1 + count(n - 1)`,
+      choices: [
+        {
+          prompt: { id: "Argumen mana yang membuat pemanggilan tidak pernah berhenti sendiri?", en: "Which argument makes the calls never stop on their own?" },
+          options: [
+            { id: "1", en: "1" },
+            { id: "8", en: "8" },
+            { id: "0", en: "0" },
+            { id: "20", en: "20" },
+          ],
+        },
+        {
+          prompt: {
+            id: "Base case mana yang membuat `count(n)` mengembalikan `n` untuk setiap `n` dari 0 sampai 100?",
+            en: "Which base case makes `count(n)` return `n` for every `n` from 0 to 100?",
+          },
+          options: [
+            { id: "Jika `n == 0`, kembalikan 0", en: "If `n == 0`, return 0" },
+            { id: "Jika `n == 0`, kembalikan 1", en: "If `n == 0`, return 1" },
+            { id: "Jika `n == 1`, kembalikan 0", en: "If `n == 1`, return 0" },
+            { id: "Jika `n <= 1`, kembalikan 1", en: "If `n <= 1`, return 1" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "`count(0)` sudah di bawah 1 dan terus turun ke -1, -2, dan seterusnya sampai `RecursionError`. Base case `n == 0` dengan hasil 0 memperbaikinya. Kalau `n <= 1` mengembalikan 1, pemanggilan berhenti tetapi `count(0)` salah, yaitu 1.",
+        en: "`count(0)` starts below 1 and goes to -1, -2 and so on until `RecursionError`. The base case `n == 0` with the result 0 fixes it. With `n <= 1` returning 1 the calls stop, but `count(0)` is wrong: it gives 1.",
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "python-recursion-1-dropped-result",
+      prompt: { id: "Apa output program ini?", en: "What does this program print?" },
+      code: `def size(word, i):
+    if i == len(word):
+        return 0
+    size(word, i + 1)
+    return 1
+
+print(size("desk", 0))`,
+      choices: [
+        {
+          prompt: { id: "Output", en: "Output" },
+          options: [
+            { id: "4", en: "4" },
+            { id: "0", en: "0" },
+            { id: "5", en: "5" },
+            { id: "1", en: "1" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Baris 4 memanggil `size` tetapi membuang hasilnya. Setiap pemanggilan yang bukan base case hanya mengembalikan 1, jadi yang paling luar juga 1. Yang benar adalah `return 1 + size(word, i + 1)`.",
+        en: "Line 4 calls `size` but throws its result away. Every call that is not the base case just returns 1, so the outer one returns 1 too. The right line is `return 1 + size(word, i + 1)`.",
+      },
+      task: { type: "choice", answers: [3] },
+    },
+    {
+      ...base,
+      id: "python-recursion-1-fix-count-of",
+      prompt: {
+        id: "`count_of(xs, target)` harus mengembalikan berapa kali `target` muncul di `xs`, secara rekursif. Kode ini salah. Cari dan perbaiki. `xs` berisi paling banyak 100 bilangan bulat, boleh kosong.",
+        en: "`count_of(xs, target)` must return how many times `target` appears in `xs`, using recursion. This code is wrong. Find the bug and fix it. `xs` holds at most 100 whole numbers and may be empty.",
+      },
+      starter: `def count_of(xs, target, i=0):
+    if i == len(xs) - 1:
+        return 0
+    here = 1 if xs[i] == target else 0
+    return here + count_of(xs, target, i + 1)`,
+      solution: `def count_of(xs, target, i=0):
+    if i == len(xs):
+        return 0
+    here = 1 if xs[i] == target else 0
+    return here + count_of(xs, target, i + 1)`,
+      explanation: {
+        id: "Base case harus berlaku setelah elemen terakhir, yaitu saat `i == len(xs)`. Dengan `len(xs) - 1`, elemen terakhir tidak pernah diperiksa. Pada list kosong, `i` = 0 tidak pernah sama dengan -1, sehingga `xs[0]` dibaca dan program error.",
+        en: "The base case must apply after the last element, when `i == len(xs)`. With `len(xs) - 1` the last element is never checked. On an empty list, `i` = 0 never equals -1, so `xs[0]` is read and the program fails.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "count_of([4, 2, 4], 4)", expected: "2" },
+          { call: "count_of([1, 2, 3], 9)", expected: "0" },
+          { call: "count_of([7], 7)", expected: "1", hidden: true },
+          { call: "count_of([], 5)", expected: "0", hidden: true },
+          { call: "count_of([5, 5, 5], 5)", expected: "3", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-recursion-1-reverse-text",
+      prompt: {
+        id: "Lengkapi `reverse(text)` secara rekursif agar mengembalikan `text` dengan urutan karakter terbalik. Jangan pakai `[::-1]`. String kosong menghasilkan string kosong. Panjang `text` paling banyak 100.",
+        en: "Complete `reverse(text)` with recursion so it returns `text` with its characters in reverse order. Do not use `[::-1]`. An empty string gives an empty string. `text` has at most 100 characters.",
+      },
+      starter: `def reverse(text):
+    return text`,
+      solution: `def reverse(text):
+    if text == "":
+        return ""
+    return reverse(text[1:]) + text[0]`,
+      explanation: {
+        id: "Percayai bahwa `reverse(text[1:])` sudah membalik sisanya. Tugasmu hanya menaruh karakter pertama di belakang. Menaruhnya di depan akan menghasilkan teks yang sama persis.",
+        en: "Trust that `reverse(text[1:])` has already reversed the rest. Your only job is to put the first character at the end. Putting it in front would rebuild the same text.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: 'reverse("abc")', expected: '"cba"' },
+          { call: 'reverse("on")', expected: '"no"' },
+          { call: 'reverse("")', expected: '""', hidden: true },
+          { call: 'reverse("z")', expected: '"z"', hidden: true },
+          { call: 'reverse("stressed")', expected: '"desserts"', hidden: true },
         ],
       },
     },

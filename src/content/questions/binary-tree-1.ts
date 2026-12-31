@@ -1,4 +1,5 @@
 import type { Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "binary-tree-1" };
 const predict = {
@@ -189,6 +190,325 @@ function valuesAtDepth(root: TreeNode | null, depth: number): number[] {
         { call: "valuesAtDepth(null, 0)", expected: "[]", hidden: true },
         { call: "valuesAtDepth(node(1, node(2)), 4)", expected: "[]", hidden: true },
         { call: "valuesAtDepth(node(1, node(2, null, node(4)), node(3, node(5))), 2)", expected: "[4, 5]", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "binary-tree-1-move-subtree",
+    prompt: predict,
+    ...varying(
+      [10, 20, 30, 40, 50],
+      (int) => [int(10, 19), int(20, 29), int(30, 39), int(40, 49), int(50, 59)],
+      ([r, b, c, d, e]) => ({
+        explanation: {
+          id: `Baris root.right = root.left; membuat dua sisi root menunjuk node ${b}. Lalu root.left dipindah ke anak kanan node itu, yaitu ${e}. Node ${b} sendiri tidak berubah, jadi anaknya tetap ${d} dan ${e}. Node ${c} tidak lagi terhubung ke tree.`,
+          en: `The line root.right = root.left; makes both sides of the root point to node ${b}. Then root.left moves to the right child of that node, which is ${e}. Node ${b} itself does not change, so its children are still ${d} and ${e}. Node ${c} is no longer connected to the tree.`,
+        },
+        task: {
+          type: "output",
+          code: `const d = { value: ${d}, left: null, right: null };
+const e = { value: ${e}, left: null, right: null };
+const b = { value: ${b}, left: d, right: e };
+const c = { value: ${c}, left: null, right: null };
+const root = { value: ${r}, left: b, right: c };
+root.right = root.left;
+root.left = root.right.right;
+console.log(root.left.value);
+console.log(root.right.left.value);
+console.log(root.right.value);`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "binary-tree-1-right-first",
+    prompt: predict,
+    ...varying(
+      [5, 12, 23, 31, 44, 57],
+      (int) => [int(1, 9), int(10, 19), int(20, 29), int(30, 39), int(40, 49), int(50, 59)],
+      ([r, b, c, d, e, f]) => ({
+        explanation: {
+          id: `walk di sini memanggil kanan dulu, lalu mencetak node, baru ke kiri. Subtree kanan memberi ${f} lalu ${c}, kemudian akar ${r}, lalu subtree kiri memberi ${e}, ${b}, ${d}. Hasilnya adalah inorder yang dibaca terbalik.`,
+          en: `walk here calls the right child first, then prints the node, and only then goes left. The right subtree gives ${f} then ${c}, then comes the root ${r}, and the left subtree gives ${e}, ${b}, ${d}. The result is the inorder read backwards.`,
+        },
+        task: {
+          type: "output",
+          code: `const d = { value: ${d}, left: null, right: null };
+const e = { value: ${e}, left: null, right: null };
+const f = { value: ${f}, left: null, right: null };
+const b = { value: ${b}, left: d, right: e };
+const c = { value: ${c}, left: null, right: f };
+const root = { value: ${r}, left: b, right: c };
+function walk(node: any): void {
+  if (node === null) return;
+  walk(node.right);
+  console.log(node.value);
+  walk(node.left);
+}
+walk(root);`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "binary-tree-1-stack-walk",
+    prompt: predict,
+    ...varying(
+      [2, 14, 25, 33, 46, 58],
+      (int) => [int(1, 9), int(10, 19), int(20, 29), int(30, 39), int(40, 49), int(50, 59)],
+      ([r, b, c, d, e, f]) => ({
+        explanation: {
+          id: `pop mengambil node yang paling akhir masuk, jadi ini stack, bukan queue. Anak kanan ${c} masuk terakhir dan diambil dulu, beserta seluruh subtree-nya (${f}, lalu ${e}). Baru setelah itu ${b} dan ${d}. Urutan per tingkat hanya didapat kalau node diambil dari depan.`,
+          en: `pop takes the node that was added last, so this is a stack, not a queue. The right child ${c} is added last and taken first, with its whole subtree (${f}, then ${e}). Only after that come ${b} and ${d}. You get level order only when nodes are taken from the front.`,
+        },
+        task: {
+          type: "output",
+          code: `const d = { value: ${d}, left: null, right: null };
+const b = { value: ${b}, left: d, right: null };
+const e = { value: ${e}, left: null, right: null };
+const f = { value: ${f}, left: null, right: null };
+const c = { value: ${c}, left: e, right: f };
+const root = { value: ${r}, left: b, right: c };
+const stack = [root];
+while (stack.length > 0) {
+  const node: any = stack.pop();
+  console.log(node.value);
+  if (node.left !== null) stack.push(node.left);
+  if (node.right !== null) stack.push(node.right);
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "binary-tree-1-follow-path",
+    prompt: {
+      id: "Program ini turun dari akar mengikuti huruf di path: R ke kanan, L ke kiri. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "This program goes down from the root by following the letters in path: R goes right, L goes left. Fill in the variables right after the given line has run.",
+    },
+    ...varying(
+      [15, 27, 36, 48, 52],
+      (int) => [int(10, 19), int(20, 29), int(30, 39), int(40, 49), int(50, 59)],
+      ([r, b, c, d, e]) => ({
+        explanation: {
+          id: `Dari akar ${r}: R menuju ${c}, L menuju ${d}, lalu R menuju ${e}. depth naik satu setiap melewati satu edge, jadi node ${e} punya depth 3, walaupun ia node keempat di jalur itu.`,
+          en: `From the root ${r}: R leads to ${c}, L leads to ${d}, then R leads to ${e}. depth grows by one for every edge, so node ${e} has depth 3, although it is the fourth node on that path.`,
+        },
+        task: {
+          type: "trace",
+          code: `const e = { value: ${e}, left: null, right: null };
+const d = { value: ${d}, left: null, right: e };
+const c = { value: ${c}, left: d, right: null };
+const b = { value: ${b}, left: null, right: null };
+let current: any = { value: ${r}, left: b, right: c };
+let depth = 0;
+let seen = current.value;
+for (const step of "RLR") {
+  current = step === "L" ? current.left : current.right;
+  depth++;
+  seen = current.value;
+}
+console.log(seen, depth);`,
+          checkpoints: [
+            { line: 11, visit: 1, variables: ["depth", "seen"] },
+            { line: 11, visit: 2, variables: ["depth", "seen"] },
+            { line: 11, visit: 3, variables: ["depth", "seen"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "binary-tree-1-open-calls",
+    prompt: {
+      id: "path dipakai untuk mencatat node yang pemanggilannya belum selesai. Isi nilai path tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2].",
+      en: "path records the nodes whose calls are not finished yet. Fill in path right after the given line has run. Write an array like [1, 2].",
+    },
+    explanation: {
+      id: "Baris path.push menambah node saat pemanggilan mulai, dan path.pop membuangnya saat selesai. Jadi path selalu berisi jalur dari akar ke node sekarang. Setelah 4 dan 2 selesai, keduanya sudah hilang ketika 3 masuk. Panjang path dikurangi 1 adalah depth node sekarang.",
+      en: "The path.push line adds a node when its call starts, and path.pop removes it when the call ends. So path always holds the way from the root to the current node. After 4 and 2 finish, both are gone when 3 is added. The length of path minus 1 is the depth of the current node.",
+    },
+    task: {
+      type: "trace",
+      code: `const four = { value: 4, left: null, right: null };
+const two = { value: 2, left: null, right: four };
+const three = { value: 3, left: null, right: null };
+const root = { value: 1, left: two, right: three };
+const path: number[] = [];
+function walk(node: any): void {
+  if (node === null) return;
+  path.push(node.value);
+  walk(node.left);
+  walk(node.right);
+  path.pop();
+}
+walk(root);`,
+      checkpoints: [
+        { line: 8, visit: 3, variables: ["path"] },
+        { line: 11, visit: 1, variables: ["path"] },
+        { line: 8, visit: 4, variables: ["path"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "binary-tree-1-depth-height",
+    prompt: {
+      id: "node(value, left, right) membuat node, dan anak yang tidak ditulis bernilai null. Depth dan height dihitung dalam edge. Berapa depth node G dan height node B?",
+      en: "node(value, left, right) creates a node, and an omitted child is null. Depth and height are counted in edges. What are the depth of node G and the height of node B?",
+    },
+    code: `const root = node("A",
+  node("B", node("D", null, node("H")), node("E")),
+  node("C", null, node("F", node("G"))));`,
+    choices: [
+      {
+        prompt: { id: "Depth node G", en: "Depth of node G" },
+        options: [
+          { id: "2", en: "2" },
+          { id: "3", en: "3" },
+          { id: "4", en: "4" },
+          { id: "6", en: "6" },
+        ],
+      },
+      {
+        prompt: { id: "Height node B", en: "Height of node B" },
+        options: [
+          { id: "1", en: "1" },
+          { id: "3", en: "3" },
+          { id: "2", en: "2" },
+          { id: "4", en: "4" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Depth G dihitung dari akar: A ke C, C ke F, F ke G, jadi 3 edge. Height B dihitung ke bawah sampai leaf terjauh: B ke D lalu D ke H, jadi 2. Kalau menghitung node, bukan edge, hasilnya kelebihan satu.",
+      en: "The depth of G is counted from the root: A to C, C to F, F to G, so 3 edges. The height of B is counted down to the farthest leaf: B to D and D to H, so 2. Counting nodes instead of edges gives one too many.",
+    },
+    task: { type: "choice", answers: [1, 2] },
+  },
+  {
+    ...base,
+    id: "binary-tree-1-memory-use",
+    prompt: {
+      id: "Tree ini ditelusuri dengan dua cara: per tingkat memakai queue, dan dengan walk rekursif yang langsung kembali saat node null. Seberapa banyak yang harus disimpan? node(value, left, right) membuat node, dan anak yang tidak ditulis bernilai null.",
+      en: "This tree is walked in two ways: level by level with a queue, and with a recursive walk that returns at once for a null node. How much has to be stored? node(value, left, right) creates a node, and an omitted child is null.",
+    },
+    code: `const root = node("A",
+  node("B", node("D", node("H")), node("E")),
+  node("C", node("F"), node("G")));`,
+    choices: [
+      {
+        prompt: { id: "Isi queue paling banyak, dilihat di akhir setiap putaran", en: "Largest queue size, checked at the end of each round" },
+        options: [
+          { id: "2", en: "2" },
+          { id: "3", en: "3" },
+          { id: "4", en: "4" },
+          { id: "8", en: "8" },
+        ],
+      },
+      {
+        prompt: { id: "Paling banyak pemanggilan untuk node (bukan null) yang belum selesai bersamaan", en: "Most calls for nodes (not null) unfinished at the same time" },
+        options: [
+          { id: "4", en: "4" },
+          { id: "3", en: "3" },
+          { id: "6", en: "6" },
+          { id: "8", en: "8" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Setelah C diproses, queue berisi D, E, F, G, jadi 4. Recursion hanya menyimpan satu jalur: paling dalam A, B, D, H, juga 4 pemanggilan. Tidak ada cara yang harus menyimpan semua 8 node sekaligus.",
+      en: "After C is processed the queue holds D, E, F and G, so 4. Recursion only keeps one path: the deepest is A, B, D, H, which is also 4 calls. Neither way has to hold all 8 nodes at once.",
+    },
+    task: { type: "choice", answers: [2, 0] },
+  },
+  {
+    ...base,
+    id: "binary-tree-1-fix-level-order",
+    prompt: {
+      id: "levelOrder(root) seharusnya mengembalikan value dari atas ke bawah, kiri ke kanan, tetapi urutannya salah. Cari dan perbaiki bugnya. Tree kosong menghasilkan array kosong.",
+      en: "levelOrder(root) should return the values from top to bottom, left to right, but the order is wrong. Find and fix the bug. An empty tree gives an empty array.",
+    },
+    starter: `${helpers}
+function levelOrder(root: TreeNode | null): number[] {
+  const result: number[] = [];
+  if (root === null) return result;
+  const queue: TreeNode[] = [root];
+  while (queue.length > 0) {
+    const current = queue.pop()!;
+    result.push(current.value);
+    if (current.left !== null) queue.push(current.left);
+    if (current.right !== null) queue.push(current.right);
+  }
+  return result;
+}`,
+    solution: `${helpers}
+function levelOrder(root: TreeNode | null): number[] {
+  const result: number[] = [];
+  if (root === null) return result;
+  const queue: TreeNode[] = [root];
+  let head = 0;
+  while (head < queue.length) {
+    const current = queue[head++];
+    result.push(current.value);
+    if (current.left !== null) queue.push(current.left);
+    if (current.right !== null) queue.push(current.right);
+  }
+  return result;
+}`,
+    explanation: {
+      id: "pop() mengambil dari belakang, jadi array itu berperilaku sebagai stack. Queue harus diambil dari depan, misalnya dengan indeks head. shift() juga benar, hanya lebih mahal.",
+      en: "pop() takes from the back, so the array behaves as a stack. A queue must be read from the front, for example with a head index. shift() is also correct, only more costly.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "levelOrder(node(1, node(2), node(3)))", expected: "[1, 2, 3]" },
+        { call: "levelOrder(node(1, node(2, node(4)), node(3)))", expected: "[1, 2, 3, 4]" },
+        { call: "levelOrder(null)", expected: "[]", hidden: true },
+        { call: "levelOrder(node(6))", expected: "[6]", hidden: true },
+        { call: "levelOrder(node(5, node(4, null, node(2)), node(8, node(7), node(9))))", expected: "[5, 4, 8, 2, 7, 9]", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "binary-tree-1-value-at-path",
+    prompt: {
+      id: "Lengkapi valueAt(root, path). path berisi huruf L (ke kiri) dan R (ke kanan), dibaca dari akar. Kembalikan value node tujuan. path kosong berarti akar. Jika jalurnya keluar dari tree, atau tree kosong, kembalikan -1. Semua value ≥ 0.",
+      en: "Complete valueAt(root, path). path holds the letters L (go left) and R (go right), read from the root. Return the value of the node you reach. An empty path means the root. If the path leaves the tree, or the tree is empty, return -1. All values are ≥ 0.",
+    },
+    starter: `${helpers}
+function valueAt(root: TreeNode | null, path: string): number {
+
+}`,
+    solution: `${helpers}
+function valueAt(root: TreeNode | null, path: string): number {
+  let current = root;
+  for (const step of path) {
+    if (current === null) return -1;
+    current = step === "L" ? current.left : current.right;
+  }
+  return current === null ? -1 : current.value;
+}`,
+    explanation: {
+      id: "Pindahkan referensi satu edge untuk setiap huruf. Periksa null sebelum membaca anak, dan periksa sekali lagi setelah loop, karena langkah terakhir juga bisa berakhir di tempat kosong.",
+      en: "Move the reference one edge for every letter. Check for null before reading a child, and check once more after the loop, because the last step can also end on an empty spot.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: 'valueAt(node(1, node(2), node(3)), "R")', expected: "3" },
+        { call: 'valueAt(node(1, node(2, null, node(4))), "LR")', expected: "4" },
+        { call: 'valueAt(node(9), "")', expected: "9", hidden: true },
+        { call: 'valueAt(node(9), "L")', expected: "-1", hidden: true },
+        { call: 'valueAt(node(1, node(2)), "RLL")', expected: "-1", hidden: true },
+        { call: 'valueAt(null, "")', expected: "-1", hidden: true },
       ],
     },
   },

@@ -1,4 +1,5 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "bfs-2" };
 
@@ -216,6 +217,367 @@ def grid_steps(grid):
         { call: "grid_steps([[1, 0]])", expected: "-1", hidden: true },
         { call: "grid_steps([[0, 0], [0, 1]])", expected: "-1", hidden: true },
         { call: "grid_steps([[0, 1, 0, 0, 0], [0, 1, 0, 1, 0], [0, 0, 0, 1, 0]])", expected: "10", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-bfs-2-shortcut-path",
+    prompt: {
+      id: "Graph ini rantai tidak berarah 0, 1, 2, dan seterusnya, ditambah satu edge pintas dari 0 ke k. Program mencari jalur terpendek ke vertex terakhir. Tulis semua output program, satu baris per print().",
+      en: "This graph is an undirected chain 0, 1, 2 and so on, plus one shortcut edge from 0 to k. The program looks for the shortest path to the last vertex. Write everything the program prints, one line per print().",
+    },
+    ...varying(
+      [8, 5],
+      (int) => {
+        const n = int(7, 11);
+        return [n, int(3, n - 2)];
+      },
+      ([n, k]) => ({
+        explanation: {
+          id: `Lewat edge pintas, BFS menemukan ${k} hanya satu langkah dari 0, lalu maju sampai ${n - 1}. Jalurnya punya ${n - k} edge, padahal lewat rantai saja ${n - 1} edge. Vertex 1 ada di rantai tetapi tidak ada di jalur terpendek.`,
+          en: `Through the shortcut, BFS finds ${k} just one step from 0, then moves on to ${n - 1}. That path has ${n - k} edges, while the chain alone needs ${n - 1}. Vertex 1 is on the chain but not on the shortest path.`,
+        },
+        task: {
+          type: "output",
+          code: `n = ${n}
+k = ${k}
+graph = [[] for _ in range(n)]
+for i in range(1, n):
+    graph[i - 1].append(i)
+    graph[i].append(i - 1)
+graph[0].append(k)
+graph[k].append(0)
+parent = [-1] * n
+queue = [0]
+head = 0
+while head < len(queue):
+    for v in graph[queue[head]]:
+        if v != 0 and parent[v] == -1:
+            parent[v] = queue[head]
+            queue.append(v)
+    head += 1
+path = []
+v = n - 1
+while v != -1:
+    path.append(v)
+    v = parent[v]
+path.reverse()
+print(path)
+print(len(path) - 1)`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bfs-2-one-way",
+    prompt: {
+      id: "Edge graph ini berarah dan hanya menunjuk dari i ke i + 1. BFS mulai dari s. Tulis semua output program, satu baris per print().",
+      en: "The edges of this graph are directed and only point from i to i + 1. BFS starts at s. Write everything the program prints, one line per print().",
+    },
+    ...varying(
+      [6, 3],
+      (int) => {
+        const n = int(5, 10);
+        return [n, int(2, n - 2)];
+      },
+      ([n, s]) => ({
+        explanation: {
+          id: `Vertex di bawah ${s} tidak bisa dicapai karena edge hanya menunjuk ke angka yang lebih besar, jadi jaraknya tetap -1. Jarak ${s} ke dirinya sendiri adalah 0, dan vertex ${n - 1} berjarak ${n - 1 - s}.`,
+          en: `Vertices below ${s} cannot be reached because edges only point to larger numbers, so their distance stays -1. The distance from ${s} to itself is 0, and vertex ${n - 1} is ${n - 1 - s} away.`,
+        },
+        task: {
+          type: "output",
+          code: `n = ${n}
+s = ${s}
+graph = [[] for _ in range(n)]
+for i in range(n - 1):
+    graph[i].append(i + 1)
+dist = [-1] * n
+dist[s] = 0
+queue = [s]
+head = 0
+while head < len(queue):
+    for v in graph[queue[head]]:
+        if dist[v] == -1:
+            dist[v] = dist[queue[head]] + 1
+            queue.append(v)
+    head += 1
+print(dist)`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bfs-2-two-sources",
+    prompt: {
+      id: "BFS ini mulai dengan dua vertex sekaligus di queue: 0 dan b, keduanya berjarak 0. Graph-nya rantai 0 sampai n - 1. Tulis semua output program, satu baris per print().",
+      en: "This BFS starts with two vertices in the queue at once: 0 and b, both at distance 0. The graph is a chain from 0 to n - 1. Write everything the program prints, one line per print().",
+    },
+    ...varying(
+      [9, 6],
+      (int) => {
+        const n = int(7, 11);
+        return [n, int(3, n - 2)];
+      },
+      ([n, b]) => ({
+        explanation: {
+          id: `Karena kedua sumber masuk queue dengan jarak 0, tiap vertex mendapat jarak ke sumber yang paling dekat. Vertex 1 berjarak 1 dari 0, sedangkan vertex ${n - 1} berjarak ${n - 1 - b} dari ${b}. Cukup satu BFS, tidak perlu dua.`,
+          en: `Because both sources enter the queue at distance 0, every vertex gets the distance to the nearest source. Vertex 1 is 1 away from 0, while vertex ${n - 1} is ${n - 1 - b} away from ${b}. One BFS is enough, two are not needed.`,
+        },
+        task: {
+          type: "output",
+          code: `n = ${n}
+b = ${b}
+dist = [-1] * n
+dist[0] = 0
+dist[b] = 0
+queue = [0, b]
+head = 0
+while head < len(queue):
+    u = queue[head]
+    head += 1
+    for v in [u - 1, u + 1]:
+        if 0 <= v < n and dist[v] == -1:
+            dist[v] = dist[u] + 1
+            queue.append(v)
+print(dist)`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-bfs-2-parent-trace",
+    prompt: {
+      id: "Graph ini berarah. parent[v] bernilai -1 selama v belum ditemukan, dan neighbor diperiksa sesuai urutan daftar. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].",
+      en: "This graph is directed. parent[v] is -1 while v has not been found, and neighbors are checked in list order. Fill in the variables right after the given line has run. Write a list like [1, 2].",
+    },
+    explanation: {
+      id: "parent diisi sekali, oleh vertex yang pertama menemukan. Vertex 4 ditemukan dari vertex 1. Vertex lain yang juga punya edge ke sana datang belakangan dan tidak mengubahnya.",
+      en: "parent is set once, by the vertex that finds it first. Vertex 4 is found from vertex 1. Another vertex with an edge to it comes later and does not change it.",
+    },
+    task: {
+      type: "trace",
+      code: `from collections import deque
+
+graph = [[1, 2], [4], [3, 4], [], [3]]
+parent = [-1, -1, -1, -1, -1]
+seen = {0}
+queue = deque([0])
+while queue:
+    u = queue.popleft()
+    for v in graph[u]:
+        if v not in seen:
+            seen.add(v)
+            parent[v] = u
+            queue.append(v)
+print(parent)`,
+      checkpoints: [
+        { line: 13, visit: 2, variables: ["u", "parent"] },
+        { line: 13, visit: 3, variables: ["u", "parent"] },
+        { line: 13, visit: 4, variables: ["u", "parent"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-bfs-2-walk-back",
+    prompt: {
+      id: "parent sudah diisi oleh BFS dari vertex 0. Program membaca jalur ke sebuah tujuan. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].",
+      en: "parent has been filled by a BFS from vertex 0. The program reads the path to a goal. Fill in the variables right after the given line has run. Write a list like [1, 2].",
+    },
+    explanation: {
+      id: "Jalur dibaca mundur: dari tujuan 2, ikuti parent sampai -1. Karena itu path terisi dari tujuan ke awal, dan baru setelah dibalik menjadi 0, 3, 1, 4, 5, 2. Index list adalah vertex, isinya vertex sebelumnya.",
+      en: "The path is read backwards: from the goal 2, follow parent until -1. So path fills from goal to start, and only after reversing it becomes 0, 3, 1, 4, 5, 2. The list index is a vertex, the value is the one before it.",
+    },
+    task: {
+      type: "trace",
+      code: `parent = [-1, 3, 5, 0, 1, 4]
+path = []
+v = 2
+while v != -1:
+    path.append(v)
+    v = parent[v]
+path.reverse()
+print(path)`,
+      checkpoints: [
+        { line: 6, visit: 2, variables: ["v", "path"] },
+        { line: 6, visit: 3, variables: ["v", "path"] },
+        { line: 6, visit: 4, variables: ["v", "path"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-bfs-2-direction",
+    prompt: {
+      id: "Graph ini berarah dan tanpa bobot. Jarak dihitung dalam jumlah edge.",
+      en: "This graph is directed and unweighted. Distance is counted in edges.",
+    },
+    code: `graph = [
+    [2],     # 0
+    [0],     # 1
+    [1, 3],  # 2
+    [0],     # 3
+]`,
+    choices: [
+      {
+        prompt: { id: "Jarak dari 1 ke 0", en: "Distance from 1 to 0" },
+        options: [
+          { id: "1", en: "1" },
+          { id: "2", en: "2" },
+          { id: "Tidak bisa dicapai", en: "Cannot be reached" },
+        ],
+      },
+      {
+        prompt: { id: "Jarak dari 0 ke 1", en: "Distance from 0 to 1" },
+        options: [
+          { id: "1", en: "1" },
+          { id: "Tidak bisa dicapai", en: "Cannot be reached" },
+          { id: "2", en: "2" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Ada edge langsung 1 -> 0, jadi jaraknya 1. Arah sebaliknya tidak boleh memakai edge itu dan harus lewat 0, 2, 1, yaitu 2 edge. Pada graph berarah jarak bolak-balik bisa berbeda.",
+      en: "There is a direct edge 1 -> 0, so that distance is 1. The other way cannot use that edge and has to go 0, 2, 1, which is 2 edges. In a directed graph the two distances can differ.",
+    },
+    task: { type: "choice", answers: [0, 2] },
+  },
+  {
+    ...base,
+    id: "python-bfs-2-number-puzzle",
+    prompt: {
+      id: "Mulai dari angka 1. Satu langkah adalah tambah 1 atau kali 3. Berapa langkah paling sedikit untuk sampai ke 19? Anggap tiap angka sebagai vertex dan tiap langkah sebagai edge.",
+      en: "Start at the number 1. One step is either add 1 or multiply by 3. What is the fewest number of steps to reach 19? Treat every number as a vertex and every step as an edge.",
+    },
+    choices: [
+      {
+        prompt: { id: "Jumlah langkah paling sedikit", en: "Fewest number of steps" },
+        options: [
+          { id: "12", en: "12" },
+          { id: "4", en: "4" },
+          { id: "18", en: "18" },
+        ],
+      },
+      {
+        prompt: { id: "Jalur yang terpendek", en: "The shortest path" },
+        options: [
+          { id: "1, 3, 9, 10, ..., 19", en: "1, 3, 9, 10, ..., 19" },
+          { id: "1, 3, 9, 18, 19", en: "1, 3, 9, 18, 19" },
+          { id: "1, 2, 6, 18, 19", en: "1, 2, 6, 18, 19" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "BFS memeriksa semua angka yang berjarak 1 langkah, lalu 2, dan seterusnya, sehingga menemukan 1, 2, 6, 18, 19 dengan 4 langkah. Mengalikan sedini mungkin (1, 3, 9, 10, ..., 19) butuh 12 langkah. Pilihan kedua memakai lompatan 9 ke 18, yang bukan satu langkah.",
+      en: "BFS checks every number 1 step away, then 2, and so on, so it finds 1, 2, 6, 18, 19 with 4 steps. Multiplying as early as possible (1, 3, 9, 10, ..., 19) takes 12 steps. The second option jumps from 9 to 18, which is not one step.",
+    },
+    task: { type: "choice", answers: [1, 2] },
+  },
+  {
+    ...base,
+    id: "python-bfs-2-fix-path",
+    prompt: {
+      id: "shortest_path(graph, start, goal) harus mengembalikan jalur terpendek dari start ke goal, termasuk keduanya, dengan neighbor diperiksa sesuai urutan daftar. Jika goal tidak bisa dicapai, hasilnya kosong. Graph punya paling banyak 100 vertex. Kode ini salah, perbaiki.",
+      en: "shortest_path(graph, start, goal) should return the shortest path from start to goal, including both, with neighbors checked in list order. If goal cannot be reached, the result is empty. The graph has at most 100 vertices. This code is wrong, fix it.",
+    },
+    starter: `def shortest_path(graph, start, goal):
+    parent = [-1] * len(graph)
+    seen = {start}
+    queue = [start]
+    head = 0
+    while head < len(queue):
+        for v in graph[queue[head]]:
+            if v not in seen:
+                seen.add(v)
+                parent[v] = queue[head]
+                queue.append(v)
+        head += 1
+    path = []
+    v = goal
+    while v != start and v != -1:
+        path.append(v)
+        v = parent[v]
+    path.reverse()
+    return path`,
+    solution: `def shortest_path(graph, start, goal):
+    parent = [-1] * len(graph)
+    seen = {start}
+    queue = [start]
+    head = 0
+    while head < len(queue):
+        for v in graph[queue[head]]:
+            if v not in seen:
+                seen.add(v)
+                parent[v] = queue[head]
+                queue.append(v)
+        head += 1
+    path = []
+    if goal not in seen:
+        return path
+    v = goal
+    while v != -1:
+        path.append(v)
+        v = parent[v]
+    path.reverse()
+    return path`,
+    explanation: {
+      id: "Loop yang berhenti di start tidak pernah memasukkan start ke jalur. Ikuti parent sampai -1. Tetapi parent milik tujuan yang tidak ditemukan juga -1, jadi periksa dulu apakah goal pernah ditemukan.",
+      en: "A loop that stops at start never adds start to the path. Follow parent until -1. But a goal that was never found also has parent -1, so first check whether goal was found.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "shortest_path([[1], [2], []], 0, 2)", expected: "[0, 1, 2]" },
+        { call: "shortest_path([[2, 1], [3], [3], []], 0, 3)", expected: "[0, 2, 3]" },
+        { call: "shortest_path([[]], 0, 0)", expected: "[0]", hidden: true },
+        { call: "shortest_path([[1], [], []], 0, 2)", expected: "[]", hidden: true },
+        { call: "shortest_path([[1], [0], [1]], 2, 0)", expected: "[2, 1, 0]", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-bfs-2-count-at-distance",
+    prompt: {
+      id: "graph adalah adjacency list tanpa bobot dengan paling banyak 100 vertex, boleh berarah. Tulis count_at_distance(graph, start, k) yang mengembalikan banyaknya vertex yang jarak terpendeknya dari start tepat k edge. Jarak start ke dirinya sendiri adalah 0, dan k tidak negatif.",
+      en: "graph is an unweighted adjacency list with at most 100 vertices and may be directed. Write count_at_distance(graph, start, k), which returns how many vertices have a shortest distance of exactly k edges from start. The distance from start to itself is 0, and k is not negative.",
+    },
+    starter: `def count_at_distance(graph, start, k):
+    pass`,
+    solution: `def count_at_distance(graph, start, k):
+    dist = [-1] * len(graph)
+    dist[start] = 0
+    queue = [start]
+    count = 0
+    head = 0
+    while head < len(queue):
+        u = queue[head]
+        head += 1
+        if dist[u] == k:
+            count += 1
+        for v in graph[u]:
+            if dist[v] == -1:
+                dist[v] = dist[u] + 1
+                queue.append(v)
+    return count`,
+    explanation: {
+      id: "Hitung vertex yang dist-nya sama dengan k. Jarak diisi sekali, yaitu saat pertama ditemukan, sehingga vertex yang juga bisa dicapai lewat jalur lebih panjang tidak dihitung pada jarak yang panjang itu.",
+      en: "Count the vertices whose dist equals k. A distance is set once, when the vertex is first found, so a vertex that can also be reached by a longer route is not counted at that longer distance.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "count_at_distance([[1, 2], [3], [3], []], 0, 1)", expected: "2" },
+        { call: "count_at_distance([[1, 2], [2], []], 0, 2)", expected: "0" },
+        { call: "count_at_distance([[1, 2], [3], [4], [], []], 0, 2)", expected: "2", hidden: true },
+        { call: "count_at_distance([[]], 0, 0)", expected: "1", hidden: true },
+        { call: "count_at_distance([[1], [2], [0]], 1, 2)", expected: "1", hidden: true },
+        { call: "count_at_distance([[1], []], 0, 5)", expected: "0", hidden: true },
       ],
     },
   },

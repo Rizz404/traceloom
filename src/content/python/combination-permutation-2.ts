@@ -1,6 +1,11 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "combination-permutation-2" };
+const fill = {
+  id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+  en: "Fill in the variables right after the given line has run.",
+};
 const predict = {
   id: "Tulis semua output program, satu baris per `print()`.",
   en: "Write everything the program prints, one line per `print()`.",
@@ -248,6 +253,369 @@ go("")`,
           { call: 'arrangements("")', expected: '[""]', hidden: true },
           { call: 'arrangements("zzz")', expected: '["zzz"]', hidden: true },
           { call: 'arrangements("cab")', expected: '["abc", "acb", "bac", "bca", "cab", "cba"]', hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-combination-permutation-2-forgot-unmark",
+      prompt: predict,
+      ...varying(
+        ["k","l","m"],
+        (int) => {
+          const letters = "abcdefghij";
+          const first = int(0, 3);
+          const second = first + int(1, 3);
+          return [letters[first], letters[second], letters[second + int(1, 3)]];
+        },
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Tanda \`used\` tidak pernah dilepas. Cabang pertama memakai ketiga huruf dan mencetak ${x}${y}${z}. Setelah kembali, semua posisi masih bertanda terpakai, jadi setiap loop hanya melewatinya. Cuma satu baris yang tercetak, bukan 6.`,
+            en: `The \`used\` marks are never removed. The first branch uses all three letters and prints ${x}${y}${z}. After returning, every position is still marked, so every loop just skips it. Only one line is printed, not 6.`,
+          },
+          task: {
+            type: "output",
+            code: `items = "${x}${y}${z}"
+used = [False, False, False]
+def go(text):
+    if len(text) == 3:
+        print(text)
+        return
+    for i in range(3):
+        if used[i]:
+            continue
+        used[i] = True
+        go(text + items[i])
+
+go("")`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-combination-permutation-2-pick-two",
+      prompt: predict,
+      ...varying(
+        ["D","E","F"],
+        (int) => {
+          const letters = "ABCDEFGHIJKL";
+          const first = int(0, 5);
+          const second = first + int(1, 3);
+          return [letters[first], letters[second], letters[second + int(1, 3)]];
+        },
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Base case berhenti saat sudah 2 nama, padahal ada 3 nama. Urutan tetap penting, jadi ${x}${y} dan ${y}${x} dua-duanya tercetak. Ada 3 × 2 = 6 baris, bukan 3 seperti pada combination.`,
+            en: `The base case stops at 2 names although there are 3. Order still matters, so both ${x}${y} and ${y}${x} are printed. There are 3 × 2 = 6 lines, not 3 as with combinations.`,
+          },
+          task: {
+            type: "output",
+            code: `names = ["${x}", "${y}", "${z}"]
+def go(text, taken):
+    if len(taken) == 2:
+        print(text)
+        return
+    for name in names:
+        if name in taken:
+            continue
+        go(text + name, taken + [name])
+
+go("", [])`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-combination-permutation-2-rotated-rest",
+      prompt: predict,
+      ...varying(
+        ["a","b","c"],
+        (int) => {
+          const letters = "mnopqrstuv";
+          const first = int(0, 3);
+          const second = first + int(1, 3);
+          return [letters[first], letters[second], letters[second + int(1, 3)]];
+        },
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Sisa huruf disusun sebagai bagian kanan lalu bagian kiri, jadi urutannya berputar. Setelah ${y} dipilih, sisanya ${z}${x}, bukan ${x}${z}. Karena itu ${y}${z}${x} tercetak sebelum ${y}${x}${z}. Semua 6 susunan tetap muncul.`,
+            en: `The remaining letters are built as the right part and then the left part, so their order rotates. After ${y} is picked, the rest is ${z}${x}, not ${x}${z}. So ${y}${z}${x} is printed before ${y}${x}${z}. All 6 arrangements still appear.`,
+          },
+          task: {
+            type: "output",
+            code: `def go(done, rest):
+    if rest == "":
+        print(done)
+        return
+    for i in range(len(rest)):
+        go(done + rest[i], rest[i + 1:] + rest[:i])
+
+go("", "${x}${y}${z}")`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-combination-permutation-2-used-trace",
+      prompt: {
+        id: fill.id + " Tulis list seperti [1, 2]. Nilai boolean ditulis True atau False.",
+        en: fill.en + " Write lists like [1, 2]. Write booleans as True or False.",
+      },
+      ...varying(
+        [2, 5, 8],
+        (int) => {
+          const a = int(1, 9);
+          const b = a + int(1, 5);
+          return [a, b, b + int(1, 5)];
+        },
+        ([a, b, c]) => ({
+          explanation: {
+            id: `Baris itu jalan setiap kali satu angka ditambahkan. Kali ke-3 melengkapi [${a}, ${b}, ${c}]. Kali ke-4 terjadi setelah ${c} dan ${b} dilepas, lalu ${c} mengisi posisi kedua. Kali ke-5 menambahkan ${b} di belakangnya. ${b} boleh dipakai lagi karena tandanya sudah dilepas.`,
+            en: `That line runs every time one number is added. The 3rd time completes [${a}, ${b}, ${c}]. The 4th time happens after ${c} and ${b} are released, and ${c} fills the second position. The 5th time adds ${b} after it. ${b} may be used again because its mark was removed.`,
+          },
+          task: {
+            type: "trace",
+            code: `items = [${a}, ${b}, ${c}]
+used = [False, False, False]
+path = []
+def go():
+    if len(path) == 3:
+        return
+    for i in range(3):
+        if used[i]:
+            continue
+        used[i] = True
+        path.append(items[i])
+        go()
+        path.pop()
+        used[i] = False
+
+go()`,
+            checkpoints: [
+              { line: 11, visit: 3, variables: ["path", "used"] },
+              { line: 11, visit: 4, variables: ["path", "used"] },
+              { line: 11, visit: 5, variables: ["path", "used"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-combination-permutation-2-no-swap-back",
+      prompt: {
+        id: "Program ini menukar huruf, tetapi tidak pernah menukarnya kembali. " + fill.id + " Tulis list seperti ['a', 'b'].",
+        en: "This program swaps letters but never swaps them back. " + fill.en + " Write lists like ['a', 'b'].",
+      },
+      ...varying(
+        ["k","l","m"],
+        (int) => {
+          const letters = "abcdefghij";
+          const first = int(0, 3);
+          const second = first + int(1, 3);
+          return [letters[first], letters[second], letters[second + int(1, 3)]];
+        },
+        ([x, y, z]) => ({
+          explanation: {
+            id: `Tanpa tukar balik, tiap putaran mulai dari susunan yang ditinggalkan cabang sebelumnya. Cabang pertama meninggalkan ['${x}', '${z}', '${y}']. Lalu posisi 0 dan 1 ditukar, hasilnya ['${z}', '${x}', '${y}'], bukan ['${y}', '${x}', '${z}'] seperti kalau susunannya dipulihkan.`,
+            en: `Without the swap back, each round starts from the arrangement the previous branch left behind. The first branch leaves ['${x}', '${z}', '${y}']. Then positions 0 and 1 are swapped, which gives ['${z}', '${x}', '${y}'], not ['${y}', '${x}', '${z}'] as it would be if the arrangement had been restored.`,
+          },
+          task: {
+            type: "trace",
+            code: `word = ["${x}", "${y}", "${z}"]
+def go(k):
+    if k == 3:
+        return
+    for i in range(k, 3):
+        word[k], word[i] = word[i], word[k]
+        go(k + 1)
+
+go(0)`,
+            checkpoints: [
+              { line: 6, visit: 4, variables: ["k", "word"] },
+              { line: 6, visit: 5, variables: ["k", "word"] },
+              { line: 6, visit: 6, variables: ["k", "word"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-combination-permutation-2-roles-or-team",
+      prompt: {
+        id: "Ada 6 orang. Satu orang paling banyak mendapat satu tempat.",
+        en: "There are 6 people. One person gets at most one spot.",
+      },
+      choices: [
+        {
+          prompt: { id: "Banyaknya cara memilih ketua dan wakil", en: "Number of ways to choose a chair and a deputy" },
+          options: [
+            { id: "15", en: "15" },
+            { id: "30", en: "30" },
+            { id: "36", en: "36" },
+            { id: "720", en: "720" },
+          ],
+        },
+        {
+          prompt: {
+            id: "Banyaknya cara memilih tim berisi 2 orang tanpa jabatan",
+            en: "Number of ways to choose a team of 2 with no roles",
+          },
+          options: [
+            { id: "15", en: "15" },
+            { id: "30", en: "30" },
+            { id: "12", en: "12" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Dengan jabatan, urutan penting: 6 × 5 = 30. Untuk tim, 2 urutan dari orang yang sama adalah satu tim, jadi 30 / 2 = 15.",
+        en: "With roles, order matters: 6 × 5 = 30. For a team, the 2 orders of the same people are one team, so 30 / 2 = 15.",
+      },
+      task: { type: "choice", answers: [1, 0] },
+    },
+    {
+      ...base,
+      id: "python-combination-permutation-2-count-without-rule",
+      prompt: {
+        id: "Program ini menghitung susunan huruf dari `xxxy` tanpa aturan untuk huruf kembar.",
+        en: "This program counts the arrangements of the letters of `xxxy` with no rule for equal letters.",
+      },
+      code: `text = "xxxy"
+used = [False] * 4
+count = 0
+def go(length):
+    global count
+    if length == len(text):
+        count += 1
+        return
+    for i in range(len(text)):
+        if used[i]:
+            continue
+        used[i] = True
+        go(length + 1)
+        used[i] = False
+
+go(0)
+print(count)`,
+      choices: [
+        {
+          prompt: { id: "Angka yang dicetak", en: "The number it prints" },
+          options: [
+            { id: "4", en: "4" },
+            { id: "24", en: "24" },
+            { id: "6", en: "6" },
+          ],
+        },
+        {
+          prompt: {
+            id: "Berapa kali satu susunan yang sama ikut dihitung",
+            en: "How many times one and the same arrangement is counted",
+          },
+          options: [
+            { id: "3", en: "3" },
+            { id: "4", en: "4" },
+            { id: "6", en: "6" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Program memperlakukan 4 posisi sebagai berbeda, jadi mencetak 4! = 24. Tiga huruf kembar bisa bertukar tempat dalam 3 × 2 × 1 = 6 cara tanpa mengubah teks. Jadi satu susunan dihitung 6 kali, bukan 3 kali.",
+        en: "The program treats the 4 positions as different, so it prints 4! = 24. The three equal letters can trade places in 3 × 2 × 1 = 6 ways without changing the text. So one arrangement is counted 6 times, not 3.",
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "python-combination-permutation-2-permutations",
+      prompt: {
+        id: "`permutations(nums)` harus mengembalikan list berisi semua permutation dari `nums` (semua angkanya berbeda). Urutannya mengikuti posisi di `nums`: semua yang diawali elemen pertama lebih dulu, lalu elemen kedua, dan seterusnya. Aturan yang sama berlaku untuk posisi berikutnya. Jangan mengurutkan `nums`. Untuk `nums` kosong hasilnya `[[]]`. Tulis sendiri tanpa `itertools`.",
+        en: "`permutations(nums)` must return the list with every permutation of `nums` (all numbers are different). The order follows the positions in `nums`: all that start with the first element come first, then the second element, and so on. The same rule holds for the later positions. Do not sort `nums`. For an empty `nums` the result is `[[]]`. Write it yourself without `itertools`.",
+      },
+      starter: `def permutations(nums):
+    return []`,
+      solution: `def permutations(nums):
+    result = []
+    used = [False] * len(nums)
+    path = []
+
+    def go():
+        if len(path) == len(nums):
+            result.append(path[:])
+            return
+        for i in range(len(nums)):
+            if used[i]:
+                continue
+            used[i] = True
+            path.append(nums[i])
+            go()
+            path.pop()
+            used[i] = False
+
+    go()
+    return result`,
+      explanation: {
+        id: "Tiap level mengisi satu posisi. Loop selalu mulai dari 0 dan melewati yang sudah dipakai, sehingga urutannya sesuai posisi asli. Simpan salinan `path`, lalu lepaskan angka dan tandanya.",
+        en: "Each level fills one position. The loop always starts at 0 and skips what is in use, so the order follows the original positions. Store a copy of `path`, then remove the number and its mark.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "permutations([1, 2])", expected: "[[1, 2], [2, 1]]" },
+          { call: "permutations([3, 1, 2])", expected: "[[3, 1, 2], [3, 2, 1], [1, 3, 2], [1, 2, 3], [2, 3, 1], [2, 1, 3]]" },
+          { call: "permutations([])", expected: "[[]]", hidden: true },
+          { call: "permutations([7])", expected: "[[7]]", hidden: true },
+          { call: "permutations([5, -1])", expected: "[[5, -1], [-1, 5]]", hidden: true },
+          { call: "permutations([4, 3, 2, 1])", expected: "[[4, 3, 2, 1], [4, 3, 1, 2], [4, 2, 3, 1], [4, 2, 1, 3], [4, 1, 3, 2], [4, 1, 2, 3], [3, 4, 2, 1], [3, 4, 1, 2], [3, 2, 4, 1], [3, 2, 1, 4], [3, 1, 4, 2], [3, 1, 2, 4], [2, 4, 3, 1], [2, 4, 1, 3], [2, 3, 4, 1], [2, 3, 1, 4], [2, 1, 4, 3], [2, 1, 3, 4], [1, 4, 3, 2], [1, 4, 2, 3], [1, 3, 4, 2], [1, 3, 2, 4], [1, 2, 4, 3], [1, 2, 3, 4]]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-combination-permutation-2-seatings",
+      prompt: {
+        id: "`seatings(names, apart1, apart2)` harus mengembalikan banyaknya cara menjajarkan semua orang di `names` (satu huruf per orang, semuanya berbeda, paling banyak 7) sehingga `apart1` dan `apart2` tidak bersebelahan, dalam urutan mana pun. Kalau salah satunya tidak ada di `names`, semua susunan dihitung. Untuk `names` kosong hasilnya 1.",
+        en: "`seatings(names, apart1, apart2)` must return the number of ways to line up everyone in `names` (one letter per person, all different, at most 7) so that `apart1` and `apart2` are not side by side, in either order. If one of them is not in `names`, every arrangement counts. For an empty `names` the result is 1.",
+      },
+      starter: `def seatings(names, apart1, apart2):
+    return 0`,
+      solution: `def seatings(names, apart1, apart2):
+    used = [False] * len(names)
+
+    def go(length, last):
+        if length == len(names):
+            return 1
+        count = 0
+        for i in range(len(names)):
+            name = names[i]
+            if used[i]:
+                continue
+            if (last == apart1 and name == apart2) or (last == apart2 and name == apart1):
+                continue
+            used[i] = True
+            count += go(length + 1, name)
+            used[i] = False
+        return count
+
+    return go(0, "")`,
+      explanation: {
+        id: "Bangun susunan satu orang per level sambil mengingat orang terakhir. Sebelum memanggil, lewati orang yang sudah dipakai, atau yang membuat dua orang itu bersebelahan. Periksa kedua urutannya.",
+        en: "Build the line one person per level while remembering the last one. Before the call, skip a person who is in use, or who would put those two side by side. Check both orders.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "seatings(\"abc\", \"a\", \"b\")", expected: "2" },
+          { call: "seatings(\"abcd\", \"a\", \"d\")", expected: "12" },
+          { call: "seatings(\"ab\", \"a\", \"b\")", expected: "0", hidden: true },
+          { call: "seatings(\"abc\", \"a\", \"z\")", expected: "6", hidden: true },
+          { call: "seatings(\"a\", \"a\", \"b\")", expected: "1", hidden: true },
+          { call: "seatings(\"\", \"a\", \"b\")", expected: "1", hidden: true },
+          { call: "seatings(\"abcde\", \"b\", \"d\")", expected: "72", hidden: true },
         ],
       },
     },

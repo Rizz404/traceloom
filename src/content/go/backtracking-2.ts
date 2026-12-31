@@ -1,6 +1,15 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "backtracking-2" };
+const predict = {
+  id: "Tulis semua output program, satu baris per `fmt.Println()`.",
+  en: "Write everything the program prints, one line per `fmt.Println()`.",
+};
+const fill = {
+  id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+  en: "Fill in the variables right after the given line has run.",
+};
 
 export const backtracking2: LevelContent = {
   lesson: {
@@ -307,6 +316,400 @@ func build(n int, text string, ones int) {
           { call: "brackets(3)", expected: '[]string{"((()))", "(()())", "(())()", "()(())", "()()()"}' },
           { call: "brackets(0)", expected: '[]string{""}', hidden: true },
           { call: "brackets(1)", expected: '[]string{"()"}', hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-backtracking-2-check-at-start",
+      prompt: predict,
+      ...varying(
+        [2, 5, 1],
+        (int) => [int(2, 8), int(2, 8), int(0, 1)],
+        ([a, b, d]) => {
+          const limit = Math.max(a, b) + d;
+          return {
+            explanation: {
+              id: `Pemeriksaan ada di awal function, jadi pemanggilan dengan total ${a + b} tetap terjadi. Ia mencetak ${a + b} dulu, baru berhenti karena lebih dari ${limit}. Jadi angka 1 tidak pernah ditambahkan ke total itu. Kalau pemeriksaan dilakukan sebelum memanggil, ${a + b} tidak akan muncul sama sekali.`,
+              en: `The check sits at the start of the function, so the call with total ${a + b} still happens. It prints ${a + b} first and only then stops, because it is above ${limit}. So the 1 is never added to that total. With a check before the call, ${a + b} would not appear at all.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func pack(weights []int, i, total int) {
+	fmt.Println(total)
+	if total > ${limit} || i == len(weights) {
+		return
+	}
+	pack(weights, i+1, total+weights[i])
+	pack(weights, i+1, total)
+}
+
+func main() {
+	pack([]int{${a}, ${b}, 1}, 0, 0)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-backtracking-2-sorted-break",
+      prompt: predict,
+      ...varying(
+        [5, 2, 2],
+        (int) => [int(2, 6), int(1, 3), int(1, 4)],
+        ([a, gap, extra]) => {
+          const b = a + gap;
+          const c = a + b + extra;
+          return {
+            explanation: {
+              id: `Setiap angka dicetak sebelum diperiksa. Slice sudah terurut, jadi saat ${c} terlalu besar, \`break\` menghentikan seluruh loop itu. Angka ${c + 1} tidak pernah dicetak. \`continue\` akan tetap mencobanya walau percuma.`,
+              en: `Each number is printed before it is checked. The slice is sorted, so once ${c} is too big, \`break\` ends that whole loop. ${c + 1} is never printed. \`continue\` would still try it for nothing.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+func shop(prices []int, start, spent int) {
+	for i := start; i < len(prices); i++ {
+		fmt.Println(prices[i])
+		if spent+prices[i] > ${a + b} {
+			break
+		}
+		shop(prices, i+1, spent+prices[i])
+	}
+}
+
+func main() {
+	shop([]int{${a}, ${b}, ${c}, ${c + 1}}, 0, 0)
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-backtracking-2-first-answer",
+      prompt: predict,
+      ...varying(
+        6,
+        (int) => int(2, 30),
+        (a) => ({
+          explanation: {
+            id: `Begitu total ${2 * a + 2} ditemukan, \`true\` diteruskan ke atas. Operator \`||\` tidak menjalankan sisi kanannya kalau sisi kiri sudah \`true\`, jadi cabang lain tidak dijelajahi. Termasuk cabang yang melewati ${a} di pemanggilan pertama.`,
+            en: `As soon as the total ${2 * a + 2} is found, \`true\` is passed upwards. The \`||\` operator does not run its right side when the left side is already \`true\`, so no other branch is explored. That includes the branch that skips ${a} in the first call.`,
+          },
+          task: {
+            type: "output",
+            code: `package main
+
+import "fmt"
+
+func search(nums []int, i, total int) bool {
+	fmt.Println(total)
+	if total == ${2 * a + 2} {
+		return true
+	}
+	if i == len(nums) || total > ${2 * a + 2} {
+		return false
+	}
+	return search(nums, i+1, total+nums[i]) || search(nums, i+1, total)
+}
+
+func main() {
+	fmt.Println(search([]int{${a}, ${a + 1}, ${a + 2}}, 0, 0))
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-backtracking-2-gap-trace",
+      prompt: {
+        id: "Aturannya: dua angka bersebelahan harus berselisih minimal 2. `diff` dibuat positif sebelum diperiksa. " + fill.id,
+        en: "The rule: two neighbors must differ by at least 2. `diff` is made positive before the check. " + fill.en,
+      },
+      ...varying(
+        7,
+        (int) => int(2, 30),
+        (x) => ({
+          explanation: {
+            id: `\`skipped\` bertambah setiap kali sebuah pilihan ditolak. Setelah ${x}, angka ${x} dan ${x + 1} ditolak. Setelah ${x + 1}, ketiga angka ditolak, jadi cabang itu buntu. Setelah ${x + 2}, hanya ${x} yang lolos.`,
+            en: `\`skipped\` goes up every time a choice is rejected. After ${x}, both ${x} and ${x + 1} are rejected. After ${x + 1}, all three numbers are rejected, so that branch is a dead end. After ${x + 2}, only ${x} passes.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+var digits = []int{${x}, ${x + 1}, ${x + 2}}
+var skipped int
+
+func walk(last, size int) {
+	if size == 2 {
+		return
+	}
+	for _, d := range digits {
+		diff := d - last
+		if diff < 0 {
+			diff = -diff
+		}
+		if size > 0 && diff < 2 {
+			skipped++
+			continue
+		}
+		walk(d, size+1)
+	}
+}
+
+func main() {
+	walk(0, 0)
+}`,
+            checkpoints: [
+              { line: 16, visit: 2, variables: ["d", "last", "skipped"] },
+              { line: 16, visit: 4, variables: ["d", "last", "skipped"] },
+              { line: 16, visit: 6, variables: ["d", "last", "skipped"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-backtracking-2-cannot-reach",
+      prompt: {
+        id: "Program mencari subset dengan total minimal `target`. `rest` adalah jumlah angka yang belum diputuskan. " + fill.id,
+        en: "The program looks for subsets with a total of at least `target`. `rest` is the sum of the numbers not decided yet. " + fill.en,
+      },
+      ...varying(
+        [9, 7, 2],
+        (int) => [int(5, 9), int(5, 9), int(1, 4)],
+        ([a, b, c]) => ({
+          explanation: {
+            id: `\`total + rest\` adalah total terbesar yang masih bisa dicapai. Melewati ${b} membuat batas itu ${a + c}, kurang dari ${a + b}, jadi cabang dipangkas. Melewati ${a} membuat batasnya ${b + c}, juga terlalu kecil. Di sini yang dipangkas adalah total yang tidak mungkin cukup, bukan yang kebesaran.`,
+            en: `\`total + rest\` is the largest total still possible. Skipping ${b} makes that limit ${a + c}, below ${a + b}, so the branch is cut. Skipping ${a} makes it ${b + c}, also too small. Here the cut is for totals that can never be enough, not for totals that are too big.`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
+
+var nums = []int{${a}, ${b}, ${c}}
+var target = ${a + b}
+var cut int
+
+func walk(i, total, rest int) {
+	if total+rest < target {
+		cut++
+		return
+	}
+	if i == len(nums) {
+		return
+	}
+	walk(i+1, total+nums[i], rest-nums[i])
+	walk(i+1, total, rest-nums[i])
+}
+
+func main() {
+	walk(0, 0, ${a + b + c})
+}`,
+            checkpoints: [
+              { line: 9, visit: 1, variables: ["i", "total", "rest"] },
+              { line: 9, visit: 2, variables: ["i", "total", "rest"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "go-backtracking-2-call-count",
+      prompt: {
+        id: "Hitung berapa kali `build` dipanggil, termasuk pemanggilan dari `main`.",
+        en: "Count how many times `build` is called, including the call from `main`.",
+      },
+      code: `package main
+
+import "strings"
+
+func build(text string) {
+	if len(text) == 4 {
+		return
+	}
+	build(text + "1")
+	if !strings.HasSuffix(text, "0") {
+		build(text + "0")
+	}
+}
+
+func main() {
+	build("")
+}`,
+      choices: [
+        {
+          prompt: {
+            id: "Kalau `build(text + \"0\")` selalu jalan, tanpa syarat `if`",
+            en: "If `build(text + \"0\")` always runs, without the `if` condition",
+          },
+          options: [
+            { id: "16", en: "16" },
+            { id: "30", en: "30" },
+            { id: "31", en: "31" },
+          ],
+        },
+        {
+          prompt: { id: "Program seperti yang tertulis", en: "The program as written" },
+          options: [
+            { id: "19", en: "19" },
+            { id: "8", en: "8" },
+            { id: "24", en: "24" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Tanpa syarat, tiap pemanggilan sampai panjang 4 bercabang dua: 1 + 2 + 4 + 8 + 16 = 31 pemanggilan. Dengan pruning, jumlah teks per panjang adalah 1, 2, 3, 5, dan 8, totalnya 19. Yang hilang bukan hanya teks akhir, tetapi juga pemanggilan di atasnya.",
+        en: "Without the condition every call below length 4 splits in two: 1 + 2 + 4 + 8 + 16 = 31 calls. With pruning the number of texts per length is 1, 2, 3, 5 and 8, which makes 19. Not only final texts disappear, but the calls above them too.",
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "go-backtracking-2-early-rule",
+      prompt: {
+        id: "Sebuah backtracking menyusun slice berisi angka 0 sampai 9, satu angka per pemanggilan, sampai panjang 3. Untuk aturan mana slice yang belum lengkap aman dibuang begitu ia melanggar?",
+        en: "A backtracking search builds a slice of numbers from 0 to 9, one number per call, up to length 3. For which rule is it safe to drop an unfinished slice as soon as it breaks the rule?",
+      },
+      choices: [
+        {
+          prompt: { id: "Aturan", en: "Rule" },
+          options: [
+            { id: "Tidak ada angka yang muncul dua kali", en: "No number appears twice" },
+            { id: "Ada angka 0 di dalamnya", en: "It contains a 0" },
+            { id: "Angka pertama lebih besar dari angka terakhir", en: "The first number is larger than the last one" },
+            { id: "Angka terakhir paling besar", en: "The last number is the largest" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Kalau satu angka sudah muncul dua kali, menambah angka di belakang tidak akan menghapusnya. Aturan lain masih bisa terpenuhi nanti: angka 0 bisa datang belakangan, dan angka terakhir masih berubah.",
+        en: "Once a number appears twice, adding numbers at the end never removes it. The other rules can still be met later: a 0 may come afterwards, and the last number still changes.",
+      },
+      task: { type: "choice", answers: [0] },
+    },
+    {
+      ...base,
+      id: "go-backtracking-2-break-bug",
+      prompt: {
+        id: "`countSums(nums []int, target int) int` harus mengembalikan banyaknya subset (dipilih per posisi) yang jumlahnya tepat `target`. Semua angka positif, urutannya acak, paling banyak 10 angka, dan `nums` boleh kosong. `target` ≥ 0, dan untuk `target` = 0 hasilnya 1 (subset kosong). Cari dan perbaiki bug pada pemangkasannya.",
+        en: "`countSums(nums []int, target int) int` must return how many subsets (picked by position) add up to exactly `target`. All numbers are positive, in no particular order, at most 10 of them, and `nums` may be empty. `target` ≥ 0, and for `target` = 0 the result is 1 (the empty subset). Find and fix the bug in the pruning.",
+      },
+      starter: `func countSums(nums []int, target int) int {
+	return walk(nums, target, 0, 0)
+}
+
+func walk(nums []int, target, start, total int) int {
+	if total == target {
+		return 1
+	}
+	count := 0
+	for i := start; i < len(nums); i++ {
+		if total+nums[i] > target {
+			break
+		}
+		count += walk(nums, target, i+1, total+nums[i])
+	}
+	return count
+}`,
+      solution: `func countSums(nums []int, target int) int {
+	return walk(nums, target, 0, 0)
+}
+
+func walk(nums []int, target, start, total int) int {
+	if total == target {
+		return 1
+	}
+	count := 0
+	for i := start; i < len(nums); i++ {
+		if total+nums[i] > target {
+			continue
+		}
+		count += walk(nums, target, i+1, total+nums[i])
+	}
+	return count
+}`,
+      explanation: {
+        id: "`break` hanya aman kalau angkanya terurut naik: baru saat itu semua angka berikutnya pasti juga terlalu besar. Di slice acak, angka kecil bisa ada di belakang angka besar. Pakai `continue`, atau urutkan dulu.",
+        en: "`break` is safe only when the numbers are sorted ascending: only then are all later numbers too big as well. In an unsorted slice a small number can sit behind a big one. Use `continue`, or sort first.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "countSums([]int{5, 1, 2}, 3)", expected: "1" },
+          { call: "countSums([]int{1, 2, 3}, 3)", expected: "2" },
+          { call: "countSums([]int{4, 2, 3, 1}, 5)", expected: "2", hidden: true },
+          { call: "countSums([]int{}, 0)", expected: "1", hidden: true },
+          { call: "countSums([]int{7, 8}, 6)", expected: "0", hidden: true },
+          { call: "countSums([]int{2, 2, 2}, 4)", expected: "3", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-backtracking-2-queens",
+      prompt: {
+        id: "`countQueens(n int) int` harus mengembalikan banyaknya cara menaruh `n` ratu di papan `n` × `n` sehingga tidak ada dua ratu di baris, kolom, atau diagonal yang sama. `n` dari 1 sampai 6. Kalau tidak ada cara, hasilnya 0. Kamu boleh menambah function bantu.",
+        en: "`countQueens(n int) int` must return the number of ways to place `n` queens on an `n` × `n` board so that no two share a row, column or diagonal. `n` is from 1 to 6. If there is no way, the result is 0. You may add helper functions.",
+      },
+      starter: `func countQueens(n int) int {
+	return 0
+}`,
+      solution: `func countQueens(n int) int {
+	return place(n, make([]int, n), 0)
+}
+
+func safe(cols []int, row, col int) bool {
+	for r := range row {
+		diff := cols[r] - col
+		if diff == 0 || diff == row-r || diff == r-row {
+			return false
+		}
+	}
+	return true
+}
+
+func place(n int, cols []int, row int) int {
+	if row == n {
+		return 1
+	}
+	count := 0
+	for col := range n {
+		if !safe(cols, row, col) {
+			continue
+		}
+		cols[row] = col
+		count += place(n, cols, row+1)
+	}
+	return count
+}`,
+      explanation: {
+        id: "Isi satu baris per level, jadi aturan baris otomatis terpenuhi. Sebelum memanggil, periksa kolom dan diagonal terhadap ratu yang sudah ada. Dua ratu satu diagonal kalau selisih kolomnya sama dengan selisih barisnya.",
+        en: "Fill one row per level, so the row rule holds by itself. Before the call, check the column and diagonals against the queens already placed. Two queens share a diagonal when their column difference equals their row difference.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "countQueens(4)", expected: "2" },
+          { call: "countQueens(1)", expected: "1" },
+          { call: "countQueens(2)", expected: "0", hidden: true },
+          { call: "countQueens(5)", expected: "10", hidden: true },
+          { call: "countQueens(6)", expected: "4", hidden: true },
         ],
       },
     },

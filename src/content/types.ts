@@ -32,3 +32,9 @@ export interface Lesson {
   level: string;
   sections: LessonSection[];
 }
+
+/** Everything about one level in a language other than TypeScript. The language is added to each task later. */
+export interface LevelContent {
+  lesson: Lesson;
+  questions: Question[];
+}

@@ -1,3 +1,5 @@
+import type { Language } from "@/engine/language";
+import { python } from "./python";
 import { array1 } from "./questions/array-1";
 import { array2 } from "./questions/array-2";
 import { backtracking1 } from "./questions/backtracking-1";
@@ -173,4 +175,12 @@ export const questions: Question[] = [
   ...mixedProblems2,
 ];
 
-export const questionsOf = (level: string): Question[] => questions.filter((q) => q.level === level);
+const byLanguage: Record<Language, Question[]> = {
+  typescript: questions,
+  python: python.flatMap((l) => l.questions).map((q) => ({ ...q, task: { ...q.task, language: "python" } })),
+};
+
+export const questionsIn = (language: Language): Question[] => byLanguage[language];
+
+export const questionsOf = (level: string, language: Language = "typescript"): Question[] =>
+  questionsIn(language).filter((q) => q.level === level);

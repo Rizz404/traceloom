@@ -1,13 +1,17 @@
 "use client";
 
 import { javascript } from "@codemirror/lang-javascript";
-import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { python } from "@codemirror/lang-python";
+import { HighlightStyle, indentUnit, type LanguageSupport, syntaxHighlighting } from "@codemirror/language";
 import { Compartment, EditorState } from "@codemirror/state";
 import { tags } from "@lezer/highlight";
 import { basicSetup, EditorView } from "codemirror";
 import { useEffect, useRef } from "react";
+import type { Language } from "@/engine/language";
 
 interface Props {
+  /** Read once, when the editor opens. TypeScript when absent. */
+  language?: Language;
   value: string;
   onChange: (value: string) => void;
   /** Id of the visible label. */
@@ -16,6 +20,11 @@ interface Props {
 }
 
 const MAX_LENGTH = 20_000;
+
+const support: Record<Language, () => LanguageSupport> = {
+  typescript: () => javascript({ typescript: true }),
+  python,
+};
 
 // Colors come from the page, so both themes follow. The Tab key keeps moving the focus on purpose.
 const look = EditorView.theme({
@@ -40,7 +49,7 @@ const colors = HighlightStyle.define([
   { tag: [tags.comment, tags.typeName], color: "var(--muted)" },
 ]);
 
-export default function CodeEditor({ value, onChange, labelledBy, readOnly = false }: Props) {
+export default function CodeEditor({ language = "typescript", value, onChange, labelledBy, readOnly = false }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(undefined);
   const locked = useRef(new Compartment());
@@ -57,7 +66,8 @@ export default function CodeEditor({ value, onChange, labelledBy, readOnly = fal
       doc: value,
       extensions: [
         basicSetup,
-        javascript({ typescript: true }),
+        support[language](),
+        indentUnit.of(language === "python" ? "    " : "  "),
         syntaxHighlighting(colors),
         look,
         EditorView.contentAttributes.of({ "aria-labelledby": labelledBy }),

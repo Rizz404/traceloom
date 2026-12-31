@@ -12,7 +12,7 @@ Next.js App Router, TypeScript, PostgreSQL with Drizzle, Better Auth, next-intl.
 
 ## Users
 
-The owner and a small number of other people who learn data structures and algorithms from the fundamentals, with TypeScript, on a laptop and on a phone. They read theory, predict what code does, and prepare for technical interviews. Visitors can try a demo without an account.
+The owner and a small number of other people who learn data structures and algorithms from the fundamentals, with TypeScript or Python, on a laptop and on a phone. They read theory, predict what code does, and prepare for technical interviews. Visitors can try a demo without an account.
 
 ## Product Purpose
 
@@ -34,7 +34,7 @@ Answers to code questions are checked by running the code, not by an AI's opinio
 - Level status: `BELUM`, `AKTIF`, `LULUS`, `DILANJUTKAN`, `DITUNDA`, `SKIP`. The learner decides when to move on.
 - Round score is 0–3 and never changes afterwards.
 - AI writes extra questions and tutors. It cannot change scores.
-- The engine runs a subset of TypeScript. Types are ignored, not checked.
+- Each programming language has its own engine for a subset of it. Types are ignored, not checked.
 - No leaderboard, XP, social features or payments.
 - The dashboard never shows a "DSA mastery" percentage.
 

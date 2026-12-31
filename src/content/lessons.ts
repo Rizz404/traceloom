@@ -1,3 +1,5 @@
+import type { Language } from "@/engine/language";
+import { python } from "./python";
 import { array1 } from "./lessons/array-1";
 import { array2 } from "./lessons/array-2";
 import { backtracking1 } from "./lessons/backtracking-1";
@@ -173,4 +175,7 @@ export const lessons: Lesson[] = [
   mixedProblems2,
 ];
 
-export const lessonOf = (level: string): Lesson | undefined => lessons.find((l) => l.level === level);
+const byLanguage: Record<Language, Lesson[]> = { typescript: lessons, python: python.map((l) => l.lesson) };
+
+export const lessonOf = (level: string, language: Language = "typescript"): Lesson | undefined =>
+  byLanguage[language].find((l) => l.level === level);

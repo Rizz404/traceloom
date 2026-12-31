@@ -4,13 +4,14 @@ import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect as redirectTo } from "next/navigation";
-import { questions, questionsOf } from "@/content";
+import { questionsIn, questionsOf } from "@/content";
 import { levels, phases } from "@/content/roadmap";
 import type { Question } from "@/content/types";
 import { db } from "@/db";
 import { redirect } from "@/i18n/navigation";
 import { withTrace } from "@/grading/companion";
 import { auth, currentUser } from "@/lib/auth";
+import { currentLanguage, parseLanguage, rememberLanguage } from "@/lib/language";
 import { decideLevel, openRoundId, startRound } from "@/rounds";
 import { backlogOf, putInBacklog, removeFromBacklog, topicOf } from "@/rounds/backlog";
 import { pickQuestions, timesSeen } from "@/rounds/pick";
@@ -34,6 +35,12 @@ export async function signOut() {
   redirect({ href: "/", locale: await getLocale() });
 }
 
+/** Sets the language of theory, new rounds and the playground. Started rounds keep theirs. */
+export async function chooseLanguage(value: string) {
+  await rememberLanguage(parseLanguage(value));
+  revalidatePath("/", "layout");
+}
+
 /** Output questions get a trace table, which backlog topics require. */
 async function addTraces(userId: string, picked: Question[]): Promise<Question[]> {
   const backlog = new Set((await backlogOf(db, userId)).map((i) => i.topic));
@@ -48,7 +55,7 @@ async function requireUser() {
 
 export async function startLevel(level: string) {
   const user = await requireUser();
-  const picked = pickQuestions(questionsOf(level), await timesSeen(db, user.id));
+  const picked = pickQuestions(questionsOf(level, await currentLanguage()), await timesSeen(db, user.id));
   if (!picked) throw new Error(`No round for level ${level}`);
   const id = await startRound(db, user.id, {
     mode: "continue",
@@ -68,7 +75,7 @@ export async function startRandom(form: FormData) {
   const filter = parseFilter((name) => form.get(name));
   const progress = await progressOf(db, user.id);
   const backlog = new Set((await backlogOf(db, user.id)).map((i) => i.topic));
-  const pool = randomPool(questions, filter, (level) => progress.get(level)?.status, (q) =>
+  const pool = randomPool(questionsIn(await currentLanguage()), filter, (level) => progress.get(level)?.status, (q) =>
     backlog.has(topicOf(q.level) ?? ""),
   );
   const picked = pickQuestions(pool, await timesSeen(db, user.id));
@@ -98,7 +105,7 @@ export async function practiceTopic(topic: string) {
   const locale = await getLocale();
   let id = await openRoundId(db, user.id, "random");
   if (!id) {
-    const pool = questions.filter((q) => topicOf(q.level) === topic);
+    const pool = questionsIn(await currentLanguage()).filter((q) => topicOf(q.level) === topic);
     const picked = pickQuestions(pool, await timesSeen(db, user.id));
     if (!picked) throw new Error(`No round for topic ${topic}`);
     id = await startRound(db, user.id, {

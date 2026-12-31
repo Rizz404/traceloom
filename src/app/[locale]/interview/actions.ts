@@ -3,13 +3,14 @@
 import { and, eq } from "drizzle-orm";
 import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
-import { questions } from "@/content";
+import { questionsIn } from "@/content";
 import { leetcode } from "@/content/leetcode";
 import { phases } from "@/content/roadmap";
 import { db } from "@/db";
 import { type InterviewNotes, leetcodeDone, noteSteps } from "@/db/schema";
 import { redirect } from "@/i18n/navigation";
 import { currentUser } from "@/lib/auth";
+import { currentLanguage } from "@/lib/language";
 import { openRoundId, saveNotes, startRound } from "@/rounds";
 import { pickQuestions, timesSeen } from "@/rounds/pick";
 import { progressOf } from "@/rounds/progress";
@@ -34,7 +35,7 @@ export async function startInterview(form: FormData) {
     const minutes = [25, 35, 45].find((m) => String(m) === form.get("minutes")) ?? 35;
     const scope = form.get("scope") === "free" ? "free" : "progress";
     const progress = await progressOf(db, user.id);
-    const coding = questions.filter((q) => interviewLevels.has(q.level));
+    const coding = questionsIn(await currentLanguage()).filter((q) => interviewLevels.has(q.level));
     const pool = randomPool(coding, { scope, type: "code" }, (level) => progress.get(level)?.status);
     const picked = pickQuestions(pool, await timesSeen(db, user.id), 1);
     if (!picked) return redirect({ href: { pathname: "/interview", query: { few: "1" } }, locale });

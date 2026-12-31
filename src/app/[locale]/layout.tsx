@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 import { themeScript } from "@/components/theme-script";
 import { routing } from "@/i18n/routing";
 import { currentUser } from "@/lib/auth";
+import { currentLanguage } from "@/lib/language";
 import "../globals.css";
 
 const display = Gabarito({ subsets: ["latin"], variable: "--font-display" });
@@ -36,7 +37,7 @@ export default async function LocaleLayout({ children, params }: Props) {
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <NextIntlClientProvider>
-          <SiteHeader signedIn={Boolean(await currentUser())} />
+          <SiteHeader signedIn={Boolean(await currentUser())} language={await currentLanguage()} />
           {children}
         </NextIntlClientProvider>
       </body>

@@ -7,11 +7,12 @@ import { Inline } from "@/components/prose";
 import { QuestionSteps, useQuestion } from "@/components/question-steps";
 import type { PublicQuestion } from "@/content/public";
 import { levels } from "@/content/roadmap";
+import type { Language } from "@/engine/language";
 import { blankAnswer, hasBlank } from "@/grading/answer";
 import { Link } from "@/i18n/navigation";
 import { checkPlacement } from "./actions";
 
-export function PlacementForm({ questions }: { questions: PublicQuestion[] }) {
+export function PlacementForm({ language, questions }: { language: Language; questions: PublicQuestion[] }) {
   const t = useTranslations("placement");
   const round = useTranslations("round");
   const locale = useLocale();
@@ -23,7 +24,7 @@ export function PlacementForm({ questions }: { questions: PublicQuestion[] }) {
   async function send() {
     setPhase("sending");
     try {
-      setFound(await checkPlacement(answers));
+      setFound(await checkPlacement(language, answers));
       setPhase("editing");
     } catch {
       setPhase("failed");

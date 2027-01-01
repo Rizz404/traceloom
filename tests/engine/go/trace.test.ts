@@ -68,6 +68,15 @@ describe("stateAt", () => {
     expect(state).toEqual({ a: "[9 2 5]", b: "[9 2 5]", c: "[1 2]", d: "[7 2]" });
   });
 
+  it.each([
+    ["sort.Ints(s)", "[7 5 9]"],
+    ["sort.Slice(s, func(i, j int) bool { return s[i] < s[j] })", "[7 5 9]"],
+    ["slices.Reverse(s)", "[7 2 5]"],
+    ["fmt.Println(slices.Contains(s, 2), slices.Max(s))", "[7 2 9]"],
+  ])("still follows a slice after %s", (call, s) => {
+    expect(shown(`s := []int{5, 2, 9}\n${call}\ns[0] = 7`)).toEqual({ s });
+  });
+
   it("copies structs and follows pointers", () => {
     const type = "type P struct { X int; N *P }";
     expect(shown("a := P{X: 1}\nb := a\nb.X = 2\np := &a\np.X = 5\nq := P{3, p}\nn := &q.X\n*n = 4", type)).toEqual({

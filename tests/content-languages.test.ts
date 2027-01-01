@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { questions as typescript, questionsOf } from "@/content";
+import { questions as typescript, questionsIn, questionsOf } from "@/content";
 import { contentLanguages } from "@/content/languages";
 import { go } from "@/content/go";
 import { java } from "@/content/java";
@@ -76,6 +76,15 @@ it("offers only languages that have every level", () => {
   for (const language of contentLanguages)
     for (const { id } of levels)
       if (typescript.some((q) => q.level === id)) expect(questionsOf(id, language), `${language} ${id}`).toHaveLength(questionCount(id));
+});
+
+it.each(contentLanguages)("never asks for values on a line that calls a function of the program in %s, because it is passed twice", (language) => {
+  const asked = questionsIn(language).flatMap(withVariants).flatMap(({ id, task }) => {
+    if (task.type !== "trace") return [];
+    const calls = run(task.code, { language }).steps.flatMap((s) => s.changes.flatMap((c) => (c.op === "call" ? [c.frame.line] : [])));
+    return task.checkpoints.filter((c) => calls.includes(c.line)).map((c) => `${id} line ${c.line}`);
+  });
+  expect(asked).toEqual([]);
 });
 
 describe.each(Object.entries(languages))("%s", (name, { files, index, real, called, alone }) => {

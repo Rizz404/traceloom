@@ -185,7 +185,8 @@ export class GoInterpreter extends Machine<Value, Scope> {
   }
 
   protected override exit(scope: Scope): void {
-    if (!scope.captured && this.recording) for (const { value } of scope.vars.values()) this.release(value);
+    // Variables without an id, such as those of the library, never held their slice in the trace.
+    if (!scope.captured && this.recording) for (const { id, value } of scope.vars.values()) if (id) this.release(value);
     super.exit(scope);
   }
 

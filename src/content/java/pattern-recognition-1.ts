@@ -1,7 +1,12 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "pattern-recognition-1" };
 const which = { id: "Pendekatan", en: "Approach" };
+const predict = {
+  id: "Tulis semua output program, satu baris per IO.println().",
+  en: "Write everything the program prints, one line per IO.println().",
+};
 
 const questions: Question[] = [
   {
@@ -166,6 +171,325 @@ const questions: Question[] = [
         { call: "firstRepeat(new int[]{}) == null && firstRepeat(new int[]{9}) == null", expected: "true", hidden: true },
         { call: "firstRepeat(new int[]{0, -1, 0})", expected: "0", hidden: true },
         { call: "firstRepeat(IntStream.range(0, 8000).toArray())", expected: "null", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-pattern-recognition-1-sorted-positions",
+    prompt: predict,
+    ...varying(
+      [12, 1, 25, 8],
+      (int) => [int(9, 12), int(1, 4), int(22, 26), int(5, 8)],
+      ([hi, lo, top, mid]) => ({
+        explanation: {
+          id: `1 dan 2 adalah posisi di salinan \`sorted\`, yaitu nilai ${mid} dan ${hi}. Di \`prices\`, posisi itu berisi ${lo} dan ${top}, jadi baris output kedua ${lo + top}, bukan ${mid + hi}. Mengurutkan mengubah index. Kalau soal meminta posisi asli, simpan index bersama nilainya atau pakai \`HashMap\`.`,
+          en: `1 and 2 are positions in the copy \`sorted\`, where the values are ${mid} and ${hi}. In \`prices\` those positions hold ${lo} and ${top}, so the second output line is ${lo + top}, not ${mid + hi}. Sorting changes the indices. When a problem asks for the original positions, keep each index with its value or use a \`HashMap\`.`,
+        },
+        task: {
+          type: "output",
+          code: `void main() {
+    int[] prices = {${hi}, ${lo}, ${top}, ${mid}};
+    int[] sorted = prices.clone();
+    Arrays.sort(sorted);
+    int target = ${mid + hi};
+    int left = 0;
+    int right = sorted.length - 1;
+    while (sorted[left] + sorted[right] != target) {
+        if (sorted[left] + sorted[right] > target) right--;
+        else left++;
+    }
+    IO.println(left + " " + right);
+    IO.println(prices[left] + prices[right]);
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-pattern-recognition-1-playlist",
+    prompt: predict,
+    ...varying(
+      [6, 3, 1, 2, 3, 1],
+      (int) => [int(4, 9), int(1, 3), int(1, 3), int(1, 3), int(1, 3), int(1, 3)],
+      ([f, p, q, r, s, t]) => {
+        const songs = [f, p, q, r, r, s, t];
+        const sizes = [2, 3, 4, 5, 6].map((i) => new Set(songs.slice(i - 2, i + 1)).size);
+        return {
+          explanation: {
+            id: `Yang ditanya adalah 3 lagu berurutan yang terus bergeser: satu masuk, satu keluar. \`counts\` menyimpan jumlah tiap lagu di dalam jendela itu, jadi \`counts.size()\` adalah banyaknya lagu berbeda. Saat i = 3, lagu ${f} keluar dan jumlahnya 0, jadi harus dihapus. Tanpa \`remove\`, baris output kedua menjadi ${sizes[1] + 1}, bukan ${sizes[1]}.`,
+            en: `The question is about 3 songs in a row that keep moving: one comes in, one goes out. \`counts\` holds how often each song is inside that window, so \`counts.size()\` is the number of different songs. At i = 3, song ${f} leaves and its count is 0, so it must be removed. Without \`remove\`, the second output line would be ${sizes[1] + 1}, not ${sizes[1]}.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int[] songs = {${songs.join(", ")}};
+    Map<Integer, Integer> counts = new HashMap<>();
+    for (int i = 0; i < songs.length; i++) {
+        counts.put(songs[i], counts.getOrDefault(songs[i], 0) + 1);
+        if (i >= 3) {
+            int old = songs[i - 3];
+            counts.put(old, counts.get(old) - 1);
+            if (counts.get(old) == 0) counts.remove(old);
+        }
+        if (i >= 2) IO.println(counts.size());
+    }
+}`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "java-pattern-recognition-1-vowel-ranges",
+    prompt: predict,
+    ...varying(
+      [1, 0, 2, 1],
+      (int) => [int(0, 1), int(0, 2), int(2, 3), int(0, 2)],
+      ([l1, a, l2, b]) => {
+        const word = "dialogue";
+        const r1 = [4, 6, 7][a];
+        const r2 = [4, 6, 7][b];
+        const count = (l: number, r: number) => [...word.slice(l, r + 1)].filter((c) => "aeiou".includes(c)).length;
+        return {
+          explanation: {
+            id: `\`counts[i]\` adalah banyaknya huruf vokal sebelum index i, jadi panjangnya ${word.length + 1}. Vokal dari index ${l1} sampai ${r1} ada ${count(l1, r1)}, dan dari ${l2} sampai ${r2} ada ${count(l2, r2)}. Rumusnya memakai \`counts[q[1] + 1]\`. Tanpa \`+ 1\`, huruf di ujung kanan tidak terhitung.`,
+            en: `\`counts[i]\` is the number of vowels before index i, so its length is ${word.length + 1}. There are ${count(l1, r1)} vowels from index ${l1} to ${r1}, and ${count(l2, r2)} from ${l2} to ${r2}. The formula uses \`counts[q[1] + 1]\`. Without the \`+ 1\`, the letter at the right end would be left out.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    String word = "${word}";
+    int[] counts = new int[word.length() + 1];
+    for (int i = 0; i < word.length(); i++) {
+        boolean vowel = "aeiou".indexOf(word.charAt(i)) >= 0;
+        counts[i + 1] = counts[i] + (vowel ? 1 : 0);
+    }
+    IO.println(counts.length);
+    int[][] queries = {{${l1}, ${r1}}, {${l2}, ${r2}}};
+    for (int[] q : queries) {
+        IO.println(counts[q[1] + 1] - counts[q[0]]);
+    }
+}`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "java-pattern-recognition-1-warmer",
+    prompt: {
+      id: "`waiting` menyimpan index hari yang belum menemukan hari yang lebih hangat. Yang dipakai hanya `size` elemen pertamanya. Nilai sesudah itu adalah sisa lama yang tetap ada di array sampai ditimpa. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2, 3].",
+      en: "`waiting` holds the indices of days that have not found a warmer day yet. Only its first `size` elements are in use. Values after that are old ones that stay in the array until overwritten. Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
+    },
+    ...varying(
+      [34, 8, 3, 1, 38],
+      (int) => [int(31, 34), int(0, 9), int(0, 8), int(0, 7), int(35, 39)],
+      ([a, x, y, z, e]) => {
+        const second = y >= x ? y + 1 : y;
+        let third = z;
+        for (const used of [x, second].sort((m, n) => m - n)) if (third >= used) third++;
+        const temps = [a, 20 + x, 20 + second, 20 + third, e];
+        const stack = [0];
+        const id: string[] = [];
+        const en: string[] = [];
+        for (let i = 1; i < temps.length; i++) {
+          const gone: number[] = [];
+          while (stack.length > 0 && temps[stack[stack.length - 1]] < temps[i]) gone.push(stack.pop()!);
+          stack.push(i);
+          id.push(`Suhu ${temps[i]} di index ${i} ${gone.length ? `mengeluarkan index ${gone.join(", lalu ")}` : "tidak mengeluarkan siapa pun"}.`);
+          en.push(`The ${temps[i]} at index ${i} removes ${gone.length ? `index ${gone.join(", then ")}` : "nothing"}.`);
+        }
+        return {
+          explanation: {
+            id: `Hari yang paling akhir menunggu dijawab paling dulu, itu petunjuk stack. ${id.join(" ")}`,
+            en: `The day that started waiting last is answered first, which is the clue for a stack. ${en.join(" ")}`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    int[] temps = {${temps.join(", ")}};
+    int[] wait = new int[temps.length];
+    int[] waiting = new int[temps.length];
+    int size = 0;
+    for (int i = 0; i < temps.length; i++) {
+        while (size > 0 && temps[waiting[size - 1]] < temps[i]) {
+            size--;
+            int day = waiting[size];
+            wait[day] = i - day;
+        }
+        waiting[size] = i;
+        size++;
+    }
+}`,
+            checkpoints: [
+              { line: 13, visit: 3, variables: ["size", "waiting"] },
+              { line: 13, visit: 4, variables: ["size", "waiting", "wait"] },
+              { line: 13, visit: 5, variables: ["size", "waiting", "wait"] },
+            ],
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "java-pattern-recognition-1-guests",
+    prompt: {
+      id: "`arrive` berisi jam datang dan `leave` berisi jam pulang para tamu, masing-masing sudah diurutkan. Tamu yang pulang di jam t sudah tidak ada saat tamu lain datang di jam t. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "`arrive` holds the arrival times and `leave` the departure times of guests, each sorted. A guest leaving at time t is gone when another arrives at time t. Fill in the variables right after the given line has run.",
+    },
+    explanation: {
+      id: "Yang ditanya adalah banyak tamu terbanyak pada satu saat. Karena kedua array terurut, cukup satu index `out` yang hanya maju. Sebelum tamu baru dihitung, semua yang sudah pulang dikurangi. Tamu pertama pulang tepat saat tamu ketiga datang, dan `<=` membuatnya sudah pulang. `best` tidak pernah turun, walaupun `inside` turun.",
+      en: "The question is the largest number of guests at one moment. Because both arrays are sorted, one index `out` that only moves forward is enough. Before a new guest is counted, everyone who already left is removed. The first guest leaves exactly when the third arrives, and `<=` counts them as gone. `best` never drops, even when `inside` does.",
+    },
+    task: {
+      type: "trace",
+      code: `void main() {
+    int[] arrive = {3, 4, 6, 8, 15};
+    int[] leave = {6, 11, 12, 16, 18};
+    int inside = 0;
+    int best = 0;
+    int out = 0;
+    for (int time : arrive) {
+        while (leave[out] <= time) {
+            out++;
+            inside--;
+        }
+        inside++;
+        best = Math.max(best, inside);
+    }
+}`,
+      checkpoints: [
+        { line: 13, visit: 3, variables: ["inside", "best", "out"] },
+        { line: 13, visit: 4, variables: ["inside", "best", "out"] },
+        { line: 13, visit: 5, variables: ["inside", "best", "out"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-pattern-recognition-1-print-jobs",
+    prompt: {
+      id: "Pekerjaan cetak terus berdatangan sepanjang hari. Setiap kali printer kosong, ia mengambil pekerjaan menunggu yang halamannya paling sedikit. Menambah dan mengambil pekerjaan masing-masing harus O(log n). Pendekatan mana yang cocok?",
+      en: "Print jobs keep arriving all day. Whenever the printer is free, it takes the waiting job with the fewest pages. Adding a job and taking a job must each be O(log n). Which approach fits?",
+    },
+    choices: [
+      {
+        prompt: which,
+        options: [
+          { id: "Queue: yang datang pertama dicetak pertama", en: "A queue: the first to arrive is printed first" },
+          { id: "Urutkan semua pekerjaan sekali di pagi hari", en: "Sort all the jobs once in the morning" },
+          { id: "`PriorityQueue` menurut banyak halaman", en: "A `PriorityQueue` ordered by the number of pages" },
+          { id: "Stack: yang datang terakhir dicetak pertama", en: "A stack: the last to arrive is printed first" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Petunjuknya adalah berkali-kali mengambil yang terkecil sementara data baru terus masuk. `add` dan `poll` pada `PriorityQueue` sama-sama O(log n). Queue dan stack hanya memperhatikan urutan datang. Mengurutkan sekali tidak mencakup pekerjaan yang datang sesudahnya.",
+      en: "The clue is taking the smallest again and again while new data keeps coming. `add` and `poll` on a `PriorityQueue` are both O(log n). A queue and a stack only look at arrival order. Sorting once does not cover jobs that arrive later.",
+    },
+    task: { type: "choice", answers: [2] },
+  },
+  {
+    ...base,
+    id: "java-pattern-recognition-1-modules",
+    prompt: {
+      id: "Sebuah kursus punya banyak modul. Sebagian modul baru boleh diambil setelah modul tertentu selesai, dan tidak ada aturan yang melingkar. Cari satu urutan untuk menyelesaikan semua modul. Pendekatan mana yang selalu benar?",
+      en: "A course has many modules. Some may only be taken after certain other modules are done, and no rules form a circle. Find one order to finish all modules. Which approach is always correct?",
+    },
+    choices: [
+      {
+        prompt: which,
+        options: [
+          { id: "Urutkan modul menurut banyak prasyarat langsungnya", en: "Sort the modules by their number of direct prerequisites" },
+          { id: "Topological sort pada graph prasyarat", en: "A topological sort of the prerequisite graph" },
+          { id: "Breadth-first search dari modul nomor 1 saja", en: "A breadth-first search from module number 1 only" },
+          { id: "Union find untuk menggabungkan modul yang berhubungan", en: "Union find to merge related modules" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Petunjuknya adalah prasyarat dan urutan. Banyak prasyarat tidak cukup: pada A lalu B lalu C, B dan C sama-sama punya satu, sehingga C bisa terambil sebelum B. BFS dari satu modul melewatkan modul yang tidak terjangkau, dan union find membuang arah.",
+      en: "The clues are prerequisites and an order. The number of prerequisites is not enough: with A then B then C, both B and C have one, so C could be taken before B. A search from one module misses unreachable ones, and union find loses the direction.",
+    },
+    task: { type: "choice", answers: [1] },
+  },
+  {
+    ...base,
+    id: "java-pattern-recognition-1-nearest-stop",
+    prompt: {
+      id: "`stops` berisi posisi halte di satu jalan lurus, sudah diurutkan naik, minimal satu. `homes` berisi posisi rumah dalam urutan acak. Semua posisi dari 0 sampai 1000000. Tulis nearestDistances(stops, homes) yang mengembalikan, untuk setiap rumah sesuai urutannya, jarak ke halte terdekat. `homes` boleh kosong. Masing-masing bisa berisi ribuan posisi, jadi memeriksa semua halte untuk setiap rumah akan melewati batas operasi.",
+      en: "`stops` holds the positions of bus stops on one straight road, sorted in ascending order, at least one. `homes` holds house positions in any order. All positions are from 0 to 1000000. Write nearestDistances(stops, homes), which returns, for each house in its order, the distance to the nearest stop. `homes` may be empty. Each can hold thousands of positions, so checking every stop for every house will exceed the operation limit.",
+    },
+    starter: `int[] nearestDistances(int[] stops, int[] homes) {
+    return new int[0];
+}`,
+    solution: `int[] nearestDistances(int[] stops, int[] homes) {
+    int[] result = new int[homes.length];
+    for (int i = 0; i < homes.length; i++) {
+        int home = homes[i];
+        int low = 0;
+        int high = stops.length - 1;
+        while (low < high) {
+            int mid = low + (high - low) / 2;
+            if (stops[mid] < home) low = mid + 1;
+            else high = mid;
+        }
+        result[i] = Math.abs(stops[low] - home);
+        if (low > 0) result[i] = Math.min(result[i], home - stops[low - 1]);
+    }
+    return result;
+}`,
+    explanation: {
+      id: "Petunjuknya adalah data terurut yang ditanya berkali-kali. Binary search mencari halte pertama yang posisinya tidak di kiri rumah. Halte terdekat adalah halte itu atau yang tepat sebelumnya. Lupa memeriksa yang sebelumnya adalah kesalahan paling umum.",
+      en: "The clue is sorted data that is asked many times. Binary search finds the first stop that is not left of the house. The nearest stop is that one or the one just before it. Forgetting to check the one before is the most common mistake.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "nearestDistances(new int[]{2, 9, 15}, new int[]{10, 3, 1})", expected: "new int[]{1, 1, 1}" },
+        { call: "nearestDistances(new int[]{5}, new int[]{5, 0, 100})", expected: "new int[]{0, 5, 95}" },
+        { call: "nearestDistances(new int[]{1, 10}, new int[]{5, 6, 30})", expected: "new int[]{4, 4, 20}", hidden: true },
+        { call: "nearestDistances(new int[]{3, 8}, new int[]{})", expected: "new int[]{}", hidden: true },
+        { call: "nearestDistances(IntStream.range(0, 2000).map(i -> i * 2).toArray(), IntStream.range(0, 2000).map(i -> 2001).toArray())", expected: "IntStream.range(0, 2000).map(i -> 1).toArray()", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-pattern-recognition-1-near-repeat",
+    prompt: {
+      id: "Mesin kasir mencatat nomor kartu setiap transaksi secara berurutan. Tulis nearRepeat(ids, k) yang mengembalikan true jika ada nomor yang sama di dua posisi yang jaraknya paling banyak k (k >= 0), selain itu false. Jarak posisi i dan j adalah j - i. `ids` dan k bisa sangat besar, jadi membandingkan setiap transaksi dengan k transaksi sebelumnya akan melewati batas operasi.",
+      en: "A cash register logs the card number of every payment in order. Write nearRepeat(ids, k), which returns true when the same number is at two positions at most k apart (k >= 0), otherwise false. The distance between positions i and j is j - i. `ids` and k can be very large, so comparing each payment with the k before it will exceed the operation limit.",
+    },
+    starter: `boolean nearRepeat(int[] ids, int k) {
+    return false;
+}`,
+    solution: `boolean nearRepeat(int[] ids, int k) {
+    Map<Integer, Integer> last = new HashMap<>();
+    for (int i = 0; i < ids.length; i++) {
+        if (last.containsKey(ids[i]) && i - last.get(ids[i]) <= k) return true;
+        last.put(ids[i], i);
+    }
+    return false;
+}`,
+    explanation: {
+      id: "Petunjuknya adalah \"sudah pernah lihat ini, dan di mana?\". `HashMap` dari nomor ke posisi terakhirnya cukup, karena posisi terakhir selalu yang paling dekat. Menyimpan hanya posisi pertama akan melewatkan pasangan yang dekat di belakang.",
+      en: "The clue is \"have I seen this, and where?\". A `HashMap` from each number to its latest position is enough, because the latest one is always the closest. Keeping only the first position misses a close pair later on.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "nearRepeat(new int[]{4, 7, 4}, 2)", expected: "true" },
+        { call: "nearRepeat(new int[]{4, 7, 4}, 1)", expected: "false" },
+        { call: "nearRepeat(new int[]{9, 1, 2, 9, 9}, 1)", expected: "true", hidden: true },
+        { call: "nearRepeat(new int[]{1, 2, 3, 1, 2, 3}, 2)", expected: "false", hidden: true },
+        { call: "nearRepeat(new int[]{}, 3) || nearRepeat(new int[]{5, 5}, 0)", expected: "false", hidden: true },
+        { call: "nearRepeat(IntStream.range(0, 8000).toArray(), 8000)", expected: "false", hidden: true },
       ],
     },
   },

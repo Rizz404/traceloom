@@ -1,4 +1,5 @@
 import type { Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "greedy-2" };
 
@@ -196,6 +197,328 @@ console.log(count);`,
         { call: "fewestVisits([[0, 0]])", expected: "1", hidden: true },
         { call: "fewestVisits([[1, 2], [2, 3], [1, 2]])", expected: "1", hidden: true },
         { call: "fewestVisits([[-5, -3], [-4, -1], [0, 2]])", expected: "2", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "greedy-2-touching",
+    prompt: {
+      id: "Tulis semua output program, satu baris per console.log().",
+      en: "Write everything the program prints, one line per console.log().",
+    },
+    ...varying(
+      [4, 7, 9, 12],
+      (int) => {
+        const p = int(3, 6);
+        const r = p + int(2, 4);
+        const s = r + int(2, 4);
+        return [p, r, s, s + int(3, 5)];
+      },
+      ([p, r, s, u]) => ({
+        explanation: {
+          id: `Kondisi > menolak acara yang mulai tepat saat acara terakhir selesai. [${p}, ${r}] mulai di ${p}, sama dengan end, jadi ditolak. end tetap ${p}, sehingga [${r}, ${s}] dan [${s + 1}, ${u}] diterima. Dengan >= keempat acara akan diterima.`,
+          en: `The condition > rejects an event that starts exactly when the last one ends. [${p}, ${r}] starts at ${p}, equal to end, so it is rejected. end stays ${p}, so [${r}, ${s}] and [${s + 1}, ${u}] are taken. With >= all four events would be taken.`,
+        },
+        task: {
+          type: "output",
+          code: `const events = [[${r}, ${s}], [${s + 1}, ${u}], [1, ${p}], [${p}, ${r}]];
+events.sort((a, b) => a[1] - b[1]);
+let end = 0;
+for (const [start, finish] of events) {
+  if (start > end) {
+    console.log(start, finish);
+    end = finish;
+  }
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "greedy-2-end-always",
+    prompt: {
+      id: "Tulis semua output program, satu baris per console.log().",
+      en: "Write everything the program prints, one line per console.log().",
+    },
+    ...varying(
+      [4, 6, 8, 1],
+      (int) => {
+        const p = int(3, 6);
+        const r = p + int(2, 3);
+        return [p, r, r + int(1, 3), int(1, 3)];
+      },
+      ([p, r, s, gap]) => ({
+        explanation: {
+          id: `Program ini mengubah end juga saat acara ditolak. [${p - 1}, ${r}] ditolak tetapi menggeser end ke ${r}. Akibatnya [${r - 1}, ${s}] ikut ditolak, padahal acara itu mulai setelah [1, ${p}] selesai. end hanya boleh berubah saat acara diterima.`,
+          en: `This program changes end even when an event is rejected. [${p - 1}, ${r}] is rejected but moves end to ${r}. So [${r - 1}, ${s}] is rejected as well, although it starts after [1, ${p}] has ended. end must change only when an event is taken.`,
+        },
+        task: {
+          type: "output",
+          code: `const events = [[${s + gap}, ${s + gap + 2}], [${p - 1}, ${r}], [1, ${p}], [${r - 1}, ${s}]];
+events.sort((a, b) => a[1] - b[1]);
+let end = 0;
+for (const [start, finish] of events) {
+  if (start >= end) {
+    console.log(start, finish);
+  }
+  end = finish;
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "greedy-2-idle-gaps",
+    prompt: {
+      id: "Tulis semua output program, satu baris per console.log().",
+      en: "Write everything the program prints, one line per console.log().",
+    },
+    ...varying(
+      [1, 4, 2, 3],
+      (int) => {
+        const s = int(1, 3);
+        return [s, s + int(2, 5), int(1, 3), int(1, 4)];
+      },
+      ([s, a, g, h]) => ({
+        explanation: {
+          id: `Yang dicetak adalah waktu kosong sebelum setiap acara yang diterima, dengan ruangan dihitung dari waktu 0. [${s}, ${a}] memberi ${s}. [${a - 1}, ${a + g + 1}] ditolak sehingga tidak mencetak apa pun. [${a + g}, ${a + g + 2}] memberi ${g}, dan acara terakhir memberi ${h}.`,
+          en: `The program prints the idle time before every event it takes, with the room counted from time 0. [${s}, ${a}] gives ${s}. [${a - 1}, ${a + g + 1}] is rejected, so it prints nothing. [${a + g}, ${a + g + 2}] gives ${g}, and the last event gives ${h}.`,
+        },
+        task: {
+          type: "output",
+          code: `const events = [[${a + g}, ${a + g + 2}], [${s}, ${a}], [${a + g + 2 + h}, ${a + g + h + 5}], [${a - 1}, ${a + g + 1}]];
+events.sort((a, b) => a[1] - b[1]);
+let end = 0;
+for (const [start, finish] of events) {
+  if (start >= end) {
+    console.log(start - end);
+    end = finish;
+  }
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "greedy-2-shortest-trace",
+    prompt: {
+      id: "Program ini memilih acara yang paling pendek lebih dulu. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "This program picks the shortest event first. Fill in the variables right after the given line has run.",
+    },
+    explanation: {
+      id: "[6, 9] diambil pertama karena paling pendek, lalu [16, 20]. [1, 7] dan [8, 15] sama-sama bentrok dengan [6, 9], jadi count berhenti di 2. Padahal [1, 7], [8, 15], dan [16, 20] bisa diambil bertiga. Satu acara pendek di tengah menghalangi dua acara sekaligus.",
+      en: "[6, 9] is taken first because it is the shortest, then [16, 20]. [1, 7] and [8, 15] both clash with [6, 9], so count stops at 2. Yet [1, 7], [8, 15] and [16, 20] can all be taken. One short event in the middle blocks two events at once.",
+    },
+    task: {
+      type: "trace",
+      code: `const events = [[1, 7], [16, 20], [8, 15], [6, 9]];
+events.sort((a, b) => a[1] - a[0] - (b[1] - b[0]));
+const taken: number[][] = [];
+for (const [start, finish] of events) {
+  let free = true;
+  for (const [s, f] of taken) {
+    if (start < f && s < finish) free = false;
+  }
+  if (free) taken.push([start, finish]);
+  const count = taken.length;
+  console.log(count);
+}`,
+      checkpoints: [
+        { line: 10, visit: 2, variables: ["free", "count"] },
+        { line: 10, visit: 3, variables: ["free", "count"] },
+        { line: 10, visit: 4, variables: ["free", "count"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "greedy-2-latest-start",
+    prompt: {
+      id: "Program ini bekerja mundur: acara yang mulai paling akhir diperiksa lebih dulu. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "This program works backwards: the event that starts last is checked first. Fill in the variables right after the given line has run.",
+    },
+    explanation: {
+      id: "[6, 8] diambil, jadi limit menjadi 6. [5, 9] selesai setelah limit dan ditolak. [3, 5] diambil, [1, 4] ditolak, lalu [0, 2] diambil. Ini cermin dari aturan selesai paling awal: memilih mulai paling akhir menyisakan waktu paling banyak di depannya.",
+      en: "[6, 8] is taken, so limit becomes 6. [5, 9] ends after limit and is rejected. [3, 5] is taken, [1, 4] is rejected, then [0, 2] is taken. This mirrors the earliest end rule: taking the latest start leaves the most time before it.",
+    },
+    task: {
+      type: "trace",
+      code: `const events = [[3, 5], [0, 2], [6, 8], [1, 4], [5, 9]];
+events.sort((a, b) => b[0] - a[0]);
+let limit = 100;
+let count = 0;
+for (const [start, finish] of events) {
+  if (finish <= limit) {
+    limit = start;
+    count++;
+  }
+  console.log(limit);
+}`,
+      checkpoints: [
+        { line: 10, visit: 2, variables: ["limit", "count"] },
+        { line: 10, visit: 3, variables: ["limit", "count"] },
+        { line: 10, visit: 5, variables: ["limit", "count"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "greedy-2-removals",
+    prompt: {
+      id: "Acara [mulai, selesai]: [1, 10], [2, 4], [4, 6], [5, 7], [7, 9]. Satu ruangan, dan acara yang hanya bersentuhan tidak bentrok. Berapa acara paling sedikit yang harus dibatalkan agar sisanya tidak bentrok?",
+      en: "Events [start, end]: [1, 10], [2, 4], [4, 6], [5, 7], [7, 9]. There is one room, and events that only touch do not clash. What is the smallest number of events to cancel so that the rest do not clash?",
+    },
+    choices: [
+      {
+        prompt: { id: "Acara yang dibatalkan", en: "Events cancelled" },
+        options: [
+          { id: "3", en: "3" },
+          { id: "2", en: "2" },
+          { id: "1", en: "1" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Membatalkan sesedikit mungkin sama dengan mempertahankan sebanyak mungkin. Aturan selesai paling awal mempertahankan [2, 4], [4, 6], [7, 9], yaitu 3 dari 5 acara. Jadi 2 dibatalkan.",
+      en: "Cancelling as few as possible is the same as keeping as many as possible. The earliest end rule keeps [2, 4], [4, 6], [7, 9], which is 3 of 5 events. So 2 are cancelled.",
+    },
+    task: { type: "choice", answers: [1] },
+  },
+  {
+    ...base,
+    id: "greedy-2-paid-events",
+    prompt: {
+      id: "Sekarang setiap acara punya bayaran, ditulis dalam kurung: [1, 4] (3), [4, 6] (4), [3, 9] (20). Acara yang hanya bersentuhan tidak bentrok. Tujuannya total bayaran terbesar di satu ruangan.",
+      en: "Now every event has a payment, shown in parentheses: [1, 4] (3), [4, 6] (4), [3, 9] (20). Events that only touch do not clash. The goal is the largest total payment in one room.",
+    },
+    choices: [
+      {
+        prompt: { id: "Total dari aturan selesai paling awal", en: "Total from the earliest end rule" },
+        options: [
+          { id: "20", en: "20" },
+          { id: "7", en: "7" },
+          { id: "27", en: "27" },
+        ],
+      },
+      {
+        prompt: {
+          id: "Langkah exchange argument mana yang gagal di sini?",
+          en: "Which step of the exchange argument fails here?",
+        },
+        options: [
+          { id: "Acara pengganti bisa bentrok dengan acara berikutnya", en: "The new event can clash with the following events" },
+          { id: "Acara pengganti bisa dibayar lebih sedikit, jadi total turun", en: "The new event can pay less, so the total drops" },
+          { id: "Acara tidak bisa diurutkan menurut waktu selesai", en: "The events cannot be sorted by end time" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Aturan itu mengambil [1, 4] dan [4, 6] dengan total 7, padahal [3, 9] sendirian bernilai 20. Menukar acara tetap menjaga jumlah acara dan tidak membuat bentrok, tetapi tidak menjaga total bayaran.",
+      en: "The rule takes [1, 4] and [4, 6] for a total of 7, while [3, 9] alone is worth 20. Swapping events keeps the number of events and creates no clash, but it does not keep the total payment.",
+    },
+    task: { type: "choice", answers: [1, 1] },
+  },
+  {
+    ...base,
+    id: "greedy-2-cover-road",
+    prompt: {
+      id: "Jalan dari titik 0 sampai target harus ditutup seluruhnya dengan terpal. Setiap elemen pieces adalah [mulai, selesai], bulat dari 0 sampai 1000 dengan mulai ≤ selesai, dan target juga dari 0 sampai 1000. Terpal boleh bertumpang tindih. Tulis fewestPieces(pieces, target) yang mengembalikan banyaknya terpal paling sedikit, atau -1 jika jalan tidak bisa ditutup. Jika target 0, hasilnya 0.",
+      en: "The road from point 0 to target must be covered completely with tarps. Every element of pieces is [start, end], whole numbers from 0 to 1000 with start ≤ end, and target is also from 0 to 1000. Tarps may overlap. Write fewestPieces(pieces, target), which returns the smallest number of tarps, or -1 if the road cannot be covered. If target is 0, the result is 0.",
+    },
+    starter: `function fewestPieces(pieces: number[][], target: number): number {
+
+}`,
+    solution: `function fewestPieces(pieces: number[][], target: number): number {
+  let reach = 0;
+  let used = 0;
+  while (reach < target) {
+    let best = reach;
+    for (const [start, end] of pieces) {
+      if (start <= reach && end > best) best = end;
+    }
+    if (best === reach) return -1;
+    reach = best;
+    used++;
+  }
+  return used;
+}`,
+    explanation: {
+      id: "Di antara semua terpal yang mulai tidak melewati titik yang sudah tertutup, ambil yang selesainya paling jauh. Terpal lain dalam kelompok itu tidak bisa memberi lebih. Jika tidak ada yang menambah jangkauan, ada celah. Memilih terpal terpanjang atau yang mulai paling awal bisa memakai terlalu banyak terpal.",
+      en: "Among all tarps that start no later than the covered point, take the one that ends farthest. No other tarp of that group can give more. If none extends the reach, there is a gap. Picking the longest tarp or the earliest start can use too many tarps.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "fewestPieces([[0, 4], [4, 8], [2, 7]], 8)", expected: "2" },
+        { call: "fewestPieces([[0, 2], [3, 5]], 5)", expected: "-1" },
+        { call: "fewestPieces([], 0)", expected: "0", hidden: true },
+        { call: "fewestPieces([[0, 2], [0, 5], [5, 9]], 9)", expected: "2", hidden: true },
+        { call: "fewestPieces([[1, 5]], 5)", expected: "-1", hidden: true },
+        { call: "fewestPieces([[5, 7], [2, 9], [0, 3], [1, 5]], 9)", expected: "2", hidden: true },
+        { call: "fewestPieces([[2, 9], [0, 5], [5, 10]], 10)", expected: "2", hidden: true },
+        { call: "fewestPieces([[0, 4], [1, 8], [4, 9]], 9)", expected: "2", hidden: true },
+        { call: "fewestPieces([[0, 4], [2, 5], [4, 9]], 9)", expected: "2", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "greedy-2-two-rooms-bug",
+    prompt: {
+      id: "Sekarang ada dua ruangan. Setiap elemen events adalah [mulai, selesai], bulat dari 0 sampai 1000 dengan mulai < selesai. Acara yang hanya bersentuhan tidak bentrok. mostEvents(events) harus mengembalikan banyaknya acara paling banyak yang bisa diterima. Array kosong menghasilkan 0. Kode ini salah. Cari dan perbaiki.",
+      en: "Now there are two rooms. Every element of events is [start, end], whole numbers from 0 to 1000 with start < end. Events that only touch do not clash. mostEvents(events) must return the largest number of events that can be accepted. An empty array gives 0. This code is wrong. Find and fix the bug.",
+    },
+    starter: `function mostEvents(events: number[][]): number {
+  const sorted = [...events].sort((a, b) => a[1] - b[1]);
+  let first = 0;
+  let second = 0;
+  let count = 0;
+  for (const [start, end] of sorted) {
+    if (start >= first) {
+      first = end;
+      count++;
+    } else if (start >= second) {
+      second = end;
+      count++;
+    }
+  }
+  return count;
+}`,
+    solution: `function mostEvents(events: number[][]): number {
+  const sorted = [...events].sort((a, b) => a[1] - b[1]);
+  let early = 0;
+  let late = 0;
+  let count = 0;
+  for (const [start, end] of sorted) {
+    if (start >= late) {
+      late = end;
+      count++;
+    } else if (start >= early) {
+      early = late;
+      late = end;
+      count++;
+    }
+  }
+  return count;
+}`,
+    explanation: {
+      id: "Urutan menurut waktu selesai sudah benar. Yang salah adalah pilihan ruangan. Jika kedua ruangan bisa dipakai, pilih yang baru saja kosong, yaitu yang waktu selesainya paling akhir. Ruangan yang sudah lama kosong disimpan untuk acara yang mulai lebih awal. Di solusi, late selalu tidak lebih kecil daripada early.",
+      en: "Sorting by end time is right. The choice of room is wrong. If both rooms can be used, pick the one that became free last, the one with the latest end time. The room that has been free longer is kept for an event that starts earlier. In the solution late is never smaller than early.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "mostEvents([[0, 3], [1, 4], [5, 6], [3, 7]])", expected: "4" },
+        { call: "mostEvents([[0, 1], [1, 2], [2, 3]])", expected: "3" },
+        { call: "mostEvents([])", expected: "0", hidden: true },
+        { call: "mostEvents([[0, 9], [0, 9], [0, 9]])", expected: "2", hidden: true },
+        { call: "mostEvents([[0, 10], [0, 10], [1, 2], [3, 4]])", expected: "3", hidden: true },
+        { call: "mostEvents([[4, 6]])", expected: "1", hidden: true },
+        { call: "mostEvents([[0, 5], [5, 8], [2, 9]])", expected: "3", hidden: true },
       ],
     },
   },

@@ -1,4 +1,5 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "shortest-path-1" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
@@ -200,6 +201,403 @@ const questions: Question[] = [
         { call: "cheapestPath(1, new int[][]{}, 0, 0)", expected: "List.of(0)", hidden: true },
         { call: "cheapestPath(3, new int[][]{{0, 1, 1}, {1, 2, 1}}, 2, 0)", expected: "List.of()", hidden: true },
         { call: "cheapestPath(5, new int[][]{{4, 0, 10}, {4, 2, 1}, {2, 3, 1}, {3, 0, 1}, {0, 1, 1}}, 4, 1)", expected: "List.of(4, 2, 3, 0, 1)", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-shortest-path-1-walk-back",
+    prompt: {
+      id: "Edge {source, target, weight} berarah dan selalu dari nomor kecil ke nomor besar, jadi satu kali relaxation menurut urutan array sudah cukup. Tulis semua output program, satu baris per IO.println().",
+      en: "Edge {source, target, weight} is directed and always goes from a smaller to a larger number, so one pass of relaxation in array order is enough. Write everything the program prints, one line per IO.println().",
+    },
+    ...varying(
+      [1, 3, 5, 1, 4, 10],
+      (int) => {
+        const a = int(1, 3);
+        const b = a + int(1, 2);
+        const d = int(1, 2);
+        const e = int(2, 4);
+        return [a, b, d + b - a + int(1, 3), d, e, b + d + e + int(1, 4)];
+      },
+      ([a, b, c, d, e, f]) => ({
+        explanation: {
+          id: `Node 3 mula-mula dicatat lewat node 1 dengan jarak ${a + c}, lalu diganti lewat node 2 dengan ${b + d}. Node 4 mula-mula ${f} lewat edge langsung, lalu menjadi ${b + d + e}. Loop terakhir berjalan mundur mengikuti \`prev\`, jadi tujuan dicetak lebih dulu. Node 1 tidak ada di jalur, walaupun edge dari 0 ke 1 lebih murah daripada edge dari 0 ke 2.`,
+          en: `Node 3 is first recorded through node 1 with distance ${a + c}, then replaced through node 2 with ${b + d}. Node 4 is first ${f} through the direct edge, then becomes ${b + d + e}. The last loop walks backward along \`prev\`, so the target is printed first. Node 1 is not on the path, although the edge from 0 to 1 is cheaper than the edge from 0 to 2.`,
+        },
+        task: {
+          type: "output",
+          code: `void main() {
+    int[][] edges = {{0, 1, ${a}}, {0, 2, ${b}}, {0, 4, ${f}}, {1, 3, ${c}}, {2, 3, ${d}}, {3, 4, ${e}}};
+    int[] dist = {0, 1000, 1000, 1000, 1000};
+    int[] prev = {-1, -1, -1, -1, -1};
+    for (int[] edge : edges) {
+        if (dist[edge[0]] + edge[2] < dist[edge[1]]) {
+            dist[edge[1]] = dist[edge[0]] + edge[2];
+            prev[edge[1]] = edge[0];
+        }
+    }
+    for (int v = 4; v != -1; v = prev[v]) {
+        IO.println(v + " " + dist[v]);
+    }
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-shortest-path-1-stop-early",
+    prompt: {
+      id: "Edge berarah: A -> B (4), A -> G (30), B -> C (5), B -> G (20), C -> G (6). Kita hanya perlu jarak dari A ke G. Jarak berapa yang dilaporkan oleh dua cara berhenti ini?",
+      en: "Directed edges: A -> B (4), A -> G (30), B -> C (5), B -> G (20), C -> G (6). We only need the distance from A to G. What distance do these two ways of stopping report?",
+    },
+    choices: [
+      {
+        prompt: { id: "Berhenti begitu G pertama kali di-add ke queue", en: "Stop as soon as G is first added to the queue" },
+        options: options("15", "30", "24"),
+      },
+      {
+        prompt: {
+          id: "Berhenti saat entry G keluar lewat poll()",
+          en: "Stop when the entry of G comes out of poll()",
+        },
+        options: options("30", "15", "24"),
+      },
+    ],
+    explanation: {
+      id: "G di-add dengan 30 saat A diproses, lalu dengan 24 lewat B dan 15 lewat C. Jarak baru final saat entry G keluar dari queue, bukan saat dimasukkan. Saat itu semua node yang lebih dekat sudah diproses.",
+      en: "G is added with 30 when A is processed, then with 24 through B and 15 through C. A distance is final when the entry of G comes out of the queue, not when it is added. By then every nearer node has been processed.",
+    },
+    task: { type: "choice", answers: [1, 1] },
+  },
+  {
+    ...base,
+    id: "java-shortest-path-1-small-infinity",
+    prompt: {
+      id: "Program ini memakai angka far sebagai tanda belum tercapai. Edge {source, target, weight} berarah. Tulis semua output program, satu baris per IO.println().",
+      en: "This program uses the number far to mean not reached yet. Edge {source, target, weight} is directed. Write everything the program prints, one line per IO.println().",
+    },
+    ...varying(
+      [70, 19, 16, 40],
+      (int) => {
+        const far = int(5, 9) * 10;
+        const a = int(10, 20);
+        const b = int(10, 20);
+        return [far, a, b, far - a - b + int(1, 15)];
+      },
+      ([far, a, b, c]) => ({
+        explanation: {
+          id: `Node 1 dan 2 mendapat ${a} dan ${a + b}. Jalur ke node 3 berbobot ${a + b + c}, tetapi \`${a + b + c} < ${far}\` bernilai false, jadi jaraknya tidak pernah diganti dan dicetak -1 seperti node 4. Tanda tak hingga harus lebih besar dari jalur mana pun, misalnya \`Integer.MAX_VALUE\` yang tidak pernah ditambah bobot.`,
+          en: `Nodes 1 and 2 get ${a} and ${a + b}. The path to node 3 weighs ${a + b + c}, but \`${a + b + c} < ${far}\` is false, so its distance is never replaced and -1 is printed, as for node 4. The mark for infinity must be larger than any path, for example \`Integer.MAX_VALUE\` that no weight is ever added to.`,
+        },
+        task: {
+          type: "output",
+          code: `void main() {
+    int far = ${far};
+    int[] dist = {0, far, far, far, far};
+    int[][] edges = {{0, 1, ${a}}, {1, 2, ${b}}, {2, 3, ${c}}};
+    for (int[] edge : edges) {
+        int cost = dist[edge[0]] + edge[2];
+        if (cost < dist[edge[1]]) dist[edge[1]] = cost;
+    }
+    for (int v = 1; v < 5; v++) {
+        IO.println(v + " " + (dist[v] == far ? -1 : dist[v]));
+    }
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-shortest-path-1-stale-entries",
+    prompt: {
+      id: "Program ini menjalankan Dijkstra dengan PriorityQueue berisi {jarak, node}. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "This program runs Dijkstra with a PriorityQueue of {distance, node}. Fill in the variables right after the given line has run.",
+    },
+    ...varying(
+      [4, 2, 7, 3, 7],
+      (int) => {
+        const b = int(1, 4);
+        const c = int(2, 4);
+        const gap = int(1, 3);
+        const e = gap + int(1, 3);
+        return [b, c, b + c + gap, e, c + e + int(1, 4)];
+      },
+      ([b, c, a, e, d]) => ({
+        explanation: {
+          id: `Node 1 masuk queue dua kali, dengan ${a} lalu ${b + c}. Node 3 juga dua kali, dengan ${b + d} lalu ${b + c + e}. Entry yang lebih mahal keluar belakangan dan dilewati: jarak ${a} dan ${b + d}. Karena itu \`skipped\` menjadi 2.`,
+          en: `Node 1 enters the queue twice, with ${a} and then ${b + c}. Node 3 also enters twice, with ${b + d} and then ${b + c + e}. The more expensive entry comes out later and is skipped: distances ${a} and ${b + d}. That is why \`skipped\` becomes 2.`,
+        },
+        task: {
+          type: "trace",
+          code: `void main() {
+    int[][][] graph = {{{1, ${a}}, {2, ${b}}}, {{3, ${e}}}, {{1, ${c}}, {3, ${d}}}, {}};
+    int[] dist = {0, 1000, 1000, 1000};
+    PriorityQueue<int[]> queue = new PriorityQueue<>((x, y) -> Integer.compare(x[0], y[0]));
+    queue.add(new int[]{0, 0});
+    int skipped = 0;
+    while (!queue.isEmpty()) {
+        int[] entry = queue.poll();
+        int d = entry[0];
+        int node = entry[1];
+        if (d > dist[node]) skipped++;
+        else for (int[] edge : graph[node]) {
+            if (d + edge[1] < dist[edge[0]]) {
+                dist[edge[0]] = d + edge[1];
+                queue.add(new int[]{dist[edge[0]], edge[0]});
+            }
+        }
+        int left = queue.size();
+        IO.println(node + " " + left);
+    }
+}`,
+          checkpoints: [
+            { line: 19, visit: 3, variables: ["d", "left", "skipped"] },
+            { line: 19, visit: 4, variables: ["d", "left", "skipped"] },
+            { line: 19, visit: 6, variables: ["d", "left", "skipped"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-shortest-path-1-two-starts",
+    prompt: {
+      id: "Lima kota berjajar, dan jalannya dua arah. Rumah sakit ada di node 0 dan node 4, jadi keduanya mulai dengan jarak 0. Jika dua jarak sama, node bernomor kecil keluar lebih dulu. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2, 3].",
+      en: "Five towns stand in a row, and the roads go both ways. There are hospitals at node 0 and node 4, so both start with distance 0. If two distances are equal, the smaller node number comes out first. Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
+    },
+    ...varying(
+      [5, 1, 5, 2],
+      (int) => {
+        const right = int(1, 3);
+        const left = right + int(1, 3);
+        const b = int(1, 3);
+        return [left, b, left + b - right + int(1, 3), right];
+      },
+      ([a, b, c, d]) => ({
+        explanation: {
+          id: `Node 0 dan 4 keluar lebih dulu karena jaraknya 0. Lalu node 3 (${d}) memberi node 2 jarak ${d + c}. Setelah itu node 1 (${a}) memperbaikinya menjadi ${a + b}. Dengan dua titik awal di queue, setiap node mendapat jarak ke rumah sakit terdekat dalam satu kali jalan.`,
+          en: `Nodes 0 and 4 come out first because their distance is 0. Then node 3 (${d}) gives node 2 the distance ${d + c}. After that node 1 (${a}) improves it to ${a + b}. With two start points in the queue, every node gets the distance to its nearest hospital in a single run.`,
+        },
+        task: {
+          type: "trace",
+          code: `void main() {
+    int[][][] graph = {{{1, ${a}}}, {{0, ${a}}, {2, ${b}}}, {{1, ${b}}, {3, ${c}}}, {{2, ${c}}, {4, ${d}}}, {{3, ${d}}}};
+    int[] dist = {0, 100, 100, 100, 0};
+    PriorityQueue<int[]> queue = new PriorityQueue<>((x, y) -> x[0] != y[0] ? Integer.compare(x[0], y[0]) : Integer.compare(x[1], y[1]));
+    queue.add(new int[]{0, 0});
+    queue.add(new int[]{0, 4});
+    while (!queue.isEmpty()) {
+        int[] entry = queue.poll();
+        int d = entry[0];
+        int node = entry[1];
+        if (d > dist[node]) continue;
+        for (int[] edge : graph[node]) {
+            if (d + edge[1] < dist[edge[0]]) {
+                dist[edge[0]] = d + edge[1];
+                queue.add(new int[]{dist[edge[0]], edge[0]});
+            }
+        }
+        IO.println(node);
+    }
+}`,
+          checkpoints: [
+            { line: 18, visit: 2, variables: ["node", "dist"] },
+            { line: 18, visit: 3, variables: ["node", "dist"] },
+            { line: 18, visit: 4, variables: ["node", "dist"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-shortest-path-1-add-constant",
+    prompt: {
+      id: "Edge berarah: A -> B (7), B -> C (-5), A -> C (4). Untuk menghilangkan bobot negatif, seseorang menambah 5 ke setiap edge, lalu mencari jalur termurah dari A ke C.",
+      en: "Directed edges: A -> B (7), B -> C (-5), A -> C (4). To get rid of the negative weight, someone adds 5 to every edge and then looks for the cheapest path from A to C.",
+    },
+    choices: [
+      {
+        prompt: { id: "Jalur termurah sebelum dan sesudah diubah", en: "Cheapest path before and after the change" },
+        options: [
+          { id: "Sebelum A, B, C. Sesudah A, C", en: "Before A, B, C. After A, C" },
+          { id: "Sebelum A, C. Sesudah A, C", en: "Before A, C. After A, C" },
+          { id: "Sebelum A, B, C. Sesudah A, B, C", en: "Before A, B, C. After A, B, C" },
+        ],
+      },
+      {
+        prompt: { id: "Apa sebabnya?", en: "What is the reason?" },
+        options: [
+          { id: "Bobot 0 tidak boleh dipakai pada jalur termurah", en: "A weight of 0 may not be used on a cheapest path" },
+          { id: "Setiap jalur bertambah 5, jadi urutannya tetap", en: "Every path grows by 5, so the order stays" },
+          { id: "Jalur dengan lebih banyak edge mendapat tambahan lebih banyak", en: "A path with more edges gets the addition more times" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Sebelum diubah, A, B, C berbobot 7 - 5 = 2 dan A, C berbobot 4. Sesudah diubah menjadi 12 + 0 = 12 dan 9. Jalur dua edge bertambah 10, jalur satu edge hanya 5. Jadi menggeser semua bobot tidak bisa dipakai untuk menyiasati bobot negatif.",
+      en: "Before the change, A, B, C weighs 7 - 5 = 2 and A, C weighs 4. After it they are 12 + 0 = 12 and 9. The path with two edges grows by 10, the one with one edge only by 5. So shifting every weight is no way around negative weights.",
+    },
+    task: { type: "choice", answers: [0, 2] },
+  },
+  {
+    ...base,
+    id: "java-shortest-path-1-scan-cost",
+    prompt: {
+      id: "work(n) menjalankan Dijkstra tanpa queue pada rantai 0 -> 1 -> ... -> n - 1. Hitung hanya pemanggilan IO.println(): satu per node yang dilihat saat mencari yang terdekat, dan satu per edge yang di-relax. Berapa jumlahnya untuk nilai n pada panggilan, apa rumusnya, dan bagaimana pertumbuhannya?",
+      en: "work(n) runs Dijkstra without a queue on the chain 0 -> 1 -> ... -> n - 1. Count only the IO.println() calls: one per node looked at while searching for the nearest, and one per edge relaxed. How many are there for the n in the call, what is the formula, and how does it grow?",
+    },
+    ...varying(
+      10,
+      (int) => int(6, 30),
+      (n) => ({
+        explanation: {
+          id: `Ada ${n} ronde, dan tiap ronde melihat ${n} node, jadi ${n * n} baris. Edge-nya hanya ${n - 1}. Totalnya n² + n - 1 = ${n * n + n - 1}. Edge sedikit pun tidak mengurangi biaya pencarian node terdekat. Bagian itulah yang dipercepat oleh queue.`,
+          en: `There are ${n} rounds and each one looks at ${n} nodes, so ${n * n} lines. There are only ${n - 1} edges. The total is n² + n - 1 = ${n * n + n - 1}. Having few edges does not lower the cost of finding the nearest node. That is the part a queue speeds up.`,
+        },
+        task: {
+          type: "complexity",
+          code: `void work(int n) {
+    int[] dist = new int[n];
+    boolean[] done = new boolean[n];
+    Arrays.fill(dist, 1000);
+    dist[0] = 0;
+    for (int round = 0; round < n; round++) {
+        int node = -1;
+        for (int v = 0; v < n; v++) {
+            IO.println("look " + v);
+            if (!done[v] && (node == -1 || dist[v] < dist[node])) node = v;
+        }
+        done[node] = true;
+        if (node + 1 < n) {
+            IO.println("relax " + node);
+            dist[node + 1] = dist[node] + 1;
+        }
+    }
+}`,
+          call: "work(n)",
+          n,
+          formula: "n*n+n-1",
+          growth: "quadratic",
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-shortest-path-1-grid",
+    prompt: {
+      id: "grid berisi biaya masuk setiap kotak, bulat dari 0 sampai 100, dengan 1 sampai 8 baris dan 1 sampai 8 kolom. Kamu mulai di kiri atas dan mau ke kanan bawah. Kamu boleh bergerak ke atas, bawah, kiri, atau kanan. Tulis cheapestRoute(grid) yang mengembalikan total biaya termurah dari semua kotak yang dilewati, termasuk kotak awal dan akhir.",
+      en: "grid holds the cost to enter every cell, whole numbers from 0 to 100, with 1 to 8 rows and 1 to 8 columns. You start at the top left and want to reach the bottom right. You may move up, down, left or right. Write cheapestRoute(grid), which returns the cheapest total cost of all cells on the way, including the first and the last one.",
+    },
+    starter: `int cheapestRoute(int[][] grid) {
+    return 0;
+}`,
+    solution: `int cheapestRoute(int[][] grid) {
+    int rows = grid.length;
+    int cols = grid[0].length;
+    int[][] dist = new int[rows][cols];
+    for (int[] row : dist) Arrays.fill(row, Integer.MAX_VALUE);
+    dist[0][0] = grid[0][0];
+    PriorityQueue<int[]> queue = new PriorityQueue<>((a, b) -> Integer.compare(a[0], b[0]));
+    queue.add(new int[]{grid[0][0], 0, 0});
+    int[][] moves = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+    while (!queue.isEmpty()) {
+        int[] entry = queue.poll();
+        int d = entry[0];
+        if (d > dist[entry[1]][entry[2]]) continue;
+        for (int[] move : moves) {
+            int r = entry[1] + move[0];
+            int c = entry[2] + move[1];
+            if (r >= 0 && r < rows && c >= 0 && c < cols && d + grid[r][c] < dist[r][c]) {
+                dist[r][c] = d + grid[r][c];
+                queue.add(new int[]{dist[r][c], r, c});
+            }
+        }
+    }
+    return dist[rows - 1][cols - 1];
+}`,
+    explanation: {
+      id: "Setiap kotak adalah node, dan edge ke kotak tetangga berbobot biaya masuk kotak itu. Bobotnya tidak negatif, jadi Dijkstra berlaku. Jarak awal adalah biaya kotak pertama, bukan 0. Jalur termurah bisa berbelok ke kiri atau naik, jadi mengisi tabel hanya dari atas dan kiri tidak cukup.",
+      en: "Every cell is a node, and the edge into a neighbor cell weighs the cost of entering it. No weight is negative, so Dijkstra applies. The start distance is the cost of the first cell, not 0. The cheapest path may turn left or go up, so filling a table only from above and from the left is not enough.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "cheapestRoute(new int[][]{{2, 4, 2}, {2, 6, 2}, {5, 3, 2}})", expected: "12" },
+        { call: "cheapestRoute(new int[][]{{3, 3, 3}, {99, 99, 3}, {3, 3, 3}, {3, 99, 99}, {3, 3, 3}})", expected: "33" },
+        { call: "cheapestRoute(new int[][]{{5}})", expected: "5", hidden: true },
+        { call: "cheapestRoute(new int[][]{{4, 99, 4, 4, 4}, {4, 99, 4, 99, 4}, {4, 4, 4, 99, 4}})", expected: "44", hidden: true },
+        { call: "cheapestRoute(new int[3][2])", expected: "0", hidden: true },
+        { call: "cheapestRoute(new int[][]{{5, 6, 7}})", expected: "18", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-shortest-path-1-signal-bug",
+    prompt: {
+      id: "Sinyal dikirim dari start. Edge {source, target, weight} berarah, weight adalah lama kirim, bulat dari 0 sampai 1000, dan node bernomor 0 sampai n - 1, dengan 1 ≤ n ≤ 20. Ada paling banyak 100 edge. signalTime(n, edges, start) harus mengembalikan waktu paling awal saat semua node sudah menerima sinyal lewat jalur tercepat masing-masing, atau -1 jika ada node yang tidak pernah menerimanya. Kode ini salah. Cari dan perbaiki.",
+      en: "A signal is sent from start. Edge {source, target, weight} is directed, weight is the travel time, a whole number from 0 to 1000, and nodes are numbered 0 to n - 1, with 1 ≤ n ≤ 20. There are at most 100 edges. signalTime(n, edges, start) must return the earliest time at which every node has received the signal along its fastest path, or -1 if some node never gets it. This code is wrong. Find and fix the bug.",
+    },
+    starter: `int signalTime(int n, int[][] edges, int start) {
+    int[] dist = new int[n];
+    Arrays.fill(dist, Integer.MAX_VALUE);
+    dist[start] = 0;
+    List<Integer> queue = new ArrayList<>();
+    queue.add(start);
+    for (int i = 0; i < queue.size(); i++) {
+        int node = queue.get(i);
+        for (int[] edge : edges) {
+            if (edge[0] == node && dist[edge[1]] == Integer.MAX_VALUE) {
+                dist[edge[1]] = dist[node] + edge[2];
+                queue.add(edge[1]);
+            }
+        }
+    }
+    int slowest = 0;
+    for (int d : dist) slowest = Math.max(slowest, d);
+    return slowest == Integer.MAX_VALUE ? -1 : slowest;
+}`,
+    solution: `int signalTime(int n, int[][] edges, int start) {
+    int[] dist = new int[n];
+    Arrays.fill(dist, Integer.MAX_VALUE);
+    dist[start] = 0;
+    PriorityQueue<int[]> queue = new PriorityQueue<>((a, b) -> Integer.compare(a[0], b[0]));
+    queue.add(new int[]{0, start});
+    while (!queue.isEmpty()) {
+        int[] entry = queue.poll();
+        int d = entry[0];
+        int node = entry[1];
+        if (d > dist[node]) continue;
+        for (int[] edge : edges) {
+            if (edge[0] == node && d + edge[2] < dist[edge[1]]) {
+                dist[edge[1]] = d + edge[2];
+                queue.add(new int[]{dist[edge[1]], edge[1]});
+            }
+        }
+    }
+    int slowest = 0;
+    for (int d : dist) slowest = Math.max(slowest, d);
+    return slowest == Integer.MAX_VALUE ? -1 : slowest;
+}`,
+    explanation: {
+      id: "Kode awal seperti BFS: jarak sebuah node dikunci saat pertama ditemukan, padahal jalur dengan edge lebih banyak bisa lebih cepat. Pakai Dijkstra, yaitu ganti jarak setiap kali ada yang lebih murah dan proses node terdekat lebih dulu. Jawabannya adalah jarak terbesar di antara semua node.",
+      en: "The starting code behaves like BFS: the distance of a node is fixed when it is first found, although a path with more edges can be faster. Use Dijkstra: replace a distance whenever a cheaper one appears and process the nearest node first. The answer is the largest distance over all nodes.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "signalTime(4, new int[][]{{0, 1, 15}, {0, 2, 3}, {2, 1, 4}, {1, 3, 3}}, 0)", expected: "10" },
+        { call: "signalTime(3, new int[][]{{0, 1, 6}}, 0)", expected: "-1" },
+        { call: "signalTime(1, new int[][]{}, 0)", expected: "0", hidden: true },
+        { call: "signalTime(3, new int[][]{{1, 0, 4}, {1, 2, 9}}, 1)", expected: "9", hidden: true },
+        { call: "signalTime(3, new int[][]{{0, 1, 0}, {1, 2, 0}, {0, 2, 5}}, 0)", expected: "0", hidden: true },
+        { call: "signalTime(4, new int[][]{{0, 3, 3}, {0, 1, 11}, {3, 1, 4}, {1, 2, 1}}, 0)", expected: "8", hidden: true },
       ],
     },
   },

@@ -1,6 +1,11 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "dynamic-programming-1" };
+const predict = {
+  id: "Tulis semua output program, satu baris per IO.println().",
+  en: "Write everything the program prints, one line per IO.println().",
+};
 
 const questions: Question[] = [
   {
@@ -189,6 +194,331 @@ const questions: Question[] = [
         { call: "ways(6, new int[]{6})", expected: "0", hidden: true },
         { call: "ways(5, new int[]{1, 2})", expected: "0", hidden: true },
         { call: "ways(60, new int[]{})", expected: "2504730781961L", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-1-two-variables",
+    prompt: predict,
+    ...varying(
+      [3, 1],
+      (int) => [int(1, 5), int(1, 5)],
+      ([a, b]) => ({
+        explanation: {
+          id: `Dua variabel cukup, karena nilai baru hanya butuh dua nilai terakhir. \`next\` dihitung dulu, baru \`prev\` dan \`curr\` digeser. Deretnya ${a}, ${b}, ${a + b}, ${a + 2 * b}, ${2 * a + 3 * b}, ${3 * a + 5 * b}, dan tiap baris output memuat dua nilai terakhir.`,
+          en: `Two variables are enough, because a new value only needs the last two. \`next\` is computed first, then \`prev\` and \`curr\` move forward. The sequence is ${a}, ${b}, ${a + b}, ${a + 2 * b}, ${2 * a + 3 * b}, ${3 * a + 5 * b}, and each output line holds the last two values.`,
+        },
+        task: {
+          type: "output",
+          code: `void main() {
+    int prev = ${a};
+    int curr = ${b};
+    for (int i = 2; i <= 5; i++) {
+        int next = prev + curr;
+        prev = curr;
+        curr = next;
+        IO.println(prev + " " + curr);
+    }
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-1-fence",
+    prompt: {
+      id: "Tiang pagar berjajar dicat dengan k warna, dan tidak boleh ada tiga tiang berurutan yang warnanya sama. same adalah banyaknya cara yang dua tiang terakhirnya sewarna, diff yang lainnya. Satu tiang saja dihitung sebagai diff. Tulis semua output program, satu baris per IO.println().",
+      en: "Fence posts in a row are painted with k colors, and no three posts in a row may have the same color. same counts the ways whose last two posts match, diff counts the others. A single post counts as diff. Write everything the program prints, one line per IO.println().",
+    },
+    ...varying(
+      [5, 4],
+      (int) => [int(3, 10), int(4, 6)],
+      ([k, n]) => {
+        let same = 0;
+        let diff = k;
+        for (let i = 2; i <= n; i++) [same, diff] = [diff, (same + diff) * (k - 1)];
+        return {
+          explanation: {
+            id: `Tiang baru boleh sewarna dengan tiang sebelumnya hanya jika dua tiang terakhir tadi beda, jadi \`same\` baru adalah \`diff\` lama. Warna lain (k - 1 pilihan) boleh setelah keadaan apa pun. Totalnya ${same + diff}, bukan ${k ** n}, karena ${k ** n} ikut menghitung tiga tiang sewarna. Kesalahan umum adalah mengisi \`same\` dengan \`diff\` yang sudah baru.`,
+            en: `A new post may match the one before it only if the last two were different, so the new \`same\` is the old \`diff\`. Another color (k - 1 choices) may follow either case. The total is ${same + diff}, not ${k ** n}, because ${k ** n} also counts three matching posts. A common mistake is to fill \`same\` with the already updated \`diff\`.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int k = ${k};
+    int same = 0;
+    int diff = k;
+    for (int i = 2; i <= ${n}; i++) {
+        int before = diff;
+        diff = (same + diff) * (k - 1);
+        same = before;
+        IO.println(i + " " + same + " " + diff);
+    }
+    IO.println(same + diff);
+}`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-1-short-loop",
+    prompt: predict,
+    ...varying(
+      [2, 8],
+      (int) => [int(2, 5), int(4, 9)],
+      ([c, n]) => {
+        const dp = [1, c];
+        for (let i = 2; i < n; i++) dp.push(dp[i - 1] + dp[i - 2]);
+        return {
+          explanation: {
+            id: `Kondisi \`i < n\` membuat loop berhenti di i = ${n - 1}. \`dp[${n - 1}]\` berisi ${dp[n - 1]}, tetapi \`dp[${n}]\` tidak pernah dihitung dan tetap 0. Java tidak memberi peringatan. Kondisinya harus \`i <= n\`.`,
+            en: `The condition \`i < n\` stops the loop at i = ${n - 1}. \`dp[${n - 1}]\` holds ${dp[n - 1]}, but \`dp[${n}]\` is never computed and stays 0. Java gives no warning. The condition must be \`i <= n\`.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int n = ${n};
+    int[] dp = new int[n + 1];
+    dp[0] = 1;
+    dp[1] = ${c};
+    for (int i = 2; i < n; i++) {
+        dp[i] = dp[i - 1] + dp[i - 2];
+    }
+    IO.println(dp[n - 1]);
+    IO.println(dp[n]);
+}`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-1-halve",
+    prompt: {
+      id: "dp[i] adalah langkah paling sedikit untuk mengubah i menjadi 1. Satu langkah adalah mengurangi 1, atau membagi 2 jika habis dibagi. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2].",
+      en: "dp[i] is the fewest moves that turn i into 1. A move subtracts 1, or divides by 2 when the number divides evenly. Fill in the variables right after the given line has run. Write arrays like [1, 2].",
+    },
+    explanation: {
+      id: "Setiap i mulai dari pilihan kurangi 1. Jika i genap, pilihan bagi 2 dibandingkan. Di i = 4, 6, dan 8 membagi lebih hemat, sehingga nilainya 2, 3, dan 3. Sel yang belum dihitung masih 0.",
+      en: "Every i starts with the subtract 1 option. When i is even, the divide by 2 option is compared with it. At i = 4, 6 and 8 dividing is cheaper, so the values are 2, 3 and 3. Cells not computed yet are still 0.",
+    },
+    task: {
+      type: "trace",
+      code: `void main() {
+    int[] dp = new int[9];
+    for (int i = 2; i <= 8; i++) {
+        dp[i] = dp[i - 1] + 1;
+        if (i % 2 == 0) {
+            dp[i] = Math.min(dp[i], dp[i / 2] + 1);
+        }
+    }
+}`,
+      checkpoints: [
+        { line: 6, visit: 2, variables: ["i", "dp"] },
+        { line: 6, visit: 3, variables: ["i", "dp"] },
+        { line: 6, visit: 4, variables: ["i", "dp"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-1-ticket",
+    prompt: {
+      id: "Kamu naik bus setiap hari. single adalah harga tiket 1 hari, pass adalah harga tiket untuk 3 hari berturut-turut. dp[i] adalah biaya termurah untuk hari 1 sampai i. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [0, 1].",
+      en: "You ride the bus every day. single is the price of a 1 day ticket, pass is the price of a ticket for 3 days in a row. dp[i] is the cheapest cost for days 1 to i. Fill in the variables right after the given line has run. Write arrays like [0, 1].",
+    },
+    ...varying(
+      [7, 9],
+      (int) => {
+        const s = int(4, 9);
+        return [s, s + int(1, s - 1)];
+      },
+      ([s, p]) => ({
+        explanation: {
+          id: `Hari terakhir ditutup tiket 1 hari (\`dp[i - 1] + ${s}\`) atau tiket 3 hari (\`dp[i - 3] + ${p}\`, dengan indeks paling kecil 0). Tabelnya 0, ${s}, ${p}, ${p}, ${p + s}, ${2 * p}. Sel yang belum dihitung masih 0.`,
+          en: `The last day is covered by a 1 day ticket (\`dp[i - 1] + ${s}\`) or by a 3 day ticket (\`dp[i - 3] + ${p}\`, with the index no lower than 0). The table is 0, ${s}, ${p}, ${p}, ${p + s}, ${2 * p}. Cells not computed yet are still 0.`,
+        },
+        task: {
+          type: "trace",
+          code: `void main() {
+    int single = ${s};
+    int pass = ${p};
+    int[] dp = new int[6];
+    for (int i = 1; i <= 5; i++) {
+        dp[i] = Math.min(dp[i - 1] + single, dp[Math.max(0, i - 3)] + pass);
+    }
+}`,
+          checkpoints: [
+            { line: 6, visit: 2, variables: ["i", "dp"] },
+            { line: 6, visit: 4, variables: ["i", "dp"] },
+            { line: 6, visit: 5, variables: ["i", "dp"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-1-keep",
+    prompt: {
+      id: "Tabel dp diisi dari indeks kecil ke besar. Kamu ingin mengganti tabel dengan beberapa variabel saja, dan hanya jawaban terakhir yang dibutuhkan.",
+      en: "A table dp is filled from low indexes to high. You want to replace the table with a few variables, and only the final answer is needed.",
+    },
+    choices: [
+      {
+        prompt: { id: "Untuk dp[i] = dp[i - 2] + dp[i - 3], berapa nilai sebelumnya yang harus disimpan?", en: "For dp[i] = dp[i - 2] + dp[i - 3], how many earlier values must be kept?" },
+        options: [
+          { id: "2", en: "2" },
+          { id: "1", en: "1" },
+          { id: "3", en: "3" },
+        ],
+      },
+      {
+        prompt: { id: "Transition mana yang tidak cukup dengan jumlah variabel yang tetap?", en: "Which transition cannot work with a fixed number of variables?" },
+        options: [
+          { id: "dp[i] = Math.max(dp[i - 1], dp[i - 2] + x[i])", en: "dp[i] = Math.max(dp[i - 1], dp[i - 2] + x[i])" },
+          { id: "dp[i] = dp[i - 1] + dp[i / 2]", en: "dp[i] = dp[i - 1] + dp[i / 2]" },
+          { id: "dp[i] = 2 * dp[i - 1] + 1", en: "dp[i] = 2 * dp[i - 1] + 1" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Yang disimpan adalah 3 nilai terakhir. `dp[i - 1]` tidak dipakai untuk `dp[i]`, tetapi menjadi `dp[i - 2]` saat menghitung `dp[i + 1]`. Pada transition dengan `dp[i / 2]`, jarak ke sel yang dibaca makin jauh saat i membesar, jadi banyak nilai lama harus tetap disimpan.",
+      en: "The last 3 values must be kept. `dp[i - 1]` is not used for `dp[i]`, but it becomes `dp[i - 2]` when computing `dp[i + 1]`. With `dp[i / 2]`, the cell that is read falls further behind as i grows, so many old values must stay.",
+    },
+    task: { type: "choice", answers: [2, 1] },
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-1-missing-base",
+    prompt: {
+      id: "Program ini seharusnya menghitung cara naik 6 anak tangga dengan langkah 1 atau 2.",
+      en: "This program should count the ways to climb 6 steps taking 1 or 2 steps at a time.",
+    },
+    code: `void main() {
+    int n = 6;
+    int[] dp = new int[n + 1];
+    dp[1] = 1;
+    for (int i = 2; i <= n; i++) {
+        dp[i] = dp[i - 1] + dp[i - 2];
+    }
+    IO.println(dp[n]);
+}`,
+    choices: [
+      {
+        prompt: { id: "Apa yang dicetak?", en: "What does it print?" },
+        options: [
+          { id: "13", en: "13" },
+          { id: "8", en: "8" },
+          { id: "0", en: "0" },
+        ],
+      },
+      {
+        prompt: { id: "Perbaikan yang benar", en: "The right fix" },
+        options: [
+          { id: "cetak dp[n - 1]", en: "print dp[n - 1]" },
+          { id: "mulai loop dari i = 1", en: "start the loop at i = 1" },
+          { id: "tambahkan dp[0] = 1", en: "add dp[0] = 1" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Kasus dasar `dp[0]` terlewat sehingga tetap 0. Tabelnya 0, 1, 1, 2, 3, 5, 8, padahal jawaban yang benar 13. Dengan `dp[0] = 1` tabelnya 1, 1, 2, 3, 5, 8, 13.",
+      en: "The base case `dp[0]` is missing, so it stays 0. The table is 0, 1, 1, 2, 3, 5, 8, while the right answer is 13. With `dp[0] = 1` the table is 1, 1, 2, 3, 5, 8, 13.",
+    },
+    task: { type: "choice", answers: [1, 2] },
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-1-decode",
+    prompt: {
+      id: "Huruf disandikan A = 1, B = 2, sampai Z = 26. countDecodes(digits) harus mengembalikan banyaknya cara membaca string angka itu sebagai huruf. Angka 0 tidak bisa berdiri sendiri, dan pasangan seperti 06 tidak sah. String kosong hasilnya 0. Panjangnya paling banyak 40. Integer.parseInt(\"12\") mengubah string menjadi angka 12. Waktunya harus O(n).",
+      en: "Letters are encoded A = 1, B = 2, up to Z = 26. countDecodes(digits) must return the number of ways to read the digit string as letters. A 0 cannot stand alone, and a pair such as 06 is not valid. An empty string gives 0. The length is at most 40. Integer.parseInt(\"12\") turns a string into the number 12. It must run in O(n).",
+    },
+    starter: `int countDecodes(String digits) {
+    return 0;
+}`,
+    solution: `int countDecodes(String digits) {
+    int n = digits.length();
+    if (n == 0) return 0;
+    int[] dp = new int[n + 1];
+    dp[0] = 1;
+    for (int i = 1; i <= n; i++) {
+        if (digits.charAt(i - 1) != '0') dp[i] = dp[i - 1];
+        if (i >= 2) {
+            int pair = Integer.parseInt(digits.substring(i - 2, i));
+            if (pair >= 10 && pair <= 26) dp[i] += dp[i - 2];
+        }
+    }
+    return dp[n];
+}`,
+    explanation: {
+      id: "`dp[i]` adalah banyaknya cara membaca i angka pertama. Langkah terakhirnya satu angka (bukan 0) atau dua angka (10 sampai 26), jadi jumlahkan yang sah. Rekursi tanpa catatan mengulang soal yang sama terlalu banyak.",
+      en: "`dp[i]` is the number of ways to read the first i digits. The last move is one digit (not 0) or two digits (10 to 26), so add the valid ones. Recursion without notes repeats the same work far too often.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: 'countDecodes("12")', expected: "2" },
+        { call: 'countDecodes("226")', expected: "3" },
+        { call: 'countDecodes("")', expected: "0", hidden: true },
+        { call: 'countDecodes("100")', expected: "0", hidden: true },
+        { call: 'countDecodes("2706")', expected: "0", hidden: true },
+        { call: 'countDecodes("101")', expected: "1", hidden: true },
+        { call: 'countDecodes("1".repeat(40))', expected: "165580141", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-1-product",
+    prompt: {
+      id: "maxProduct(nums) harus mengembalikan hasil kali terbesar dari deretan bersambung yang tidak kosong sebagai long, atau 0 untuk array kosong. Panjangnya paling banyak 15, nilainya dari -10 sampai 10. Kode awal salah untuk sebagian input. Perbaiki.",
+      en: "maxProduct(nums) must return the largest product of a non-empty contiguous stretch as a long, or 0 for an empty array. There are at most 15 values, from -10 to 10. The starting code is wrong for some inputs. Fix it.",
+    },
+    starter: `long maxProduct(int[] nums) {
+    if (nums.length == 0) return 0;
+    long high = nums[0];
+    long best = nums[0];
+    for (int i = 1; i < nums.length; i++) {
+        high = Math.max(nums[i], high * nums[i]);
+        best = Math.max(best, high);
+    }
+    return best;
+}`,
+    solution: `long maxProduct(int[] nums) {
+    if (nums.length == 0) return 0;
+    long high = nums[0];
+    long low = nums[0];
+    long best = nums[0];
+    for (int i = 1; i < nums.length; i++) {
+        long a = high * nums[i];
+        long b = low * nums[i];
+        high = Math.max(nums[i], Math.max(a, b));
+        low = Math.min(nums[i], Math.min(a, b));
+        best = Math.max(best, high);
+    }
+    return best;
+}`,
+    explanation: {
+      id: "State yang hanya menyimpan hasil kali terbesar tidak cukup. Angka negatif mengubah hasil terkecil menjadi terbesar, jadi simpan keduanya di setiap posisi. `long` dipakai karena hasilnya bisa melebihi batas `int`.",
+      en: "A state that keeps only the largest product is not enough. A negative number turns the smallest product into the largest, so keep both at every position. `long` is used because the result can exceed the range of `int`.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "maxProduct(new int[]{2, 3, -2, 4})", expected: "6L" },
+        { call: "maxProduct(new int[]{2, -3, -4})", expected: "24L" },
+        { call: "maxProduct(new int[]{})", expected: "0L", hidden: true },
+        { call: "maxProduct(new int[]{-5})", expected: "-5L", hidden: true },
+        { call: "maxProduct(new int[]{0, -2, 0})", expected: "0L", hidden: true },
+        { call: "maxProduct(new int[]{-2, 3, -4})", expected: "24L", hidden: true },
+        { call: "maxProduct(new int[]{-2, -3, -3})", expected: "9L", hidden: true },
       ],
     },
   },

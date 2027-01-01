@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "heap-2" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
@@ -234,6 +235,325 @@ def merge_cost(sizes):
         en: "An unordered list has to check every element to find the minimum, as min(items) does. A heap already has it at the root, but removing it means repairing one path of height log n. Only looking without removing is O(1).",
       },
       task: { type: "choice", answers: [2, 1] },
+    },
+    {
+      ...base,
+      id: "python-heap-2-max-order",
+      prompt: {
+        id: "Program ini menyimpan angka negatif agar heapq bekerja sebagai max-heap. Tulis semua output program.",
+        en: "This program stores negated numbers so that heapq works as a max-heap. Write everything the program prints.",
+      },
+      ...varying(
+        [30, 4],
+        (int) => [int(21, 40), int(1, 5)],
+        ([a, p]) => ({
+          explanation: {
+            id: `heappop pertama memberi -${a + 2 * p}, dan tandanya dibalik menjadi ${a + 2 * p}. Setelah itu ${a + 3 * p} masuk, sehingga pop kedua lebih besar. Baris output terakhir adalah -${a + p}, karena heap[0] dicetak tanpa membalik tandanya.`,
+            en: `The first heappop gives -${a + 2 * p}, and flipping the sign gives ${a + 2 * p}. Then ${a + 3 * p} arrives, so the second pop is larger. The last output line is -${a + p}, because heap[0] is printed without flipping the sign.`,
+          },
+          task: {
+            type: "output",
+            code: `import heapq
+heap = []
+heapq.heappush(heap, -${a})
+heapq.heappush(heap, -${a + 2 * p})
+heapq.heappush(heap, -${a + p})
+print(-heapq.heappop(heap))
+heapq.heappush(heap, -${a + 3 * p})
+print(-heapq.heappop(heap))
+print(heap[0])`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-heap-2-cancel",
+      prompt: {
+        id: `${helper.id} Mengeluarkan angka dari tengah heap sulit, jadi angka yang batal hanya dicatat di cancelled. Tulis semua output program.`,
+        en: `${helper.en} Taking a number out of the middle of a heap is hard, so a cancelled number is only written down in cancelled. Write everything the program prints.`,
+      },
+      ...varying(
+        [5, 3],
+        (int) => [int(1, 9), int(1, 5)],
+        ([a, g]) => ({
+          explanation: {
+            id: `cancelled hanya diperiksa di dalam loop, jadi pop pertama tetap mencetak ${a} walaupun sudah batal. Melihat root tidak membuang apa pun, jadi ${a + g} muncul lagi di loop. ${a + 2 * g} baru dibuang saat di-pop dan tidak dicetak.`,
+            en: `cancelled is only checked inside the loop, so the first pop still prints ${a} although it is cancelled. Looking at the root removes nothing, so ${a + g} appears again in the loop. ${a + 2 * g} is only thrown away when the loop pops it, and it is not printed.`,
+          },
+          task: {
+            type: "output",
+            code: `import heapq
+heap = []
+for x in [${a + 2 * g}, ${a}, ${a + g}, ${a + 3 * g}]:
+    heapq.heappush(heap, x)
+cancelled = {${a}, ${a + 2 * g}}
+print(heapq.heappop(heap))
+print(heap[0])
+while heap:
+    x = heapq.heappop(heap)
+    if x not in cancelled:
+        print(x)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-heap-2-closest-first",
+      prompt: {
+        id: `${helper.id} Setiap isi heap adalah tuple (jarak, angka). Tulis semua output program.`,
+        en: `${helper.en} Every item in the heap is a tuple (distance, number). Write everything the program prints.`,
+      },
+      ...varying(
+        [50, 3],
+        (int) => [int(20, 60), int(1, 4)],
+        ([t, g]) => ({
+          explanation: {
+            id: `Yang keluar lebih dulu adalah jarak terkecil ke ${t}, bukan angka terkecil. ${t - 2 * g} dan ${t + 2 * g} punya jarak sama, jadi elemen kedua tuple yang dibandingkan dan ${t - 2 * g} keluar dulu, walaupun ${t + 2 * g} masuk lebih dulu.`,
+            en: `The smallest distance to ${t} leaves first, not the smallest number. ${t - 2 * g} and ${t + 2 * g} have the same distance, so the second tuple element is compared and ${t - 2 * g} leaves first, although ${t + 2 * g} arrived earlier.`,
+          },
+          task: {
+            type: "output",
+            code: `import heapq
+heap = []
+for x in [${t + 3 * g}, ${t + 2 * g}, ${t - 2 * g}, ${t - g}]:
+    heapq.heappush(heap, (abs(x - ${t}), x))
+while heap:
+    print(heapq.heappop(heap)[1])`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-heap-2-smash",
+      prompt: {
+        id: "Program ini berulang kali mengadu dua batu terberat, dan sisanya dikembalikan. Berat disimpan negatif agar heapq memberi yang terberat. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "This program keeps smashing the two heaviest stones together and puts back what is left. Weights are stored negated so that heapq gives the heaviest. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [1, 3, 2, 15],
+        (int) => [int(1, 3), int(1, 3), int(1, 3), int(13, 18)],
+        ([f, extra, g, big]) => {
+          const d = f + extra;
+          const c = d + f + g;
+          return {
+            explanation: {
+              id: `Putaran pertama mengambil ${big + d} dan ${big}, lalu mengembalikan ${d}. Putaran kedua mengambil ${c} dan sisa ${d} itu, bukan batu awal ${f}. Jadi hasil yang dikembalikan ikut bersaing di putaran berikutnya.`,
+              en: `The first round takes ${big + d} and ${big} and puts back ${d}. The second round takes ${c} and that leftover ${d}, not the original stone ${f}. So what is put back competes in later rounds.`,
+            },
+            task: {
+              type: "trace",
+              code: `import heapq
+heap = []
+for s in [${c}, ${big}, ${f}, ${big + d}]:
+    heapq.heappush(heap, -s)
+while len(heap) > 1:
+    y = -heapq.heappop(heap)
+    x = -heapq.heappop(heap)
+    if y > x:
+        heapq.heappush(heap, -(y - x))
+    count = len(heap)
+print(-heap[0])`,
+              checkpoints: [
+                { line: 10, visit: 1, variables: ["y", "x", "count"] },
+                { line: 10, visit: 2, variables: ["y", "x", "count"] },
+                { line: 10, visit: 3, variables: ["y", "x", "count"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-heap-2-double-smallest",
+      prompt: {
+        id: `${helper.id} Tiga kali, program mengambil angka terkecil dan memasukkannya lagi dengan nilai dua kali lipat. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.`,
+        en: `${helper.en} Three times, the program takes the smallest number and puts it back doubled. Fill in the variables right after the given line has run.`,
+      },
+      ...varying(
+        [5, 3, 4],
+        (int) => [int(3, 7), int(1, 5), int(1, 5)],
+        ([a, e, f]) => {
+          const b = 2 * a + e;
+          const c = 4 * a + f;
+          return {
+            explanation: {
+              id: `${a} menjadi ${2 * a} dan masih yang terkecil, jadi diambil lagi dan menjadi ${4 * a}. Baru setelah itu ${b} menjadi yang terkecil. Angka yang dimasukkan lagi ditempatkan menurut nilai barunya.`,
+              en: `${a} becomes ${2 * a} and is still the smallest, so it is taken again and becomes ${4 * a}. Only then is ${b} the smallest. A number that is put back is placed by its new value.`,
+            },
+            task: {
+              type: "trace",
+              code: `import heapq
+heap = [${c}, ${a}, ${b}]
+heapq.heapify(heap)
+for i in range(3):
+    taken = heapq.heappop(heap)
+    heapq.heappush(heap, taken * 2)
+    smallest = heap[0]`,
+              checkpoints: [
+                { line: 7, visit: 1, variables: ["taken", "smallest"] },
+                { line: 7, visit: 2, variables: ["taken", "smallest"] },
+                { line: 7, visit: 3, variables: ["taken", "smallest"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "python-heap-2-tie-order",
+      prompt: {
+        id: "Heap tugas berisi tuple (priority, name). Dimasukkan berurutan: (2, \"write\"), (2, \"email\"), (1, \"call\"). Lalu semua di-pop. Jawab dua pertanyaan ini.",
+        en: "A heap of jobs holds tuples (priority, name). Pushed in this order: (2, \"write\"), (2, \"email\"), (1, \"call\"). Then everything is popped. Answer these two questions.",
+      },
+      choices: [
+        {
+          prompt: { id: "Urutan keluarnya?", en: "In which order do they leave?" },
+          options: [
+            { id: "call, write, email", en: "call, write, email" },
+            { id: "call, email, write", en: "call, email, write" },
+            { id: "call dulu, sisanya tidak bisa ditentukan", en: "call first, the rest cannot be known" },
+          ],
+        },
+        {
+          prompt: {
+            id: "Apa yang membuat tugas dengan priority sama keluar sesuai urutan datang?",
+            en: "What makes jobs with equal priority leave in arrival order?",
+          },
+          options: [
+            { id: "Menukar tuple menjadi (name, priority)", en: "Turning the tuple into (name, priority)" },
+            { id: "Menambahkan nomor urut di akhir tuple, setelah name", en: "Adding a sequence number at the end of the tuple, after name" },
+            { id: "Menambahkan nomor urut di antara priority dan name", en: "Adding a sequence number between priority and name" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Priority sama, jadi elemen kedua tuple dibandingkan: \"email\" lebih kecil daripada \"write\" menurut abjad. Nomor urut harus ada sebelum name, karena elemen berikutnya hanya dibandingkan jika semua sebelumnya sama.",
+        en: "The priorities are equal, so the second tuple element is compared: \"email\" is smaller than \"write\" alphabetically. The sequence number must come before name, because a later element is compared only when all earlier ones are equal.",
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "python-heap-2-when",
+      prompt: {
+        id: "Heap tidak selalu pilihan terbaik. Jawab dua pertanyaan ini.",
+        en: "A heap is not always the best choice. Answer these two questions.",
+      },
+      choices: [
+        {
+          prompt: { id: "Tugas mana yang paling cocok memakai heap?", en: "Which task fits a heap best?" },
+          options: [
+            {
+              id: "Berulang kali menjalankan tugas dengan tenggat terdekat sementara tugas baru terus ditambahkan",
+              en: "Running the task with the nearest deadline again and again while new tasks keep being added",
+            },
+            { id: "Menghitung berapa kali setiap kata muncul", en: "Counting how often each word appears" },
+            { id: "Membalik urutan sebuah list", en: "Reversing the order of a list" },
+          ],
+        },
+        {
+          prompt: {
+            id: "n angka sudah lengkap dan tidak berubah. Kamu hanya perlu yang terkecil, satu kali. Mana yang paling murah?",
+            en: "All n numbers are known and do not change. You need only the smallest, once. Which is cheapest?",
+          },
+          options: [
+            { id: "heappush satu per satu, lalu baca heap[0]", en: "heappush them one by one, then read heap[0]" },
+            { id: "min(nums), yang memeriksa setiap angka sekali", en: "min(nums), which checks every number once" },
+            { id: "sorted(nums)[0]", en: "sorted(nums)[0]" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Heap berguna saat yang terdepan dibutuhkan berulang kali dan datanya terus berubah. Untuk satu minimum dari data tetap, min(nums) cukup dengan O(n). heappush satu per satu dan sorted sama-sama O(n log n).",
+        en: "A heap pays off when the front item is needed again and again while the data keeps changing. For one minimum of fixed data, min(nums) is enough at O(n). Pushing one by one and sorted both cost O(n log n).",
+      },
+      task: { type: "choice", answers: [0, 1] },
+    },
+    {
+      ...base,
+      id: "python-heap-2-fix-kth",
+      prompt: {
+        id: `${helper.id} kth_stream(nums, k) harus mengembalikan, untuk setiap angka, angka terbesar ke-k di antara angka sejauh ini, atau -1 jika belum ada k angka. Angka tidak negatif, k minimal 1, dan duplikat dihitung terpisah. Temukan dan perbaiki bug-nya.`,
+        en: `${helper.en} kth_stream(nums, k) should return, for every number, the k-th largest among the numbers so far, or -1 while there are fewer than k. Numbers are not negative, k is at least 1, and duplicates count separately. Find and fix the bug.`,
+      },
+      starter: `import heapq
+
+def kth_stream(nums, k):
+    top = []
+    result = []
+    for x in nums:
+        if len(top) == k:
+            heapq.heappop(top)
+        heapq.heappush(top, x)
+        result.append(top[0] if len(top) == k else -1)
+    return result`,
+      solution: `import heapq
+
+def kth_stream(nums, k):
+    top = []
+    result = []
+    for x in nums:
+        heapq.heappush(top, x)
+        if len(top) > k:
+            heapq.heappop(top)
+        result.append(top[0] if len(top) == k else -1)
+    return result`,
+      explanation: {
+        id: "Kode awal membuang root sebelum melihat angka baru, jadi kandidat bagus hilang walaupun angka barunya lebih kecil. heappush dulu, lalu heappop jika ukurannya lebih dari k, sehingga yang terbuang selalu yang terkecil dari semua kandidat.",
+        en: "The starting code drops the root before looking at the new number, so a good candidate is lost even when the new number is smaller. heappush first, then heappop when the size is more than k, so the one thrown out is always the smallest of all candidates.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "kth_stream([5, 8, 2, 6], 2)", expected: "[-1, 5, 5, 6]" },
+          { call: "kth_stream([4, 7, 7, 1], 2)", expected: "[-1, 4, 7, 7]" },
+          { call: "kth_stream([], 3)", expected: "[]", hidden: true },
+          { call: "kth_stream([2, 6], 5)", expected: "[-1, -1]", hidden: true },
+          { call: "kth_stream([6, 2, 9], 1)", expected: "[6, 6, 9]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-heap-2-rooms",
+      prompt: {
+        id: `${helper.id} Setiap rapat ditulis [mulai, selesai] dengan mulai < selesai. Lengkapi min_rooms(meetings) yang mengembalikan banyaknya ruang minimum agar tidak ada dua rapat berbarengan di satu ruang. Ruang bisa dipakai lagi tepat saat rapatnya selesai. Tanpa rapat, hasilnya 0. Jangan ubah meetings. Petunjuk: urutkan menurut waktu mulai, lalu simpan waktu selesai di heap.`,
+        en: `${helper.en} Every meeting is written [start, end] with start < end. Complete min_rooms(meetings), which returns the smallest number of rooms so that no two meetings overlap in one room. A room can be used again exactly when its meeting ends. With no meetings, the result is 0. Do not change meetings. Hint: sort by start time, then keep the end times in a heap.`,
+      },
+      starter: `import heapq
+
+def min_rooms(meetings):
+    return 0`,
+      solution: `import heapq
+
+def min_rooms(meetings):
+    ends = []
+    for start, end in sorted(meetings):
+        if ends and ends[0] <= start:
+            heapq.heappop(ends)
+        heapq.heappush(ends, end)
+    return len(ends)`,
+      explanation: {
+        id: "Ruang yang paling cepat kosong ada di ends[0]. Jika sudah kosong saat rapat mulai, pakai lagi: pop lalu push waktu selesai baru. Jika belum, tidak ada ruang lain yang kosong, jadi tambah ruang. Ukuran heap adalah jumlah ruang.",
+        en: "The room that becomes free first is at ends[0]. If it is free when the meeting starts, reuse it: pop, then push the new end time. If not, no other room is free either, so add a room. The heap size is the number of rooms.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "min_rooms([[0, 40], [5, 15], [20, 30]])", expected: "2" },
+          { call: "min_rooms([[2, 5], [5, 8]])", expected: "1" },
+          { call: "min_rooms([])", expected: "0", hidden: true },
+          { call: "min_rooms([[2, 9], [3, 8], [4, 7]])", expected: "3", hidden: true },
+          { call: "min_rooms([[10, 12], [1, 3], [2, 4]])", expected: "2", hidden: true },
+          { call: "min_rooms([[1, 10], [2, 3], [4, 5], [6, 7]])", expected: "2", hidden: true },
+          { call: "min_rooms([[5, 9], [2, 6], [1, 4], [7, 8]])", expected: "2", hidden: true },
+        ],
+      },
     },
   ],
 };

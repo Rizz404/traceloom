@@ -1,7 +1,12 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "pattern-recognition-1" };
 const which = { id: "Pendekatan", en: "Approach" };
+const predict = {
+  id: "Tulis semua output program, satu baris per print().",
+  en: "Write everything the program prints, one line per print().",
+};
 
 const questions: Question[] = [
   {
@@ -161,6 +166,288 @@ for step in steps:
         { call: "[first_repeat([]), first_repeat([9])]", expected: "[None, None]", hidden: true },
         { call: "first_repeat([0, -1, 0])", expected: "0", hidden: true },
         { call: "first_repeat(list(range(8000)))", expected: "None", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-pattern-recognition-1-sorted-positions",
+    prompt: predict,
+    ...varying(
+      [10, 2, 23, 7],
+      (int) => [int(9, 12), int(1, 4), int(22, 26), int(5, 8)],
+      ([hi, lo, top, mid]) => ({
+        explanation: {
+          id: `1 dan 2 adalah posisi di \`ordered\`, yaitu nilai ${mid} dan ${hi}. Di \`prices\`, posisi itu berisi ${lo} dan ${top}, jadi baris output kedua ${lo + top}, bukan ${mid + hi}. \`sorted\` membuat list baru dengan index yang berbeda. Kalau soal meminta posisi asli, simpan index bersama nilainya atau pakai dict.`,
+          en: `1 and 2 are positions in \`ordered\`, where the values are ${mid} and ${hi}. In \`prices\` those positions hold ${lo} and ${top}, so the second output line is ${lo + top}, not ${mid + hi}. \`sorted\` builds a new list with different indices. When a problem asks for the original positions, keep each index with its value or use a dict.`,
+        },
+        task: {
+          type: "output",
+          code: `prices = [${hi}, ${lo}, ${top}, ${mid}]
+ordered = sorted(prices)
+target = ${mid + hi}
+left = 0
+right = len(ordered) - 1
+while ordered[left] + ordered[right] != target:
+    if ordered[left] + ordered[right] > target:
+        right -= 1
+    else:
+        left += 1
+print(left, right)
+print(prices[left] + prices[right])`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-pattern-recognition-1-doubling",
+    prompt: predict,
+    ...varying(
+      [3, 0],
+      (int) => [int(1, 4), int(0, 5)],
+      ([i, j]) => {
+        const m = 8 * i + 4;
+        const start = 2 * j + 1;
+        const seen: number[] = [];
+        let x = start;
+        while (!seen.includes(x)) {
+          seen.push(x);
+          x = (x * 2) % m;
+        }
+        return {
+          explanation: {
+            id: `Pertanyaan di setiap langkah adalah "sudah pernah lihat ini?", jadi program memakai set. Nilai yang dicetak: ${seen.join(", ")}. Berikutnya muncul ${x} lagi. Yang berulang bukan nilai awal ${start}: nilai awalnya ganjil, sedangkan semua hasil kali 2 di sini genap.`,
+            en: `The question at every step is "have I seen this?", so the program uses a set. The values printed are ${seen.join(", ")}. The next one is ${x} again. The repeated value is not the start ${start}: the start is odd, while every doubled result here is even.`,
+          },
+          task: {
+            type: "output",
+            code: `x = ${start}
+seen = set()
+while x not in seen:
+    seen.add(x)
+    print(x)
+    x = x * 2 % ${m}
+print("again", x)`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "python-pattern-recognition-1-vowel-ranges",
+    prompt: predict,
+    ...varying(
+      [0, 1, 2, 0],
+      (int) => [int(0, 1), int(0, 2), int(1, 2), int(0, 2)],
+      ([l1, a, l2, b]) => {
+        const word = "beautiful";
+        const r1 = [3, 5, 7][a];
+        const r2 = [3, 5, 7][b];
+        const count = (l: number, r: number) => [...word.slice(l, r + 1)].filter((c) => "aeiou".includes(c)).length;
+        return {
+          explanation: {
+            id: `\`counts[i]\` adalah banyaknya huruf vokal sebelum index i, jadi panjangnya ${word.length + 1}. Vokal dari index ${l1} sampai ${r1} ada ${count(l1, r1)}, dan dari ${l2} sampai ${r2} ada ${count(l2, r2)}. Rumusnya memakai \`counts[end + 1]\`. Kalau memakai \`counts[end]\`, huruf di index end tidak terhitung.`,
+            en: `\`counts[i]\` is the number of vowels before index i, so its length is ${word.length + 1}. There are ${count(l1, r1)} vowels from index ${l1} to ${r1}, and ${count(l2, r2)} from ${l2} to ${r2}. The formula uses \`counts[end + 1]\`. With \`counts[end]\`, the letter at index end would be left out.`,
+          },
+          task: {
+            type: "output",
+            code: `word = "${word}"
+counts = [0]
+for ch in word:
+    counts.append(counts[-1] + (1 if ch in "aeiou" else 0))
+print(len(counts))
+for start, end in [(${l1}, ${r1}), (${l2}, ${r2})]:
+    print(counts[end + 1] - counts[start])`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "python-pattern-recognition-1-warmer",
+    prompt: {
+      id: "`waiting` menyimpan index hari yang belum menemukan hari yang lebih hangat. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2, 3].",
+      en: "`waiting` holds the indices of days that have not found a warmer day yet. Fill in the variables right after the given line has run. Write a list like [1, 2, 3].",
+    },
+    ...varying(
+      [32, 26, 21, 37],
+      (int) => [int(31, 34), int(25, 29), int(20, 24), int(35, 39)],
+      ([a, b, c, e]) => ({
+        explanation: {
+          id: `Hari yang paling akhir menunggu dijawab paling dulu, itu petunjuk stack. Suhu 30 di index 3 lebih hangat dari ${c} dan ${b}, jadi index 2 lalu 1 keluar, sedangkan ${a} tetap menunggu. Suhu ${e} di index 4 mengeluarkan index 3 lalu 0.`,
+          en: `The day that started waiting last is answered first, which is the clue for a stack. The 30 at index 3 is warmer than ${c} and ${b}, so index 2 and then 1 leave, while ${a} keeps waiting. The ${e} at index 4 removes index 3 and then 0.`,
+        },
+        task: {
+          type: "trace",
+          code: `temps = [${a}, ${b}, ${c}, 30, ${e}]
+wait = [0] * len(temps)
+waiting = []
+for i in range(len(temps)):
+    while waiting and temps[waiting[-1]] < temps[i]:
+        day = waiting.pop()
+        wait[day] = i - day
+    waiting.append(i)`,
+          checkpoints: [
+            { line: 8, visit: 3, variables: ["waiting"] },
+            { line: 7, visit: 2, variables: ["day", "wait"] },
+            { line: 8, visit: 4, variables: ["waiting"] },
+            { line: 7, visit: 4, variables: ["day", "wait"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-pattern-recognition-1-guests",
+    prompt: {
+      id: "`arrive` berisi jam datang dan `leave` berisi jam pulang para tamu, masing-masing sudah diurutkan. Tamu yang pulang di jam t sudah tidak ada saat tamu lain datang di jam t. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "`arrive` holds the arrival times and `leave` the departure times of guests, each sorted. A guest leaving at time t is gone when another arrives at time t. Fill in the variables right after the given line has run.",
+    },
+    explanation: {
+      id: "Yang ditanya adalah banyak tamu terbanyak pada satu saat. Karena kedua list terurut, cukup satu index `out` yang hanya maju. Sebelum tamu baru dihitung, semua yang sudah pulang dikurangi. `best` tidak pernah turun, walaupun `inside` turun.",
+      en: "The question is the largest number of guests at one moment. Because both lists are sorted, one index `out` that only moves forward is enough. Before a new guest is counted, everyone who already left is removed. `best` never drops, even when `inside` does.",
+    },
+    task: {
+      type: "trace",
+      code: `arrive = [2, 3, 6, 7, 12]
+leave = [5, 9, 10, 13, 14]
+inside = 0
+best = 0
+out = 0
+for time in arrive:
+    while leave[out] <= time:
+        out += 1
+        inside -= 1
+    inside += 1
+    best = max(best, inside)`,
+      checkpoints: [
+        { line: 11, visit: 3, variables: ["inside", "best", "out"] },
+        { line: 11, visit: 4, variables: ["inside", "best", "out"] },
+        { line: 11, visit: 5, variables: ["inside", "best", "out"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-pattern-recognition-1-print-jobs",
+    prompt: {
+      id: "Pekerjaan cetak terus berdatangan sepanjang hari. Setiap kali printer kosong, ia mengambil pekerjaan menunggu yang halamannya paling sedikit. Menambah dan mengambil pekerjaan masing-masing harus O(log n). Pendekatan mana yang cocok?",
+      en: "Print jobs keep arriving all day. Whenever the printer is free, it takes the waiting job with the fewest pages. Adding a job and taking a job must each be O(log n). Which approach fits?",
+    },
+    choices: [
+      {
+        prompt: which,
+        options: [
+          { id: "Queue: yang datang pertama dicetak pertama", en: "A queue: the first to arrive is printed first" },
+          { id: "Urutkan semua pekerjaan sekali di pagi hari", en: "Sort all the jobs once in the morning" },
+          { id: "Heap dengan `heapq` menurut banyak halaman", en: "A heap with `heapq` ordered by the number of pages" },
+          { id: "Stack: yang datang terakhir dicetak pertama", en: "A stack: the last to arrive is printed first" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Petunjuknya adalah berkali-kali mengambil yang terkecil sementara data baru terus masuk. `heappush` dan `heappop` sama-sama O(log n). Queue dan stack hanya memperhatikan urutan datang. Mengurutkan sekali tidak mencakup pekerjaan yang datang sesudahnya.",
+      en: "The clue is taking the smallest again and again while new data keeps coming. `heappush` and `heappop` are both O(log n). A queue and a stack only look at arrival order. Sorting once does not cover jobs that arrive later.",
+    },
+    task: { type: "choice", answers: [2] },
+  },
+  {
+    ...base,
+    id: "python-pattern-recognition-1-modules",
+    prompt: {
+      id: "Sebuah kursus punya banyak modul. Sebagian modul baru boleh diambil setelah modul tertentu selesai, dan tidak ada aturan yang melingkar. Cari satu urutan untuk menyelesaikan semua modul. Pendekatan mana yang selalu benar?",
+      en: "A course has many modules. Some may only be taken after certain other modules are done, and no rules form a circle. Find one order to finish all modules. Which approach is always correct?",
+    },
+    choices: [
+      {
+        prompt: which,
+        options: [
+          { id: "Urutkan modul menurut banyak prasyarat langsungnya", en: "Sort the modules by their number of direct prerequisites" },
+          { id: "Topological sort pada graph prasyarat", en: "A topological sort of the prerequisite graph" },
+          { id: "Breadth-first search dari modul nomor 1 saja", en: "A breadth-first search from module number 1 only" },
+          { id: "Union find untuk menggabungkan modul yang berhubungan", en: "Union find to merge related modules" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Petunjuknya adalah prasyarat dan urutan. Banyak prasyarat tidak cukup: pada A lalu B lalu C, B dan C sama-sama punya satu, sehingga C bisa terambil sebelum B. BFS dari satu modul melewatkan modul yang tidak terjangkau, dan union find membuang arah.",
+      en: "The clues are prerequisites and an order. The number of prerequisites is not enough: with A then B then C, both B and C have one, so C could be taken before B. A search from one module misses unreachable ones, and union find loses the direction.",
+    },
+    task: { type: "choice", answers: [1] },
+  },
+  {
+    ...base,
+    id: "python-pattern-recognition-1-nearest-stop",
+    prompt: {
+      id: "`stops` berisi posisi halte di satu jalan lurus, sudah diurutkan naik, minimal satu. `homes` berisi posisi rumah dalam urutan acak. Tulis nearest_distances(stops, homes) yang mengembalikan, untuk setiap rumah sesuai urutannya, jarak ke halte terdekat. `homes` boleh kosong. Masing-masing bisa berisi ribuan posisi, jadi memeriksa semua halte untuk setiap rumah akan melewati batas operasi.",
+      en: "`stops` holds the positions of bus stops on one straight road, sorted in ascending order, at least one. `homes` holds house positions in any order. Write nearest_distances(stops, homes), which returns, for each house in its order, the distance to the nearest stop. `homes` may be empty. Each can hold thousands of positions, so checking every stop for every house will exceed the operation limit.",
+    },
+    starter: `def nearest_distances(stops, homes):
+    return []`,
+    solution: `def nearest_distances(stops, homes):
+    result = []
+    for home in homes:
+        low = 0
+        high = len(stops) - 1
+        while low < high:
+            mid = (low + high) // 2
+            if stops[mid] < home:
+                low = mid + 1
+            else:
+                high = mid
+        distance = abs(stops[low] - home)
+        if low > 0:
+            distance = min(distance, home - stops[low - 1])
+        result.append(distance)
+    return result`,
+    explanation: {
+      id: "Petunjuknya adalah data terurut yang ditanya berkali-kali. Binary search mencari halte pertama yang posisinya tidak di kiri rumah. Halte terdekat adalah halte itu atau yang tepat sebelumnya. Lupa memeriksa yang sebelumnya adalah kesalahan paling umum.",
+      en: "The clue is sorted data that is asked many times. Binary search finds the first stop that is not left of the house. The nearest stop is that one or the one just before it. Forgetting to check the one before is the most common mistake.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "nearest_distances([2, 9, 15], [10, 3, 1])", expected: "[1, 1, 1]" },
+        { call: "nearest_distances([5], [5, 0, 100])", expected: "[0, 5, 95]" },
+        { call: "nearest_distances([1, 10], [5, 6, 30])", expected: "[4, 4, 20]", hidden: true },
+        { call: "nearest_distances([3, 8], [])", expected: "[]", hidden: true },
+        { call: "nearest_distances(list(range(0, 4000, 2)), [4000] * 2000)", expected: "[2] * 2000", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-pattern-recognition-1-near-repeat",
+    prompt: {
+      id: "Mesin kasir mencatat nomor kartu setiap transaksi secara berurutan. Tulis near_repeat(ids, k) yang mengembalikan True jika ada nomor yang sama di dua posisi yang jaraknya paling banyak k (k >= 0), selain itu False. Jarak posisi i dan j adalah j - i. `ids` dan k bisa sangat besar, jadi membandingkan setiap transaksi dengan k transaksi sebelumnya akan melewati batas operasi.",
+      en: "A cash register logs the card number of every payment in order. Write near_repeat(ids, k), which returns True when the same number is at two positions at most k apart (k >= 0), otherwise False. The distance between positions i and j is j - i. `ids` and k can be very large, so comparing each payment with the k before it will exceed the operation limit.",
+    },
+    starter: `def near_repeat(ids, k):
+    return False`,
+    solution: `def near_repeat(ids, k):
+    last = {}
+    for i, card in enumerate(ids):
+        if card in last and i - last[card] <= k:
+            return True
+        last[card] = i
+    return False`,
+    explanation: {
+      id: "Petunjuknya adalah \"sudah pernah lihat ini, dan di mana?\". Dict dari nomor ke posisi terakhirnya cukup, karena posisi terakhir selalu yang paling dekat. Menyimpan hanya posisi pertama akan melewatkan pasangan yang dekat di belakang.",
+      en: "The clue is \"have I seen this, and where?\". A dict from each number to its latest position is enough, because the latest one is always the closest. Keeping only the first position misses a close pair later on.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "near_repeat([4, 7, 4], 2)", expected: "True" },
+        { call: "near_repeat([4, 7, 4], 1)", expected: "False" },
+        { call: "near_repeat([9, 1, 2, 9, 9], 1)", expected: "True", hidden: true },
+        { call: "near_repeat([1, 2, 3, 1, 2, 3], 2)", expected: "False", hidden: true },
+        { call: "[near_repeat([], 3), near_repeat([5, 5], 0)]", expected: "[False, False]", hidden: true },
+        { call: "near_repeat(list(range(8000)), 8000)", expected: "False", hidden: true },
       ],
     },
   },

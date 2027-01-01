@@ -1,4 +1,5 @@
 import type { Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "heap-1" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
@@ -189,6 +190,331 @@ console.log(heap.join(" "));`,
         { call: "((h) => [pop(h), h])([])", expected: "[undefined, []]", hidden: true },
         { call: "((h) => [pop(h), h])([6])", expected: "[6, []]", hidden: true },
         { call: "((h) => [pop(h), h])([-3, 0, 0, 5, 6, 7])", expected: "[-3, [0, 5, 0, 7, 6]]", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "heap-1-children",
+    prompt: {
+      id: "Program ini mencetak anak dari beberapa node. Tulis semua output program.",
+      en: "This program prints the children of some nodes. Write everything the program prints.",
+    },
+    ...varying(
+      [2, 3],
+      (int) => [int(1, 9), int(2, 6)],
+      ([a, d]) => ({
+        explanation: {
+          id: `Anak index i ada di 2i + 1 dan 2i + 2, asalkan index itu masih di dalam array. Node index 1 punya dua anak, index 2 hanya punya anak di index 5, dan index 3 tidak punya anak. Jadi baris output terakhir hanya berisi ${a + d + 2} dan titik dua.`,
+          en: `The children of index i are at 2i + 1 and 2i + 2, as long as that index is inside the array. Index 1 has two children, index 2 only has a child at index 5, and index 3 has none. So the last output line holds only ${a + d + 2} and the colon.`,
+        },
+        task: {
+          type: "output",
+          code: `const heap = [${a}, ${a + d}, ${a + 1}, ${a + d + 2}, ${a + d + 3}, ${a + 4}];
+for (const i of [1, 2, 3]) {
+  let line = heap[i] + ":";
+  for (let c = 2 * i + 1; c <= 2 * i + 2 && c < heap.length; c++) {
+    line += " " + heap[c];
+  }
+  console.log(line);
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "heap-1-levels",
+    prompt: {
+      id: "Program ini mencetak heap per level tree, satu baris per level. Tulis semua output program.",
+      en: "This program prints a heap level by level, one line per tree level. Write everything the program prints.",
+    },
+    ...varying(
+      [4, 2],
+      (int) => [int(1, 20), int(1, 4)],
+      ([a, d]) => ({
+        explanation: {
+          id: `Level berisi 1, 2, lalu 4 node, berurutan di array. Level terakhir hanya terisi 3 node karena array habis. Di level itu ${a + d + 5} ditulis sebelum ${a + 3}, karena heap tidak mengurutkan isi satu level.`,
+          en: `The levels hold 1, 2, then 4 nodes, one after another in the array. The last level has only 3 nodes because the array ends. In that level ${a + d + 5} comes before ${a + 3}, because a heap does not sort a level.`,
+        },
+        task: {
+          type: "output",
+          code: `const heap = [${a}, ${a + 2}, ${a + 1}, ${a + d + 5}, ${a + 3}, ${a + 4}];
+let start = 0;
+let width = 1;
+while (start < heap.length) {
+  console.log(heap.slice(start, start + width).join(" "));
+  start += width;
+  width *= 2;
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "heap-1-positions",
+    prompt: {
+      id: "Sebuah min-heap berisi 7 angka berbeda di index 0 sampai 6. Kamu hanya tahu bahwa aturan min-heap dipenuhi. Di mana dua angka ini bisa berada?",
+      en: "A min-heap holds 7 different numbers at indexes 0 to 6. You only know that the min-heap rule holds. Where can these two numbers be?",
+    },
+    choices: [
+      {
+        prompt: { id: "Angka terkecil kedua", en: "The second smallest number" },
+        options: [
+          { id: "Pasti di index 1", en: "Always at index 1" },
+          { id: "Di index 1 atau 2", en: "At index 1 or 2" },
+          { id: "Di index mana saja dari 1 sampai 6", en: "At any index from 1 to 6" },
+        ],
+      },
+      {
+        prompt: { id: "Angka terbesar", en: "The largest number" },
+        options: [
+          { id: "Pasti di index 6", en: "Always at index 6" },
+          { id: "Di index 5 atau 6", en: "At index 5 or 6" },
+          { id: "Di index 3, 4, 5, atau 6", en: "At index 3, 4, 5 or 6" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Parent angka terkecil kedua hanya bisa root, jadi ia anak root: index 1 atau 2. Angka terbesar tidak boleh punya anak, jadi ia salah satu leaf, index 3 sampai 6. Heap tidak menentukan urutan antar cabang.",
+      en: "The parent of the second smallest number can only be the root, so it is a child of the root: index 1 or 2. The largest number cannot have a child, so it is one of the leaves, index 3 to 6. A heap does not order one branch against another.",
+    },
+    task: { type: "choice", answers: [1, 2] },
+  },
+  {
+    ...base,
+    id: "heap-1-push-stops",
+    prompt: {
+      id: "Program ini memasukkan satu angka ke min-heap dan menghitung berapa kali ia ditukar. Tulis semua output program.",
+      en: "This program inserts one number into a min-heap and counts how many times it is swapped. Write everything the program prints.",
+    },
+    ...varying(
+      [2, 5],
+      (int) => [int(1, 9), int(1, 9)],
+      ([a, d]) => ({
+        explanation: {
+          id: `${a + d} mulai di index 5 dan lebih kecil daripada parent ${a + 10}, jadi ditukar sekali. Di index 2 parent-nya ${a}, yang tidak lebih besar, sehingga loop berhenti. Sift up tidak selalu sampai root dan tidak membandingkan dengan sibling.`,
+          en: `${a + d} starts at index 5 and is smaller than its parent ${a + 10}, so they swap once. At index 2 the parent is ${a}, which is not larger, so the loop stops. Sift up does not always reach the root, and it never compares with a sibling.`,
+        },
+        task: {
+          type: "output",
+          code: `const heap = [${a}, ${a + 4}, ${a + 10}, ${a + 8}, ${a + 9}];
+heap.push(${a + d});
+let i = heap.length - 1;
+let swaps = 0;
+while (i > 0) {
+  const p = Math.floor((i - 1) / 2);
+  if (heap[p] <= heap[i]) break;
+  const t = heap[i];
+  heap[i] = heap[p];
+  heap[p] = t;
+  i = p;
+  swaps++;
+}
+console.log(heap.join(" "));
+console.log(swaps);`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "heap-1-build",
+    prompt: {
+      id: "Heap dibangun dari array kosong dengan memasukkan angka satu per satu. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2].",
+      en: "A heap is built from an empty array by inserting numbers one at a time. Fill in the variables right after the given line has run. Write an array like [1, 2].",
+    },
+    ...varying(
+      [1, 1],
+      (int) => [int(1, 9), int(1, 4)],
+      ([a, g]) => ({
+        explanation: {
+          id: `Setiap angka baru hanya naik lewat jalur parent-nya sendiri. ${a} naik dua level sampai root. ${a + 6 * g} tetap di index 4 karena parent-nya ${a + 2 * g} lebih kecil, sehingga array akhirnya tidak terurut.`,
+          en: `Each new number only climbs along its own path of parents. ${a} climbs two levels to the root. ${a + 6 * g} stays at index 4 because its parent ${a + 2 * g} is smaller, so the final array is not sorted.`,
+        },
+        task: {
+          type: "trace",
+          code: `const heap: number[] = [];
+let pushed = 0;
+for (const x of [${a + 2 * g}, ${a + 7 * g}, ${a + 4 * g}, ${a}, ${a + 6 * g}]) {
+  let i = heap.push(x) - 1;
+  while (i > 0) {
+    const p = Math.floor((i - 1) / 2);
+    if (heap[p] <= heap[i]) break;
+    const t = heap[i];
+    heap[i] = heap[p];
+    heap[p] = t;
+    i = p;
+  }
+  pushed++;
+}`,
+          checkpoints: [
+            { line: 13, visit: 3, variables: ["heap"] },
+            { line: 13, visit: 4, variables: ["heap"] },
+            { line: 13, visit: 5, variables: ["heap"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "heap-1-sink-trace",
+    prompt: {
+      id: `Program ini menjalankan pop pada min-heap. ${popRules.id} Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2].`,
+      en: `This program runs a pop on a min-heap. ${popRules.en} Fill in the variables right after the given line has run. Write an array like [1, 2].`,
+    },
+    ...varying(
+      [3],
+      (int) => [int(1, 30)],
+      ([a]) => ({
+        explanation: {
+          id: `${a + 3} pindah ke root. Anak kanan ${a + 1} lebih kecil, jadi keduanya ditukar. Di index 2 satu-satunya anak ada di index 5, yaitu ${a + 4}. Nilai itu tidak lebih kecil, sehingga sift down berhenti sebelum menjadi leaf.`,
+          en: `${a + 3} moves to the root. The right child ${a + 1} is smaller, so they swap. At index 2 the only child is at index 5, which is ${a + 4}. It is not smaller, so sift down stops before the element becomes a leaf.`,
+        },
+        task: {
+          type: "trace",
+          code: `const heap = [${a}, ${a + 5}, ${a + 1}, ${a + 8}, ${a + 9}, ${a + 4}, ${a + 3}];
+heap[0] = heap[heap.length - 1];
+heap.pop();
+let i = 0;
+while (2 * i + 1 < heap.length) {
+  let child = 2 * i + 1;
+  if (child + 1 < heap.length && heap[child + 1] < heap[child]) child++;
+  if (heap[i] <= heap[child]) break;
+  const t = heap[i];
+  heap[i] = heap[child];
+  heap[child] = t;
+  i = child;
+}
+console.log(heap.join(" "));`,
+          checkpoints: [
+            { line: 12, visit: 1, variables: ["i", "heap"] },
+            { line: 6, visit: 2, variables: ["i", "child"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "heap-1-why-last",
+    prompt: {
+      id: "Sebuah min-heap berisi n angka disimpan dalam array. Jawab dua pertanyaan ini.",
+      en: "A min-heap of n numbers is stored in an array. Answer these two questions.",
+    },
+    choices: [
+      {
+        prompt: { id: "Mengapa pop memindahkan elemen terakhir ke root?", en: "Why does pop move the last element to the root?" },
+        options: [
+          { id: "Karena elemen terakhir pasti yang terbesar", en: "Because the last element is always the largest" },
+          {
+            id: "Supaya tree tetap penuh dari kiri dan hanya satu jalur yang perlu diperbaiki",
+            en: "So that the tree stays filled from the left and only one path needs repair",
+          },
+          { id: "Karena elemen terakhir adalah yang terkecil berikutnya", en: "Because the last element is the next smallest" },
+        ],
+      },
+      {
+        prompt: {
+          id: "Biaya worst case memeriksa apakah suatu angka ada di heap",
+          en: "Worst case cost of checking whether some number is in the heap",
+        },
+        options: options("O(1)", "O(log n)", "O(n)"),
+      },
+    ],
+    explanation: {
+      id: "Membuang elemen terakhir tidak meninggalkan lubang dan tidak menggeser apa pun. Menggeser semua elemen ke depan merusak hubungan parent dan anak. Aturan heap tidak memberi tahu cabang mana berisi suatu angka, jadi pencarian bisa memeriksa semua elemen.",
+      en: "Removing the last element leaves no hole and shifts nothing. Shifting all elements forward would break the parent and child links. The heap rule does not say which branch holds a number, so a search may check every element.",
+    },
+    task: { type: "choice", answers: [1, 2] },
+  },
+  {
+    ...base,
+    id: "heap-1-push-max",
+    prompt: {
+      id: "Lengkapi pushMax(heap, value) untuk max-heap dalam array, yaitu parent tidak lebih kecil daripada anaknya. Masukkan value, perbaiki heap, lalu kembalikan array-nya. Heap boleh kosong, angka boleh negatif, dan angka yang sama dengan parent tidak ditukar.",
+      en: "Complete pushMax(heap, value) for a max-heap in an array, where a parent is not smaller than its children. Insert value, repair the heap, then return the array. The heap may be empty, numbers may be negative, and a number equal to its parent is not swapped.",
+    },
+    starter: `function pushMax(heap: number[], value: number): number[] {
+  return heap;
+}`,
+    solution: `function pushMax(heap: number[], value: number): number[] {
+  let i = heap.push(value) - 1;
+  while (i > 0) {
+    const p = Math.floor((i - 1) / 2);
+    if (heap[p] >= heap[i]) break;
+    const t = heap[i];
+    heap[i] = heap[p];
+    heap[p] = t;
+    i = p;
+  }
+  return heap;
+}`,
+    explanation: {
+      id: "Sift up-nya sama, hanya perbandingannya dibalik: tukar selama node lebih besar daripada parent. Berhenti begitu parent tidak lebih kecil.",
+      en: "The sift up is the same with the comparison flipped: swap while the node is larger than its parent. Stop as soon as the parent is not smaller.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "pushMax([9, 5, 7], 8)", expected: "[9, 8, 7, 5]" },
+        { call: "pushMax([5, 3], 10)", expected: "[10, 3, 5]" },
+        { call: "pushMax([], 4)", expected: "[4]", hidden: true },
+        { call: "pushMax([7, 7], 7)", expected: "[7, 7, 7]", hidden: true },
+        { call: "pushMax([-4, -9], -1)", expected: "[-1, -9, -4]", hidden: true },
+        { call: "pushMax([20, 15, 18, 3, 9, 11], 25)", expected: "[25, 15, 20, 3, 9, 11, 18]", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "heap-1-fix-replace",
+    prompt: {
+      id: "replaceTop(heap, value) harus mengganti root min-heap dengan value, menurunkannya sampai aturan heap terpenuhi, lalu mengembalikan array. Jika kedua anak sama, pilih anak kiri. Heap berisi minimal satu angka. Temukan dan perbaiki bug-nya.",
+      en: "replaceTop(heap, value) should replace the root of a min-heap with value, sink it until the heap rule holds, then return the array. If both children are equal, pick the left one. The heap holds at least one number. Find and fix the bug.",
+    },
+    starter: `function replaceTop(heap: number[], value: number): number[] {
+  heap[0] = value;
+  let i = 0;
+  while (2 * i + 1 < heap.length) {
+    const child = 2 * i + 1;
+    if (heap[i] <= heap[child]) break;
+    const t = heap[i];
+    heap[i] = heap[child];
+    heap[child] = t;
+    i = child;
+  }
+  return heap;
+}`,
+    solution: `function replaceTop(heap: number[], value: number): number[] {
+  heap[0] = value;
+  let i = 0;
+  while (2 * i + 1 < heap.length) {
+    let child = 2 * i + 1;
+    if (child + 1 < heap.length && heap[child + 1] < heap[child]) child++;
+    if (heap[i] <= heap[child]) break;
+    const t = heap[i];
+    heap[i] = heap[child];
+    heap[child] = t;
+    i = child;
+  }
+  return heap;
+}`,
+    explanation: {
+      id: "Kode awal hanya melihat anak kiri. Jika anak kanan lebih kecil, anak itu yang harus naik. Periksa juga bahwa anak kanan benar-benar ada.",
+      en: "The starting code only looks at the left child. When the right child is smaller, that one must move up. Also check that the right child exists.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "replaceTop([1, 4, 2], 7)", expected: "[2, 4, 7]" },
+        { call: "replaceTop([2, 3, 9], 5)", expected: "[3, 5, 9]" },
+        { call: "replaceTop([6], 1)", expected: "[1]", hidden: true },
+        { call: "replaceTop([1, 9, 3], 4)", expected: "[3, 9, 4]", hidden: true },
+        { call: "replaceTop([1, 5, 2, 8, 9, 4, 6], 7)", expected: "[2, 5, 4, 8, 9, 7, 6]", hidden: true },
+        { call: "replaceTop([3, 8, 5, 9], 5)", expected: "[5, 8, 5, 9]", hidden: true },
       ],
     },
   },

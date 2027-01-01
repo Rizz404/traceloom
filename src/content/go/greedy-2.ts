@@ -1,4 +1,5 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "greedy-2" };
 const counts = [
@@ -208,6 +209,394 @@ func main() {
         { call: "fewestVisits([][]int{{0, 0}})", expected: "1", hidden: true },
         { call: "fewestVisits([][]int{{1, 2}, {2, 3}, {1, 2}})", expected: "1", hidden: true },
         { call: "fewestVisits([][]int{{-5, -3}, {-4, -1}, {0, 2}})", expected: "2", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-greedy-2-touching",
+    prompt: {
+      id: "Tulis semua output program, satu baris per fmt.Println().",
+      en: "Write everything the program prints, one line per fmt.Println().",
+    },
+    ...varying(
+      [7, 10, 12, 15],
+      (int) => {
+        const p = int(3, 6);
+        const r = p + int(2, 4);
+        const s = r + int(2, 4);
+        return [p, r, s, s + int(3, 5)];
+      },
+      ([p, r, s, u]) => ({
+        explanation: {
+          id: `Kondisi \`>\` menolak acara yang mulai tepat saat acara terakhir selesai. {${p}, ${r}} mulai di ${p}, sama dengan \`end\`, jadi ditolak. \`end\` tetap ${p}, sehingga {${r}, ${s}} dan {${s + 1}, ${u}} diterima. Dengan \`>=\` keempat acara akan diterima.`,
+          en: `The condition \`>\` rejects an event that starts exactly when the last one ends. {${p}, ${r}} starts at ${p}, equal to \`end\`, so it is rejected. \`end\` stays ${p}, so {${r}, ${s}} and {${s + 1}, ${u}} are taken. With \`>=\` all four events would be taken.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import (
+	"fmt"
+	"sort"
+)
+
+func main() {
+	events := [][]int{{${r}, ${s}}, {${s + 1}, ${u}}, {1, ${p}}, {${p}, ${r}}}
+	sort.Slice(events, func(i, j int) bool {
+		return events[i][1] < events[j][1]
+	})
+	end := 0
+	for _, event := range events {
+		if event[0] > end {
+			fmt.Println(event[0], event[1])
+			end = event[1]
+		}
+	}
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-greedy-2-end-always",
+    prompt: {
+      id: "Tulis semua output program, satu baris per fmt.Println().",
+      en: "Write everything the program prints, one line per fmt.Println().",
+    },
+    ...varying(
+      [5, 8, 10, 1],
+      (int) => {
+        const p = int(3, 6);
+        const r = p + int(2, 3);
+        return [p, r, r + int(1, 3), int(1, 3)];
+      },
+      ([p, r, s, gap]) => ({
+        explanation: {
+          id: `Program ini mengubah \`end\` juga saat acara ditolak. {${p - 1}, ${r}} ditolak tetapi menggeser \`end\` ke ${r}. Akibatnya {${r - 1}, ${s}} ikut ditolak, padahal acara itu mulai setelah {1, ${p}} selesai. \`end\` hanya boleh berubah saat acara diterima.`,
+          en: `This program changes \`end\` even when an event is rejected. {${p - 1}, ${r}} is rejected but moves \`end\` to ${r}. So {${r - 1}, ${s}} is rejected as well, although it starts after {1, ${p}} has ended. \`end\` must change only when an event is taken.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import (
+	"fmt"
+	"sort"
+)
+
+func main() {
+	events := [][]int{{${s + gap}, ${s + gap + 2}}, {${p - 1}, ${r}}, {1, ${p}}, {${r - 1}, ${s}}}
+	sort.Slice(events, func(i, j int) bool {
+		return events[i][1] < events[j][1]
+	})
+	end := 0
+	for _, event := range events {
+		if event[0] >= end {
+			fmt.Println(event[0], event[1])
+		}
+		end = event[1]
+	}
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-greedy-2-idle-gaps",
+    prompt: {
+      id: "Tulis semua output program, satu baris per fmt.Println().",
+      en: "Write everything the program prints, one line per fmt.Println().",
+    },
+    ...varying(
+      [1, 7, 2, 3],
+      (int) => {
+        const s = int(1, 3);
+        return [s, s + int(2, 5), int(1, 3), int(1, 4)];
+      },
+      ([s, a, g, h]) => ({
+        explanation: {
+          id: `Yang dicetak adalah waktu kosong sebelum setiap acara yang diterima, dengan ruangan dihitung dari waktu 0. {${s}, ${a}} memberi ${s}. {${a - 1}, ${a + g + 1}} ditolak sehingga tidak mencetak apa pun. {${a + g}, ${a + g + 2}} memberi ${g}, dan acara terakhir memberi ${h}.`,
+          en: `The program prints the idle time before every event it takes, with the room counted from time 0. {${s}, ${a}} gives ${s}. {${a - 1}, ${a + g + 1}} is rejected, so it prints nothing. {${a + g}, ${a + g + 2}} gives ${g}, and the last event gives ${h}.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import (
+	"fmt"
+	"sort"
+)
+
+func main() {
+	events := [][]int{{${a + g}, ${a + g + 2}}, {${s}, ${a}}, {${a + g + 2 + h}, ${a + g + h + 5}}, {${a - 1}, ${a + g + 1}}}
+	sort.Slice(events, func(i, j int) bool {
+		return events[i][1] < events[j][1]
+	})
+	end := 0
+	for _, event := range events {
+		if event[0] >= end {
+			fmt.Println(event[0] - end)
+			end = event[1]
+		}
+	}
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-greedy-2-shortest-trace",
+    prompt: {
+      id: "Program ini memilih acara yang paling pendek lebih dulu. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "This program picks the shortest event first. Fill in the variables right after the given line has run.",
+    },
+    explanation: {
+      id: "{8, 11} diambil pertama karena paling pendek, lalu {20, 24}. {3, 9} dan {10, 17} sama-sama bentrok dengan {8, 11}, jadi count berhenti di 2. Padahal {3, 9}, {10, 17}, dan {20, 24} bisa diambil bertiga. Satu acara pendek di tengah membuang dua acara.",
+      en: "{8, 11} is taken first because it is the shortest, then {20, 24}. {3, 9} and {10, 17} both clash with {8, 11}, so count stops at 2. Yet {3, 9}, {10, 17} and {20, 24} can all be taken. One short event in the middle costs two events.",
+    },
+    task: {
+      type: "trace",
+      code: `package main
+
+import (
+	"fmt"
+	"sort"
+)
+
+func main() {
+	events := [][]int{{3, 9}, {20, 24}, {10, 17}, {8, 11}}
+	sort.Slice(events, func(i, j int) bool {
+		return events[i][1]-events[i][0] < events[j][1]-events[j][0]
+	})
+	taken := [][]int{}
+	for _, event := range events {
+		free := true
+		for _, other := range taken {
+			if event[0] < other[1] && other[0] < event[1] {
+				free = false
+			}
+		}
+		if free {
+			taken = append(taken, event)
+		}
+		count := len(taken)
+		fmt.Println(count)
+	}
+}`,
+      checkpoints: [
+        { line: 24, visit: 2, variables: ["free", "count"] },
+        { line: 24, visit: 3, variables: ["free", "count"] },
+        { line: 24, visit: 4, variables: ["free", "count"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-greedy-2-latest-start",
+    prompt: {
+      id: "Program ini bekerja mundur: acara yang mulai paling akhir diperiksa lebih dulu. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "This program works backwards: the event that starts last is checked first. Fill in the variables right after the given line has run.",
+    },
+    explanation: {
+      id: "{10, 14} diambil, jadi limit menjadi 10. {9, 15} selesai setelah limit dan ditolak. {6, 9} diambil, {4, 7} ditolak, lalu {2, 3} diambil. Ini cermin dari aturan selesai paling awal: memilih mulai paling akhir menyisakan waktu paling banyak di depannya.",
+      en: "{10, 14} is taken, so limit becomes 10. {9, 15} ends after limit and is rejected. {6, 9} is taken, {4, 7} is rejected, then {2, 3} is taken. This mirrors the earliest end rule: taking the latest start leaves the most time before it.",
+    },
+    task: {
+      type: "trace",
+      code: `package main
+
+import (
+	"fmt"
+	"sort"
+)
+
+func main() {
+	events := [][]int{{6, 9}, {2, 3}, {10, 14}, {4, 7}, {9, 15}}
+	sort.Slice(events, func(i, j int) bool {
+		return events[i][0] > events[j][0]
+	})
+	limit := 100
+	count := 0
+	for _, event := range events {
+		if event[1] <= limit {
+			limit = event[0]
+			count++
+		}
+		fmt.Println(limit)
+	}
+}`,
+      checkpoints: [
+        { line: 20, visit: 2, variables: ["limit", "count"] },
+        { line: 20, visit: 3, variables: ["limit", "count"] },
+        { line: 20, visit: 5, variables: ["limit", "count"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-greedy-2-removals",
+    prompt: {
+      id: "Acara [mulai, selesai]: [1, 4], [3, 6], [4, 8], [7, 9], [2, 11], [8, 12]. Satu ruangan, dan acara yang hanya bersentuhan tidak bentrok. Berapa acara paling sedikit yang harus dibatalkan agar sisanya tidak bentrok?",
+      en: "Events [start, end]: [1, 4], [3, 6], [4, 8], [7, 9], [2, 11], [8, 12]. There is one room, and events that only touch do not clash. What is the smallest number of events to cancel so that the rest do not clash?",
+    },
+    choices: [
+      {
+        prompt: { id: "Acara yang dibatalkan", en: "Events cancelled" },
+        options: [
+          { id: "4", en: "4" },
+          { id: "3", en: "3" },
+          { id: "2", en: "2" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Membatalkan sesedikit mungkin sama dengan mempertahankan sebanyak mungkin. Aturan selesai paling awal mempertahankan [1, 4], [4, 8], [8, 12], yaitu 3 dari 6 acara. Jadi 3 dibatalkan.",
+      en: "Cancelling as few as possible is the same as keeping as many as possible. The earliest end rule keeps [1, 4], [4, 8], [8, 12], which is 3 of 6 events. So 3 are cancelled.",
+    },
+    task: { type: "choice", answers: [1] },
+  },
+  {
+    ...base,
+    id: "go-greedy-2-paid-events",
+    prompt: {
+      id: "Sekarang setiap acara punya bayaran, ditulis dalam kurung: [1, 5] (5), [5, 8] (3), [4, 9] (12). Acara yang hanya bersentuhan tidak bentrok. Tujuannya total bayaran terbesar di satu ruangan.",
+      en: "Now every event has a payment, shown in parentheses: [1, 5] (5), [5, 8] (3), [4, 9] (12). Events that only touch do not clash. The goal is the largest total payment in one room.",
+    },
+    choices: [
+      {
+        prompt: { id: "Total dari aturan selesai paling awal", en: "Total from the earliest end rule" },
+        options: [
+          { id: "12", en: "12" },
+          { id: "8", en: "8" },
+          { id: "20", en: "20" },
+        ],
+      },
+      {
+        prompt: {
+          id: "Langkah exchange argument mana yang gagal di sini?",
+          en: "Which step of the exchange argument fails here?",
+        },
+        options: [
+          { id: "Acara pengganti bisa bentrok dengan acara berikutnya", en: "The new event can clash with the following events" },
+          { id: "Acara pengganti bisa dibayar lebih sedikit, jadi total turun", en: "The new event can pay less, so the total drops" },
+          { id: "Acara tidak bisa diurutkan menurut waktu selesai", en: "The events cannot be sorted by end time" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Aturan itu mengambil [1, 5] dan [5, 8] dengan total 8, padahal [4, 9] sendirian bernilai 12. Menukar acara tetap menjaga jumlah acara dan tidak membuat bentrok, tetapi tidak menjaga total bayaran.",
+      en: "The rule takes [1, 5] and [5, 8] for a total of 8, while [4, 9] alone is worth 12. Swapping events keeps the number of events and creates no clash, but it does not keep the total payment.",
+    },
+    task: { type: "choice", answers: [1, 1] },
+  },
+  {
+    ...base,
+    id: "go-greedy-2-cover-road",
+    prompt: {
+      id: "Jalan dari titik 0 sampai target harus ditutup seluruhnya dengan terpal. Setiap elemen pieces adalah [mulai, selesai], bulat dari 0 sampai 1000 dengan mulai ≤ selesai, dan target juga dari 0 sampai 1000. Ada paling banyak 100 elemen. Terpal boleh bertumpang tindih. Tulis fewestPieces(pieces, target) yang mengembalikan banyaknya terpal paling sedikit, atau -1 jika jalan tidak bisa ditutup. Jika target 0, hasilnya 0.",
+      en: "The road from point 0 to target must be covered completely with tarps. Every element of pieces is [start, end], whole numbers from 0 to 1000 with start ≤ end, and target is also from 0 to 1000. There are at most 100 elements. Tarps may overlap. Write fewestPieces(pieces, target), which returns the smallest number of tarps, or -1 if the road cannot be covered. If target is 0, the result is 0.",
+    },
+    starter: `func fewestPieces(pieces [][]int, target int) int {
+	return 0
+}`,
+    solution: `func fewestPieces(pieces [][]int, target int) int {
+	reach := 0
+	used := 0
+	for reach < target {
+		best := reach
+		for _, piece := range pieces {
+			if piece[0] <= reach && piece[1] > best {
+				best = piece[1]
+			}
+		}
+		if best == reach {
+			return -1
+		}
+		reach = best
+		used++
+	}
+	return used
+}`,
+    explanation: {
+      id: "Di antara semua terpal yang mulai tidak melewati titik yang sudah tertutup, ambil yang selesainya paling jauh. Terpal lain dalam kelompok itu tidak bisa memberi lebih. Jika tidak ada yang menambah jangkauan, ada celah. Memilih terpal terpanjang atau yang mulai paling awal bisa memakai terlalu banyak terpal.",
+      en: "Among all tarps that start no later than the covered point, take the one that ends farthest. No other tarp of that group can give more. If none extends the reach, there is a gap. Picking the longest tarp or the earliest start can use too many tarps.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "fewestPieces([][]int{{0, 4}, {4, 8}, {2, 7}}, 8)", expected: "2" },
+        { call: "fewestPieces([][]int{{0, 2}, {3, 5}}, 5)", expected: "-1" },
+        { call: "fewestPieces([][]int{}, 0)", expected: "0", hidden: true },
+        { call: "fewestPieces([][]int{{0, 2}, {0, 5}, {5, 9}}, 9)", expected: "2", hidden: true },
+        { call: "fewestPieces([][]int{{1, 5}}, 5)", expected: "-1", hidden: true },
+        { call: "fewestPieces([][]int{{5, 7}, {2, 9}, {0, 3}, {1, 5}}, 9)", expected: "2", hidden: true },
+        { call: "fewestPieces([][]int{{2, 9}, {0, 5}, {5, 10}}, 10)", expected: "2", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-greedy-2-two-rooms-bug",
+    prompt: {
+      id: "Sekarang ada dua ruangan. Setiap elemen events adalah [mulai, selesai], bulat dari 0 sampai 1000 dengan mulai < selesai. Ada paling banyak 100 elemen. Acara yang hanya bersentuhan tidak bentrok. mostEvents(events) harus mengembalikan banyaknya acara paling banyak yang bisa diterima. Slice kosong menghasilkan 0. Package `sort` dan `slices` bisa dipakai tanpa import. Kode ini salah. Cari dan perbaiki.",
+      en: "Now there are two rooms. Every element of events is [start, end], whole numbers from 0 to 1000 with start < end. There are at most 100 elements. Events that only touch do not clash. mostEvents(events) must return the largest number of events that can be accepted. An empty slice gives 0. The `sort` and `slices` packages work without an import. This code is wrong. Find and fix the bug.",
+    },
+    starter: `func mostEvents(events [][]int) int {
+	sorted := slices.Clone(events)
+	sort.Slice(sorted, func(i, j int) bool {
+		return sorted[i][1] < sorted[j][1]
+	})
+	first := 0
+	second := 0
+	count := 0
+	for _, event := range sorted {
+		if event[0] >= first {
+			first = event[1]
+			count++
+		} else if event[0] >= second {
+			second = event[1]
+			count++
+		}
+	}
+	return count
+}`,
+    solution: `func mostEvents(events [][]int) int {
+	sorted := slices.Clone(events)
+	sort.Slice(sorted, func(i, j int) bool {
+		return sorted[i][1] < sorted[j][1]
+	})
+	early := 0
+	late := 0
+	count := 0
+	for _, event := range sorted {
+		if event[0] >= late {
+			late = event[1]
+			count++
+		} else if event[0] >= early {
+			early = late
+			late = event[1]
+			count++
+		}
+	}
+	return count
+}`,
+    explanation: {
+      id: "Urutan menurut waktu selesai sudah benar. Yang salah adalah pilihan ruangan. Jika kedua ruangan bisa dipakai, pilih yang baru saja kosong, yaitu yang waktu selesainya paling akhir. Ruangan yang sudah lama kosong disimpan untuk acara yang mulai lebih awal. Di solusi, late selalu tidak lebih kecil daripada early.",
+      en: "Sorting by end time is right. The choice of room is wrong. If both rooms can be used, pick the one that became free last, the one with the latest end time. The room that has been free longer is kept for an event that starts earlier. In the solution late is never smaller than early.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "mostEvents([][]int{{0, 3}, {1, 4}, {5, 6}, {3, 7}})", expected: "4" },
+        { call: "mostEvents([][]int{{0, 1}, {1, 2}, {2, 3}})", expected: "3" },
+        { call: "mostEvents([][]int{})", expected: "0", hidden: true },
+        { call: "mostEvents([][]int{{0, 9}, {0, 9}, {0, 9}})", expected: "2", hidden: true },
+        { call: "mostEvents([][]int{{0, 10}, {0, 10}, {1, 2}, {3, 4}})", expected: "3", hidden: true },
+        { call: "mostEvents([][]int{{4, 6}})", expected: "1", hidden: true },
       ],
     },
   },

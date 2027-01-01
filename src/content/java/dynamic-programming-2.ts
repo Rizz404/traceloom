@@ -1,6 +1,11 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "dynamic-programming-2" };
+const predict = {
+  id: "Tulis semua output program, satu baris per IO.println().",
+  en: "Write everything the program prints, one line per IO.println().",
+};
 
 const questions: Question[] = [
   {
@@ -215,6 +220,321 @@ void main() {
         { call: "maxSquare(new int[][]{{0}})", expected: "0", hidden: true },
         { call: "maxSquare(new int[][]{{1, 1, 1}, {1, 1, 1}, {1, 1, 0}})", expected: "2", hidden: true },
         { call: "maxSquare(new int[][]{{1, 1, 1, 1}})", expected: "1", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-2-shared-rows",
+    prompt: predict,
+    ...varying(
+      [5, 8],
+      (int) => {
+        const a = int(1, 9);
+        return [a, a + int(1, 9)];
+      },
+      ([a, b]) => ({
+        explanation: {
+          id: `\`shared[1] = shared[0]\` membuat dua baris \`shared\` menunjuk array yang sama, jadi ${a} dan ${b} muncul di baris yang sama. Baris \`own\` terpisah, sehingga ${a} hanya di \`own[0]\` dan ${b} hanya di \`own[1]\`. Tabel DP dengan baris bersama akan rusak.`,
+          en: `\`shared[1] = shared[0]\` makes both rows of \`shared\` the same array, so ${a} and ${b} land in one row. The rows of \`own\` are separate, so ${a} is only in \`own[0]\` and ${b} only in \`own[1]\`. A DP table with shared rows gets corrupted.`,
+        },
+        task: {
+          type: "output",
+          code: `void main() {
+    int[][] shared = new int[2][3];
+    shared[1] = shared[0];
+    int[][] own = new int[2][3];
+    shared[0][1] = ${a};
+    shared[1][2] = ${b};
+    own[0][1] = ${a};
+    own[1][2] = ${b};
+    IO.println(Arrays.toString(shared[0]));
+    IO.println(Arrays.toString(own[0]));
+    IO.println(Arrays.toString(own[1]));
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-2-diagonal",
+    prompt: predict,
+    ...varying(
+      [2, 5, 1, 4, 3, 6, 7, 2, 8],
+      (int) => Array.from({ length: 9 }, () => int(1, 9)),
+      (v) => ({
+        explanation: {
+          id: `Transition ini hanya membaca sel kiri atas, jadi setiap diagonal dijumlahkan sendiri. Tepi menyalin grid. Baris kedua menjadi ${v[3]}, ${v[0] + v[4]}, ${v[1] + v[5]} dan baris ketiga ${v[6]}, ${v[3] + v[7]}, ${v[0] + v[4] + v[8]}. Kesalahan umum adalah memakai sel atas atau kiri.`,
+          en: `This transition reads only the upper left cell, so each diagonal is summed on its own. The edges copy the grid. The second row becomes ${v[3]}, ${v[0] + v[4]}, ${v[1] + v[5]} and the third ${v[6]}, ${v[3] + v[7]}, ${v[0] + v[4] + v[8]}. A common mistake is to use the cell above or to the left.`,
+        },
+        task: {
+          type: "output",
+          code: `void main() {
+    int[][] grid = {{${v[0]}, ${v[1]}, ${v[2]}}, {${v[3]}, ${v[4]}, ${v[5]}}, {${v[6]}, ${v[7]}, ${v[8]}}};
+    int[][] dp = new int[3][3];
+    for (int r = 0; r < 3; r++) {
+        for (int c = 0; c < 3; c++) {
+            if (r == 0 || c == 0) dp[r][c] = grid[r][c];
+            else dp[r][c] = dp[r - 1][c - 1] + grid[r][c];
+        }
+        IO.println(Arrays.toString(dp[r]));
+    }
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-2-falling",
+    prompt: predict,
+    ...varying(
+      [5, 2, 8, 4, 9, 6, 3, 7, 1],
+      (int) => Array.from({ length: 9 }, () => int(1, 9)),
+      (v) => {
+        const second = [0, 1, 2].map((c) => v[3 + c] + Math.min(...v.slice(0, 3).filter((_, k) => Math.abs(k - c) <= 1)));
+        const third = [0, 1, 2].map((c) => v[6 + c] + Math.min(...second.filter((_, k) => Math.abs(k - c) <= 1)));
+        return {
+          explanation: {
+            id: `Jalur turun satu baris, lurus atau miring satu kolom. Tiap sel memilih yang termurah dari paling banyak tiga sel di atasnya: baris kedua ${second.join(", ")}, baris ketiga ${third.join(", ")}. Jalur boleh berakhir di kolom mana pun, jadi jawabannya minimum baris terakhir, ${Math.min(...third)}.`,
+            en: `A path goes down one row, straight or one column sideways. Each cell picks the cheapest of at most three cells above: the second row is ${second.join(", ")}, the third is ${third.join(", ")}. A path may end in any column, so the answer is the minimum of the last row, ${Math.min(...third)}.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int[][] grid = {{${v[0]}, ${v[1]}, ${v[2]}}, {${v[3]}, ${v[4]}, ${v[5]}}, {${v[6]}, ${v[7]}, ${v[8]}}};
+    int[] prev = grid[0];
+    for (int r = 1; r < 3; r++) {
+        int[] next = new int[3];
+        for (int c = 0; c < 3; c++) {
+            int best = prev[c];
+            if (c > 0) best = Math.min(best, prev[c - 1]);
+            if (c < 2) best = Math.min(best, prev[c + 1]);
+            next[c] = best + grid[r][c];
+        }
+        prev = next;
+        IO.println(Arrays.toString(prev));
+    }
+    IO.println(Math.min(prev[0], Math.min(prev[1], prev[2])));
+}`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-2-bottom-up",
+    prompt: {
+      id: "tri adalah segitiga angka. Dari puncak kamu turun ke baris berikutnya, ke posisi yang sama atau satu di kanannya. best diisi dari baris paling bawah. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2].",
+      en: "tri is a triangle of numbers. From the top you go down to the next row, to the same position or one to the right. best is filled from the bottom row. Fill in the variables right after the given line has run. Write arrays like [1, 2].",
+    },
+    ...varying(
+      [3, 7, 4, 2, 8, 5],
+      (int) => Array.from({ length: 6 }, () => int(1, 9)),
+      ([a, b, c, d, e, f]) => {
+        const x = b + Math.min(d, e);
+        const y = c + Math.min(e, f);
+        return {
+          explanation: {
+            id: `Baris tengah menjadi ${x} dan ${y}: tiap angka ditambah yang lebih kecil dari dua anaknya. Puncak menjadi ${a} + min(${x}, ${y}) = ${a + Math.min(x, y)}. Karena c berjalan naik, \`best[c + 1]\` masih nilai dari baris di bawah saat dibaca.`,
+            en: `The middle row becomes ${x} and ${y}: each number plus the smaller of its two children. The top becomes ${a} + min(${x}, ${y}) = ${a + Math.min(x, y)}. Because c goes upward, \`best[c + 1]\` still holds the value of the row below when it is read.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    int[][] tri = {{${a}}, {${b}, ${c}}, {${d}, ${e}, ${f}}};
+    int[] best = {${d}, ${e}, ${f}};
+    for (int r = 1; r >= 0; r--) {
+        for (int c = 0; c <= r; c++) {
+            best[c] = tri[r][c] + Math.min(best[c], best[c + 1]);
+        }
+    }
+}`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["r", "c", "best"] },
+              { line: 6, visit: 2, variables: ["r", "c", "best"] },
+              { line: 6, visit: 3, variables: ["r", "c", "best"] },
+            ],
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-2-three-moves",
+    prompt: {
+      id: "Dari kiri atas kamu boleh bergerak ke kanan, ke bawah, atau diagonal ke kanan bawah. dp[r][c] adalah banyaknya jalur ke sel itu. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis tabel seperti [[1, 2], [3, 4]].",
+      en: "From the top left you may move right, down, or diagonally down right. dp[r][c] is the number of paths to that cell. Fill in the variables right after the given line has run. Write tables like [[1, 2], [3, 4]].",
+    },
+    explanation: {
+      id: "Ada tiga langkah terakhir yang mungkin, jadi tiap sel menjumlahkan atas, kiri, dan diagonal. Baris kedua menjadi 1, 3, 5, 7 dan baris ketiga 1, 5, 13, 25. Kesalahan umum adalah lupa sel diagonal.",
+      en: "There are three possible last moves, so each cell adds above, left and diagonal. The second row becomes 1, 3, 5, 7 and the third 1, 5, 13, 25. A common mistake is forgetting the diagonal cell.",
+    },
+    task: {
+      type: "trace",
+      code: `void main() {
+    int[][] dp = {{1, 1, 1, 1}, {1, 0, 0, 0}, {1, 0, 0, 0}};
+    for (int r = 1; r < 3; r++) {
+        for (int c = 1; c < 4; c++) {
+            dp[r][c] = dp[r - 1][c] + dp[r][c - 1] + dp[r - 1][c - 1];
+        }
+    }
+}`,
+      checkpoints: [
+        { line: 5, visit: 2, variables: ["r", "c", "dp"] },
+        { line: 5, visit: 4, variables: ["r", "c", "dp"] },
+        { line: 5, visit: 6, variables: ["dp"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-2-fill-order",
+    prompt: {
+      id: "Tabel berukuran rows × cols memakai transition dp[r][c] = grid[r][c] + max(dp[r + 1][c], dp[r][c - 1]). Tetangga di luar tabel dianggap 0. Jalur mulai di kiri bawah dan hanya ke atas atau ke kanan.",
+      en: "A rows × cols table uses the transition dp[r][c] = grid[r][c] + max(dp[r + 1][c], dp[r][c - 1]). Neighbors outside the table count as 0. A path starts at the bottom left and moves only up or right.",
+    },
+    choices: [
+      {
+        prompt: { id: "Urutan loop yang benar", en: "The correct loop order" },
+        options: [
+          { id: "r dari 0 naik, c dari 0 naik", en: "r from 0 up, c from 0 up" },
+          { id: "r dari rows - 1 turun, c dari cols - 1 turun", en: "r from rows - 1 down, c from cols - 1 down" },
+          { id: "r dari rows - 1 turun, c dari 0 naik", en: "r from rows - 1 down, c from 0 up" },
+        ],
+      },
+      {
+        prompt: { id: "Sel yang berisi total terbaik sampai kanan atas", en: "The cell with the best total up to the top right" },
+        options: [
+          { id: "dp[0][cols - 1]", en: "dp[0][cols - 1]" },
+          { id: "dp[rows - 1][cols - 1]", en: "dp[rows - 1][cols - 1]" },
+          { id: "dp[rows - 1][0]", en: "dp[rows - 1][0]" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Sel membaca sel di bawahnya dan di kirinya. Jadi baris bawah diisi lebih dulu (r turun), dan di dalam baris dari kiri (c naik). Jalurnya berakhir di kanan atas, yaitu baris 0 kolom cols - 1.",
+      en: "A cell reads the cell below and the cell to the left. So lower rows are filled first (r goes down), and inside a row from the left (c goes up). The path ends at the top right, which is row 0, column cols - 1.",
+    },
+    task: { type: "choice", answers: [2, 0] },
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-2-interior-cost",
+    prompt: {
+      id: "Hitung hanya pemanggilan IO.println() saat work(n) dipanggil sekali, dengan n minimal 1. Berapa jumlahnya untuk n = 8, apa rumusnya, dan bagaimana pertumbuhannya?",
+      en: "Count only the IO.println() calls when work(n) is called once, with n at least 1. How many are there for n = 8, what is the formula, and how does it grow?",
+    },
+    explanation: {
+      id: "Kedua loop mulai dari 1, jadi baris 0 dan kolom 0 tidak dikunjungi. Sel yang diisi: n - 1 baris dikali 2n - 1 kolom. Totalnya (n - 1)(2n - 1), kuadratik. Kesalahan umum adalah menjawab n × 2n, padahal baris 0 dan kolom 0 tidak dihitung.",
+      en: "Both loops start at 1, so row 0 and column 0 are not visited. The cells filled are: n - 1 rows times 2n - 1 columns. The total is (n - 1)(2n - 1), quadratic. A common mistake is answering n × 2n, although row 0 and column 0 are not counted.",
+    },
+    task: {
+      type: "complexity",
+      code: `void work(int n) {
+    int[][] dp = new int[n][2 * n];
+    for (int r = 1; r < n; r++) {
+        for (int c = 1; c < 2 * n; c++) {
+            IO.println(r + " " + c);
+            dp[r][c] = Math.max(dp[r - 1][c], dp[r][c - 1]);
+        }
+    }
+}`,
+      call: "work(n)",
+      n: 8,
+      formula: "(n-1)(2n-1)",
+      growth: "quadratic",
+    },
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-2-edit-distance",
+    prompt: {
+      id: "editDistance(a, b) harus mengembalikan jumlah operasi paling sedikit untuk mengubah teks a menjadi b. Satu operasi adalah menyisipkan, menghapus, atau mengganti satu karakter. Teks boleh kosong, panjangnya paling banyak 30. Waktunya harus O(panjang a × panjang b).",
+      en: "editDistance(a, b) must return the smallest number of operations that turn text a into b. One operation inserts, deletes or replaces one character. Texts may be empty and have at most 30 characters. It must run in O(length of a × length of b).",
+    },
+    starter: `int editDistance(String a, String b) {
+    return 0;
+}`,
+    solution: `int editDistance(String a, String b) {
+    int[][] dp = new int[a.length() + 1][b.length() + 1];
+    for (int i = 0; i <= a.length(); i++) {
+        for (int j = 0; j <= b.length(); j++) {
+            if (i == 0 || j == 0) {
+                dp[i][j] = i + j;
+            } else {
+                int change = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                int side = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1);
+                dp[i][j] = Math.min(side, dp[i - 1][j - 1] + change);
+            }
+        }
+    }
+    return dp[a.length()][b.length()];
+}`,
+    explanation: {
+      id: "dp[i][j] adalah jawaban untuk i karakter pertama a dan j karakter pertama b. Langkah terakhirnya hapus (atas), sisip (kiri), atau ganti (diagonal, gratis jika karakternya sama). Membandingkan posisi demi posisi salah saat teks hanya bergeser.",
+      en: "dp[i][j] answers for the first i characters of a and the first j of b. The last move is a delete (above), an insert (left) or a replace (diagonal, free when the characters match). Comparing position by position is wrong when the text is only shifted.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "editDistance(\"cat\", \"cut\")", expected: "1" },
+        { call: "editDistance(\"abcdef\", \"bcdefa\")", expected: "2" },
+        { call: "editDistance(\"\", \"abc\")", expected: "3", hidden: true },
+        { call: "editDistance(\"abc\", \"\")", expected: "3", hidden: true },
+        { call: "editDistance(\"same\", \"same\")", expected: "0", hidden: true },
+        { call: "editDistance(\"kitten\", \"sitting\")", expected: "3", hidden: true },
+        { call: "editDistance(\"a\".repeat(20), \"b\".repeat(20))", expected: "20", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "java-dynamic-programming-2-most-coins",
+    prompt: {
+      id: "Kamu berjalan dari kiri atas ke kanan bawah, hanya ke kanan atau ke bawah, dan mengambil koin di setiap sel. maxCoins(grid) harus mengembalikan koin terbanyak, atau 0 jika grid tidak punya baris. Isi sel 0 sampai 100, paling besar 15 × 15. Waktunya harus O(baris × kolom). Kode awal salah untuk sebagian input. Perbaiki.",
+      en: "You walk from the top left to the bottom right, moving only right or down, and collect the coins of every cell. maxCoins(grid) must return the most coins, or 0 when the grid has no rows. Cells hold 0 to 100, and the grid is at most 15 × 15. It must run in O(rows × columns). The starting code is wrong for some inputs. Fix it.",
+    },
+    starter: `int maxCoins(int[][] grid) {
+    if (grid.length == 0) return 0;
+    int r = 0;
+    int c = 0;
+    int total = grid[0][0];
+    while (r < grid.length - 1 || c < grid[0].length - 1) {
+        if (c == grid[0].length - 1 || (r < grid.length - 1 && grid[r + 1][c] > grid[r][c + 1])) r++;
+        else c++;
+        total += grid[r][c];
+    }
+    return total;
+}`,
+    solution: `int maxCoins(int[][] grid) {
+    if (grid.length == 0) return 0;
+    int[] row = new int[grid[0].length];
+    for (int[] line : grid) {
+        for (int c = 0; c < row.length; c++) {
+            int left = c > 0 ? row[c - 1] : 0;
+            row[c] = Math.max(row[c], left) + line[c];
+        }
+    }
+    return row[row.length - 1];
+}`,
+    explanation: {
+      id: "Kode awal greedy: ia melihat satu langkah ke depan, sehingga bisa melewatkan sel bernilai besar yang lebih jauh. DP menyimpan total terbaik untuk setiap sel dari atas atau kiri. Mencoba semua jalur terlalu lambat.",
+      en: "The starting code is greedy: it looks one step ahead, so it can miss a large cell further away. DP keeps the best total of every cell, coming from above or from the left. Trying every path is too slow.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "maxCoins(new int[][]{{1, 5, 1}, {2, 1, 1}, {2, 20, 1}})", expected: "28" },
+        { call: "maxCoins(new int[][]{{1, 2, 5}, {9, 1, 1}})", expected: "12" },
+        { call: "maxCoins(new int[][]{})", expected: "0", hidden: true },
+        { call: "maxCoins(new int[][]{{7}})", expected: "7", hidden: true },
+        { call: "maxCoins(new int[][]{{1, 2, 3}})", expected: "6", hidden: true },
+        { call: "maxCoins(new int[][]{{1, 1, 9}, {8, 1, 1}})", expected: "12", hidden: true },
+        { call: "maxCoins(new int[15][15])", expected: "0", hidden: true },
       ],
     },
   },

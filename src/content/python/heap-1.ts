@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "heap-1" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
@@ -231,6 +232,316 @@ print(heap)`,
           { call: "(lambda h: [pop_min(h), h])([])", expected: "[None, []]", hidden: true },
           { call: "(lambda h: [pop_min(h), h])([6])", expected: "[6, []]", hidden: true },
           { call: "(lambda h: [pop_min(h), h])([-4, 1, 1, 6, 7, 8])", expected: "[-4, [1, 6, 1, 8, 7]]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-heap-1-children",
+      prompt: {
+        id: "Program ini mencetak anak dari beberapa node. Tulis semua output program.",
+        en: "This program prints the children of some nodes. Write everything the program prints.",
+      },
+      ...varying(
+        [5, 2],
+        (int) => [int(1, 9), int(2, 6)],
+        ([a, d]) => ({
+          explanation: {
+            id: `Anak index i ada di 2i + 1 dan 2i + 2, asalkan index itu masih di dalam list. Index 1 punya dua anak, index 2 hanya punya anak di index 5, dan index 3 tidak punya anak. Jadi baris output terakhir berisi ${a + d + 2} dan list kosong.`,
+            en: `The children of index i are at 2i + 1 and 2i + 2, as long as that index is inside the list. Index 1 has two children, index 2 only has a child at index 5, and index 3 has none. So the last output line holds ${a + d + 2} and an empty list.`,
+          },
+          task: {
+            type: "output",
+            code: `heap = [${a}, ${a + d}, ${a + 1}, ${a + d + 2}, ${a + d + 3}, ${a + 4}]
+for i in [1, 2, 3]:
+    kids = []
+    for c in [2 * i + 1, 2 * i + 2]:
+        if c < len(heap):
+            kids.append(heap[c])
+    print(heap[i], kids)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-heap-1-levels",
+      prompt: {
+        id: "Program ini mencetak heap per level tree, satu baris per level. Tulis semua output program.",
+        en: "This program prints a heap level by level, one line per tree level. Write everything the program prints.",
+      },
+      ...varying(
+        [6, 3],
+        (int) => [int(1, 20), int(1, 4)],
+        ([a, d]) => ({
+          explanation: {
+            id: `Level berisi 1, 2, lalu 4 node, berurutan di list. Level terakhir hanya terisi 3 node karena list habis, dan slicing tidak error. Di level itu ${a + d + 5} ditulis sebelum ${a + 3}, karena heap tidak mengurutkan isi satu level.`,
+            en: `The levels hold 1, 2, then 4 nodes, one after another in the list. The last level has only 3 nodes because the list ends, and slicing does not fail. In that level ${a + d + 5} comes before ${a + 3}, because a heap does not sort a level.`,
+          },
+          task: {
+            type: "output",
+            code: `heap = [${a}, ${a + 2}, ${a + 1}, ${a + d + 5}, ${a + 3}, ${a + 4}]
+start = 0
+width = 1
+while start < len(heap):
+    print(heap[start:start + width])
+    start += width
+    width *= 2`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-heap-1-positions",
+      prompt: {
+        id: "Sebuah min-heap berisi 10 angka berbeda di index 0 sampai 9. Kamu hanya tahu bahwa aturan min-heap dipenuhi. Di mana dua angka ini bisa berada?",
+        en: "A min-heap holds 10 different numbers at indexes 0 to 9. You only know that the min-heap rule holds. Where can these two numbers be?",
+      },
+      choices: [
+        {
+          prompt: { id: "Angka terbesar", en: "The largest number" },
+          options: [
+            { id: "Pasti di index 9", en: "Always at index 9" },
+            { id: "Di salah satu index 5 sampai 9", en: "At one of the indexes 5 to 9" },
+            { id: "Di salah satu index 7 sampai 9", en: "At one of the indexes 7 to 9" },
+          ],
+        },
+        {
+          prompt: { id: "Angka terkecil kedua", en: "The second smallest number" },
+          options: [
+            { id: "Di index 1 atau 2", en: "At index 1 or 2" },
+            { id: "Pasti di index 1", en: "Always at index 1" },
+            { id: "Di index mana saja selain 0", en: "At any index except 0" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Angka terbesar tidak boleh punya anak, jadi ia salah satu leaf: index 5 sampai 9, karena index 4 masih punya anak di index 9. Angka terkecil kedua hanya bisa punya root sebagai parent, jadi ia di index 1 atau 2.",
+        en: "The largest number cannot have a child, so it is one of the leaves: indexes 5 to 9, since index 4 still has a child at index 9. The second smallest number can only have the root as its parent, so it is at index 1 or 2.",
+      },
+      task: { type: "choice", answers: [1, 0] },
+    },
+    {
+      ...base,
+      id: "python-heap-1-push-stops",
+      prompt: {
+        id: "Program ini memasukkan satu angka ke min-heap dan menghitung berapa kali ia ditukar. Tulis semua output program.",
+        en: "This program inserts one number into a min-heap and counts how many times it is swapped. Write everything the program prints.",
+      },
+      ...varying(
+        [3, 6],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, d]) => ({
+          explanation: {
+            id: `${a + d} mulai di index 5 dan lebih kecil daripada parent ${a + 10}, jadi ditukar sekali. Di index 2 parent-nya ${a}, yang tidak lebih besar, sehingga loop berhenti. Sift up tidak selalu sampai root dan tidak membandingkan dengan sibling.`,
+            en: `${a + d} starts at index 5 and is smaller than its parent ${a + 10}, so they swap once. At index 2 the parent is ${a}, which is not larger, so the loop stops. Sift up does not always reach the root, and it never compares with a sibling.`,
+          },
+          task: {
+            type: "output",
+            code: `heap = [${a}, ${a + 4}, ${a + 10}, ${a + 8}, ${a + 9}]
+heap.append(${a + d})
+i = len(heap) - 1
+swaps = 0
+while i > 0:
+    p = (i - 1) // 2
+    if heap[p] <= heap[i]:
+        break
+    heap[i], heap[p] = heap[p], heap[i]
+    i = p
+    swaps += 1
+print(heap)
+print(swaps)`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-heap-1-build",
+      prompt: {
+        id: "Heap dibangun dari list kosong dengan memasukkan angka satu per satu. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].",
+        en: "A heap is built from an empty list by inserting numbers one at a time. Fill in the variables right after the given line has run. Write a list like [1, 2].",
+      },
+      ...varying(
+        [2, 2],
+        (int) => [int(1, 9), int(1, 4)],
+        ([a, g]) => ({
+          explanation: {
+            id: `Setiap angka baru hanya naik lewat jalur parent-nya sendiri. ${a} naik dua level sampai root. ${a + 6 * g} tetap di index 4 karena parent-nya ${a + 2 * g} lebih kecil, sehingga list akhirnya tidak terurut.`,
+            en: `Each new number only climbs along its own path of parents. ${a} climbs two levels to the root. ${a + 6 * g} stays at index 4 because its parent ${a + 2 * g} is smaller, so the final list is not sorted.`,
+          },
+          task: {
+            type: "trace",
+            code: `heap = []
+pushed = 0
+for x in [${a + 2 * g}, ${a + 7 * g}, ${a + 4 * g}, ${a}, ${a + 6 * g}]:
+    heap.append(x)
+    i = len(heap) - 1
+    while i > 0:
+        p = (i - 1) // 2
+        if heap[p] <= heap[i]:
+            break
+        heap[i], heap[p] = heap[p], heap[i]
+        i = p
+    pushed += 1`,
+            checkpoints: [
+              { line: 12, visit: 3, variables: ["heap"] },
+              { line: 12, visit: 4, variables: ["heap"] },
+              { line: 12, visit: 5, variables: ["heap"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-heap-1-sink-trace",
+      prompt: {
+        id: `Program ini menjalankan pop pada min-heap. ${popRules.id} Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].`,
+        en: `This program runs a pop on a min-heap. ${popRules.en} Fill in the variables right after the given line has run. Write a list like [1, 2].`,
+      },
+      ...varying(
+        [4],
+        (int) => [int(1, 30)],
+        ([a]) => ({
+          explanation: {
+            id: `${a + 3} pindah ke root. Anak kanan ${a + 1} lebih kecil, jadi keduanya ditukar. Di index 2 satu-satunya anak ada di index 5, yaitu ${a + 4}. Nilai itu tidak lebih kecil, sehingga sift down berhenti sebelum menjadi leaf.`,
+            en: `${a + 3} moves to the root. The right child ${a + 1} is smaller, so they swap. At index 2 the only child is at index 5, which is ${a + 4}. It is not smaller, so sift down stops before the element becomes a leaf.`,
+          },
+          task: {
+            type: "trace",
+            code: `heap = [${a}, ${a + 5}, ${a + 1}, ${a + 8}, ${a + 9}, ${a + 4}, ${a + 3}]
+heap[0] = heap[-1]
+heap.pop()
+i = 0
+while 2 * i + 1 < len(heap):
+    child = 2 * i + 1
+    if child + 1 < len(heap) and heap[child + 1] < heap[child]:
+        child += 1
+    if heap[i] <= heap[child]:
+        break
+    heap[i], heap[child] = heap[child], heap[i]
+    i = child
+print(heap)`,
+            checkpoints: [
+              { line: 12, visit: 1, variables: ["i", "heap"] },
+              { line: 6, visit: 2, variables: ["i", "child"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "python-heap-1-why-last",
+      prompt: {
+        id: "Sebuah min-heap berisi n angka disimpan dalam list. Jawab dua pertanyaan ini.",
+        en: "A min-heap of n numbers is stored in a list. Answer these two questions.",
+      },
+      choices: [
+        {
+          prompt: {
+            id: "Biaya worst case memeriksa apakah suatu angka ada di heap",
+            en: "Worst case cost of checking whether some number is in the heap",
+          },
+          options: options("O(n)", "O(log n)", "O(1)"),
+        },
+        {
+          prompt: { id: "Mengapa pop tidak memakai heap.pop(0) untuk membuang root?", en: "Why does pop not use heap.pop(0) to remove the root?" },
+          options: [
+            { id: "Karena pop(0) membuang elemen terakhir", en: "Because pop(0) removes the last element" },
+            { id: "Karena pop(0) hanya bisa dipakai pada list terurut", en: "Because pop(0) only works on a sorted list" },
+            {
+              id: "Karena semua elemen bergeser, sehingga hubungan parent dan anak rusak",
+              en: "Because every element shifts, which breaks the parent and child links",
+            },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Aturan heap tidak memberi tahu cabang mana berisi suatu angka, jadi pencarian bisa memeriksa semua elemen. pop(0) menggeser semua elemen satu index ke depan, biayanya O(n), dan posisi parent serta anak tidak lagi cocok.",
+        en: "The heap rule does not say which branch holds a number, so a search may check every element. pop(0) shifts every element one index forward, costs O(n), and the parent and child positions no longer match.",
+      },
+      task: { type: "choice", answers: [0, 2] },
+    },
+    {
+      ...base,
+      id: "python-heap-1-push-max",
+      prompt: {
+        id: "Lengkapi push_max(heap, value) untuk max-heap dalam list, yaitu parent tidak lebih kecil daripada anaknya. Tanpa modul heapq. Masukkan value, perbaiki heap, lalu kembalikan list-nya. Heap boleh kosong, angka boleh negatif, dan angka yang sama dengan parent tidak ditukar.",
+        en: "Complete push_max(heap, value) for a max-heap in a list, where a parent is not smaller than its children. Do not use the heapq module. Insert value, repair the heap, then return the list. The heap may be empty, numbers may be negative, and a number equal to its parent is not swapped.",
+      },
+      starter: `def push_max(heap, value):
+    return heap`,
+      solution: `def push_max(heap, value):
+    heap.append(value)
+    i = len(heap) - 1
+    while i > 0:
+        p = (i - 1) // 2
+        if heap[p] >= heap[i]:
+            break
+        heap[i], heap[p] = heap[p], heap[i]
+        i = p
+    return heap`,
+      explanation: {
+        id: "Sift up-nya sama, hanya perbandingannya dibalik: tukar selama node lebih besar daripada parent. Berhenti begitu parent tidak lebih kecil.",
+        en: "The sift up is the same with the comparison flipped: swap while the node is larger than its parent. Stop as soon as the parent is not smaller.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "push_max([8, 4, 6], 7)", expected: "[8, 7, 6, 4]" },
+          { call: "push_max([5, 3], 12)", expected: "[12, 3, 5]" },
+          { call: "push_max([], 4)", expected: "[4]", hidden: true },
+          { call: "push_max([2, 2], 2)", expected: "[2, 2, 2]", hidden: true },
+          { call: "push_max([-3, -8], -1)", expected: "[-1, -8, -3]", hidden: true },
+          { call: "push_max([30, 25, 28, 3, 9, 11], 35)", expected: "[35, 25, 30, 3, 9, 11, 28]", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "python-heap-1-fix-replace",
+      prompt: {
+        id: "replace_top(heap, value) harus mengganti root min-heap dengan value, menurunkannya sampai aturan heap terpenuhi, lalu mengembalikan list. Jika kedua anak sama, pilih anak kiri. Heap berisi minimal satu angka. Temukan dan perbaiki bug-nya.",
+        en: "replace_top(heap, value) should replace the root of a min-heap with value, sink it until the heap rule holds, then return the list. If both children are equal, pick the left one. The heap holds at least one number. Find and fix the bug.",
+      },
+      starter: `def replace_top(heap, value):
+    heap[0] = value
+    i = 0
+    while 2 * i + 1 < len(heap):
+        child = 2 * i + 1
+        if heap[i] <= heap[child]:
+            break
+        heap[i], heap[child] = heap[child], heap[i]
+        i = child
+    return heap`,
+      solution: `def replace_top(heap, value):
+    heap[0] = value
+    i = 0
+    while 2 * i + 1 < len(heap):
+        child = 2 * i + 1
+        if child + 1 < len(heap) and heap[child + 1] < heap[child]:
+            child += 1
+        if heap[i] <= heap[child]:
+            break
+        heap[i], heap[child] = heap[child], heap[i]
+        i = child
+    return heap`,
+      explanation: {
+        id: "Kode awal hanya melihat anak kiri. Jika anak kanan lebih kecil, anak itu yang harus naik. Periksa juga bahwa anak kanan benar-benar ada.",
+        en: "The starting code only looks at the left child. When the right child is smaller, that one must move up. Also check that the right child exists.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "replace_top([2, 6, 3], 9)", expected: "[3, 6, 9]" },
+          { call: "replace_top([2, 3, 9], 5)", expected: "[3, 5, 9]" },
+          { call: "replace_top([6], 1)", expected: "[1]", hidden: true },
+          { call: "replace_top([1, 9, 3], 4)", expected: "[3, 9, 4]", hidden: true },
+          { call: "replace_top([1, 5, 2, 8, 9, 4, 6], 7)", expected: "[2, 5, 4, 8, 9, 7, 6]", hidden: true },
+          { call: "replace_top([3, 8, 5, 9], 5)", expected: "[5, 8, 5, 9]", hidden: true },
         ],
       },
     },

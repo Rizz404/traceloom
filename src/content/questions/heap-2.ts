@@ -1,4 +1,5 @@
 import type { Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "heap-2" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
@@ -211,5 +212,310 @@ function mergeCost(sizes: number[]): number {
       en: "An unordered array has to check every element to find the minimum. A heap already has it at the root, but removing it means repairing one path of height log n. Only peeking without removing is O(1).",
     },
     task: { type: "choice", answers: [2, 1] },
+  },
+  {
+    ...base,
+    id: "heap-2-max-order",
+    prompt: {
+      id: `${helper.id} Tulis semua output program, satu baris per console.log().`,
+      en: `${helper.en} Write everything the program prints, one line per console.log().`,
+    },
+    ...varying(
+      [10, 2],
+      (int) => [int(1, 20), int(1, 5)],
+      ([a, p]) => ({
+        explanation: {
+          id: `a > b membuat max-heap. pop pertama memberi ${a + 2 * p}. Setelah itu ${a + 3 * p} masuk, sehingga pop kedua lebih besar daripada yang pertama. Heap hanya menjawab siapa yang terbesar di antara isi saat ini.`,
+          en: `a > b makes a max-heap. The first pop gives ${a + 2 * p}. Then ${a + 3 * p} arrives, so the second pop is larger than the first. A heap only answers who is the largest among what it holds now.`,
+        },
+        task: {
+          type: "output",
+          code: `${heap}
+const h = new Heap<number>((a, b) => a > b);
+h.push(${a});
+h.push(${a + 2 * p});
+h.push(${a + p});
+console.log(h.pop());
+h.push(${a + 3 * p});
+console.log(h.pop());
+console.log(h.peek());`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "heap-2-two-smallest",
+    prompt: {
+      id: `${helper.id} Tulis semua output program, satu baris per console.log().`,
+      en: `${helper.en} Write everything the program prints, one line per console.log().`,
+    },
+    ...varying(
+      [3, 2],
+      (int) => [int(1, 9), int(1, 4)],
+      ([a, g]) => ({
+        explanation: {
+          id: `Ini max-heap berukuran 2, jadi isinya dua angka terkecil sejauh ini dan root-nya yang lebih besar dari keduanya. ${a + 8 * g} langsung terbuang. Saat ${a} datang, ${a + 6 * g} dibuang, sehingga root menjadi ${a + 2 * g}.`,
+          en: `This is a max-heap of size 2, so it holds the two smallest numbers so far and the root is the larger of the two. ${a + 8 * g} is thrown out at once. When ${a} arrives, ${a + 6 * g} is dropped, so the root becomes ${a + 2 * g}.`,
+        },
+        task: {
+          type: "output",
+          code: `${heap}
+const low = new Heap<number>((a, b) => a > b);
+for (const x of [${a + 6 * g}, ${a + 2 * g}, ${a + 8 * g}, ${a}, ${a + 4 * g}]) {
+  low.push(x);
+  if (low.size() > 2) low.pop();
+  console.log(low.peek());
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "heap-2-closest-first",
+    prompt: {
+      id: `${helper.id} Tulis semua output program, satu baris per console.log().`,
+      en: `${helper.en} Write everything the program prints, one line per console.log().`,
+    },
+    ...varying(
+      [20, 2],
+      (int) => [int(20, 40), int(1, 4)],
+      ([t, g]) => ({
+        explanation: {
+          id: `Yang keluar lebih dulu adalah yang paling dekat ke ${t}, bukan yang terkecil. ${t - 2 * g} dan ${t + 2 * g} sama jauhnya, jadi aturan kedua a < b memilih ${t - 2 * g}, walaupun ${t + 2 * g} masuk lebih dulu.`,
+          en: `The one closest to ${t} leaves first, not the smallest one. ${t - 2 * g} and ${t + 2 * g} are equally far, so the second rule a < b picks ${t - 2 * g}, although ${t + 2 * g} arrived earlier.`,
+        },
+        task: {
+          type: "output",
+          code: `${heap}
+const far = (x: number) => Math.abs(x - ${t});
+const h = new Heap<number>((a, b) =>
+  far(a) < far(b) || (far(a) === far(b) && a < b));
+for (const x of [${t + 3 * g}, ${t + 2 * g}, ${t - 2 * g}, ${t - g}]) h.push(x);
+while (h.size() > 0) console.log(h.pop());`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "heap-2-smash",
+    prompt: {
+      id: `${helper.id} Program ini berulang kali mengadu dua batu terberat, dan sisanya dikembalikan. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.`,
+      en: `${helper.en} This program keeps smashing the two heaviest stones together and puts back what is left. Fill in the variables right after the given line has run.`,
+    },
+    ...varying(
+      [2, 2, 1, 14],
+      (int) => [int(1, 3), int(1, 3), int(1, 3), int(13, 18)],
+      ([f, extra, g, big]) => {
+        const d = f + extra;
+        const c = d + f + g;
+        return {
+          explanation: {
+            id: `Putaran pertama mengambil ${big + d} dan ${big}, lalu mengembalikan ${d}. Putaran kedua mengambil ${c} dan sisa ${d} itu, bukan batu awal ${f}. Jadi hasil yang dikembalikan ikut bersaing di putaran berikutnya.`,
+            en: `The first round takes ${big + d} and ${big} and puts back ${d}. The second round takes ${c} and that leftover ${d}, not the original stone ${f}. So what is put back competes in later rounds.`,
+          },
+          task: {
+            type: "trace",
+            code: `${heap}
+const heap = new Heap<number>((a, b) => a > b);
+for (const s of [${c}, ${big}, ${f}, ${big + d}]) heap.push(s);
+while (heap.size() > 1) {
+  const y = heap.pop();
+  const x = heap.pop();
+  if (y > x) heap.push(y - x);
+  const count = heap.size();
+}
+console.log(heap.peek());`,
+            checkpoints: [
+              { line: 40, visit: 1, variables: ["y", "x", "count"] },
+              { line: 40, visit: 2, variables: ["y", "x", "count"] },
+              { line: 40, visit: 3, variables: ["y", "x", "count"] },
+            ],
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "heap-2-double-smallest",
+    prompt: {
+      id: `${helper.id} Tiga kali, program mengambil angka terkecil dan memasukkannya lagi dengan nilai dua kali lipat. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.`,
+      en: `${helper.en} Three times, the program takes the smallest number and puts it back doubled. Fill in the variables right after the given line has run.`,
+    },
+    ...varying(
+      [4, 3, 2],
+      (int) => [int(3, 7), int(1, 5), int(1, 5)],
+      ([a, e, f]) => {
+        const b = 2 * a + e;
+        const c = 4 * a + f;
+        return {
+          explanation: {
+            id: `${a} menjadi ${2 * a} dan masih yang terkecil, jadi diambil lagi dan menjadi ${4 * a}. Baru setelah itu ${b} menjadi yang terkecil. Angka yang dimasukkan lagi ditempatkan menurut nilai barunya.`,
+            en: `${a} becomes ${2 * a} and is still the smallest, so it is taken again and becomes ${4 * a}. Only then is ${b} the smallest. A number that is put back is placed by its new value.`,
+          },
+          task: {
+            type: "trace",
+            code: `${heap}
+const heap = new Heap<number>((a, b) => a < b);
+for (const v of [${c}, ${a}, ${b}]) heap.push(v);
+for (let i = 0; i < 3; i++) {
+  const taken = heap.pop();
+  heap.push(taken * 2);
+  const smallest = heap.peek();
+}`,
+            checkpoints: [
+              { line: 39, visit: 1, variables: ["taken", "smallest"] },
+              { line: 39, visit: 2, variables: ["taken", "smallest"] },
+              { line: 39, visit: 3, variables: ["taken", "smallest"] },
+            ],
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "heap-2-tie-order",
+    prompt: {
+      id: "Heap tugas hanya membandingkan priority: a.priority < b.priority. Dimasukkan berurutan: write (2), email (2), call (1). Lalu semua di-pop. Jawab dua pertanyaan ini.",
+      en: "A heap of jobs compares priority only: a.priority < b.priority. Pushed in this order: write (2), email (2), call (1). Then everything is popped. Answer these two questions.",
+    },
+    choices: [
+      {
+        prompt: { id: "Apa yang dijamin tentang urutan keluarnya?", en: "What is guaranteed about the order they leave?" },
+        options: [
+          { id: "call, write, email", en: "call, write, email" },
+          {
+            id: "call lebih dulu, urutan write dan email tidak dijamin",
+            en: "call first, the order of write and email is not guaranteed",
+          },
+          { id: "call, email, write karena urutan abjad", en: "call, email, write by alphabetical order" },
+        ],
+      },
+      {
+        prompt: {
+          id: "Apa yang membuat tugas dengan priority sama keluar sesuai urutan datang?",
+          en: "What makes jobs with equal priority leave in arrival order?",
+        },
+        options: [
+          { id: "Memanggil peek sebelum setiap pop", en: "Calling peek before every pop" },
+          { id: "Mengganti < menjadi <=", en: "Changing < to <=" },
+          { id: "Menyimpan nomor urut dan membandingkannya sebagai aturan kedua", en: "Storing a sequence number and comparing it as the second rule" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Heap tidak mengingat siapa yang datang lebih dulu, dan nama tidak dibandingkan sama sekali. Urutan datang hanya terjaga kalau disimpan sebagai data dan ikut dibandingkan. <= tidak menambah informasi apa pun.",
+      en: "A heap does not remember who came first, and names are not compared at all. Arrival order is only kept when it is stored as data and compared. <= adds no information.",
+    },
+    task: { type: "choice", answers: [1, 2] },
+  },
+  {
+    ...base,
+    id: "heap-2-memory",
+    prompt: {
+      id: "Dari aliran n angka, kamu menyimpan k angka terbesar dengan min-heap yang dibuang root-nya begitu ukurannya lebih dari k. Jawab dua pertanyaan ini.",
+      en: "From a stream of n numbers you keep the k largest with a min-heap that drops its root once its size is more than k. Answer these two questions.",
+    },
+    choices: [
+      { prompt: { id: "Memori tambahan untuk heap", en: "Extra memory for the heap" }, options: options("O(k)", "O(n)", "O(1)") },
+      {
+        prompt: { id: "Total waktu jika k sama dengan n", en: "Total time when k equals n" },
+        options: options("O(n)", "O(n²)", "O(n log n)"),
+      },
+    ],
+    explanation: {
+      id: "Heap tidak pernah menyimpan lebih dari k + 1 angka, jadi O(k). Jika k = n, tidak ada yang dibuang dan setiap push bekerja pada heap yang bisa berisi n angka, jadi O(n log n), sama seperti mengurutkan.",
+      en: "The heap never holds more than k + 1 numbers, so O(k). When k = n nothing is dropped and each push works on a heap that can hold n numbers, so O(n log n), the same as sorting.",
+    },
+    task: { type: "choice", answers: [0, 2] },
+  },
+  {
+    ...base,
+    id: "heap-2-fix-kth",
+    prompt: {
+      id: `${helper.id} kthStream(nums, k) harus mengembalikan, untuk setiap angka, angka terbesar ke-k di antara angka sejauh ini, atau -1 jika belum ada k angka. Angka tidak negatif, k minimal 1, dan duplikat dihitung terpisah. Temukan dan perbaiki bug-nya.`,
+      en: `${helper.en} kthStream(nums, k) should return, for every number, the k-th largest among the numbers so far, or -1 while there are fewer than k. Numbers are not negative, k is at least 1, and duplicates count separately. Find and fix the bug.`,
+    },
+    starter: `${heap}
+
+function kthStream(nums: number[], k: number): number[] {
+  const top = new Heap<number>((a, b) => a > b);
+  const result: number[] = [];
+  for (const x of nums) {
+    top.push(x);
+    if (top.size() > k) top.pop();
+    result.push(top.size() === k ? top.peek() : -1);
+  }
+  return result;
+}`,
+    solution: `${heap}
+
+function kthStream(nums: number[], k: number): number[] {
+  const top = new Heap<number>((a, b) => a < b);
+  const result: number[] = [];
+  for (const x of nums) {
+    top.push(x);
+    if (top.size() > k) top.pop();
+    result.push(top.size() === k ? top.peek() : -1);
+  }
+  return result;
+}`,
+    explanation: {
+      id: "Dengan max-heap, pop membuang angka terbesar, padahal yang harus dibuang adalah yang terkecil di antara kandidat. Dengan min-heap berukuran k, root-nya tepat angka terbesar ke-k.",
+      en: "With a max-heap, pop throws away the largest number, while the one to drop is the smallest of the candidates. In a min-heap of size k, the root is exactly the k-th largest.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "kthStream([4, 9, 1, 7], 2)", expected: "[-1, 4, 4, 7]" },
+        { call: "kthStream([3, 8, 8, 2], 2)", expected: "[-1, 3, 8, 8]" },
+        { call: "kthStream([], 3)", expected: "[]", hidden: true },
+        { call: "kthStream([2, 6], 5)", expected: "[-1, -1]", hidden: true },
+        { call: "kthStream([6, 2, 9], 1)", expected: "[6, 6, 9]", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "heap-2-rooms",
+    prompt: {
+      id: `${helper.id} Setiap rapat ditulis [mulai, selesai] dengan mulai < selesai. Lengkapi minRooms(meetings) yang mengembalikan banyaknya ruang minimum agar tidak ada dua rapat berbarengan di satu ruang. Ruang bisa dipakai lagi tepat saat rapatnya selesai. Tanpa rapat, hasilnya 0. Jangan ubah meetings. Petunjuk: urutkan menurut waktu mulai, lalu simpan waktu selesai di heap.`,
+      en: `${helper.en} Every meeting is written [start, end] with start < end. Complete minRooms(meetings), which returns the smallest number of rooms so that no two meetings overlap in one room. A room can be used again exactly when its meeting ends. With no meetings, the result is 0. Do not change meetings. Hint: sort by start time, then keep the end times in a heap.`,
+    },
+    starter: `${heap}
+
+function minRooms(meetings: number[][]): number {
+  return 0;
+}`,
+    solution: `${heap}
+
+function minRooms(meetings: number[][]): number {
+  const byStart = [...meetings].sort((a, b) => a[0] - b[0]);
+  const ends = new Heap<number>((a, b) => a < b);
+  for (const [start, end] of byStart) {
+    if (ends.size() > 0 && ends.peek() <= start) ends.pop();
+    ends.push(end);
+  }
+  return ends.size();
+}`,
+    explanation: {
+      id: "Ruang yang paling cepat kosong ada di root. Jika sudah kosong saat rapat mulai, pakai lagi: pop lalu push waktu selesai baru. Jika belum, tidak ada ruang lain yang kosong, jadi tambah ruang. Ukuran heap adalah jumlah ruang.",
+      en: "The room that becomes free first is at the root. If it is free when the meeting starts, reuse it: pop, then push the new end time. If not, no other room is free either, so add a room. The heap size is the number of rooms.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "minRooms([[0, 30], [5, 10], [15, 20]])", expected: "2" },
+        { call: "minRooms([[1, 4], [4, 6]])", expected: "1" },
+        { call: "minRooms([])", expected: "0", hidden: true },
+        { call: "minRooms([[2, 9], [3, 8], [4, 7]])", expected: "3", hidden: true },
+        { call: "minRooms([[10, 12], [1, 3], [2, 4]])", expected: "2", hidden: true },
+        { call: "minRooms([[1, 10], [2, 3], [4, 5], [6, 7]])", expected: "2", hidden: true },
+      ],
+    },
   },
 ];

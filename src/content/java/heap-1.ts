@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "heap-1" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
@@ -270,6 +271,354 @@ ${popHelper}`,
           { call: "popThenShow(List.of())", expected: '"null []"', hidden: true },
           { call: "popThenShow(List.of(6))", expected: '"6 []"', hidden: true },
           { call: "popThenShow(List.of(-4, 1, 1, 6, 7, 8))", expected: '"-4 [1, 6, 1, 8, 7]"', hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-heap-1-children",
+      prompt: {
+        id: "Program ini mencetak anak dari beberapa node. Tulis semua output program.",
+        en: "This program prints the children of some nodes. Write everything the program prints.",
+      },
+      ...varying(
+        [7, 4],
+        (int) => [int(1, 9), int(2, 6)],
+        ([a, d]) => ({
+          explanation: {
+            id: `Anak index i ada di 2i + 1 dan 2i + 2, asalkan index itu masih di dalam array. Index 1 punya dua anak, index 2 hanya punya anak di index 5, dan index 3 tidak punya anak. Jadi baris output terakhir hanya berisi ${a + d + 2} dan titik dua.`,
+            en: `The children of index i are at 2i + 1 and 2i + 2, as long as that index is inside the array. Index 1 has two children, index 2 only has a child at index 5, and index 3 has none. So the last output line holds only ${a + d + 2} and the colon.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int[] heap = {${a}, ${a + d}, ${a + 1}, ${a + d + 2}, ${a + d + 3}, ${a + 4}};
+    for (int i = 1; i <= 3; i++) {
+        String line = heap[i] + ":";
+        for (int c = 2 * i + 1; c <= 2 * i + 2 && c < heap.length; c++) {
+            line += " " + heap[c];
+        }
+        IO.println(line);
+    }
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-heap-1-levels",
+      prompt: {
+        id: "Program ini mencetak heap per level tree, satu baris per level. Tulis semua output program.",
+        en: "This program prints a heap level by level, one line per tree level. Write everything the program prints.",
+      },
+      ...varying(
+        [8, 1],
+        (int) => [int(1, 20), int(1, 4)],
+        ([a, d]) => ({
+          explanation: {
+            id: `Level berisi 1, 2, lalu 4 node, berurutan di array. Level terakhir hanya terisi 3 node karena array habis. Di level itu ${a + d + 5} ditulis sebelum ${a + 3}, karena heap tidak mengurutkan isi satu level.`,
+            en: `The levels hold 1, 2, then 4 nodes, one after another in the array. The last level has only 3 nodes because the array ends. In that level ${a + d + 5} comes before ${a + 3}, because a heap does not sort a level.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int[] heap = {${a}, ${a + 2}, ${a + 1}, ${a + d + 5}, ${a + 3}, ${a + 4}};
+    int start = 0;
+    int width = 1;
+    while (start < heap.length) {
+        String line = "";
+        for (int i = start; i < start + width && i < heap.length; i++) {
+            line += heap[i] + " ";
+        }
+        IO.println(line);
+        start += width;
+        width *= 2;
+    }
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-heap-1-positions",
+      prompt: {
+        id: "Sebuah min-heap berisi 6 angka berbeda di index 0 sampai 5. Kamu hanya tahu bahwa aturan min-heap dipenuhi. Di mana dua angka ini bisa berada?",
+        en: "A min-heap holds 6 different numbers at indexes 0 to 5. You only know that the min-heap rule holds. Where can these two numbers be?",
+      },
+      choices: [
+        {
+          prompt: { id: "Angka terkecil kedua", en: "The second smallest number" },
+          options: [
+            { id: "Di index mana saja dari 1 sampai 5", en: "At any index from 1 to 5" },
+            { id: "Pasti di index 1", en: "Always at index 1" },
+            { id: "Di index 1 atau 2", en: "At index 1 or 2" },
+          ],
+        },
+        {
+          prompt: { id: "Angka terbesar", en: "The largest number" },
+          options: [
+            { id: "Di index 3, 4, atau 5", en: "At index 3, 4 or 5" },
+            { id: "Di index 2, 3, 4, atau 5", en: "At index 2, 3, 4 or 5" },
+            { id: "Pasti di index 5", en: "Always at index 5" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Angka terkecil kedua hanya bisa punya root sebagai parent, jadi ia di index 1 atau 2. Angka terbesar tidak boleh punya anak. Index 2 masih punya anak di index 5, jadi leaf-nya hanya index 3, 4, dan 5.",
+        en: "The second smallest number can only have the root as its parent, so it is at index 1 or 2. The largest number cannot have a child. Index 2 still has a child at index 5, so the leaves are only indexes 3, 4 and 5.",
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "java-heap-1-push-stops",
+      prompt: {
+        id: "Program ini memasukkan satu angka ke min-heap dan menghitung berapa kali ia ditukar. Tulis semua output program.",
+        en: "This program inserts one number into a min-heap and counts how many times it is swapped. Write everything the program prints.",
+      },
+      ...varying(
+        [4, 7],
+        (int) => [int(1, 9), int(1, 9)],
+        ([a, d]) => ({
+          explanation: {
+            id: `${a + d} mulai di index 5 dan lebih kecil daripada parent ${a + 10}, jadi ditukar sekali. Di index 2 parent-nya ${a}, yang tidak lebih besar, sehingga loop berhenti. Sift up tidak selalu sampai root dan tidak membandingkan dengan sibling.`,
+            en: `${a + d} starts at index 5 and is smaller than its parent ${a + 10}, so they swap once. At index 2 the parent is ${a}, which is not larger, so the loop stops. Sift up does not always reach the root, and it never compares with a sibling.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    var heap = new ArrayList<>(List.of(${a}, ${a + 4}, ${a + 10}, ${a + 8}, ${a + 9}));
+    heap.add(${a + d});
+    int i = heap.size() - 1;
+    int swaps = 0;
+    while (i > 0) {
+        int p = (i - 1) / 2;
+        if (heap.get(p) <= heap.get(i)) {
+            break;
+        }
+        Collections.swap(heap, i, p);
+        i = p;
+        swaps++;
+    }
+    IO.println(heap);
+    IO.println(swaps);
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-heap-1-build",
+      prompt: {
+        id: "Heap dibangun dari list kosong dengan memasukkan angka satu per satu. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].",
+        en: "A heap is built from an empty list by inserting numbers one at a time. Fill in the variables right after the given line has run. Write a list like [1, 2].",
+      },
+      ...varying(
+        [3, 1],
+        (int) => [int(1, 9), int(1, 4)],
+        ([a, g]) => ({
+          explanation: {
+            id: `Setiap angka baru hanya naik lewat jalur parent-nya sendiri. ${a} naik dua level sampai root. ${a + 6 * g} tetap di index 4 karena parent-nya ${a + 2 * g} lebih kecil, sehingga list akhirnya tidak terurut.`,
+            en: `Each new number only climbs along its own path of parents. ${a} climbs two levels to the root. ${a + 6 * g} stays at index 4 because its parent ${a + 2 * g} is smaller, so the final list is not sorted.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    var heap = new ArrayList<Integer>();
+    int pushed = 0;
+    for (int x : new int[]{${a + 2 * g}, ${a + 7 * g}, ${a + 4 * g}, ${a}, ${a + 6 * g}}) {
+        heap.add(x);
+        int i = heap.size() - 1;
+        while (i > 0) {
+            int p = (i - 1) / 2;
+            if (heap.get(p) <= heap.get(i)) {
+                break;
+            }
+            Collections.swap(heap, i, p);
+            i = p;
+        }
+        pushed++;
+    }
+}`,
+            checkpoints: [
+              { line: 15, visit: 3, variables: ["heap"] },
+              { line: 15, visit: 4, variables: ["heap"] },
+              { line: 15, visit: 5, variables: ["heap"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-heap-1-sink-trace",
+      prompt: {
+        id: `Program ini menjalankan pop pada min-heap. ${popRules.id} Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2].`,
+        en: `This program runs a pop on a min-heap. ${popRules.en} Fill in the variables right after the given line has run. Write a list like [1, 2].`,
+      },
+      ...varying(
+        [6],
+        (int) => [int(1, 30)],
+        ([a]) => ({
+          explanation: {
+            id: `${a + 3} pindah ke root. Anak kanan ${a + 1} lebih kecil, jadi keduanya ditukar. Di index 2 satu-satunya anak ada di index 5, yaitu ${a + 4}. Nilai itu tidak lebih kecil, sehingga sift down berhenti sebelum menjadi leaf.`,
+            en: `${a + 3} moves to the root. The right child ${a + 1} is smaller, so they swap. At index 2 the only child is at index 5, which is ${a + 4}. It is not smaller, so sift down stops before the element becomes a leaf.`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    var heap = new ArrayList<>(List.of(${a}, ${a + 5}, ${a + 1}, ${a + 8}, ${a + 9}, ${a + 4}, ${a + 3}));
+    int last = heap.remove(heap.size() - 1);
+    heap.set(0, last);
+    int i = 0;
+    while (2 * i + 1 < heap.size()) {
+        int child = 2 * i + 1;
+        if (child + 1 < heap.size() && heap.get(child + 1) < heap.get(child)) {
+            child++;
+        }
+        if (heap.get(i) <= heap.get(child)) {
+            break;
+        }
+        Collections.swap(heap, i, child);
+        i = child;
+    }
+    IO.println(heap);
+}`,
+            checkpoints: [
+              { line: 15, visit: 1, variables: ["i", "heap"] },
+              { line: 7, visit: 2, variables: ["i", "child"] },
+            ],
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-heap-1-why-last",
+      prompt: {
+        id: "Sebuah min-heap berisi n angka disimpan dalam ArrayList. Jawab dua pertanyaan ini.",
+        en: "A min-heap of n numbers is stored in an ArrayList. Answer these two questions.",
+      },
+      choices: [
+        {
+          prompt: { id: "Mengapa pop memindahkan elemen terakhir ke root?", en: "Why does pop move the last element to the root?" },
+          options: [
+            { id: "Karena elemen terakhir adalah yang terkecil berikutnya", en: "Because the last element is the next smallest" },
+            { id: "Karena elemen terakhir pasti yang terbesar", en: "Because the last element is always the largest" },
+            {
+              id: "Supaya tree tetap penuh dari kiri dan hanya satu jalur yang perlu diperbaiki",
+              en: "So that the tree stays filled from the left and only one path needs repair",
+            },
+          ],
+        },
+        {
+          prompt: {
+            id: "Biaya worst case memeriksa apakah suatu angka ada di heap",
+            en: "Worst case cost of checking whether some number is in the heap",
+          },
+          options: options("O(log n)", "O(n)", "O(1)"),
+        },
+      ],
+      explanation: {
+        id: "Membuang elemen terakhir tidak meninggalkan lubang dan tidak menggeser apa pun. Menggeser semua elemen ke depan merusak hubungan parent dan anak. Aturan heap tidak memberi tahu cabang mana berisi suatu angka, jadi pencarian bisa memeriksa semua elemen.",
+        en: "Removing the last element leaves no hole and shifts nothing. Shifting all elements forward would break the parent and child links. The heap rule does not say which branch holds a number, so a search may check every element.",
+      },
+      task: { type: "choice", answers: [2, 1] },
+    },
+    {
+      ...base,
+      id: "java-heap-1-push-max",
+      prompt: {
+        id: "Lengkapi pushMax(values, value) untuk max-heap, yaitu parent tidak lebih kecil daripada anaknya. Tanpa PriorityQueue. values sudah berupa max-heap dan tidak boleh diubah. Salin ke ArrayList baru, masukkan value, perbaiki heap, lalu kembalikan list baru itu. Heap boleh kosong, angka boleh negatif, dan angka yang sama dengan parent tidak ditukar.",
+        en: "Complete pushMax(values, value) for a max-heap, where a parent is not smaller than its children. Do not use PriorityQueue. values is already a max-heap and must not be changed. Copy it into a new ArrayList, insert value, repair the heap, then return the new list. The heap may be empty, numbers may be negative, and a number equal to its parent is not swapped.",
+      },
+      starter: `List<Integer> pushMax(List<Integer> values, int value) {
+    return values;
+}`,
+      solution: `List<Integer> pushMax(List<Integer> values, int value) {
+    var heap = new ArrayList<>(values);
+    heap.add(value);
+    int i = heap.size() - 1;
+    while (i > 0) {
+        int p = (i - 1) / 2;
+        if (heap.get(p) >= heap.get(i)) {
+            break;
+        }
+        Collections.swap(heap, i, p);
+        i = p;
+    }
+    return heap;
+}`,
+      explanation: {
+        id: "Sift up-nya sama, hanya perbandingannya dibalik: tukar selama node lebih besar daripada parent. Berhenti begitu parent tidak lebih kecil.",
+        en: "The sift up is the same with the comparison flipped: swap while the node is larger than its parent. Stop as soon as the parent is not smaller.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "pushMax(List.of(8, 4, 6), 7)", expected: "List.of(8, 7, 6, 4)" },
+          { call: "pushMax(List.of(5, 3), 12)", expected: "List.of(12, 3, 5)" },
+          { call: "pushMax(List.of(), 4)", expected: "List.of(4)", hidden: true },
+          { call: "pushMax(List.of(2, 2), 2)", expected: "List.of(2, 2, 2)", hidden: true },
+          { call: "pushMax(List.of(-3, -8), -1)", expected: "List.of(-1, -8, -3)", hidden: true },
+          { call: "pushMax(List.of(30, 25, 28, 3, 9, 11), 35)", expected: "List.of(35, 25, 30, 3, 9, 11, 28)", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-heap-1-fix-replace",
+      prompt: {
+        id: "replaceTop(values, value) harus menyalin min-heap values, mengganti root salinan dengan value, menurunkannya sampai aturan heap terpenuhi, lalu mengembalikan salinan itu. Jika kedua anak sama, pilih anak kiri. values berisi minimal satu angka. Temukan dan perbaiki bug-nya.",
+        en: "replaceTop(values, value) should copy the min-heap values, replace the root of the copy with value, sink it until the heap rule holds, then return the copy. If both children are equal, pick the left one. values holds at least one number. Find and fix the bug.",
+      },
+      starter: `List<Integer> replaceTop(List<Integer> values, int value) {
+    var heap = new ArrayList<>(values);
+    heap.set(0, value);
+    int i = 0;
+    while (2 * i + 1 < heap.size()) {
+        int child = 2 * i + 1;
+        if (heap.get(i) <= heap.get(child)) {
+            break;
+        }
+        Collections.swap(heap, i, child);
+        i = child;
+    }
+    return heap;
+}`,
+      solution: `List<Integer> replaceTop(List<Integer> values, int value) {
+    var heap = new ArrayList<>(values);
+    heap.set(0, value);
+    int i = 0;
+    while (2 * i + 1 < heap.size()) {
+        int child = 2 * i + 1;
+        if (child + 1 < heap.size() && heap.get(child + 1) < heap.get(child)) {
+            child++;
+        }
+        if (heap.get(i) <= heap.get(child)) {
+            break;
+        }
+        Collections.swap(heap, i, child);
+        i = child;
+    }
+    return heap;
+}`,
+      explanation: {
+        id: "Kode awal hanya melihat anak kiri. Jika anak kanan lebih kecil, anak itu yang harus naik. Periksa juga bahwa anak kanan benar-benar ada.",
+        en: "The starting code only looks at the left child. When the right child is smaller, that one must move up. Also check that the right child exists.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "replaceTop(List.of(2, 6, 3), 9)", expected: "List.of(3, 6, 9)" },
+          { call: "replaceTop(List.of(2, 3, 9), 5)", expected: "List.of(3, 5, 9)" },
+          { call: "replaceTop(List.of(6), 1)", expected: "List.of(1)", hidden: true },
+          { call: "replaceTop(List.of(1, 9, 3), 4)", expected: "List.of(3, 9, 4)", hidden: true },
+          { call: "replaceTop(List.of(1, 5, 2, 8, 9, 4, 6), 7)", expected: "List.of(2, 5, 4, 8, 9, 7, 6)", hidden: true },
+          { call: "replaceTop(List.of(3, 8, 5, 9), 5)", expected: "List.of(5, 8, 5, 9)", hidden: true },
         ],
       },
     },

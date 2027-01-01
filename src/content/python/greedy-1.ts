@@ -1,4 +1,5 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "greedy-1" };
 const predict = {
@@ -155,6 +156,282 @@ print(total, room)`,
         { call: "best_value([[9, 4]], 0)", expected: "0", hidden: true },
         { call: "best_value([[5, 2], [5, 2], [1, 9]], 5)", expected: "21", hidden: true },
         { call: "best_value([[1, 1], [10, 0], [6, 8]], 3)", expected: "18", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-greedy-1-skip-and-continue",
+    prompt: predict,
+    ...varying(
+      [23, 17, 7, 2, 1],
+      (int) => [int(20, 24), int(15, 18), int(7, 9), int(2, 3), int(0, 1)],
+      ([big, mid, small, tiny, extra]) => ({
+        explanation: {
+          id: `Harga diperiksa dari yang termahal. ${big} muat, ${mid} tidak muat karena sisa uang hanya ${small + tiny + extra}, lalu \`continue\` melompatinya. Loop tidak berhenti, jadi ${small} dan ${tiny} masih dibeli. Kesalahan umum adalah berhenti di barang pertama yang tidak muat.`,
+          en: `Prices are checked from the most expensive. ${big} fits, ${mid} does not because only ${small + tiny + extra} is left, so \`continue\` skips it. The loop does not stop, so ${small} and ${tiny} are still bought. A common mistake is to stop at the first item that does not fit.`,
+        },
+        task: {
+          type: "output",
+          code: `prices = [${small}, ${big}, ${tiny}, ${mid}]
+money = ${big + small + tiny + extra}
+for price in sorted(prices, reverse=True):
+    if price > money:
+        continue
+    money -= price
+    print(price)
+print("left", money)`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-greedy-1-largest-number",
+    prompt: predict,
+    ...varying(
+      [2, 6, 9, 4],
+      (int) => [int(1, 2), int(5, 6), int(7, 9), int(3, 4)],
+      ([d, b, a, c]) => ({
+        explanation: {
+          id: `Dengan \`reverse=True\` urutannya ${a}, ${b}, ${c}, ${d}. Setiap putaran menggeser hasil satu tempat (dikali 10) lalu menambah digit. Digit terbesar menempati tempat ribuan, yang nilainya paling besar, jadi hasil akhirnya ${a}${b}${c}${d}.`,
+          en: `With \`reverse=True\` the order is ${a}, ${b}, ${c}, ${d}. Every round shifts the result one place (times 10) and adds a digit. The largest digit gets the thousands place, which is worth the most, so the final result is ${a}${b}${c}${d}.`,
+        },
+        task: {
+          type: "output",
+          code: `digits = [${d}, ${b}, ${a}, ${c}]
+digits.sort(reverse=True)
+best = 0
+for digit in digits:
+    best = best * 10 + digit
+    print(best)`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-greedy-1-limited-coins",
+    prompt: predict,
+    ...varying(
+      [2, 3, 2, 3],
+      (int) => [int(1, 3), int(2, 3), int(2, 3), int(1, 4)],
+      ([x, y, z, extra]) => {
+        const amount = 20 * x + 10 * y + 5 * z + extra;
+        return {
+          explanation: {
+            id: `Jumlah koin 20 yang muat adalah ${Math.floor(amount / 20)}, tetapi stoknya hanya ${x}, jadi \`min\` memilih ${x}. Hal yang sama terjadi pada koin 10. Sisa ${extra} tidak bisa dibayar karena tidak ada koin yang lebih kecil dari 5.`,
+            en: `${Math.floor(amount / 20)} coins of 20 would fit, but only ${x} are in stock, so \`min\` picks ${x}. The same happens with the 10. The remaining ${extra} cannot be paid because no coin is smaller than 5.`,
+          },
+          task: {
+            type: "output",
+            code: `coins = [20, 10, 5]
+stock = [${x}, ${y}, ${z}]
+rest = ${amount}
+for i in range(len(coins)):
+    used = min(rest // coins[i], stock[i])
+    rest -= used * coins[i]
+    print(coins[i], used)
+print("left", rest)`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "python-greedy-1-flip-signs",
+    prompt: {
+      id: "Program ini harus membalik tanda tepat k kali agar jumlah elemen sebesar mungkin. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2, 3].",
+      en: "This program must flip a sign exactly k times so that the sum of the elements is as large as possible. Fill in the variables right after the given line has run. Write a list like [1, 2, 3].",
+    },
+    ...varying(
+      [2, 9, 10, 5],
+      (int) => [int(1, 2), int(6, 9), int(10, 12), int(3, 5)],
+      ([c, a, d, b]) => ({
+        explanation: {
+          id: `Dua angka paling negatif dibalik dulu karena tambahannya paling besar. Masih ada 1 balikan yang wajib dipakai. Setelah diurutkan lagi, angka terkecil adalah ${c}, jadi dialah yang dikorbankan menjadi -${c}.`,
+          en: `The two most negative numbers are flipped first because they gain the most. One flip is still required. After sorting again the smallest number is ${c}, so that one is given up and becomes -${c}.`,
+        },
+        task: {
+          type: "trace",
+          code: `nums = [-${b}, ${d}, -${a}, ${c}]
+nums.sort()
+k = 3
+for i in range(len(nums)):
+    if k > 0 and nums[i] < 0:
+        nums[i] = -nums[i]
+        k -= 1
+nums.sort()
+if k % 2 == 1:
+    nums[0] = -nums[0]`,
+          checkpoints: [
+            { line: 7, visit: 2, variables: ["k", "nums"] },
+            { line: 10, visit: 1, variables: ["k", "nums"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-greedy-1-cookies",
+    prompt: {
+      id: "Setiap anak mau satu kue yang ukurannya minimal sebesar angka di greed. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "Every child wants one cookie at least as large as their number in greed. Fill in the variables right after the given line has run.",
+    },
+    explanation: {
+      id: "Kue dicoba dari yang terkecil untuk anak yang permintaannya paling kecil. Kue 2 terlalu kecil, 4 untuk anak 3, 5 untuk anak 5, 7 terlalu kecil untuk 8, lalu 9 untuk anak 8. Dengan begitu kue besar tidak terbuang untuk anak yang mudah puas.",
+      en: "Cookies are tried from the smallest for the child who asks the least. Cookie 2 is too small, 4 goes to child 3, 5 to child 5, 7 is too small for 8, and 9 goes to child 8. This way large cookies are not wasted on children who are easy to please.",
+    },
+    task: {
+      type: "trace",
+      code: `greed = [5, 8, 3]
+cookies = [7, 2, 9, 5, 4]
+greed.sort()
+cookies.sort()
+child = 0
+for size in cookies:
+    if child < len(greed) and size >= greed[child]:
+        child += 1
+print(child)`,
+      checkpoints: [
+        { line: 8, visit: 2, variables: ["size", "child"] },
+        { line: 8, visit: 3, variables: ["size", "child"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-greedy-1-waiting-time",
+    prompt: {
+      id: "Satu mesin mengerjakan tiga tugas satu per satu, dengan durasi 9, 2, dan 4. Waktu tunggu sebuah tugas adalah lamanya sampai tugas itu mulai. Berapa total waktu tunggu jika dikerjakan sesuai urutan itu, dan berapa total paling kecil yang mungkin?",
+      en: "One machine runs three tasks one by one, lasting 9, 2 and 4. The waiting time of a task is how long it takes until it starts. What is the total waiting time in that order, and what is the smallest total possible?",
+    },
+    choices: [
+      {
+        prompt: { id: "Sesuai urutan 9, 2, 4", en: "In the order 9, 2, 4" },
+        options: [
+          { id: "20", en: "20" },
+          { id: "15", en: "15" },
+          { id: "35", en: "35" },
+        ],
+      },
+      {
+        prompt: { id: "Total paling kecil", en: "Smallest total" },
+        options: [
+          { id: "15", en: "15" },
+          { id: "23", en: "23" },
+          { id: "8", en: "8" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Urutan 9, 2, 4 memberi 0 + 9 + 11 = 20. Tugas terpendek dulu (2, 4, 9) memberi 0 + 2 + 6 = 8. Durasi tugas pertama ditunggu oleh semua tugas sesudahnya, jadi yang pendek harus di depan.",
+      en: "The order 9, 2, 4 gives 0 + 9 + 11 = 20. Shortest first (2, 4, 9) gives 0 + 2 + 6 = 8. Every later task waits for the duration of the first one, so short tasks go first.",
+    },
+    task: { type: "choice", answers: [0, 2] },
+  },
+  {
+    ...base,
+    id: "python-greedy-1-which-key",
+    prompt: {
+      id: "Tas memuat 12 kg dan barang boleh diambil sebagian. X bernilai 72 (12 kg), Y bernilai 60 (6 kg), Z bernilai 48 (6 kg). Berapa nilai yang didapat oleh dua aturan greedy ini?",
+      en: "A bag holds 12 kg and items may be taken in part. X is worth 72 (12 kg), Y is worth 60 (6 kg), Z is worth 48 (6 kg). What value do these two greedy rules get?",
+    },
+    choices: [
+      {
+        prompt: { id: "Nilai barang tertinggi dulu", en: "Highest item value first" },
+        options: [
+          { id: "108", en: "108" },
+          { id: "72", en: "72" },
+          { id: "132", en: "132" },
+        ],
+      },
+      {
+        prompt: { id: "Nilai per kg tertinggi dulu", en: "Highest value per kg first" },
+        options: [
+          { id: "108", en: "108" },
+          { id: "72", en: "72" },
+          { id: "180", en: "180" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "X bernilai paling besar, tetapi memenuhi tas dan hanya memberi 6 per kg. Aturan per kg mengambil Y (10 per kg) dan Z (8 per kg), jadi 108. Aturan greedy bergantung pada ukuran yang dipakai untuk mengurutkan.",
+      en: "X is worth the most, but it fills the bag and gives only 6 per kg. The per kg rule takes Y (10 per kg) and Z (8 per kg), so 108. A greedy rule depends on the measure you sort by.",
+    },
+    task: { type: "choice", answers: [1, 0] },
+  },
+  {
+    ...base,
+    id: "python-greedy-1-boats",
+    prompt: {
+      id: "Setiap perahu memuat paling banyak 2 orang dengan total berat paling banyak limit. Setiap berat di weights bulat positif dan tidak melebihi limit. Tulis fewest_boats(weights, limit) yang mengembalikan banyaknya perahu paling sedikit untuk membawa semua orang. List kosong menghasilkan 0.",
+      en: "Each boat carries at most 2 people with a total weight of at most limit. Every weight in weights is a positive whole number and not above limit. Write fewest_boats(weights, limit), which returns the smallest number of boats that carries everyone. An empty list gives 0.",
+    },
+    starter: `def fewest_boats(weights, limit):
+    pass`,
+    solution: `def fewest_boats(weights, limit):
+    ordered = sorted(weights)
+    light = 0
+    heavy = len(ordered) - 1
+    boats = 0
+    while light <= heavy:
+        if light < heavy and ordered[light] + ordered[heavy] <= limit:
+            light += 1
+        heavy -= 1
+        boats += 1
+    return boats`,
+    explanation: {
+      id: "Urutkan, lalu orang terberat selalu naik. Ajak orang paling ringan jika muat. Jika yang paling ringan saja tidak muat, tidak ada orang lain yang muat. Memasangkan orang yang bersebelahan setelah diurutkan sering membuang perahu.",
+      en: "Sort, then the heaviest person always boards. Add the lightest person if they fit. If even the lightest does not fit, nobody else does. Pairing neighbors after sorting often wastes boats.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "fewest_boats([2, 3, 4, 5], 7)", expected: "2" },
+        { call: "fewest_boats([6, 8, 6, 7], 8)", expected: "4" },
+        { call: "fewest_boats([], 5)", expected: "0", hidden: true },
+        { call: "fewest_boats([8], 8)", expected: "1", hidden: true },
+        { call: "fewest_boats([3, 3, 3], 6)", expected: "2", hidden: true },
+        { call: "fewest_boats([7, 2, 7, 2, 7], 9)", expected: "3", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-greedy-1-pairing-bug",
+    prompt: {
+      id: "prices dan counts sama panjang, berisi angka bulat tidak negatif. Setiap jumlah barang dipasangkan dengan tepat satu harga, dan best_total harus mengembalikan total harga × jumlah yang sebesar mungkin. List kosong menghasilkan 0. Kode ini salah. Cari dan perbaiki.",
+      en: "prices and counts have the same length and hold whole numbers that are not negative. Every count is matched with exactly one price, and best_total must return the largest possible total of price × count. Empty lists give 0. This code is wrong. Find and fix the bug.",
+    },
+    starter: `def best_total(prices, counts):
+    p = sorted(prices)
+    c = sorted(counts, reverse=True)
+    total = 0
+    for i in range(len(p)):
+        total += p[i] * c[i]
+    return total`,
+    solution: `def best_total(prices, counts):
+    p = sorted(prices)
+    c = sorted(counts)
+    total = 0
+    for i in range(len(p)):
+        total += p[i] * c[i]
+    return total`,
+    explanation: {
+      id: "Harga terbesar harus bertemu jumlah terbesar, jadi kedua list diurutkan ke arah yang sama. Kalau dua pasangan bersilangan, menukarnya tidak pernah mengurangi total. Itu exchange argument untuk aturan ini.",
+      en: "The largest price must meet the largest count, so both lists are sorted in the same direction. If two pairs are crossed, swapping them never lowers the total. That is the exchange argument for this rule.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "best_total([6, 2, 4], [1, 5, 3])", expected: "44" },
+        { call: "best_total([8], [3])", expected: "24" },
+        { call: "best_total([], [])", expected: "0", hidden: true },
+        { call: "best_total([5, 5], [0, 7])", expected: "35", hidden: true },
+        { call: "best_total([9, 1, 1], [1, 9, 1])", expected: "83", hidden: true },
       ],
     },
   },

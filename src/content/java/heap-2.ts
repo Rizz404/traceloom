@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "heap-2" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
@@ -246,6 +247,324 @@ void main() {
         en: "An unordered list has to check every element to find the minimum, as Collections.min(items) does. A heap already has it at the root, but removing it means repairing one path of height log n. Only looking without removing is O(1).",
       },
       task: { type: "choice", answers: [2, 1] },
+    },
+    {
+      ...base,
+      id: "java-heap-2-max-order",
+      prompt: {
+        id: `${helper.id} Comparator.reverseOrder() membalik urutannya. Tulis semua output program.`,
+        en: `${helper.en} Comparator.reverseOrder() flips the order. Write everything the program prints.`,
+      },
+      ...varying(
+        [50, 3],
+        (int) => [int(41, 60), int(1, 5)],
+        ([a, p]) => ({
+          explanation: {
+            id: `Ini max-heap. poll pertama memberi ${a + 2 * p}. Setelah itu ${a + 3 * p} masuk, sehingga poll kedua lebih besar daripada yang pertama. Heap hanya menjawab siapa yang terbesar di antara isi saat ini.`,
+            en: `This is a max-heap. The first poll gives ${a + 2 * p}. Then ${a + 3 * p} arrives, so the second poll is larger than the first. A heap only answers who is the largest among what it holds now.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    var heap = new PriorityQueue<Integer>(Comparator.reverseOrder());
+    heap.add(${a});
+    heap.add(${a + 2 * p});
+    heap.add(${a + p});
+    IO.println(heap.poll());
+    heap.add(${a + 3 * p});
+    IO.println(heap.poll());
+    IO.println(heap.peek());
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-heap-2-two-smallest",
+      prompt: {
+        id: `${helper.id} Comparator.reverseOrder() membalik urutannya. Tulis semua output program.`,
+        en: `${helper.en} Comparator.reverseOrder() flips the order. Write everything the program prints.`,
+      },
+      ...varying(
+        [2, 3],
+        (int) => [int(1, 9), int(1, 4)],
+        ([a, g]) => ({
+          explanation: {
+            id: `Ini max-heap berukuran 2, jadi isinya dua angka terkecil sejauh ini dan peek memberi yang lebih besar dari keduanya. ${a + 8 * g} langsung terbuang. Saat ${a} datang, ${a + 6 * g} dibuang, sehingga hasilnya menjadi ${a + 2 * g}.`,
+            en: `This is a max-heap of size 2, so it holds the two smallest numbers so far and peek gives the larger of the two. ${a + 8 * g} is thrown out at once. When ${a} arrives, ${a + 6 * g} is dropped, so the result becomes ${a + 2 * g}.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    var low = new PriorityQueue<Integer>(Comparator.reverseOrder());
+    for (int x : new int[]{${a + 6 * g}, ${a + 2 * g}, ${a + 8 * g}, ${a}, ${a + 4 * g}}) {
+        low.add(x);
+        if (low.size() > 2) {
+            low.poll();
+        }
+        IO.println(low.peek());
+    }
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-heap-2-closest-first",
+      prompt: {
+        id: `${helper.id} Comparator di sini membandingkan jarak ke target, lalu angkanya. Hasil negatif berarti x keluar lebih dulu. Tulis semua output program.`,
+        en: `${helper.en} The Comparator here compares the distance to the target, then the number. A negative result means x leaves first. Write everything the program prints.`,
+      },
+      ...varying(
+        [30, 4],
+        (int) => [int(20, 60), int(1, 4)],
+        ([t, g]) => ({
+          explanation: {
+            id: `Yang keluar lebih dulu adalah yang paling dekat ke ${t}, bukan yang terkecil. ${t - 2 * g} dan ${t + 2 * g} sama jauhnya, jadi aturan kedua x - y memilih ${t - 2 * g}, walaupun ${t + 2 * g} masuk lebih dulu.`,
+            en: `The one closest to ${t} leaves first, not the smallest one. ${t - 2 * g} and ${t + 2 * g} are equally far, so the second rule x - y picks ${t - 2 * g}, although ${t + 2 * g} arrived earlier.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int target = ${t};
+    var heap = new PriorityQueue<Integer>((x, y) -> {
+        int dx = Math.abs(x - target);
+        int dy = Math.abs(y - target);
+        return dx != dy ? dx - dy : x - y;
+    });
+    for (int x : new int[]{${t + 3 * g}, ${t + 2 * g}, ${t - 2 * g}, ${t - g}}) {
+        heap.add(x);
+    }
+    while (!heap.isEmpty()) {
+        IO.println(heap.poll());
+    }
+}`,
+          },
+        }),
+      ),
+    },
+    {
+      ...base,
+      id: "java-heap-2-smash",
+      prompt: {
+        id: `${helper.id} Program ini memakai max-heap dan berulang kali mengadu dua batu terberat, dan sisanya dikembalikan. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.`,
+        en: `${helper.en} This program uses a max-heap, keeps smashing the two heaviest stones together and puts back what is left. Fill in the variables right after the given line has run.`,
+      },
+      ...varying(
+        [3, 1, 1, 16],
+        (int) => [int(1, 3), int(1, 3), int(1, 3), int(13, 18)],
+        ([f, extra, g, big]) => {
+          const d = f + extra;
+          const c = d + f + g;
+          return {
+            explanation: {
+              id: `Putaran pertama mengambil ${big + d} dan ${big}, lalu mengembalikan ${d}. Putaran kedua mengambil ${c} dan sisa ${d} itu, bukan batu awal ${f}. Jadi hasil yang dikembalikan ikut bersaing di putaran berikutnya.`,
+              en: `The first round takes ${big + d} and ${big} and puts back ${d}. The second round takes ${c} and that leftover ${d}, not the original stone ${f}. So what is put back competes in later rounds.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    var heap = new PriorityQueue<Integer>(Comparator.reverseOrder());
+    for (int s : new int[]{${c}, ${big}, ${f}, ${big + d}}) {
+        heap.add(s);
+    }
+    while (heap.size() > 1) {
+        int y = heap.poll();
+        int x = heap.poll();
+        if (y > x) {
+            heap.add(y - x);
+        }
+        int count = heap.size();
+    }
+    IO.println(heap.peek());
+}`,
+              checkpoints: [
+                { line: 12, visit: 1, variables: ["y", "x", "count"] },
+                { line: 12, visit: 2, variables: ["y", "x", "count"] },
+                { line: 12, visit: 3, variables: ["y", "x", "count"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-heap-2-double-smallest",
+      prompt: {
+        id: `${helper.id} Tiga kali, program mengambil angka terkecil dan memasukkannya lagi dengan nilai dua kali lipat. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.`,
+        en: `${helper.en} Three times, the program takes the smallest number and puts it back doubled. Fill in the variables right after the given line has run.`,
+      },
+      ...varying(
+        [6, 5, 1],
+        (int) => [int(3, 7), int(1, 5), int(1, 5)],
+        ([a, e, f]) => {
+          const b = 2 * a + e;
+          const c = 4 * a + f;
+          return {
+            explanation: {
+              id: `${a} menjadi ${2 * a} dan masih yang terkecil, jadi diambil lagi dan menjadi ${4 * a}. Baru setelah itu ${b} menjadi yang terkecil. Angka yang dimasukkan lagi ditempatkan menurut nilai barunya.`,
+              en: `${a} becomes ${2 * a} and is still the smallest, so it is taken again and becomes ${4 * a}. Only then is ${b} the smallest. A number that is put back is placed by its new value.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    var heap = new PriorityQueue<>(List.of(${c}, ${a}, ${b}));
+    for (int i = 0; i < 3; i++) {
+        int taken = heap.poll();
+        heap.add(taken * 2);
+        int smallest = heap.peek();
+    }
+}`,
+              checkpoints: [
+                { line: 6, visit: 1, variables: ["taken", "smallest"] },
+                { line: 6, visit: 2, variables: ["taken", "smallest"] },
+                { line: 6, visit: 3, variables: ["taken", "smallest"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-heap-2-tie-order",
+      prompt: {
+        id: "PriorityQueue tugas hanya membandingkan priority: Comparator.comparingInt(Job::priority). Ditambahkan berurutan: write (2), email (2), call (1). Lalu semua di-poll. Jawab dua pertanyaan ini.",
+        en: "A PriorityQueue of jobs compares priority only: Comparator.comparingInt(Job::priority). Added in this order: write (2), email (2), call (1). Then everything is polled. Answer these two questions.",
+      },
+      choices: [
+        {
+          prompt: { id: "Apa yang dijamin tentang urutan keluarnya?", en: "What is guaranteed about the order they leave?" },
+          options: [
+            { id: "call, email, write karena urutan abjad", en: "call, email, write by alphabetical order" },
+            { id: "call, write, email", en: "call, write, email" },
+            {
+              id: "call lebih dulu, urutan write dan email tidak dijamin",
+              en: "call first, the order of write and email is not guaranteed",
+            },
+          ],
+        },
+        {
+          prompt: {
+            id: "Apa yang membuat tugas dengan priority sama keluar sesuai urutan datang?",
+            en: "What makes jobs with equal priority leave in arrival order?",
+          },
+          options: [
+            { id: "Menyimpan nomor urut dan menambahkan thenComparingInt untuknya", en: "Storing a sequence number and adding thenComparingInt for it" },
+            { id: "Memanggil peek sebelum setiap poll", en: "Calling peek before every poll" },
+            { id: "Membuat PriorityQueue dengan Comparator.reverseOrder()", en: "Creating the PriorityQueue with Comparator.reverseOrder()" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Heap tidak mengingat siapa yang datang lebih dulu, dan nama tidak dibandingkan sama sekali. Urutan datang hanya terjaga kalau disimpan sebagai data dan ikut dibandingkan.",
+        en: "A heap does not remember who came first, and names are not compared at all. Arrival order is only kept when it is stored as data and compared.",
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "java-heap-2-memory",
+      prompt: {
+        id: "Dari aliran n angka, kamu menyimpan k angka terbesar dengan min-heap yang dibuang root-nya begitu ukurannya lebih dari k. Jawab dua pertanyaan ini.",
+        en: "From a stream of n numbers you keep the k largest with a min-heap that drops its root once its size is more than k. Answer these two questions.",
+      },
+      choices: [
+        { prompt: { id: "Memori tambahan untuk heap", en: "Extra memory for the heap" }, options: options("O(1)", "O(n)", "O(k)") },
+        { prompt: { id: "Total waktu jika k sama dengan n", en: "Total time when k equals n" }, options: options("O(n)", "O(n log n)", "O(n²)") },
+      ],
+      explanation: {
+        id: "Heap tidak pernah menyimpan lebih dari k + 1 angka, jadi O(k). Jika k = n, tidak ada yang dibuang dan setiap add bekerja pada heap yang bisa berisi n angka, jadi O(n log n), sama seperti mengurutkan.",
+        en: "The heap never holds more than k + 1 numbers, so O(k). When k = n nothing is dropped and each add works on a heap that can hold n numbers, so O(n log n), the same as sorting.",
+      },
+      task: { type: "choice", answers: [2, 1] },
+    },
+    {
+      ...base,
+      id: "java-heap-2-fix-kth",
+      prompt: {
+        id: `${helper.id} kthStream(nums, k) harus mengembalikan, untuk setiap angka, angka terbesar ke-k di antara angka sejauh ini, atau -1 jika belum ada k angka. Angka tidak negatif, k minimal 1, dan duplikat dihitung terpisah. Temukan dan perbaiki bug-nya.`,
+        en: `${helper.en} kthStream(nums, k) should return, for every number, the k-th largest among the numbers so far, or -1 while there are fewer than k. Numbers are not negative, k is at least 1, and duplicates count separately. Find and fix the bug.`,
+      },
+      starter: `List<Integer> kthStream(int[] nums, int k) {
+    var top = new PriorityQueue<Integer>(Comparator.reverseOrder());
+    var result = new ArrayList<Integer>();
+    for (int x : nums) {
+        top.add(x);
+        if (top.size() > k) {
+            top.poll();
+        }
+        result.add(top.size() == k ? top.peek() : -1);
+    }
+    return result;
+}`,
+      solution: `List<Integer> kthStream(int[] nums, int k) {
+    var top = new PriorityQueue<Integer>();
+    var result = new ArrayList<Integer>();
+    for (int x : nums) {
+        top.add(x);
+        if (top.size() > k) {
+            top.poll();
+        }
+        result.add(top.size() == k ? top.peek() : -1);
+    }
+    return result;
+}`,
+      explanation: {
+        id: "Dengan max-heap, poll membuang angka terbesar, padahal yang harus dibuang adalah yang terkecil di antara kandidat. Dengan min-heap berukuran k, root-nya tepat angka terbesar ke-k.",
+        en: "With a max-heap, poll throws away the largest number, while the one to drop is the smallest of the candidates. In a min-heap of size k, the root is exactly the k-th largest.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "kthStream(new int[]{5, 8, 2, 6}, 2)", expected: "List.of(-1, 5, 5, 6)" },
+          { call: "kthStream(new int[]{4, 7, 7, 1}, 2)", expected: "List.of(-1, 4, 7, 7)" },
+          { call: "kthStream(new int[]{}, 3)", expected: "List.of()", hidden: true },
+          { call: "kthStream(new int[]{2, 6}, 5)", expected: "List.of(-1, -1)", hidden: true },
+          { call: "kthStream(new int[]{6, 2, 9}, 1)", expected: "List.of(6, 6, 9)", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-heap-2-rooms",
+      prompt: {
+        id: `${helper.id} Setiap rapat ditulis {mulai, selesai} dengan mulai < selesai. Lengkapi minRooms(meetings) yang mengembalikan banyaknya ruang minimum agar tidak ada dua rapat berbarengan di satu ruang. Ruang bisa dipakai lagi tepat saat rapatnya selesai. Tanpa rapat, hasilnya 0. Jangan ubah meetings. Petunjuk: salin dengan meetings.clone(), urutkan salinannya menurut waktu mulai dengan Arrays.sort(salinan, (a, b) -> a[0] - b[0]), lalu simpan waktu selesai di heap.`,
+        en: `${helper.en} Every meeting is written {start, end} with start < end. Complete minRooms(meetings), which returns the smallest number of rooms so that no two meetings overlap in one room. A room can be used again exactly when its meeting ends. With no meetings, the result is 0. Do not change meetings. Hint: copy with meetings.clone(), sort the copy by start time with Arrays.sort(copy, (a, b) -> a[0] - b[0]), then keep the end times in a heap.`,
+      },
+      starter: `int minRooms(int[][] meetings) {
+    return 0;
+}`,
+      solution: `int minRooms(int[][] meetings) {
+    int[][] byStart = meetings.clone();
+    Arrays.sort(byStart, (a, b) -> a[0] - b[0]);
+    var ends = new PriorityQueue<Integer>();
+    for (int[] meeting : byStart) {
+        if (!ends.isEmpty() && ends.peek() <= meeting[0]) {
+            ends.poll();
+        }
+        ends.add(meeting[1]);
+    }
+    return ends.size();
+}`,
+      explanation: {
+        id: "Ruang yang paling cepat kosong ada di peek(). Jika sudah kosong saat rapat mulai, pakai lagi: poll lalu add waktu selesai baru. Jika belum, tidak ada ruang lain yang kosong, jadi tambah ruang. Ukuran heap adalah jumlah ruang.",
+        en: "The room that becomes free first is at peek(). If it is free when the meeting starts, reuse it: poll, then add the new end time. If not, no other room is free either, so add a room. The heap size is the number of rooms.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "minRooms(new int[][]{{0, 40}, {5, 15}, {20, 30}})", expected: "2" },
+          { call: "minRooms(new int[][]{{2, 5}, {5, 8}})", expected: "1" },
+          { call: "minRooms(new int[][]{})", expected: "0", hidden: true },
+          { call: "minRooms(new int[][]{{2, 9}, {3, 8}, {4, 7}})", expected: "3", hidden: true },
+          { call: "minRooms(new int[][]{{10, 12}, {1, 3}, {2, 4}})", expected: "2", hidden: true },
+          { call: "minRooms(new int[][]{{1, 10}, {2, 3}, {4, 5}, {6, 7}})", expected: "2", hidden: true },
+        ],
+      },
     },
   ],
 };

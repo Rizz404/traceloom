@@ -1,6 +1,11 @@
 import type { Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "dynamic-programming-1" };
+const predict = {
+  id: "Tulis semua output program, satu baris per console.log().",
+  en: "Write everything the program prints, one line per console.log().",
+};
 
 export const dynamicProgramming1: Question[] = [
   {
@@ -177,6 +182,307 @@ console.log(dp.join(","));`,
         { call: "ways(5, [5])", expected: "0", hidden: true },
         { call: "ways(5, [1, 2])", expected: "0", hidden: true },
         { call: "ways(60, [])", expected: "2504730781961", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "dynamic-programming-1-two-variables",
+    prompt: predict,
+    ...varying(
+      [2, 3],
+      (int) => [int(1, 5), int(1, 5)],
+      ([a, b]) => ({
+        explanation: {
+          id: `Dua variabel cukup, karena nilai baru hanya butuh dua nilai terakhir. next dihitung dulu, baru prev dan curr digeser. Deretnya ${a}, ${b}, ${a + b}, ${a + 2 * b}, ${2 * a + 3 * b}, ${3 * a + 5 * b}, dan tiap baris output memuat dua nilai terakhir.`,
+          en: `Two variables are enough, because a new value only needs the last two. next is computed first, then prev and curr move forward. The sequence is ${a}, ${b}, ${a + b}, ${a + 2 * b}, ${2 * a + 3 * b}, ${3 * a + 5 * b}, and each output line holds the last two values.`,
+        },
+        task: {
+          type: "output",
+          code: `let prev = ${a};
+let curr = ${b};
+for (let i = 2; i <= 5; i++) {
+  const next = prev + curr;
+  prev = curr;
+  curr = next;
+  console.log(prev, curr);
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "dynamic-programming-1-stamps",
+    prompt: predict,
+    ...varying(
+      [4, 7, 14],
+      (int) => {
+        const a = int(3, 5);
+        return [a, a + int(1, a - 1), int(14, 16)];
+      },
+      ([a, b, n]) => ({
+        explanation: {
+          id: `can[i] berarti total i bisa dibuat dari perangko ${a} dan ${b}. Total i bisa dibuat jika i - ${a} atau i - ${b} sudah bisa. Kesalahan umum adalah hanya menghitung kelipatan ${a} dan ${b}, lalu lupa campuran seperti ${a} + ${b} = ${a + b}.`,
+          en: `can[i] means the total i can be made from stamps of ${a} and ${b}. Total i is possible if i - ${a} or i - ${b} is already possible. A common mistake is to count only multiples of ${a} and ${b} and forget mixes such as ${a} + ${b} = ${a + b}.`,
+        },
+        task: {
+          type: "output",
+          code: `const can = [true];
+for (let i = 1; i <= ${n}; i++) {
+  can[i] = (i >= ${a} && can[i - ${a}]) || (i >= ${b} && can[i - ${b}]);
+  if (can[i]) console.log(i);
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "dynamic-programming-1-short-loop",
+    prompt: predict,
+    ...varying(
+      [3, 6],
+      (int) => [int(2, 5), int(4, 9)],
+      ([c, n]) => {
+        const dp = [1, c];
+        for (let i = 2; i < n; i++) dp.push(dp[i - 1] + dp[i - 2]);
+        return {
+          explanation: {
+            id: `Kondisi i < ${n} membuat loop berhenti di i = ${n - 1}. dp[${n - 1}] berisi ${dp[n - 1]}, tetapi dp[${n}] tidak pernah dihitung dan tetap 0. Untuk mengisi dp[${n}], kondisinya harus i <= ${n}.`,
+            en: `The condition i < ${n} stops the loop at i = ${n - 1}. dp[${n - 1}] holds ${dp[n - 1]}, but dp[${n}] is never computed and stays 0. To fill dp[${n}] the condition must be i <= ${n}.`,
+          },
+          task: {
+            type: "output",
+            code: `const n = ${n};
+const dp: number[] = Array(n + 1).fill(0);
+dp[0] = 1;
+dp[1] = ${c};
+for (let i = 2; i < n; i++) {
+  dp[i] = dp[i - 1] + dp[i - 2];
+}
+console.log(dp[n - 1]);
+console.log(dp[n]);`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "dynamic-programming-1-halve",
+    prompt: {
+      id: "dp[i] adalah langkah paling sedikit untuk mengubah i menjadi 1. Satu langkah adalah mengurangi 1, atau membagi 2 jika habis dibagi. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2].",
+      en: "dp[i] is the fewest moves that turn i into 1. A move subtracts 1, or divides by 2 when the number divides evenly. Fill in the variables right after the given line has run. Write arrays like [1, 2].",
+    },
+    explanation: {
+      id: "Setiap i mulai dari pilihan kurangi 1. Jika i genap, pilihan bagi 2 dibandingkan. Di i = 4, 6, dan 8 membagi lebih hemat, sehingga nilainya 2, 3, dan 3.",
+      en: "Every i starts with the subtract 1 option. When i is even, the divide by 2 option is compared with it. At i = 4, 6 and 8 dividing is cheaper, so the values are 2, 3 and 3.",
+    },
+    task: {
+      type: "trace",
+      code: `const dp: number[] = Array(9).fill(0);
+for (let i = 2; i <= 8; i++) {
+  dp[i] = dp[i - 1] + 1;
+  if (i % 2 === 0) {
+    dp[i] = Math.min(dp[i], dp[i / 2] + 1);
+  }
+}`,
+      checkpoints: [
+        { line: 5, visit: 2, variables: ["i", "dp"] },
+        { line: 5, visit: 3, variables: ["i", "dp"] },
+        { line: 5, visit: 4, variables: ["i", "dp"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "dynamic-programming-1-ticket",
+    prompt: {
+      id: "Kamu naik bus setiap hari. single adalah harga tiket 1 hari, pass adalah harga tiket untuk 3 hari berturut-turut. dp[i] adalah biaya termurah untuk hari 1 sampai i. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [0, 1].",
+      en: "You ride the bus every day. single is the price of a 1 day ticket, pass is the price of a ticket for 3 days in a row. dp[i] is the cheapest cost for days 1 to i. Fill in the variables right after the given line has run. Write arrays like [0, 1].",
+    },
+    ...varying(
+      [5, 8],
+      (int) => {
+        const s = int(4, 9);
+        return [s, s + int(1, s - 1)];
+      },
+      ([s, p]) => ({
+        explanation: {
+          id: `Hari terakhir ditutup tiket 1 hari (dp[i - 1] + ${s}) atau tiket 3 hari (dp[i - 3] + ${p}, dengan indeks paling kecil 0). Tabelnya 0, ${s}, ${p}, ${p}, ${p + s}, ${2 * p}. Kesalahan umum adalah selalu membeli tiket 1 hari.`,
+          en: `The last day is covered by a 1 day ticket (dp[i - 1] + ${s}) or by a 3 day ticket (dp[i - 3] + ${p}, with the index no lower than 0). The table is 0, ${s}, ${p}, ${p}, ${p + s}, ${2 * p}. A common mistake is to always buy 1 day tickets.`,
+        },
+        task: {
+          type: "trace",
+          code: `const single = ${s};
+const pass = ${p};
+const dp = [0];
+for (let i = 1; i <= 5; i++) {
+  dp[i] = Math.min(dp[i - 1] + single, dp[Math.max(0, i - 3)] + pass);
+}`,
+          checkpoints: [
+            { line: 5, visit: 2, variables: ["i", "dp"] },
+            { line: 5, visit: 4, variables: ["i", "dp"] },
+            { line: 5, visit: 5, variables: ["i", "dp"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "dynamic-programming-1-backward",
+    prompt: {
+      id: "Kamu naik tangga menuju anak tangga n dengan langkah 1 atau 2. Kali ini dp[i] adalah banyaknya cara dari anak tangga i sampai ke n, dengan dp[n] = 1, dp[n - 1] = 1, dan dp[i] = dp[i + 1] + dp[i + 2].",
+      en: "You climb to step n taking 1 or 2 steps at a time. This time dp[i] is the number of ways from step i up to n, with dp[n] = 1, dp[n - 1] = 1 and dp[i] = dp[i + 1] + dp[i + 2].",
+    },
+    choices: [
+      {
+        prompt: { id: "Urutan pengisian yang benar", en: "The correct filling order" },
+        options: [
+          { id: "i dari 0 naik ke n - 2", en: "i from 0 up to n - 2" },
+          { id: "i dari n - 2 turun ke 0", en: "i from n - 2 down to 0" },
+          { id: "urutan apa pun hasilnya sama", en: "any order gives the same result" },
+        ],
+      },
+      {
+        prompt: { id: "Sel yang berisi jawaban dari anak tangga 0", en: "The cell that answers for a start at step 0" },
+        options: [
+          { id: "dp[n]", en: "dp[n]" },
+          { id: "dp[n - 2]", en: "dp[n - 2]" },
+          { id: "dp[0]", en: "dp[0]" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Sel membaca dua sel di kanannya, jadi keduanya harus terisi dulu: isi dari indeks besar ke kecil. Karena state menghitung cara mulai dari i, jawabannya ada di dp[0], bukan dp[n].",
+      en: "A cell reads the two cells to its right, so those must be filled first: go from high indexes to low. The state counts ways starting at i, so the answer is in dp[0], not dp[n].",
+    },
+    task: { type: "choice", answers: [1, 2] },
+  },
+  {
+    ...base,
+    id: "dynamic-programming-1-missing-base",
+    prompt: {
+      id: "Program ini seharusnya menghitung cara naik 4 anak tangga dengan langkah 1 atau 2.",
+      en: "This program should count the ways to climb 4 steps taking 1 or 2 steps at a time.",
+    },
+    code: `const n = 4;
+const dp: number[] = Array(n + 1).fill(0);
+dp[1] = 1;
+for (let i = 2; i <= n; i++) {
+  dp[i] = dp[i - 1] + dp[i - 2];
+}
+console.log(dp[n]);`,
+    choices: [
+      {
+        prompt: { id: "Apa yang dicetak?", en: "What does it print?" },
+        options: [
+          { id: "5", en: "5" },
+          { id: "0", en: "0" },
+          { id: "3", en: "3" },
+        ],
+      },
+      {
+        prompt: { id: "Perbaikan yang benar", en: "The right fix" },
+        options: [
+          { id: "tambahkan dp[0] = 1", en: "add dp[0] = 1" },
+          { id: "mulai loop dari i = 1", en: "start the loop at i = 1" },
+          { id: "cetak dp[n - 1]", en: "print dp[n - 1]" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Kasus dasar dp[0] terlewat sehingga tetap 0. Tabelnya 0, 1, 1, 2, 3, padahal jawaban yang benar 5. Dengan dp[0] = 1 tabelnya 1, 1, 2, 3, 5.",
+      en: "The base case dp[0] is missing, so it stays 0. The table is 0, 1, 1, 2, 3, while the right answer is 5. With dp[0] = 1 the table is 1, 1, 2, 3, 5.",
+    },
+    task: { type: "choice", answers: [2, 0] },
+  },
+  {
+    ...base,
+    id: "dynamic-programming-1-decode",
+    prompt: {
+      id: "Huruf disandikan A = 1, B = 2, sampai Z = 26. countDecodes(digits) harus mengembalikan banyaknya cara membaca string angka itu sebagai huruf. Angka 0 tidak bisa berdiri sendiri, dan pasangan seperti 06 tidak sah. String kosong hasilnya 0. Panjangnya paling banyak 40. Waktunya harus O(n).",
+      en: "Letters are encoded A = 1, B = 2, up to Z = 26. countDecodes(digits) must return the number of ways to read the digit string as letters. A 0 cannot stand alone, and a pair such as 06 is not valid. An empty string gives 0. The length is at most 40. It must run in O(n).",
+    },
+    starter: `function countDecodes(digits: string): number {
+  return 0;
+}`,
+    solution: `function countDecodes(digits: string): number {
+  if (digits.length === 0) return 0;
+  const dp = [1];
+  for (let i = 1; i <= digits.length; i++) {
+    let ways = digits[i - 1] !== "0" ? dp[i - 1] : 0;
+    if (i >= 2) {
+      const pair = Number(digits.slice(i - 2, i));
+      if (pair >= 10 && pair <= 26) ways += dp[i - 2];
+    }
+    dp.push(ways);
+  }
+  return dp[digits.length];
+}`,
+    explanation: {
+      id: "dp[i] adalah banyaknya cara membaca i angka pertama. Langkah terakhirnya satu angka (bukan 0) atau dua angka (10 sampai 26), jadi jumlahkan yang sah. Rekursi tanpa catatan mengulang soal yang sama terlalu banyak.",
+      en: "dp[i] is the number of ways to read the first i digits. The last move is one digit (not 0) or two digits (10 to 26), so add the valid ones. Recursion without notes repeats the same work far too often.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: 'countDecodes("12")', expected: "2" },
+        { call: 'countDecodes("226")', expected: "3" },
+        { call: 'countDecodes("")', expected: "0", hidden: true },
+        { call: 'countDecodes("100")', expected: "0", hidden: true },
+        { call: 'countDecodes("2706")', expected: "0", hidden: true },
+        { call: 'countDecodes("101")', expected: "1", hidden: true },
+        { call: 'countDecodes("1".repeat(40))', expected: "165580141", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "dynamic-programming-1-product",
+    prompt: {
+      id: "maxProduct(nums) harus mengembalikan hasil kali terbesar dari deretan bersambung yang tidak kosong, atau 0 untuk array kosong. Panjangnya paling banyak 15, nilainya dari -10 sampai 10. Kode awal salah untuk sebagian input. Perbaiki.",
+      en: "maxProduct(nums) must return the largest product of a non-empty contiguous stretch, or 0 for an empty array. There are at most 15 values, from -10 to 10. The starting code is wrong for some inputs. Fix it.",
+    },
+    starter: `function maxProduct(nums: number[]): number {
+  if (nums.length === 0) return 0;
+  let high = nums[0];
+  let best = nums[0];
+  for (let i = 1; i < nums.length; i++) {
+    high = Math.max(nums[i], high * nums[i]);
+    best = Math.max(best, high);
+  }
+  return best;
+}`,
+    solution: `function maxProduct(nums: number[]): number {
+  if (nums.length === 0) return 0;
+  let high = nums[0];
+  let low = nums[0];
+  let best = nums[0];
+  for (let i = 1; i < nums.length; i++) {
+    const a = high * nums[i];
+    const b = low * nums[i];
+    high = Math.max(nums[i], a, b);
+    low = Math.min(nums[i], a, b);
+    best = Math.max(best, high);
+  }
+  return best;
+}`,
+    explanation: {
+      id: "State yang hanya menyimpan hasil kali terbesar tidak cukup. Angka negatif mengubah hasil terkecil menjadi terbesar, jadi simpan keduanya di setiap posisi.",
+      en: "A state that keeps only the largest product is not enough. A negative number turns the smallest product into the largest, so keep both at every position.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "maxProduct([2, 3, -2, 4])", expected: "6" },
+        { call: "maxProduct([2, -3, -4])", expected: "24" },
+        { call: "maxProduct([])", expected: "0", hidden: true },
+        { call: "maxProduct([-5])", expected: "-5", hidden: true },
+        { call: "maxProduct([0, -2, 0])", expected: "0", hidden: true },
+        { call: "maxProduct([-2, 3, -4])", expected: "24", hidden: true },
       ],
     },
   },

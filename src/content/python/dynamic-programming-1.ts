@@ -201,28 +201,34 @@ for i in range(2, 6):
   },
   {
     ...base,
-    id: "python-dynamic-programming-1-stamps",
-    prompt: predict,
+    id: "python-dynamic-programming-1-fence",
+    prompt: {
+      id: "Tiang pagar berjajar dicat dengan k warna, dan tidak boleh ada tiga tiang berurutan yang warnanya sama. same adalah banyaknya cara yang dua tiang terakhirnya sewarna, diff yang lainnya. Satu tiang saja dihitung sebagai diff. Tulis semua output program, satu baris per print().",
+      en: "Fence posts in a row are painted with k colors, and no three posts in a row may have the same color. same counts the ways whose last two posts match, diff counts the others. A single post counts as diff. Write everything the program prints, one line per print().",
+    },
     ...varying(
-      [3, 5, 15],
-      (int) => {
-        const a = int(3, 5);
-        return [a, a + int(1, a - 1), int(14, 16)];
+      [4, 4],
+      (int) => [int(3, 10), int(4, 6)],
+      ([k, n]) => {
+        let same = 0;
+        let diff = k;
+        for (let i = 2; i <= n; i++) [same, diff] = [diff, (same + diff) * (k - 1)];
+        return {
+          explanation: {
+            id: `Tiang baru boleh sewarna dengan tiang sebelumnya hanya jika dua tiang terakhir tadi beda, jadi \`same\` baru adalah \`diff\` lama. Warna lain (k - 1 pilihan) boleh setelah keadaan apa pun. Totalnya ${same + diff}, bukan ${k ** n}, karena ${k ** n} ikut menghitung tiga tiang sewarna. Sisi kanan dihitung dari nilai lama, sehingga satu baris cukup untuk menggeser keduanya.`,
+            en: `A new post may match the one before it only if the last two were different, so the new \`same\` is the old \`diff\`. Another color (k - 1 choices) may follow either case. The total is ${same + diff}, not ${k ** n}, because ${k ** n} also counts three matching posts. The right side is computed from the old values, so one line can move both.`,
+          },
+          task: {
+            type: "output",
+            code: `k = ${k}
+same, diff = 0, k
+for i in range(2, ${n + 1}):
+    same, diff = diff, (same + diff) * (k - 1)
+    print(i, same, diff)
+print(same + diff)`,
+          },
+        };
       },
-      ([a, b, n]) => ({
-        explanation: {
-          id: `\`can[i]\` berarti total i bisa dibuat dari perangko ${a} dan ${b}. Total i bisa dibuat jika i - ${a} atau i - ${b} sudah bisa. Kesalahan umum adalah hanya menghitung kelipatan ${a} dan ${b}, lalu lupa campuran seperti ${a} + ${b} = ${a + b}.`,
-          en: `\`can[i]\` means the total i can be made from stamps of ${a} and ${b}. Total i is possible if i - ${a} or i - ${b} is already possible. A common mistake is to count only multiples of ${a} and ${b} and forget mixes such as ${a} + ${b} = ${a + b}.`,
-        },
-        task: {
-          type: "output",
-          code: `can = [True]
-for i in range(1, ${n + 1}):
-    can.append((i >= ${a} and can[i - ${a}]) or (i >= ${b} and can[i - ${b}]))
-    if can[i]:
-        print(i)`,
-        },
-      }),
     ),
   },
   {
@@ -316,34 +322,34 @@ for i in range(1, 6):
   },
   {
     ...base,
-    id: "python-dynamic-programming-1-backward",
+    id: "python-dynamic-programming-1-keep",
     prompt: {
-      id: "Kamu naik tangga menuju anak tangga n dengan langkah 1 atau 2. Kali ini dp[i] adalah banyaknya cara dari anak tangga i sampai ke n, dengan dp[n] = 1, dp[n - 1] = 1, dan dp[i] = dp[i + 1] + dp[i + 2].",
-      en: "You climb to step n taking 1 or 2 steps at a time. This time dp[i] is the number of ways from step i up to n, with dp[n] = 1, dp[n - 1] = 1 and dp[i] = dp[i + 1] + dp[i + 2].",
+      id: "Tabel dp diisi dari indeks kecil ke besar. Kamu ingin mengganti tabel dengan beberapa variabel saja, dan hanya jawaban terakhir yang dibutuhkan.",
+      en: "A table dp is filled from low indexes to high. You want to replace the table with a few variables, and only the final answer is needed.",
     },
     choices: [
       {
-        prompt: { id: "Loop yang benar", en: "The correct loop" },
+        prompt: { id: "Untuk dp[i] = dp[i - 3] + dp[i - 4], berapa nilai sebelumnya yang harus disimpan?", en: "For dp[i] = dp[i - 3] + dp[i - 4], how many earlier values must be kept?" },
         options: [
-          { id: "for i in range(n - 2, -1, -1)", en: "for i in range(n - 2, -1, -1)" },
-          { id: "for i in range(0, n - 1)", en: "for i in range(0, n - 1)" },
-          { id: "for i in range(n - 2, 0, -1)", en: "for i in range(n - 2, 0, -1)" },
+          { id: "4", en: "4" },
+          { id: "2", en: "2" },
+          { id: "1", en: "1" },
         ],
       },
       {
-        prompt: { id: "Sel yang berisi jawaban dari anak tangga 0", en: "The cell that answers for a start at step 0" },
+        prompt: { id: "Transition mana yang tidak cukup dengan jumlah variabel yang tetap?", en: "Which transition cannot work with a fixed number of variables?" },
         options: [
-          { id: "dp[n]", en: "dp[n]" },
-          { id: "dp[0]", en: "dp[0]" },
-          { id: "dp[-1]", en: "dp[-1]" },
+          { id: "dp[i] = dp[i - 1] + dp[i // 2]", en: "dp[i] = dp[i - 1] + dp[i // 2]" },
+          { id: "dp[i] = max(dp[i - 1], dp[i - 2] + x[i])", en: "dp[i] = max(dp[i - 1], dp[i - 2] + x[i])" },
+          { id: "dp[i] = 2 * dp[i - 1] + 1", en: "dp[i] = 2 * dp[i - 1] + 1" },
         ],
       },
     ],
     explanation: {
-      id: "Sel membaca dua sel di kanannya, jadi isi dari indeks besar ke kecil, sampai 0 ikut terisi. Karena batas akhir `range` tidak dipakai, batasnya -1. Jawabannya di `dp[0]`. `dp[-1]` adalah sel terakhir, yaitu `dp[n]`.",
-      en: "A cell reads the two cells to its right, so go from high indexes to low, down to and including 0. The end of `range` is excluded, so the end is -1. The answer is in `dp[0]`. `dp[-1]` is the last cell, which is `dp[n]`.",
+      id: "Yang disimpan adalah 4 nilai terakhir. `dp[i - 1]` dan `dp[i - 2]` tidak dipakai untuk `dp[i]`, tetapi kelak menjadi `dp[i - 3]` dan `dp[i - 4]` untuk sel berikutnya. Pada transition dengan `dp[i // 2]`, jarak ke sel yang dibaca makin jauh saat i membesar, jadi banyak nilai lama harus tetap disimpan.",
+      en: "The last 4 values must be kept. `dp[i - 1]` and `dp[i - 2]` are not used for `dp[i]`, but they become `dp[i - 3]` and `dp[i - 4]` for later cells. With `dp[i // 2]`, the cell that is read falls further behind as i grows, so many old values must stay.",
     },
-    task: { type: "choice", answers: [0, 1] },
+    task: { type: "choice", answers: [0, 0] },
   },
   {
     ...base,
@@ -457,6 +463,7 @@ print(dp[n])`,
         { call: "max_product([-5])", expected: "-5", hidden: true },
         { call: "max_product([0, -2, 0])", expected: "0", hidden: true },
         { call: "max_product([-2, 3, -4])", expected: "24", hidden: true },
+        { call: "max_product([-2, -3, -3])", expected: "9", hidden: true },
       ],
     },
   },

@@ -202,35 +202,32 @@ console.log(prices[left] + prices[right]);`,
   },
   {
     ...base,
-    id: "pattern-recognition-1-doubling",
+    id: "pattern-recognition-1-playlist",
     prompt: predict,
     ...varying(
-      [2, 0],
-      (int) => [int(1, 4), int(0, 5)],
-      ([i, j]) => {
-        const m = 8 * i + 4;
-        const start = 2 * j + 1;
-        const seen: number[] = [];
-        let x = start;
-        while (!seen.includes(x)) {
-          seen.push(x);
-          x = (x * 2) % m;
-        }
+      [7, 2, 1, 3, 2, 1],
+      (int) => [int(4, 9), int(1, 3), int(1, 3), int(1, 3), int(1, 3), int(1, 3)],
+      ([f, p, q, r, s, t]) => {
+        const songs = [f, p, q, r, r, s, t];
+        const sizes = [2, 3, 4, 5, 6].map((i) => new Set(songs.slice(i - 2, i + 1)).size);
         return {
           explanation: {
-            id: `Pertanyaan di setiap langkah adalah "sudah pernah lihat ini?", jadi program memakai Set. Nilai yang dicetak: ${seen.join(", ")}. Berikutnya muncul ${x} lagi. Yang berulang bukan nilai awal ${start}: nilai awalnya ganjil, sedangkan semua hasil kali 2 di sini genap.`,
-            en: `The question at every step is "have I seen this?", so the program uses a Set. The values printed are ${seen.join(", ")}. The next one is ${x} again. The repeated value is not the start ${start}: the start is odd, while every doubled result here is even.`,
+            id: `Yang ditanya adalah 3 lagu berurutan yang terus bergeser: satu masuk, satu keluar. counts menyimpan jumlah tiap lagu di dalam jendela itu, jadi counts.size adalah banyaknya lagu berbeda. Saat i = 3, lagu ${f} keluar dan jumlahnya 0, jadi harus dihapus. Tanpa delete, baris output kedua menjadi ${sizes[1] + 1}, bukan ${sizes[1]}.`,
+            en: `The question is about 3 songs in a row that keep moving: one comes in, one goes out. counts holds how often each song is inside that window, so counts.size is the number of different songs. At i = 3, song ${f} leaves and its count is 0, so it must be deleted. Without delete, the second output line would be ${sizes[1] + 1}, not ${sizes[1]}.`,
           },
           task: {
             type: "output",
-            code: `let x = ${start};
-const seen = new Set<number>();
-while (!seen.has(x)) {
-  seen.add(x);
-  console.log(x);
-  x = (x * 2) % ${m};
-}
-console.log("again", x);`,
+            code: `const songs = [${songs.join(", ")}];
+const counts = new Map<number, number>();
+for (let i = 0; i < songs.length; i++) {
+  counts.set(songs[i], (counts.get(songs[i]) ?? 0) + 1);
+  if (i >= 3) {
+    const old = songs[i - 3];
+    counts.set(old, counts.get(old)! - 1);
+    if (counts.get(old) === 0) counts.delete(old);
+  }
+  if (i >= 2) console.log(counts.size);
+}`,
           },
         };
       },
@@ -277,16 +274,31 @@ for (const [from, to] of [[${l1}, ${r1}], [${l2}, ${r2}]]) {
       en: "waiting holds the indices of days that have not found a warmer day yet. Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
     },
     ...varying(
-      [33, 27, 22, 36],
-      (int) => [int(31, 34), int(25, 29), int(20, 24), int(35, 39)],
-      ([a, b, c, e]) => ({
-        explanation: {
-          id: `Hari yang paling akhir menunggu dijawab paling dulu, itu petunjuk stack. Suhu 30 di index 3 lebih hangat dari ${c} dan ${b}, jadi index 2 lalu 1 keluar, sedangkan ${a} tetap menunggu. Suhu ${e} di index 4 mengeluarkan index 3 lalu 0.`,
-          en: `The day that started waiting last is answered first, which is the clue for a stack. The 30 at index 3 is warmer than ${c} and ${b}, so index 2 and then 1 leave, while ${a} keeps waiting. The ${e} at index 4 removes index 3 and then 0.`,
-        },
-        task: {
-          type: "trace",
-          code: `const temps = [${a}, ${b}, ${c}, 30, ${e}];
+      [33, 7, 2, 5, 36],
+      (int) => [int(31, 34), int(0, 9), int(0, 8), int(0, 7), int(35, 39)],
+      ([a, x, y, z, e]) => {
+        const second = y >= x ? y + 1 : y;
+        let third = z;
+        for (const used of [x, second].sort((m, n) => m - n)) if (third >= used) third++;
+        const temps = [a, 20 + x, 20 + second, 20 + third, e];
+        const stack = [0];
+        const id: string[] = [];
+        const en: string[] = [];
+        for (let i = 1; i < temps.length; i++) {
+          const gone: number[] = [];
+          while (stack.length > 0 && temps[stack[stack.length - 1]] < temps[i]) gone.push(stack.pop()!);
+          stack.push(i);
+          id.push(`Suhu ${temps[i]} di index ${i} ${gone.length ? `mengeluarkan index ${gone.join(", lalu ")}` : "tidak mengeluarkan siapa pun"}.`);
+          en.push(`The ${temps[i]} at index ${i} removes ${gone.length ? `index ${gone.join(", then ")}` : "nothing"}.`);
+        }
+        return {
+          explanation: {
+            id: `Hari yang paling akhir menunggu dijawab paling dulu, itu petunjuk stack. ${id.join(" ")}`,
+            en: `The day that started waiting last is answered first, which is the clue for a stack. ${en.join(" ")}`,
+          },
+          task: {
+            type: "trace",
+            code: `const temps = [${temps.join(", ")}];
 const wait = [0, 0, 0, 0, 0];
 const waiting: number[] = [];
 for (let i = 0; i < temps.length; i++) {
@@ -296,14 +308,14 @@ for (let i = 0; i < temps.length; i++) {
   }
   waiting.push(i);
 }`,
-          checkpoints: [
-            { line: 9, visit: 3, variables: ["waiting"] },
-            { line: 7, visit: 2, variables: ["day", "wait"] },
-            { line: 9, visit: 4, variables: ["waiting"] },
-            { line: 7, visit: 4, variables: ["day", "wait"] },
-          ],
-        },
-      }),
+            checkpoints: [
+              { line: 9, visit: 3, variables: ["waiting"] },
+              { line: 9, visit: 4, variables: ["waiting", "wait"] },
+              { line: 9, visit: 5, variables: ["waiting", "wait"] },
+            ],
+          },
+        };
+      },
     ),
   },
   {
@@ -314,13 +326,13 @@ for (let i = 0; i < temps.length; i++) {
       en: "arrive holds the arrival times and leave the departure times of guests, each sorted. A guest leaving at time t is gone when another arrives at time t. Fill in the variables right after the given line has run.",
     },
     explanation: {
-      id: "Yang ditanya adalah banyak tamu terbanyak pada satu saat. Karena kedua daftar terurut, cukup satu index out yang hanya maju. Sebelum tamu baru dihitung, semua yang sudah pulang dikurangi. best tidak pernah turun, walaupun inside turun.",
-      en: "The question is the largest number of guests at one moment. Because both lists are sorted, one index out that only moves forward is enough. Before a new guest is counted, everyone who already left is removed. best never drops, even when inside does.",
+      id: "Yang ditanya adalah banyak tamu terbanyak pada satu saat. Karena kedua daftar terurut, cukup satu index out yang hanya maju. Sebelum tamu baru dihitung, semua yang sudah pulang dikurangi. Tamu pertama pulang tepat saat tamu ketiga datang, dan <= membuatnya sudah pulang. best tidak pernah turun, walaupun inside turun.",
+      en: "The question is the largest number of guests at one moment. Because both lists are sorted, one index out that only moves forward is enough. Before a new guest is counted, everyone who already left is removed. The first guest leaves exactly when the third arrives, and <= counts them as gone. best never drops, even when inside does.",
     },
     task: {
       type: "trace",
       code: `const arrive = [1, 2, 4, 5, 9];
-const leave = [3, 7, 8, 10, 11];
+const leave = [4, 7, 8, 10, 11];
 let inside = 0;
 let best = 0;
 let out = 0;
@@ -421,7 +433,7 @@ for (const time of arrive) {
         { call: "nearestDistances([5], [5, 0, 100])", expected: "[0, 5, 95]" },
         { call: "nearestDistances([1, 10], [5, 6, 30])", expected: "[4, 4, 20]", hidden: true },
         { call: "nearestDistances([3, 8], [])", expected: "[]", hidden: true },
-        { call: "nearestDistances(Array.from({ length: 2000 }, (_, i) => i * 2), Array.from({ length: 2000 }, () => 4000))", expected: "Array.from({ length: 2000 }, () => 2)", hidden: true },
+        { call: "nearestDistances(Array.from({ length: 2000 }, (_, i) => i * 2), Array.from({ length: 2000 }, () => 2001))", expected: "Array.from({ length: 2000 }, () => 1)", hidden: true },
       ],
     },
   },

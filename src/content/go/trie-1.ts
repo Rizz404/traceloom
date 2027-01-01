@@ -1,6 +1,8 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "trie-1" };
+const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
 const predict = {
   id: "Tulis semua output program.",
   en: "Write everything the program prints.",
@@ -324,6 +326,467 @@ func count(start *Node) int {
           { call: 'countWords(build([]string{"in", "inn", "in"}), "in")', expected: "2", hidden: true },
           { call: 'countWords(build([]string{"i", "it", "t"}), "")', expected: "3", hidden: true },
           { call: 'countWords(build([]string{"map"}), "maps")', expected: "0", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-trie-1-overwrite",
+      prompt: {
+        id: "insert di program ini tidak memeriksa apakah anak sudah ada. Tulis semua output program.",
+        en: "insert in this program does not check whether a child already exists. Write everything the program prints.",
+      },
+      ...varying(
+        [3, 3, 0],
+        (int) => [int(0, 5), int(0, 4), int(0, 2)],
+        ([p, o, r]) => {
+          const [first, second] = [["cab", "can"], ["bit", "bin"], ["hop", "hot"], ["rat", "ram"], ["gum", "gun"], ["mud", "mug"]][p];
+          const other = ["dig", "ear", "tax", "vow", "zip"][o];
+          const all = [first, other, second];
+          const asked = [...all.slice(r), ...all.slice(0, r)].map((w) => `"${w}"`).join(", ");
+          return {
+            explanation: {
+              id: `Saat "${second}" dimasukkan, node ${first[0]} di root diganti node baru yang kosong, sehingga seluruh cabang "${first}" hilang. Jadi hanya "${first}" yang false. "${other}" aman karena huruf pertamanya berbeda. Buat anak hanya jika belum ada.`,
+              en: `When "${second}" is inserted, the ${first[0]} node under the root is replaced by a new empty node, so the whole "${first}" branch is lost. So only "${first}" is false. "${other}" is safe because its first letter differs. Create a child only when it is missing.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+${node}
+
+var root = newNode()
+
+func insert(word string) {
+	current := root
+	for _, ch := range word {
+		current.children[ch] = newNode()
+		current = current.children[ch]
+	}
+	current.end = true
+}
+
+func has(word string) bool {
+	current := root
+	for _, ch := range word {
+		if current.children[ch] == nil {
+			return false
+		}
+		current = current.children[ch]
+	}
+	return current.end
+}
+
+func main() {
+	insert("${first}")
+	insert("${other}")
+	insert("${second}")
+	for _, w := range []string{${asked}} {
+		fmt.Println(w, has(w))
+	}
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-trie-1-subtree",
+      prompt: {
+        id: "has menerima node awal mana pun, bukan hanya root. Tulis semua output program.",
+        en: "has accepts any starting node, not only the root. Write everything the program prints.",
+      },
+      ...varying(
+        [3, 3, 3, 1, 1],
+        (int) => [int(0, 4), int(0, 3), int(0, 3), int(0, 1), int(0, 3)],
+        ([s, i, j, whole, turn]) => {
+          const stem = ["wa", "le", "mi", "co", "du"][s];
+          const letter = ["x", "g", "t", "p"][i];
+          const tail = ["ve", "nd", "lf", "rb"][j];
+          const words = [stem + letter, stem + tail, ...(whole ? [stem] : [])];
+          const queries = [letter, stem + letter, tail[0], ""];
+          const asked = [...queries.slice(turn), ...queries.slice(0, turn)];
+          return {
+            explanation: {
+              id: `Node di ujung "${stem}" adalah root dari trie kecil berisi sisa huruf. Dari sana "${letter}" ditemukan, "${stem + letter}" tidak, karena huruf "${stem}" sudah dilewati. "${tail[0]}" hanya prefix dari "${tail}". Teks kosong memeriksa end milik node itu, yaitu ${whole === 1}.`,
+              en: `The node at the end of "${stem}" is the root of a small trie holding the remaining letters. From there "${letter}" is found and "${stem + letter}" is not, because the letters of "${stem}" are already used. "${tail[0]}" is only a prefix of "${tail}". The empty text checks the end mark of that node, which is ${whole === 1}.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+${build}
+
+func has(start *Node, text string) bool {
+	current := start
+	for _, ch := range text {
+		if current.children[ch] == nil {
+			return false
+		}
+		current = current.children[ch]
+	}
+	return current.end
+}
+
+func main() {
+	root := build([]string{${words.map((w) => `"${w}"`).join(", ")}})
+	sub := root.children['${stem[0]}'].children['${stem[1]}']
+${asked.map((q) => `\tfmt.Println(has(sub, "${q}"))`).join("\n")}
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-trie-1-word-count",
+      prompt: {
+        id: "Di trie ini setiap node menyimpan count, bukan end. Tulis semua output program.",
+        en: "In this trie every node stores count instead of end. Write everything the program prints.",
+      },
+      ...varying(
+        [3, 3, 2, 2],
+        (int) => [int(0, 5), int(0, 3), int(1, 2), int(1, 2)],
+        ([w, e, q, more]) => {
+          const word = ["of", "or", "if", "my", "by", "ox"][w];
+          const long = word + ["f", "a", "t", "e"][e];
+          const r = q + more;
+          const inserts = [long, ...Array(r).fill(word), ...Array(q - 1).fill(long)];
+          return {
+            explanation: {
+              id: `count hanya naik di node terakhir sebuah kata. Jadi "${word}" dihitung ${r} kali, bukan ${r + q}, walaupun "${long}" melewatinya. "${word[0]}" hanya dilewati, jadi 0, dan "${long}z" tidak punya jalur, jadi juga 0.`,
+              en: `count only grows at the last node of a word. So "${word}" is counted ${r} times, not ${r + q}, although "${long}" passes through it. "${word[0]}" is only passed through, so it is 0, and "${long}z" has no path, so it is 0 too.`,
+            },
+            task: {
+              type: "output",
+              code: `package main
+
+import "fmt"
+
+type Node struct {
+	children map[rune]*Node
+	count    int
+}
+
+func newNode() *Node {
+	return &Node{children: map[rune]*Node{}}
+}
+
+var root = newNode()
+
+func countOf(word string) int {
+	current := root
+	for _, ch := range word {
+		if current.children[ch] == nil {
+			return 0
+		}
+		current = current.children[ch]
+	}
+	return current.count
+}
+
+func main() {
+	for _, word := range []string{${inserts.map((x) => `"${x}"`).join(", ")}} {
+		current := root
+		for _, ch := range word {
+			if current.children[ch] == nil {
+				current.children[ch] = newNode()
+			}
+			current = current.children[ch]
+		}
+		current.count++
+	}
+	fmt.Println(countOf("${word}"))
+	fmt.Println(countOf("${long}"))
+	fmt.Println(countOf("${word[0]}"))
+	fmt.Println(countOf("${long}z"))
+}`,
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-trie-1-common-prefix",
+      prompt: {
+        id: "Program ini mencari awalan bersama terpanjang dari semua kata. string(ch) mengubah rune menjadi teks. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "This program finds the longest beginning shared by all words. string(ch) turns a rune into text. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [3, 3, 0],
+        (int) => [int(0, 5), int(0, 3), int(0, 2)],
+        ([s, i, j]) => {
+          const stem = ["chi", "swa", "dro", "ple", "sti", "gra"][s];
+          const one = stem + ["n", "t", "m", "p"][i];
+          const two = one + ["e", "s", "y"][j];
+          return {
+            explanation: {
+              id: `Ketiga kata berada di satu jalur tanpa cabang. Loop tetap berhenti di "${stem}", karena node itu bertanda end: kata "${stem}" selesai di sana, jadi awalan yang lebih panjang tidak dimiliki semua kata. Tanpa memeriksa end, hasilnya menjadi "${two}".`,
+              en: `All three words lie on one path without a fork. The loop still stops at "${stem}", because that node is marked end: the word "${stem}" ends there, so no longer beginning is shared by all words. Without checking end, the result would be "${two}".`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+${build}
+
+func main() {
+	words := []string{"${two}", "${stem}", "${one}"}
+	current := build(words)
+	prefix := ""
+	for _, ch := range words[0] {
+		if len(current.children) != 1 || current.end {
+			break
+		}
+		current = current.children[ch]
+		prefix += string(ch)
+	}
+	fmt.Println(prefix)
+}`,
+              checkpoints: [
+                { line: 38, visit: 1, variables: ["prefix"] },
+                { line: 38, visit: 2, variables: ["prefix"] },
+                { line: 40, visit: 1, variables: ["prefix"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-trie-1-unique-prefix",
+      prompt: {
+        id: "Setiap node menyimpan pass, yaitu banyaknya kata yang melewatinya. Program mencari awalan terpendek yang hanya dimiliki satu kata. string(ch) mengubah rune menjadi teks. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+        en: "Every node stores pass, the number of words that go through it. The program finds the shortest beginning that only one word has. string(ch) turns a rune into text. Fill in the variables right after the given line has run.",
+      },
+      ...varying(
+        [3, 1, 0, 3, 1, 1],
+        (int) => [int(0, 4), int(0, 1), int(0, 2), int(0, 3), int(0, 1), int(1, 3)],
+        ([s, a, b, t, extra, others]) => {
+          const first = ["j", "v", "r", "h", "z"][s];
+          const vowel = ["a", "u"][a];
+          const other = ["i", "o", "e"][b];
+          const tails = ["m", "g", "n", "x"];
+          const same = Array.from({ length: 2 + extra }, (_, k) => first + vowel + tails[(t + k) % 4]);
+          const words = [...same, ...tails.slice(0, others).map((x) => first + other + x)];
+          const target = same[0];
+          return {
+            explanation: {
+              id: `"${first}" dilewati ${words.length} kata dan "${first + vowel}" dilewati ${same.length} kata, jadi keduanya belum cukup. Di "${target}" pass menjadi 1 dan loop berhenti. pass menghitung kata, bukan banyaknya anak.`,
+              en: `${words.length} words go through "${first}" and ${same.length} go through "${first + vowel}", so neither is enough. At "${target}" pass becomes 1 and the loop stops. pass counts words, not children.`,
+            },
+            task: {
+              type: "trace",
+              code: `package main
+
+import "fmt"
+
+type Node struct {
+	children map[rune]*Node
+	pass     int
+}
+
+func newNode() *Node {
+	return &Node{children: map[rune]*Node{}}
+}
+
+func main() {
+	root := newNode()
+	for _, word := range []string{${words.map((w) => `"${w}"`).join(", ")}} {
+		current := root
+		for _, ch := range word {
+			if current.children[ch] == nil {
+				current.children[ch] = newNode()
+			}
+			current = current.children[ch]
+			current.pass++
+		}
+	}
+	current := root
+	prefix := ""
+	for _, ch := range "${target}" {
+		current = current.children[ch]
+		prefix += string(ch)
+		shared := current.pass
+		if shared == 1 {
+			break
+		}
+	}
+	fmt.Println(prefix)
+}`,
+              checkpoints: [
+                { line: 31, visit: 1, variables: ["prefix", "shared"] },
+                { line: 31, visit: 2, variables: ["prefix", "shared"] },
+                { line: 31, visit: 3, variables: ["prefix", "shared"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "go-trie-1-remove",
+      prompt: {
+        id: "Menghapus kata dari trie: matikan tanda end di node terakhirnya, lalu dari bawah ke atas hapus node yang tidak punya anak dan tidak bertanda end. Trie berisi \"top\", \"tops\", \"tab\", dan \"red\". Setiap pertanyaan mulai dari trie lengkap itu. Berapa node yang dihapus?",
+        en: "To remove a word from a trie: clear the end mark on its last node, then from the bottom up delete nodes that have no child and no end mark. The trie holds \"top\", \"tops\", \"tab\" and \"red\". Each question starts from that full trie. How many nodes are deleted?",
+      },
+      choices: [
+        { prompt: { id: "Menghapus \"tops\"", en: "Removing \"tops\"" }, options: options("1", "0", "4") },
+        { prompt: { id: "Menghapus \"tab\"", en: "Removing \"tab\"" }, options: options("3", "2", "1") },
+      ],
+      explanation: {
+        id: "Untuk \"tops\", hanya node s yang dihapus, karena p bertanda end untuk \"top\". Untuk \"tab\", node b lalu a dihapus karena tidak punya anak lagi, tetapi t masih dipakai \"top\" dan \"tops\".",
+        en: "For \"tops\", only the s node is deleted, because p is marked end for \"top\". For \"tab\", b and then a are deleted because they have no child left, but t is still used by \"top\" and \"tops\".",
+      },
+      task: { type: "choice", answers: [0, 1] },
+    },
+    {
+      ...base,
+      id: "go-trie-1-cost",
+      prompt: {
+        id: "Sebuah struktur menyimpan N kata. Jawab dua pertanyaan ini.",
+        en: "A structure stores N words. Answer these two questions.",
+      },
+      choices: [
+        {
+          prompt: {
+            id: "Dengan trie, waktu memeriksa apakah ada kata yang diawali prefix sepanjang P huruf",
+            en: "With a trie, the time to check whether some word starts with a prefix of P letters",
+          },
+          options: options("O(N)", "O(P)", "O(N * P)"),
+        },
+        {
+          prompt: { id: "Untuk tugas mana map[string]bool sudah cukup?", en: "For which task is a map[string]bool enough?" },
+          options: [
+            { id: "Melengkapi nama file dari huruf yang sudah diketik", en: "Completing a file name from the letters typed so far" },
+            { id: "Menghitung URL yang diawali path tertentu", en: "Counting the URLs that begin with a certain path" },
+            { id: "Memeriksa apakah sebuah nomor pesanan lengkap sudah ada", en: "Checking whether a whole order number already exists" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Trie hanya berjalan satu node per huruf prefix, jadi jumlah kata N tidak berpengaruh. Map mencari teks yang sama persis dengan cepat, tetapi untuk prefix ia harus memeriksa kata satu per satu.",
+        en: "A trie walks only one node per letter of the prefix, so the number of words N does not matter. A map finds an exact text quickly, but for a prefix it has to check the words one by one.",
+      },
+      task: { type: "choice", answers: [1, 2] },
+    },
+    {
+      ...base,
+      id: "go-trie-1-longest-stored",
+      prompt: {
+        id: "Setiap node trie punya children (map) dan end. Tulis longestStored(root, text) yang mengembalikan kata tersimpan terpanjang yang menjadi awalan text. Jika tidak ada, kembalikan string kosong. text boleh kosong dan paling panjang 100 huruf. Jangan ubah trie. Tipe Node, newNode, dan build sudah ada di starter. build hanya untuk tes. string(ch) mengubah rune menjadi teks.",
+        en: "Every trie node has children (a map) and end. Write longestStored(root, text), which returns the longest stored word that text starts with. If there is none, return an empty string. text may be empty and has at most 100 letters. Do not change the trie. The Node type, newNode and build are in the starter. build is only for the tests. string(ch) turns a rune into text.",
+      },
+      starter: `${build}
+
+func longestStored(root *Node, text string) string {
+	return ""
+}`,
+      solution: `${build}
+
+func longestStored(root *Node, text string) string {
+	current := root
+	path := ""
+	best := ""
+	for _, ch := range text {
+		if current.children[ch] == nil {
+			break
+		}
+		current = current.children[ch]
+		path += string(ch)
+		if current.end {
+			best = path
+		}
+	}
+	return best
+}`,
+      explanation: {
+        id: "Ikuti huruf text sambil mengingat awalan terakhir yang bertanda end. Saat jalur putus, jawabannya adalah yang diingat itu, bukan seluruh jalur yang sudah dilewati.",
+        en: "Follow the letters of text and remember the last beginning that is marked end. When the path breaks, the answer is what you remembered, not the whole path you walked.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: 'longestStored(build([]string{"ca", "cart", "up"}), "carton")', expected: '"cart"' },
+          { call: 'longestStored(build([]string{"ca", "cart"}), "card")', expected: '"ca"' },
+          { call: 'longestStored(build([]string{"sky"}), "sk")', expected: '""', hidden: true },
+          { call: 'longestStored(build([]string{"a", "ant"}), "and")', expected: '"a"', hidden: true },
+          { call: 'longestStored(build([]string{"red"}), "")', expected: '""', hidden: true },
+          { call: 'longestStored(build([]string{}), "fan")', expected: '""', hidden: true },
+          { call: 'longestStored(build([]string{"fan"}), "fan")', expected: '"fan"', hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "go-trie-1-fix-wildcard",
+      prompt: {
+        id: "matches(node, pattern) harus mengembalikan true jika ada kata tersimpan yang cocok dengan pattern. Huruf ? cocok dengan tepat satu huruf apa pun, dan panjangnya harus sama. pattern berisi huruf a sampai z atau ?, paling panjang 100. rune(pattern[0]) adalah huruf pertamanya. Temukan dan perbaiki bug-nya.",
+        en: "matches(node, pattern) should return true when some stored word fits pattern. The character ? fits exactly one letter of any kind, and the lengths must be equal. pattern holds letters a to z or ?, at most 100 of them. rune(pattern[0]) is its first letter. Find and fix the bug.",
+      },
+      starter: `${build}
+
+func matches(node *Node, pattern string) bool {
+	if pattern == "" {
+		return node.end
+	}
+	ch := rune(pattern[0])
+	if ch == '?' {
+		for _, child := range node.children {
+			return matches(child, pattern[1:])
+		}
+		return false
+	}
+	if node.children[ch] == nil {
+		return false
+	}
+	return matches(node.children[ch], pattern[1:])
+}`,
+      solution: `${build}
+
+func matches(node *Node, pattern string) bool {
+	if pattern == "" {
+		return node.end
+	}
+	ch := rune(pattern[0])
+	if ch == '?' {
+		for _, child := range node.children {
+			if matches(child, pattern[1:]) {
+				return true
+			}
+		}
+		return false
+	}
+	if node.children[ch] == nil {
+		return false
+	}
+	return matches(node.children[ch], pattern[1:])
+}`,
+      explanation: {
+        id: "Kode awal langsung mengembalikan hasil anak pertama yang kebetulan diberikan map, sehingga anak lain tidak pernah dicoba. Berhenti hanya saat ada anak yang cocok. false baru boleh dikembalikan setelah semua anak gagal.",
+        en: "The starting code returns the result of whichever child the map gives first, so the other children are never tried. Stop early only when a child fits. false may be returned only after every child has failed.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: 'matches(build([]string{"is", "we"}), "?s")', expected: "true" },
+          { call: 'matches(build([]string{"is", "we"}), "?e")', expected: "true" },
+          { call: 'matches(build([]string{"sun", "sit", "box"}), "s?t")', expected: "true", hidden: true },
+          { call: 'matches(build([]string{"sun", "sit", "box"}), "?ox")', expected: "true", hidden: true },
+          { call: 'matches(build([]string{"sun", "sit"}), "s??s")', expected: "false", hidden: true },
+          { call: 'matches(build([]string{"sun"}), "??")', expected: "false", hidden: true },
+          { call: 'matches(build([]string{}), "?")', expected: "false", hidden: true },
         ],
       },
     },

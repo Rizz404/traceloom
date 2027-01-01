@@ -213,28 +213,38 @@ for (let i = 2; i <= 5; i++) {
   },
   {
     ...base,
-    id: "dynamic-programming-1-stamps",
-    prompt: predict,
+    id: "dynamic-programming-1-fence",
+    prompt: {
+      id: "Tiang pagar berjajar dicat dengan k warna, dan tidak boleh ada tiga tiang berurutan yang warnanya sama. same adalah banyaknya cara yang dua tiang terakhirnya sewarna, diff yang lainnya. Satu tiang saja dihitung sebagai diff. Tulis semua output program, satu baris per console.log().",
+      en: "Fence posts in a row are painted with k colors, and no three posts in a row may have the same color. same counts the ways whose last two posts match, diff counts the others. A single post counts as diff. Write everything the program prints, one line per console.log().",
+    },
     ...varying(
-      [4, 7, 14],
-      (int) => {
-        const a = int(3, 5);
-        return [a, a + int(1, a - 1), int(14, 16)];
+      [3, 4],
+      (int) => [int(3, 10), int(4, 6)],
+      ([k, n]) => {
+        let same = 0;
+        let diff = k;
+        for (let i = 2; i <= n; i++) [same, diff] = [diff, (same + diff) * (k - 1)];
+        return {
+          explanation: {
+            id: `Tiang baru boleh sewarna dengan tiang sebelumnya hanya jika dua tiang terakhir tadi beda, jadi same baru adalah diff lama. Warna lain (k - 1 pilihan) boleh setelah keadaan apa pun. Totalnya ${same + diff}, bukan ${k ** n}, karena ${k ** n} ikut menghitung tiga tiang sewarna. Kesalahan umum adalah mengisi same dengan diff yang sudah baru.`,
+            en: `A new post may match the one before it only if the last two were different, so the new same is the old diff. Another color (k - 1 choices) may follow either case. The total is ${same + diff}, not ${k ** n}, because ${k ** n} also counts three matching posts. A common mistake is to fill same with the already updated diff.`,
+          },
+          task: {
+            type: "output",
+            code: `const k = ${k};
+let same = 0;
+let diff = k;
+for (let i = 2; i <= ${n}; i++) {
+  const before = diff;
+  diff = (same + diff) * (k - 1);
+  same = before;
+  console.log(i, same, diff);
+}
+console.log(same + diff);`,
+          },
+        };
       },
-      ([a, b, n]) => ({
-        explanation: {
-          id: `can[i] berarti total i bisa dibuat dari perangko ${a} dan ${b}. Total i bisa dibuat jika i - ${a} atau i - ${b} sudah bisa. Kesalahan umum adalah hanya menghitung kelipatan ${a} dan ${b}, lalu lupa campuran seperti ${a} + ${b} = ${a + b}.`,
-          en: `can[i] means the total i can be made from stamps of ${a} and ${b}. Total i is possible if i - ${a} or i - ${b} is already possible. A common mistake is to count only multiples of ${a} and ${b} and forget mixes such as ${a} + ${b} = ${a + b}.`,
-        },
-        task: {
-          type: "output",
-          code: `const can = [true];
-for (let i = 1; i <= ${n}; i++) {
-  can[i] = (i >= ${a} && can[i - ${a}]) || (i >= ${b} && can[i - ${b}]);
-  if (can[i]) console.log(i);
-}`,
-        },
-      }),
     ),
   },
   {
@@ -332,32 +342,32 @@ for (let i = 1; i <= 5; i++) {
   },
   {
     ...base,
-    id: "dynamic-programming-1-backward",
+    id: "dynamic-programming-1-keep",
     prompt: {
-      id: "Kamu naik tangga menuju anak tangga n dengan langkah 1 atau 2. Kali ini dp[i] adalah banyaknya cara dari anak tangga i sampai ke n, dengan dp[n] = 1, dp[n - 1] = 1, dan dp[i] = dp[i + 1] + dp[i + 2].",
-      en: "You climb to step n taking 1 or 2 steps at a time. This time dp[i] is the number of ways from step i up to n, with dp[n] = 1, dp[n - 1] = 1 and dp[i] = dp[i + 1] + dp[i + 2].",
+      id: "Tabel dp diisi dari indeks kecil ke besar. Kamu ingin mengganti tabel dengan beberapa variabel saja, dan hanya jawaban terakhir yang dibutuhkan.",
+      en: "A table dp is filled from low indexes to high. You want to replace the table with a few variables, and only the final answer is needed.",
     },
     choices: [
       {
-        prompt: { id: "Urutan pengisian yang benar", en: "The correct filling order" },
+        prompt: { id: "Untuk dp[i] = dp[i - 1] + dp[i - 3], berapa nilai sebelumnya yang harus disimpan?", en: "For dp[i] = dp[i - 1] + dp[i - 3], how many earlier values must be kept?" },
         options: [
-          { id: "i dari 0 naik ke n - 2", en: "i from 0 up to n - 2" },
-          { id: "i dari n - 2 turun ke 0", en: "i from n - 2 down to 0" },
-          { id: "urutan apa pun hasilnya sama", en: "any order gives the same result" },
+          { id: "2", en: "2" },
+          { id: "3", en: "3" },
+          { id: "1", en: "1" },
         ],
       },
       {
-        prompt: { id: "Sel yang berisi jawaban dari anak tangga 0", en: "The cell that answers for a start at step 0" },
+        prompt: { id: "Transition mana yang tidak cukup dengan jumlah variabel yang tetap?", en: "Which transition cannot work with a fixed number of variables?" },
         options: [
-          { id: "dp[n]", en: "dp[n]" },
-          { id: "dp[n - 2]", en: "dp[n - 2]" },
-          { id: "dp[0]", en: "dp[0]" },
+          { id: "dp[i] = Math.max(dp[i - 1], dp[i - 2] + x[i])", en: "dp[i] = Math.max(dp[i - 1], dp[i - 2] + x[i])" },
+          { id: "dp[i] = 2 * dp[i - 1] + 1", en: "dp[i] = 2 * dp[i - 1] + 1" },
+          { id: "dp[i] = dp[i - 1] + dp[Math.floor(i / 2)]", en: "dp[i] = dp[i - 1] + dp[Math.floor(i / 2)]" },
         ],
       },
     ],
     explanation: {
-      id: "Sel membaca dua sel di kanannya, jadi keduanya harus terisi dulu: isi dari indeks besar ke kecil. Karena state menghitung cara mulai dari i, jawabannya ada di dp[0], bukan dp[n].",
-      en: "A cell reads the two cells to its right, so those must be filled first: go from high indexes to low. The state counts ways starting at i, so the answer is in dp[0], not dp[n].",
+      id: "Yang disimpan adalah 3 nilai terakhir. dp[i - 2] tidak dipakai untuk dp[i], tetapi menjadi dp[i - 3] saat menghitung dp[i + 1]. Pada transition dengan dp[Math.floor(i / 2)], jarak ke sel yang dibaca makin jauh saat i membesar, jadi banyak nilai lama harus tetap disimpan.",
+      en: "The last 3 values must be kept. dp[i - 2] is not used for dp[i], but it becomes dp[i - 3] when computing dp[i + 1]. With dp[Math.floor(i / 2)], the cell that is read falls further behind as i grows, so many old values must stay.",
     },
     task: { type: "choice", answers: [1, 2] },
   },
@@ -483,6 +493,7 @@ console.log(dp[n]);`,
         { call: "maxProduct([-5])", expected: "-5", hidden: true },
         { call: "maxProduct([0, -2, 0])", expected: "0", hidden: true },
         { call: "maxProduct([-2, 3, -4])", expected: "24", hidden: true },
+        { call: "maxProduct([-2, -3, -3])", expected: "9", hidden: true },
       ],
     },
   },

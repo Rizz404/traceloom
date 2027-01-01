@@ -145,6 +145,7 @@ void main() {
   {
     ...base,
     id: "java-greedy-1-fill-bag",
+    version: 2,
     prompt: {
       id: "Sebuah tas memuat capacity kg. Setiap elemen goods adalah {hargaPerKg, kg}. Ada paling banyak 100 barang, dan semua angka, termasuk capacity, bulat dari 0 sampai 1000. Kamu boleh mengambil sebagian dari sebuah barang, dalam kg bulat. Tulis bestValue(goods, capacity) yang mengembalikan nilai total terbesar yang bisa dibawa. Tas boleh tidak penuh.",
       en: "A bag holds capacity kg. Every element of goods is {pricePerKg, kg}. There are at most 100 items, and all numbers, including capacity, are whole numbers from 0 to 1000. You may take part of an item, in whole kg. Write bestValue(goods, capacity), which returns the largest total value you can carry. The bag does not have to be full.",
@@ -177,6 +178,7 @@ void main() {
         { call: "bestValue(new int[][]{{9, 4}}, 0)", expected: "0", hidden: true },
         { call: "bestValue(new int[][]{{5, 2}, {5, 2}, {1, 9}}, 5)", expected: "21", hidden: true },
         { call: "bestValue(new int[][]{{1, 1}, {10, 0}, {6, 8}}, 3)", expected: "18", hidden: true },
+        { call: "bestValue(new int[][]{{2, 20}, {10, 1}}, 1)", expected: "10", hidden: true },
       ],
     },
   },
@@ -316,8 +318,8 @@ void main() {
       en: "Every child wants one cookie at least as large as their number in greed. Fill in the variables right after the given line has run.",
     },
     explanation: {
-      id: "Kue dicoba dari yang terkecil untuk anak yang permintaannya paling kecil. Kue 3 terlalu kecil, 6 untuk anak 5, 7 untuk anak 7, 8 terlalu kecil untuk 9, lalu 10 untuk anak 9. Dengan begitu kue besar tidak terbuang untuk anak yang mudah puas.",
-      en: "Cookies are tried from the smallest for the child who asks the least. Cookie 3 is too small, 6 goes to child 5, 7 to child 7, 8 is too small for 9, and 10 goes to child 9. This way large cookies are not wasted on children who are easy to please.",
+      id: "Kue dicoba dari yang terkecil untuk anak yang permintaannya paling kecil. Kue 3 terlalu kecil. Kue 6 untuk anak yang minta 5 dan kue 7 untuk yang minta 7. Kue 8 terlalu kecil untuk yang minta 9, jadi anak itu mendapat kue 10. Dengan begitu kue besar tidak terbuang untuk anak yang mudah puas.",
+      en: "Cookies are tried from the smallest for the child who asks the least. Cookie 3 is too small. Cookie 6 goes to the child who wants 5 and cookie 7 to the one who wants 7. Cookie 8 is too small for the one who wants 9, so that child gets cookie 10. This way large cookies are not wasted on children who are easy to please.",
     },
     task: {
       type: "trace",
@@ -438,6 +440,7 @@ void main() {
         { call: "fewestBoats(new int[]{6}, 6)", expected: "1", hidden: true },
         { call: "fewestBoats(new int[]{4, 4, 4}, 8)", expected: "2", hidden: true },
         { call: "fewestBoats(new int[]{8, 2, 8, 2, 8}, 10)", expected: "3", hidden: true },
+        { call: "fewestBoats(new int[]{6, 4, 3, 5}, 9)", expected: "2", hidden: true },
       ],
     },
   },

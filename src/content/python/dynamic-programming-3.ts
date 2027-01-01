@@ -1,6 +1,11 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "dynamic-programming-3" };
+const predict = {
+  id: "Tulis semua output program, satu baris per print().",
+  en: "Write everything the program prints, one line per print().",
+};
 
 const questions: Question[] = [
   {
@@ -154,6 +159,7 @@ print(*down)`,
   {
     ...base,
     id: "python-dynamic-programming-3-increasing",
+    version: 2,
     prompt: {
       id: "longest_rise(xs) harus mengembalikan panjang subsequence terpanjang yang naik tegas (setiap nilai lebih besar dari sebelumnya). Elemennya tidak perlu bersebelahan. xs boleh kosong. Waktunya harus O(n²) atau lebih baik.",
       en: "longest_rise(xs) must return the length of the longest strictly increasing subsequence (each value larger than the one before). The elements need not be adjacent. xs may be empty. It must run in O(n²) or better.",
@@ -185,7 +191,318 @@ print(*down)`,
         { call: "longest_rise([])", expected: "0", hidden: true },
         { call: "longest_rise([2, 2, 2])", expected: "1", hidden: true },
         { call: "longest_rise([-5, -1, -3, 0])", expected: "3", hidden: true },
+        { call: "longest_rise([10, 1, 2, 3])", expected: "3", hidden: true },
         { call: "longest_rise(list(range(40)))", expected: "40", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-dynamic-programming-3-zero-start",
+    prompt: {
+      id: "Program ini seharusnya mencetak jumlah koin paling sedikit untuk membentuk 15 dari koin 4 dan 7. Tiap koin boleh dipakai berkali-kali.",
+      en: "This program should print the fewest coins that make 15 from coins of 4 and 7. Each coin may be used many times.",
+    },
+    code: `coins = [4, 7]
+amount = 15
+dp = [0] * (amount + 1)
+for total in range(1, amount + 1):
+    for coin in coins:
+        if coin <= total:
+            dp[total] = min(dp[total], dp[total - coin] + 1)
+print(dp[amount])`,
+    choices: [
+      {
+        prompt: { id: "Apa yang dicetak?", en: "What does it print?" },
+        options: [
+          { id: "0", en: "0" },
+          { id: "3", en: "3" },
+          { id: "1", en: "1" },
+        ],
+      },
+      {
+        prompt: { id: "Perbaikan yang benar", en: "The right fix" },
+        options: [
+          { id: "jalankan total dari amount turun ke 1", en: "run total from amount down to 1" },
+          { id: "isi sel 1 sampai amount dengan amount + 1", en: "fill cells 1 to amount with amount + 1" },
+          { id: "isi dp[0] dengan 1", en: "set dp[0] to 1" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Semua sel mulai dari 0, dan 0 selalu lebih kecil daripada \`dp[total - coin] + 1\`, jadi tidak ada sel yang berubah. Untuk minimum, sel yang belum punya jawaban harus mulai dari nilai besar. \`amount + 1\` cukup besar, karena jawaban yang sah paling banyak memakai amount koin. Setelah diperbaiki hasilnya 3 (7 + 4 + 4).",
+      en: "Every cell starts at 0, and 0 is always smaller than \`dp[total - coin] + 1\`, so no cell ever changes. For a minimum, a cell without an answer must start at a large value. \`amount + 1\` is large enough, because a real answer uses at most amount coins. After the fix the result is 3 (7 + 4 + 4).",
+    },
+    task: { type: "choice", answers: [0, 1] },
+  },
+  {
+    ...base,
+    id: "python-dynamic-programming-3-exact-fill",
+    prompt: predict,
+    ...varying(
+      [4, 7],
+      (int) => {
+        const a = int(2, 9);
+        return [a, a + int(1, 9)];
+      },
+      ([a, b]) => ({
+        explanation: {
+          id: `\`at_most[c]\` boleh menyisakan ruang kosong, sedangkan \`exact[c]\` hanya untuk berat yang pas c. Tanda -1 berarti mustahil dan tidak boleh disambung. Dengan berat 3 dan 4, hanya 0, 3, 4, dan 7 yang bisa pas. Maka \`exact[8]\` tetap -1 walaupun \`at_most[8]\` bernilai ${a + b}.`,
+          en: `\`at_most[c]\` may leave empty space, while \`exact[c]\` is only for a weight of exactly c. The mark -1 means impossible and must not be extended. With weights 3 and 4, only 0, 3, 4 and 7 can be filled exactly. So \`exact[8]\` stays -1 even though \`at_most[8]\` is ${a + b}.`,
+        },
+        task: {
+          type: "output",
+          code: `items = [(3, ${a}), (4, ${b})]
+at_most = [0] * 9
+exact = [0] + [-1] * 8
+for w, v in items:
+    for c in range(8, w - 1, -1):
+        at_most[c] = max(at_most[c], at_most[c - w] + v)
+        if exact[c - w] >= 0:
+            exact[c] = max(exact[c], exact[c - w] + v)
+print(*at_most)
+print(*exact)`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-dynamic-programming-3-orders",
+    prompt: predict,
+    ...varying(
+      [2, 4, 6],
+      (int) => {
+        const x = int(2, 3);
+        return [x, int(x + 1, 5), int(5, 9)];
+      },
+      ([x, y, total]) => {
+        const combos = [1];
+        for (let t = 1; t <= total; t++) combos[t] = 0;
+        const orders = [...combos];
+        for (const coin of [1, x, y]) for (let t = coin; t <= total; t++) combos[t] += combos[t - coin];
+        for (let t = 1; t <= total; t++) for (const coin of [1, x, y]) if (coin <= t) orders[t] += orders[t - coin];
+        return {
+          explanation: {
+            id: `Jika koin ada di loop luar, semua pemakaian satu koin selesai sebelum koin berikutnya, sehingga tiap campuran dihitung sekali: ${combos[total]}. Jika total ada di loop luar, setiap koin boleh jadi koin terakhir, sehingga 1 lalu ${x} dan ${x} lalu 1 dihitung terpisah: ${orders[total]}.`,
+            en: `With the coins in the outer loop, one coin is finished before the next one starts, so each mix is counted once: ${combos[total]}. With the total in the outer loop, any coin may be the last one, so 1 then ${x} and ${x} then 1 are counted separately: ${orders[total]}.`,
+          },
+          task: {
+            type: "output",
+            code: `coins = [1, ${x}, ${y}]
+first = [1] + [0] * ${total}
+second = [1] + [0] * ${total}
+for coin in coins:
+    for t in range(coin, ${total + 1}):
+        first[t] += first[t - coin]
+for t in range(1, ${total + 1}):
+    for coin in coins:
+        if coin <= t:
+            second[t] += second[t - coin]
+print(first[${total}])
+print(second[${total}])`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "python-dynamic-programming-3-common-trace",
+    prompt: {
+      id: "dp[i][j] adalah panjang common subsequence terpanjang dari i karakter pertama a dan j karakter pertama b. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis tabel seperti [[0, 0], [0, 1]].",
+      en: "dp[i][j] is the length of the longest common subsequence of the first i characters of a and the first j of b. Fill in the variables right after the given line has run. Write tables like [[0, 0], [0, 1]].",
+    },
+    explanation: {
+      id: "Saat karakternya sama, sel mengambil diagonal kiri atas lalu tambah 1. Saat berbeda, sel menyalin yang lebih besar dari atas atau kiri. Baris tabel akhirnya 0 0 0 0, lalu 0 0 1 1, lalu 0 0 1 2, lalu 0 1 1 2.",
+      en: "When the characters match, a cell takes the upper left diagonal plus 1. When they differ, it copies the larger of above and left. The final rows are 0 0 0 0, then 0 0 1 1, then 0 0 1 2, then 0 1 1 2.",
+    },
+    task: {
+      type: "trace",
+      code: `a = "ant"
+b = "tan"
+dp = [[0] * 4 for _ in range(4)]
+for i in range(1, 4):
+    for j in range(1, 4):
+        same = a[i - 1] == b[j - 1]
+        dp[i][j] = dp[i - 1][j - 1] + 1 if same else max(dp[i - 1][j], dp[i][j - 1])`,
+      checkpoints: [
+        { line: 7, visit: 2, variables: ["i", "j", "dp"] },
+        { line: 7, visit: 6, variables: ["i", "j", "dp"] },
+        { line: 7, visit: 8, variables: ["i", "j", "dp"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-dynamic-programming-3-which-items",
+    prompt: predict,
+    ...varying(
+      [3, 4, 5],
+      (int) => {
+        const a = int(3, 6);
+        const b = a + int(1, 3);
+        return [a, b, b + int(1, a - 1)];
+      },
+      ([a, b, c]) => ({
+        explanation: {
+          id: `Baris \`rows[i]\` berisi nilai terbaik memakai i barang pertama. Jika \`rows[i][left]\` berbeda dari baris di atasnya, barang i - 1 pasti diambil, lalu \`left\` berkurang sebesar beratnya. Di sini barang 0 dan 1 bernilai ${a + b}, lebih besar daripada barang 2 yang bernilai ${c}, jadi barang 2 dilewati walaupun nilainya paling besar sendirian.`,
+          en: `Row \`rows[i]\` holds the best values using the first i items. If \`rows[i][left]\` differs from the row above, item i - 1 must have been taken, and \`left\` shrinks by its weight. Here items 0 and 1 are worth ${a + b}, more than the ${c} of item 2, so item 2 is skipped although it has the largest value on its own.`,
+        },
+        task: {
+          type: "output",
+          code: `weights = [2, 3, 4]
+values = [${a}, ${b}, ${c}]
+rows = [[0] * 6]
+for i in range(3):
+    row = rows[i].copy()
+    for cap in range(weights[i], 6):
+        row[cap] = max(row[cap], rows[i][cap - weights[i]] + values[i])
+    rows.append(row)
+left = 5
+for i in range(3, 0, -1):
+    if rows[i][left] != rows[i - 1][left]:
+        print(i - 1)
+        left -= weights[i - 1]
+print(rows[3][5])`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-dynamic-programming-3-two-limits",
+    prompt: {
+      id: "Knapsack biasa (tiap barang sekali) mendapat aturan baru: setiap barang punya berat dan volume, dan tas punya batas berat W serta batas volume V. Ada n barang.",
+      en: "A normal knapsack (each item once) gets a new rule: every item has a weight and a volume, and the bag has a weight limit W and a volume limit V. There are n items.",
+    },
+    choices: [
+      {
+        prompt: { id: "State yang cukup (setelah memproses beberapa barang)", en: "A state that is enough (after some items are processed)" },
+        options: [
+          { id: "best[w + v]: jumlah berat dan volume", en: "best[w + v]: weight and volume added together" },
+          { id: "best[w][v]: batas berat dan batas volume", en: "best[w][v]: weight limit and volume limit" },
+          { id: "best[w] saja, karena berat paling penting", en: "best[w] only, because weight matters most" },
+        ],
+      },
+      {
+        prompt: { id: "Waktu untuk mengisi tabel itu", en: "Time to fill that table" },
+        options: [
+          { id: "O(n × (W + V))", en: "O(n × (W + V))" },
+          { id: "O(W × V)", en: "O(W × V)" },
+          { id: "O(n × W × V)", en: "O(n × W × V)" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Sisa ruang ditentukan oleh dua angka yang tidak bisa saling menggantikan. Sisa berat 5 dan volume 1 berbeda dari sisa berat 1 dan volume 5, padahal jumlahnya sama. Tiap barang memperbarui sekitar W × V sel, sehingga totalnya O(n × W × V).",
+      en: "The room left is set by two numbers that cannot replace each other. Weight 5 and volume 1 left is not the same as weight 1 and volume 5 left, although the sums are equal. Each item updates about W × V cells, so the total is O(n × W × V).",
+    },
+    task: { type: "choice", answers: [1, 2] },
+  },
+  {
+    ...base,
+    id: "python-dynamic-programming-3-count-picks",
+    prompt: {
+      id: "ways[j] adalah banyaknya cara memilih j huruf pertama target, sesuai urutan, dari huruf word yang sudah dibaca. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 0, 0].",
+      en: "ways[j] is the number of ways to pick the first j letters of target, in order, from the letters of word read so far. Fill in the variables right after the given line has run. Write lists like [1, 0, 0].",
+    },
+    explanation: {
+      id: "Saat huruf cocok, cara yang memakainya ditambahkan ke cara yang melewatinya: `ways[j] += ways[j - 1]`. Loop `j` turun agar satu huruf tidak dipakai dua kali. Setelah empat huruf x, `ways` menjadi [1, 4, 6]: ada 6 pasangan.",
+      en: "When a letter matches, the ways that use it are added to the ways that skip it: `ways[j] += ways[j - 1]`. The loop over `j` goes down so one letter is not used twice. After four letters x, `ways` is [1, 4, 6]: there are 6 pairs.",
+    },
+    task: {
+      type: "trace",
+      code: `word = "xxoxx"
+target = "xx"
+ways = [1, 0, 0]
+for i in range(len(word)):
+    for j in range(2, 0, -1):
+        if word[i] == target[j - 1]:
+            ways[j] += ways[j - 1]`,
+      checkpoints: [
+        { line: 7, visit: 4, variables: ["i", "j", "ways"] },
+        { line: 7, visit: 5, variables: ["i", "j", "ways"] },
+        { line: 7, visit: 7, variables: ["i", "j", "ways"] },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-dynamic-programming-3-equal-split",
+    prompt: {
+      id: "can_split(nums) harus mengembalikan True jika semua angka bisa dibagi ke dua kelompok dengan total yang sama, setiap angka masuk tepat satu kelompok. List kosong hasilnya True. Ada paling banyak 50 angka bulat dari 1 sampai 50. Waktunya harus O(banyak angka × total).",
+      en: "can_split(nums) must return True when all numbers can be divided into two groups with the same total, each number going into exactly one group. An empty list gives True. There are at most 50 whole numbers from 1 to 50. It must run in O(count of numbers × total).",
+    },
+    starter: `def can_split(nums):
+    return False`,
+    solution: `def can_split(nums):
+    total = sum(nums)
+    if total % 2 != 0:
+        return False
+    half = total // 2
+    can = [True] + [False] * half
+    for x in nums:
+        for s in range(half, x - 1, -1):
+            if can[s - x]:
+                can[s] = True
+    return can[half]`,
+    explanation: {
+      id: "Total harus genap, lalu cukup cari satu kelompok bertotal setengahnya. `can[s]` berarti total s bisa dibuat, dan `s` berjalan turun agar tiap angka dipakai sekali. Membagi angka dari yang terbesar ke kelompok yang lebih ringan bisa gagal.",
+      en: "The total must be even, and then one group with half of it is enough. `can[s]` means the total s can be made, and `s` goes downward so each number is used once. Handing out numbers from the largest to the lighter group can fail.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "can_split([1, 5, 11, 5])", expected: "True" },
+        { call: "can_split([3, 3, 2, 2, 2])", expected: "True" },
+        { call: "can_split([1, 2, 5])", expected: "False" },
+        { call: "can_split([])", expected: "True", hidden: true },
+        { call: "can_split([7])", expected: "False", hidden: true },
+        { call: "can_split([5, 4, 4, 3, 2, 2])", expected: "True", hidden: true },
+        { call: "can_split([2] * 41)", expected: "False", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-dynamic-programming-3-rod",
+    prompt: {
+      id: "Sebatang logam sepanjang length dipotong menjadi potongan bulat. prices[i] adalah harga potongan sepanjang i + 1, dan satu panjang boleh dijual berkali-kali. best_price(prices, length) harus mengembalikan total harga terbesar. prices punya 1 sampai 10 harga dari 0 sampai 1000, dan 0 ≤ length ≤ 60. Untuk length 0 hasilnya 0. Waktunya harus O(length × banyak harga). Kode awal salah untuk sebagian input. Perbaiki.",
+      en: "A metal rod of the given length is cut into whole pieces. prices[i] is the price of a piece of length i + 1, and one length may be sold many times. best_price(prices, length) must return the largest total price. prices has 1 to 10 prices from 0 to 1000, and 0 ≤ length ≤ 60. For length 0 the result is 0. It must run in O(length × number of prices). The starting code is wrong for some inputs. Fix it.",
+    },
+    starter: `def best_price(prices, length):
+    left = length
+    total = 0
+    while left > 0:
+        pick = 1
+        for size in range(2, min(len(prices), left) + 1):
+            if prices[size - 1] * pick > prices[pick - 1] * size:
+                pick = size
+        total += prices[pick - 1]
+        left -= pick
+    return total`,
+    solution: `def best_price(prices, length):
+    best = [0]
+    for n in range(1, length + 1):
+        top = 0
+        for size in range(1, min(len(prices), n) + 1):
+            top = max(top, best[n - size] + prices[size - 1])
+        best.append(top)
+    return best[length]`,
+    explanation: {
+      id: "Kode awal greedy: ia selalu memotong ukuran dengan harga per panjang tertinggi, lalu sisanya bisa bernilai rendah. `best[n]` mencoba setiap ukuran sebagai potongan terakhir dan menambahkan `best[n - size]`. Karena ukuran boleh berulang, tiap panjang boleh memakai semua ukuran.",
+      en: "The starting code is greedy: it always cuts the size with the highest price per length, and the rest may then be worth little. `best[n]` tries every size as the last piece and adds `best[n - size]`. Sizes may repeat, so every length may use all of them.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "best_price([1, 5, 8, 9], 4)", expected: "10" },
+        { call: "best_price([2, 5], 4)", expected: "10" },
+        { call: "best_price([1], 0)", expected: "0", hidden: true },
+        { call: "best_price([4], 3)", expected: "12", hidden: true },
+        { call: "best_price([1, 10, 16], 4)", expected: "20", hidden: true },
+        { call: "best_price([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 60)", expected: "60", hidden: true },
       ],
     },
   },

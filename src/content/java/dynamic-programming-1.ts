@@ -227,31 +227,40 @@ const questions: Question[] = [
   },
   {
     ...base,
-    id: "java-dynamic-programming-1-stamps",
-    prompt: predict,
+    id: "java-dynamic-programming-1-fence",
+    prompt: {
+      id: "Tiang pagar berjajar dicat dengan k warna, dan tidak boleh ada tiga tiang berurutan yang warnanya sama. same adalah banyaknya cara yang dua tiang terakhirnya sewarna, diff yang lainnya. Satu tiang saja dihitung sebagai diff. Tulis semua output program, satu baris per IO.println().",
+      en: "Fence posts in a row are painted with k colors, and no three posts in a row may have the same color. same counts the ways whose last two posts match, diff counts the others. A single post counts as diff. Write everything the program prints, one line per IO.println().",
+    },
     ...varying(
-      [5, 7, 16],
-      (int) => {
-        const a = int(3, 5);
-        return [a, a + int(1, a - 1), int(14, 16)];
-      },
-      ([a, b, n]) => ({
-        explanation: {
-          id: `\`can[i]\` berarti total i bisa dibuat dari perangko ${a} dan ${b}. Total i bisa dibuat jika i - ${a} atau i - ${b} sudah bisa. Kesalahan umum adalah hanya menghitung kelipatan ${a} dan ${b}, lalu lupa campuran seperti ${a} + ${b} = ${a + b}.`,
-          en: `\`can[i]\` means the total i can be made from stamps of ${a} and ${b}. Total i is possible if i - ${a} or i - ${b} is already possible. A common mistake is to count only multiples of ${a} and ${b} and forget mixes such as ${a} + ${b} = ${a + b}.`,
-        },
-        task: {
-          type: "output",
-          code: `void main() {
-    boolean[] can = new boolean[${n + 1}];
-    can[0] = true;
-    for (int i = 1; i <= ${n}; i++) {
-        can[i] = (i >= ${a} && can[i - ${a}]) || (i >= ${b} && can[i - ${b}]);
-        if (can[i]) IO.println(i);
+      [5, 4],
+      (int) => [int(3, 10), int(4, 6)],
+      ([k, n]) => {
+        let same = 0;
+        let diff = k;
+        for (let i = 2; i <= n; i++) [same, diff] = [diff, (same + diff) * (k - 1)];
+        return {
+          explanation: {
+            id: `Tiang baru boleh sewarna dengan tiang sebelumnya hanya jika dua tiang terakhir tadi beda, jadi \`same\` baru adalah \`diff\` lama. Warna lain (k - 1 pilihan) boleh setelah keadaan apa pun. Totalnya ${same + diff}, bukan ${k ** n}, karena ${k ** n} ikut menghitung tiga tiang sewarna. Kesalahan umum adalah mengisi \`same\` dengan \`diff\` yang sudah baru.`,
+            en: `A new post may match the one before it only if the last two were different, so the new \`same\` is the old \`diff\`. Another color (k - 1 choices) may follow either case. The total is ${same + diff}, not ${k ** n}, because ${k ** n} also counts three matching posts. A common mistake is to fill \`same\` with the already updated \`diff\`.`,
+          },
+          task: {
+            type: "output",
+            code: `void main() {
+    int k = ${k};
+    int same = 0;
+    int diff = k;
+    for (int i = 2; i <= ${n}; i++) {
+        int before = diff;
+        diff = (same + diff) * (k - 1);
+        same = before;
+        IO.println(i + " " + same + " " + diff);
     }
+    IO.println(same + diff);
 }`,
-        },
-      }),
+          },
+        };
+      },
     ),
   },
   {
@@ -355,34 +364,34 @@ const questions: Question[] = [
   },
   {
     ...base,
-    id: "java-dynamic-programming-1-backward",
+    id: "java-dynamic-programming-1-keep",
     prompt: {
-      id: "Kamu naik tangga menuju anak tangga n dengan langkah 1 atau 2. Kali ini dp[i] adalah banyaknya cara dari anak tangga i sampai ke n, dengan dp[n] = 1, dp[n - 1] = 1, dan dp[i] = dp[i + 1] + dp[i + 2].",
-      en: "You climb to step n taking 1 or 2 steps at a time. This time dp[i] is the number of ways from step i up to n, with dp[n] = 1, dp[n - 1] = 1 and dp[i] = dp[i + 1] + dp[i + 2].",
+      id: "Tabel dp diisi dari indeks kecil ke besar. Kamu ingin mengganti tabel dengan beberapa variabel saja, dan hanya jawaban terakhir yang dibutuhkan.",
+      en: "A table dp is filled from low indexes to high. You want to replace the table with a few variables, and only the final answer is needed.",
     },
     choices: [
       {
-        prompt: { id: "Loop yang benar", en: "The correct loop" },
+        prompt: { id: "Untuk dp[i] = dp[i - 2] + dp[i - 3], berapa nilai sebelumnya yang harus disimpan?", en: "For dp[i] = dp[i - 2] + dp[i - 3], how many earlier values must be kept?" },
         options: [
-          { id: "for (int i = 0; i <= n - 2; i++)", en: "for (int i = 0; i <= n - 2; i++)" },
-          { id: "for (int i = n - 2; i > 0; i--)", en: "for (int i = n - 2; i > 0; i--)" },
-          { id: "for (int i = n - 2; i >= 0; i--)", en: "for (int i = n - 2; i >= 0; i--)" },
+          { id: "2", en: "2" },
+          { id: "1", en: "1" },
+          { id: "3", en: "3" },
         ],
       },
       {
-        prompt: { id: "Sel yang berisi jawaban dari anak tangga 0", en: "The cell that answers for a start at step 0" },
+        prompt: { id: "Transition mana yang tidak cukup dengan jumlah variabel yang tetap?", en: "Which transition cannot work with a fixed number of variables?" },
         options: [
-          { id: "dp[0]", en: "dp[0]" },
-          { id: "dp[n]", en: "dp[n]" },
-          { id: "dp[n - 2]", en: "dp[n - 2]" },
+          { id: "dp[i] = Math.max(dp[i - 1], dp[i - 2] + x[i])", en: "dp[i] = Math.max(dp[i - 1], dp[i - 2] + x[i])" },
+          { id: "dp[i] = dp[i - 1] + dp[i / 2]", en: "dp[i] = dp[i - 1] + dp[i / 2]" },
+          { id: "dp[i] = 2 * dp[i - 1] + 1", en: "dp[i] = 2 * dp[i - 1] + 1" },
         ],
       },
     ],
     explanation: {
-      id: "Sel membaca dua sel di kanannya, jadi isi dari indeks besar ke kecil, sampai 0 ikut terisi (`i >= 0`). Loop naik membaca sel yang masih 0. Karena state menghitung cara mulai dari i, jawabannya di `dp[0]`.",
-      en: "A cell reads the two cells to its right, so go from high indexes to low, down to and including 0 (`i >= 0`). An upward loop reads cells that are still 0. The state counts ways starting at i, so the answer is in `dp[0]`.",
+      id: "Yang disimpan adalah 3 nilai terakhir. `dp[i - 1]` tidak dipakai untuk `dp[i]`, tetapi menjadi `dp[i - 2]` saat menghitung `dp[i + 1]`. Pada transition dengan `dp[i / 2]`, jarak ke sel yang dibaca makin jauh saat i membesar, jadi banyak nilai lama harus tetap disimpan.",
+      en: "The last 3 values must be kept. `dp[i - 1]` is not used for `dp[i]`, but it becomes `dp[i - 2]` when computing `dp[i + 1]`. With `dp[i / 2]`, the cell that is read falls further behind as i grows, so many old values must stay.",
     },
-    task: { type: "choice", answers: [2, 0] },
+    task: { type: "choice", answers: [2, 1] },
   },
   {
     ...base,
@@ -509,6 +518,7 @@ const questions: Question[] = [
         { call: "maxProduct(new int[]{-5})", expected: "-5L", hidden: true },
         { call: "maxProduct(new int[]{0, -2, 0})", expected: "0L", hidden: true },
         { call: "maxProduct(new int[]{-2, 3, -4})", expected: "24L", hidden: true },
+        { call: "maxProduct(new int[]{-2, -3, -3})", expected: "9L", hidden: true },
       ],
     },
   },

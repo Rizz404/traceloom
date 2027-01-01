@@ -1,7 +1,40 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "shortest-path-1" };
 const options = (...texts: string[]) => texts.map((text) => ({ id: text, en: text }));
+
+/** A Go program with the priority queue of the lesson, ordered by distance and then by node. */
+const withQueue = (main: string) => `package main
+
+import (
+	"container/heap"
+	"fmt"
+)
+
+type Entry struct {
+	dist, node int
+}
+
+type Queue []Entry
+
+func (q Queue) Len() int { return len(q) }
+func (q Queue) Less(i, j int) bool {
+	return q[i].dist < q[j].dist || q[i].dist == q[j].dist && q[i].node < q[j].node
+}
+func (q Queue) Swap(i, j int) { q[i], q[j] = q[j], q[i] }
+func (q *Queue) Push(x any)   { *q = append(*q, x.(Entry)) }
+
+func (q *Queue) Pop() any {
+	old := *q
+	last := old[len(old)-1]
+	*q = old[:len(old)-1]
+	return last
+}
+
+func main() {
+${main}
+}`;
 
 const questions: Question[] = [
   {
@@ -252,6 +285,438 @@ func main() {
         { call: "cheapestPath(1, [][]int{}, 0, 0)", expected: "[]int{0}", hidden: true },
         { call: "cheapestPath(3, [][]int{{0, 1, 1}, {1, 2, 1}}, 2, 0)", expected: "[]int{}", hidden: true },
         { call: "cheapestPath(5, [][]int{{4, 0, 10}, {4, 2, 1}, {2, 3, 1}, {3, 0, 1}, {0, 1, 1}}, 4, 1)", expected: "[]int{4, 2, 3, 0, 1}", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-shortest-path-1-walk-back",
+    prompt: {
+      id: "Edge {source, target, weight} berarah dan selalu dari nomor kecil ke nomor besar, jadi satu kali relaxation menurut urutan slice sudah cukup. Tulis semua output program, satu baris per fmt.Println().",
+      en: "Edge {source, target, weight} is directed and always goes from a smaller to a larger number, so one pass of relaxation in slice order is enough. Write everything the program prints, one line per fmt.Println().",
+    },
+    ...varying(
+      [2, 4, 3, 2, 3, 13],
+      (int) => {
+        const a = int(1, 3);
+        const b = a + int(1, 2);
+        const d = int(1, 2);
+        const e = int(2, 4);
+        return [a, b, d + b - a + int(1, 3), d, e, b + d + e + int(1, 4)];
+      },
+      ([a, b, c, d, e, f]) => ({
+        explanation: {
+          id: `Node 3 mula-mula dicatat lewat node 1 dengan jarak ${a + c}, lalu diganti lewat node 2 dengan ${b + d}. Node 4 mula-mula ${f} lewat edge langsung, lalu menjadi ${b + d + e}. Loop terakhir berjalan mundur mengikuti \`prev\`, jadi tujuan dicetak lebih dulu. Node 1 tidak ada di jalur, walaupun edge dari 0 ke 1 lebih murah daripada edge dari 0 ke 2.`,
+          en: `Node 3 is first recorded through node 1 with distance ${a + c}, then replaced through node 2 with ${b + d}. Node 4 is first ${f} through the direct edge, then becomes ${b + d + e}. The last loop walks backward along \`prev\`, so the target is printed first. Node 1 is not on the path, although the edge from 0 to 1 is cheaper than the edge from 0 to 2.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+func main() {
+	edges := [][3]int{{0, 1, ${a}}, {0, 2, ${b}}, {0, 4, ${f}}, {1, 3, ${c}}, {2, 3, ${d}}, {3, 4, ${e}}}
+	dist := []int{0, 1000, 1000, 1000, 1000}
+	prev := []int{-1, -1, -1, -1, -1}
+	for _, edge := range edges {
+		source, target, weight := edge[0], edge[1], edge[2]
+		if dist[source]+weight < dist[target] {
+			dist[target] = dist[source] + weight
+			prev[target] = source
+		}
+	}
+	for v := 4; v != -1; v = prev[v] {
+		fmt.Println(v, dist[v])
+	}
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-shortest-path-1-stop-early",
+    prompt: {
+      id: "Edge berarah: A -> B (5), A -> G (40), B -> C (6), B -> G (25), C -> G (7). Kita hanya perlu jarak dari A ke G. Jarak berapa yang dilaporkan oleh dua cara berhenti ini?",
+      en: "Directed edges: A -> B (5), A -> G (40), B -> C (6), B -> G (25), C -> G (7). We only need the distance from A to G. What distance do these two ways of stopping report?",
+    },
+    choices: [
+      {
+        prompt: {
+          id: "Berhenti saat entry G keluar lewat heap.Pop",
+          en: "Stop when the entry of G comes out of heap.Pop",
+        },
+        options: options("18", "30", "40"),
+      },
+      {
+        prompt: { id: "Berhenti begitu G pertama kali di-heap.Push", en: "Stop as soon as G is first given to heap.Push" },
+        options: options("40", "30", "18"),
+      },
+    ],
+    explanation: {
+      id: "G dimasukkan dengan 40 saat A diproses, lalu dengan 30 lewat B dan 18 lewat C. Jarak baru final saat entry G keluar dari queue, bukan saat dimasukkan. Saat itu semua node yang lebih dekat sudah diproses.",
+      en: "G is pushed with 40 when A is processed, then with 30 through B and 18 through C. A distance is final when the entry of G comes out of the queue, not when it is pushed. By then every nearer node has been processed.",
+    },
+    task: { type: "choice", answers: [0, 0] },
+  },
+  {
+    ...base,
+    id: "go-shortest-path-1-small-infinity",
+    prompt: {
+      id: "Program ini memakai angka far sebagai tanda belum tercapai. Edge {source, target, weight} berarah. Tulis semua output program, satu baris per fmt.Println().",
+      en: "This program uses the number far to mean not reached yet. Edge {source, target, weight} is directed. Write everything the program prints, one line per fmt.Println().",
+    },
+    ...varying(
+      [80, 17, 14, 55],
+      (int) => {
+        const far = int(5, 9) * 10;
+        const a = int(10, 20);
+        const b = int(10, 20);
+        return [far, a, b, far - a - b + int(1, 15)];
+      },
+      ([far, a, b, c]) => ({
+        explanation: {
+          id: `Node 1 dan 2 mendapat ${a} dan ${a + b}. Jalur ke node 3 berbobot ${a + b + c}, tetapi \`${a + b + c} < ${far}\` bernilai false, jadi jaraknya tidak pernah diganti dan dicetak -1 seperti node 4. Tanda tak hingga harus lebih besar dari jalur mana pun, misalnya \`math.MaxInt\` yang tidak pernah ditambah bobot.`,
+          en: `Nodes 1 and 2 get ${a} and ${a + b}. The path to node 3 weighs ${a + b + c}, but \`${a + b + c} < ${far}\` is false, so its distance is never replaced and -1 is printed, as for node 4. The mark for infinity must be larger than any path, for example \`math.MaxInt\` that no weight is ever added to.`,
+        },
+        task: {
+          type: "output",
+          code: `package main
+
+import "fmt"
+
+func main() {
+	far := ${far}
+	dist := []int{0, far, far, far, far}
+	edges := [][3]int{{0, 1, ${a}}, {1, 2, ${b}}, {2, 3, ${c}}}
+	for _, edge := range edges {
+		cost := dist[edge[0]] + edge[2]
+		if cost < dist[edge[1]] {
+			dist[edge[1]] = cost
+		}
+	}
+	for v := 1; v < 5; v++ {
+		if dist[v] == far {
+			fmt.Println(v, -1)
+		} else {
+			fmt.Println(v, dist[v])
+		}
+	}
+}`,
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-shortest-path-1-stale-entries",
+    prompt: {
+      id: "Program ini menjalankan Dijkstra dengan priority queue dari container/heap. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+      en: "This program runs Dijkstra with a priority queue from container/heap. Fill in the variables right after the given line has run.",
+    },
+    ...varying(
+      [3, 2, 6, 3, 6],
+      (int) => {
+        const b = int(1, 4);
+        const c = int(2, 4);
+        const gap = int(1, 3);
+        const e = gap + int(1, 3);
+        return [b, c, b + c + gap, e, c + e + int(1, 4)];
+      },
+      ([b, c, a, e, d]) => ({
+        explanation: {
+          id: `Node 1 masuk queue dua kali, dengan ${a} lalu ${b + c}. Node 3 juga dua kali, dengan ${b + d} lalu ${b + c + e}. Entry yang lebih mahal keluar belakangan dan dilewati: jarak ${a} dan ${b + d}. Karena itu \`skipped\` menjadi 2.`,
+          en: `Node 1 enters the queue twice, with ${a} and then ${b + c}. Node 3 also enters twice, with ${b + d} and then ${b + c + e}. The more expensive entry comes out later and is skipped: distances ${a} and ${b + d}. That is why \`skipped\` becomes 2.`,
+        },
+        task: {
+          type: "trace",
+          code: withQueue(`	graph := [][][2]int{{{1, ${a}}, {2, ${b}}}, {{3, ${e}}}, {{1, ${c}}, {3, ${d}}}, {}}
+	dist := []int{0, 1000, 1000, 1000}
+	queue := &Queue{{0, 0}}
+	skipped := 0
+	for queue.Len() > 0 {
+		entry := heap.Pop(queue).(Entry)
+		if entry.dist > dist[entry.node] {
+			skipped++
+		} else {
+			for _, edge := range graph[entry.node] {
+				next, total := edge[0], entry.dist+edge[1]
+				if total < dist[next] {
+					dist[next] = total
+					heap.Push(queue, Entry{total, next})
+				}
+			}
+		}
+		d, left := entry.dist, queue.Len()
+		fmt.Println(d, left)
+	}`),
+          checkpoints: [
+            { line: 47, visit: 3, variables: ["d", "left", "skipped"] },
+            { line: 47, visit: 4, variables: ["d", "left", "skipped"] },
+            { line: 47, visit: 6, variables: ["d", "left", "skipped"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-shortest-path-1-two-starts",
+    prompt: {
+      id: "Lima kota berjajar, dan jalannya dua arah. Rumah sakit ada di node 0 dan node 4, jadi keduanya mulai dengan jarak 0. Jika dua jarak sama, node bernomor kecil keluar lebih dulu. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis slice seperti [1, 2, 3].",
+      en: "Five towns stand in a row, and the roads go both ways. There are hospitals at node 0 and node 4, so both start with distance 0. If two distances are equal, the smaller node number comes out first. Fill in the variables right after the given line has run. Write a slice like [1, 2, 3].",
+    },
+    ...varying(
+      [4, 3, 6, 3],
+      (int) => {
+        const right = int(1, 3);
+        const left = right + int(1, 3);
+        const b = int(1, 3);
+        return [left, b, left + b - right + int(1, 3), right];
+      },
+      ([a, b, c, d]) => ({
+        explanation: {
+          id: `Node 0 dan 4 keluar lebih dulu karena jaraknya 0. Lalu node 3 (${d}) memberi node 2 jarak ${d + c}. Setelah itu node 1 (${a}) memperbaikinya menjadi ${a + b}. Dengan dua titik awal di queue, setiap node mendapat jarak ke rumah sakit terdekat dalam satu kali jalan.`,
+          en: `Nodes 0 and 4 come out first because their distance is 0. Then node 3 (${d}) gives node 2 the distance ${d + c}. After that node 1 (${a}) improves it to ${a + b}. With two start points in the queue, every node gets the distance to its nearest hospital in a single run.`,
+        },
+        task: {
+          type: "trace",
+          code: withQueue(`	graph := [][][2]int{{{1, ${a}}}, {{0, ${a}}, {2, ${b}}}, {{1, ${b}}, {3, ${c}}}, {{2, ${c}}, {4, ${d}}}, {{3, ${d}}}}
+	dist := []int{0, 100, 100, 100, 0}
+	queue := &Queue{{0, 0}, {0, 4}}
+	for queue.Len() > 0 {
+		entry := heap.Pop(queue).(Entry)
+		node := entry.node
+		if entry.dist > dist[node] {
+			continue
+		}
+		for _, edge := range graph[node] {
+			next, total := edge[0], entry.dist+edge[1]
+			if total < dist[next] {
+				dist[next] = total
+				heap.Push(queue, Entry{total, next})
+			}
+		}
+		fmt.Println(node)
+	}`),
+          checkpoints: [
+            { line: 45, visit: 2, variables: ["node", "dist"] },
+            { line: 45, visit: 3, variables: ["node", "dist"] },
+            { line: 45, visit: 4, variables: ["node", "dist"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-shortest-path-1-add-constant",
+    prompt: {
+      id: "Edge berarah: A -> B (8), B -> C (-6), A -> C (5). Untuk menghilangkan bobot negatif, seseorang menambah 6 ke setiap edge, lalu mencari jalur termurah dari A ke C.",
+      en: "Directed edges: A -> B (8), B -> C (-6), A -> C (5). To get rid of the negative weight, someone adds 6 to every edge and then looks for the cheapest path from A to C.",
+    },
+    choices: [
+      {
+        prompt: { id: "Jalur termurah sebelum dan sesudah diubah", en: "Cheapest path before and after the change" },
+        options: [
+          { id: "Sebelum A, B, C. Sesudah A, B, C", en: "Before A, B, C. After A, B, C" },
+          { id: "Sebelum A, C. Sesudah A, C", en: "Before A, C. After A, C" },
+          { id: "Sebelum A, B, C. Sesudah A, C", en: "Before A, B, C. After A, C" },
+        ],
+      },
+      {
+        prompt: { id: "Apa sebabnya?", en: "What is the reason?" },
+        options: [
+          { id: "Jalur dengan lebih banyak edge mendapat tambahan lebih banyak", en: "A path with more edges gets the addition more times" },
+          { id: "Setiap jalur bertambah 6, jadi urutannya tetap", en: "Every path grows by 6, so the order stays" },
+          { id: "Bobot 0 tidak boleh dipakai pada jalur termurah", en: "A weight of 0 may not be used on a cheapest path" },
+        ],
+      },
+    ],
+    explanation: {
+      id: "Sebelum diubah, A, B, C berbobot 8 - 6 = 2 dan A, C berbobot 5. Sesudah diubah menjadi 14 + 0 = 14 dan 11. Jalur dua edge bertambah 12, jalur satu edge hanya 6. Jadi menggeser semua bobot tidak bisa dipakai untuk menyiasati bobot negatif.",
+      en: "Before the change, A, B, C weighs 8 - 6 = 2 and A, C weighs 5. After it they are 14 + 0 = 14 and 11. The path with two edges grows by 12, the one with one edge only by 6. So shifting every weight is no way around negative weights.",
+    },
+    task: { type: "choice", answers: [2, 0] },
+  },
+  {
+    ...base,
+    id: "go-shortest-path-1-scan-cost",
+    prompt: {
+      id: "work(n) menjalankan Dijkstra tanpa queue pada rantai 0 -> 1 -> ... -> n - 1. Hitung hanya pemanggilan fmt.Println(): satu per node yang dilihat saat mencari yang terdekat, dan satu per edge yang di-relax. Berapa jumlahnya untuk nilai n pada panggilan, apa rumusnya, dan bagaimana pertumbuhannya?",
+      en: "work(n) runs Dijkstra without a queue on the chain 0 -> 1 -> ... -> n - 1. Count only the fmt.Println() calls: one per node looked at while searching for the nearest, and one per edge relaxed. How many are there for the n in the call, what is the formula, and how does it grow?",
+    },
+    ...varying(
+      13,
+      (int) => int(6, 30),
+      (n) => ({
+        explanation: {
+          id: `Ada ${n} ronde, dan tiap ronde melihat ${n} node, jadi ${n * n} baris. Edge-nya hanya ${n - 1}. Totalnya n² + n - 1 = ${n * n + n - 1}. Edge sedikit pun tidak mengurangi biaya pencarian node terdekat. Bagian itulah yang dipercepat oleh heap.`,
+          en: `There are ${n} rounds and each one looks at ${n} nodes, so ${n * n} lines. There are only ${n - 1} edges. The total is n² + n - 1 = ${n * n + n - 1}. Having few edges does not lower the cost of finding the nearest node. That is the part a heap speeds up.`,
+        },
+        task: {
+          type: "complexity",
+          code: `func work(n int) {
+	dist := make([]int, n)
+	done := make([]bool, n)
+	for i := 1; i < n; i++ {
+		dist[i] = 1000
+	}
+	for range n {
+		node := -1
+		for v := range n {
+			fmt.Println("look", v)
+			if !done[v] && (node == -1 || dist[v] < dist[node]) {
+				node = v
+			}
+		}
+		done[node] = true
+		if node+1 < n {
+			fmt.Println("relax", node)
+			dist[node+1] = dist[node] + 1
+		}
+	}
+}`,
+          call: "work(n)",
+          n,
+          formula: "n*n+n-1",
+          growth: "quadratic",
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "go-shortest-path-1-grid",
+    prompt: {
+      id: "grid berisi biaya masuk setiap kotak, bulat dari 0 sampai 100, dengan 1 sampai 8 baris dan 1 sampai 8 kolom. Kamu mulai di kiri atas dan mau ke kanan bawah. Kamu boleh bergerak ke atas, bawah, kiri, atau kanan. Tulis cheapestRoute(grid) yang mengembalikan total biaya termurah dari semua kotak yang dilewati, termasuk kotak awal dan akhir. Package `math` bisa dipakai tanpa import.",
+      en: "grid holds the cost to enter every cell, whole numbers from 0 to 100, with 1 to 8 rows and 1 to 8 columns. You start at the top left and want to reach the bottom right. You may move up, down, left or right. Write cheapestRoute(grid), which returns the cheapest total cost of all cells on the way, including the first and the last one. The `math` package works without an import.",
+    },
+    starter: `func cheapestRoute(grid [][]int) int {
+	return 0
+}`,
+    solution: `func cheapestRoute(grid [][]int) int {
+	rows, cols := len(grid), len(grid[0])
+	dist := make([]int, rows*cols)
+	done := make([]bool, rows*cols)
+	for i := range dist {
+		dist[i] = math.MaxInt
+	}
+	dist[0] = grid[0][0]
+	moves := [][2]int{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}
+	for range rows * cols {
+		node := -1
+		for i := range dist {
+			if !done[i] && (node == -1 || dist[i] < dist[node]) {
+				node = i
+			}
+		}
+		done[node] = true
+		for _, move := range moves {
+			r, c := node/cols+move[0], node%cols+move[1]
+			if r >= 0 && r < rows && c >= 0 && c < cols {
+				dist[r*cols+c] = min(dist[r*cols+c], dist[node]+grid[r][c])
+			}
+		}
+	}
+	return dist[rows*cols-1]
+}`,
+    explanation: {
+      id: "Setiap kotak adalah node, dan edge ke kotak tetangga berbobot biaya masuk kotak itu. Bobotnya tidak negatif, jadi Dijkstra berlaku. Jarak awal adalah biaya kotak pertama, bukan 0. Jalur termurah bisa berbelok ke kiri atau naik, jadi mengisi tabel hanya dari atas dan kiri tidak cukup. Grid yang terhubung membuat setiap node yang dipilih sudah punya jarak nyata.",
+      en: "Every cell is a node, and the edge into a neighbor cell weighs the cost of entering it. No weight is negative, so Dijkstra applies. The start distance is the cost of the first cell, not 0. The cheapest path may turn left or go up, so filling a table only from above and from the left is not enough. Since the grid is connected, every node picked already has a real distance.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "cheapestRoute([][]int{{3, 5, 3}, {3, 7, 3}, {6, 4, 3}})", expected: "17" },
+        { call: "cheapestRoute([][]int{{4, 4, 4}, {99, 99, 4}, {4, 4, 4}, {4, 99, 99}, {4, 4, 4}})", expected: "44" },
+        { call: "cheapestRoute([][]int{{4}})", expected: "4", hidden: true },
+        { call: "cheapestRoute([][]int{{5, 99, 5, 5, 5}, {5, 99, 5, 99, 5}, {5, 5, 5, 99, 5}})", expected: "55", hidden: true },
+        { call: "cheapestRoute([][]int{{0, 0}, {0, 0}, {0, 0}})", expected: "0", hidden: true },
+        { call: "cheapestRoute([][]int{{3}, {4}, {5}})", expected: "12", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "go-shortest-path-1-signal-bug",
+    prompt: {
+      id: "Sinyal dikirim dari start. Edge {source, target, weight} berarah, weight adalah lama kirim, bulat dari 0 sampai 1000, dan node bernomor 0 sampai n - 1, dengan 1 ≤ n ≤ 20. Ada paling banyak 100 edge. signalTime(n, edges, start) harus mengembalikan waktu paling awal saat semua node sudah menerima sinyal lewat jalur tercepat masing-masing, atau -1 jika ada node yang tidak pernah menerimanya. Package `math` bisa dipakai tanpa import. Kode ini salah. Cari dan perbaiki.",
+      en: "A signal is sent from start. Edge {source, target, weight} is directed, weight is the travel time, a whole number from 0 to 1000, and nodes are numbered 0 to n - 1, with 1 ≤ n ≤ 20. There are at most 100 edges. signalTime(n, edges, start) must return the earliest time at which every node has received the signal along its fastest path, or -1 if some node never gets it. The `math` package works without an import. This code is wrong. Find and fix the bug.",
+    },
+    starter: `func signalTime(n int, edges [][]int, start int) int {
+	dist := make([]int, n)
+	for i := range dist {
+		dist[i] = math.MaxInt
+	}
+	dist[start] = 0
+	queue := []int{start}
+	for len(queue) > 0 {
+		node := queue[0]
+		queue = queue[1:]
+		for _, edge := range edges {
+			if edge[0] == node && dist[edge[1]] == math.MaxInt {
+				dist[edge[1]] = dist[node] + edge[2]
+				queue = append(queue, edge[1])
+			}
+		}
+	}
+	slowest := 0
+	for _, d := range dist {
+		slowest = max(slowest, d)
+	}
+	if slowest == math.MaxInt {
+		return -1
+	}
+	return slowest
+}`,
+    solution: `func signalTime(n int, edges [][]int, start int) int {
+	dist := make([]int, n)
+	done := make([]bool, n)
+	for i := range dist {
+		dist[i] = math.MaxInt
+	}
+	dist[start] = 0
+	for {
+		node := -1
+		for i := range n {
+			if !done[i] && dist[i] != math.MaxInt && (node == -1 || dist[i] < dist[node]) {
+				node = i
+			}
+		}
+		if node == -1 {
+			break
+		}
+		done[node] = true
+		for _, edge := range edges {
+			if edge[0] == node {
+				dist[edge[1]] = min(dist[edge[1]], dist[node]+edge[2])
+			}
+		}
+	}
+	slowest := 0
+	for _, d := range dist {
+		slowest = max(slowest, d)
+	}
+	if slowest == math.MaxInt {
+		return -1
+	}
+	return slowest
+}`,
+    explanation: {
+      id: "Kode awal seperti BFS: jarak sebuah node dikunci saat pertama ditemukan, padahal jalur dengan edge lebih banyak bisa lebih cepat. Pakai Dijkstra, yaitu ganti jarak setiap kali ada yang lebih murah dan proses node terdekat lebih dulu. Jawabannya adalah jarak terbesar di antara semua node.",
+      en: "The starting code behaves like BFS: the distance of a node is fixed when it is first found, although a path with more edges can be faster. Use Dijkstra: replace a distance whenever a cheaper one appears and process the nearest node first. The answer is the largest distance over all nodes.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "signalTime(4, [][]int{{0, 1, 20}, {0, 2, 4}, {2, 1, 5}, {1, 3, 4}}, 0)", expected: "13" },
+        { call: "signalTime(3, [][]int{{0, 1, 8}}, 0)", expected: "-1" },
+        { call: "signalTime(1, [][]int{}, 0)", expected: "0", hidden: true },
+        { call: "signalTime(3, [][]int{{2, 0, 5}, {2, 1, 11}}, 2)", expected: "11", hidden: true },
+        { call: "signalTime(3, [][]int{{0, 1, 0}, {1, 2, 0}, {0, 2, 3}}, 0)", expected: "0", hidden: true },
+        { call: "signalTime(4, [][]int{{0, 3, 4}, {0, 1, 13}, {3, 1, 5}, {1, 2, 1}}, 0)", expected: "10", hidden: true },
       ],
     },
   },

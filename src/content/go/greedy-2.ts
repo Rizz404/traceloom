@@ -355,8 +355,8 @@ func main() {
       en: "This program picks the shortest event first. Fill in the variables right after the given line has run.",
     },
     explanation: {
-      id: "{8, 11} diambil pertama karena paling pendek, lalu {20, 24}. {3, 9} dan {10, 17} sama-sama bentrok dengan {8, 11}, jadi count berhenti di 2. Padahal {3, 9}, {10, 17}, dan {20, 24} bisa diambil bertiga. Satu acara pendek di tengah membuang dua acara.",
-      en: "{8, 11} is taken first because it is the shortest, then {20, 24}. {3, 9} and {10, 17} both clash with {8, 11}, so count stops at 2. Yet {3, 9}, {10, 17} and {20, 24} can all be taken. One short event in the middle costs two events.",
+      id: "{8, 11} diambil pertama karena paling pendek, lalu {20, 24}. {3, 9} dan {10, 17} sama-sama bentrok dengan {8, 11}, jadi count berhenti di 2. Padahal {3, 9}, {10, 17}, dan {20, 24} bisa diambil bertiga. Satu acara pendek di tengah menghalangi dua acara sekaligus.",
+      en: "{8, 11} is taken first because it is the shortest, then {20, 24}. {3, 9} and {10, 17} both clash with {8, 11}, so count stops at 2. Yet {3, 9}, {10, 17} and {20, 24} can all be taken. One short event in the middle blocks two events at once.",
     },
     task: {
       type: "trace",
@@ -535,6 +535,8 @@ func main() {
         { call: "fewestPieces([][]int{{1, 5}}, 5)", expected: "-1", hidden: true },
         { call: "fewestPieces([][]int{{5, 7}, {2, 9}, {0, 3}, {1, 5}}, 9)", expected: "2", hidden: true },
         { call: "fewestPieces([][]int{{2, 9}, {0, 5}, {5, 10}}, 10)", expected: "2", hidden: true },
+        { call: "fewestPieces([][]int{{0, 4}, {1, 8}, {4, 9}}, 9)", expected: "2", hidden: true },
+        { call: "fewestPieces([][]int{{0, 4}, {2, 5}, {4, 9}}, 9)", expected: "2", hidden: true },
       ],
     },
   },
@@ -597,6 +599,7 @@ func main() {
         { call: "mostEvents([][]int{{0, 9}, {0, 9}, {0, 9}})", expected: "2", hidden: true },
         { call: "mostEvents([][]int{{0, 10}, {0, 10}, {1, 2}, {3, 4}})", expected: "3", hidden: true },
         { call: "mostEvents([][]int{{4, 6}})", expected: "1", hidden: true },
+        { call: "mostEvents([][]int{{0, 5}, {5, 8}, {2, 9}})", expected: "3", hidden: true },
       ],
     },
   },

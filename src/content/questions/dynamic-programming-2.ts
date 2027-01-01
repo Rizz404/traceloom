@@ -244,7 +244,13 @@ console.log(own[1].join(" "));`,
     prompt: predict,
     ...varying(
       [2, 5, 1, 4, 3, 6, 7, 2, 8],
-      (int) => Array.from({ length: 9 }, () => int(1, 9)),
+      (int) => {
+        const v = Array.from({ length: 9 }, () => int(1, 9));
+        v[0] = int(1, 8);
+        v[1] = v[0] + int(1, 9 - v[0]);
+        v[3] = v[0] + int(1, 9 - v[0]);
+        return v;
+      },
       (v) => ({
         explanation: {
           id: `Transition ini hanya membaca sel kiri atas, jadi setiap diagonal dijumlahkan sendiri. Tepi menyalin grid. Baris kedua menjadi ${v[3]}, ${v[0] + v[4]}, ${v[1] + v[5]} dan baris ketiga ${v[6]}, ${v[3] + v[7]}, ${v[0] + v[4] + v[8]}. Kesalahan umum adalah memakai sel atas atau kiri.`,
@@ -272,7 +278,12 @@ for (let r = 0; r < 3; r++) {
     prompt: predict,
     ...varying(
       [5, 2, 8, 4, 9, 6, 3, 7, 1],
-      (int) => Array.from({ length: 9 }, () => int(1, 9)),
+      (int) => {
+        const low = int(1, 5);
+        const top = [low, low + int(1, 4), low + int(1, 4)];
+        if (int(0, 1) === 1) top.reverse();
+        return [...top, ...Array.from({ length: 6 }, () => int(1, 9))];
+      },
       (v) => {
         const second = [0, 1, 2].map((c) => v[3 + c] + Math.min(...v.slice(0, 3).filter((_, k) => Math.abs(k - c) <= 1)));
         const third = [0, 1, 2].map((c) => v[6 + c] + Math.min(...second.filter((_, k) => Math.abs(k - c) <= 1)));
@@ -310,8 +321,14 @@ console.log(Math.min(...prev));`,
       en: "tri is a triangle of numbers. From the top you go down to the next row, to the same position or one to the right. best is filled from the bottom row. Fill in the variables right after the given line has run. Write arrays like [1, 2].",
     },
     ...varying(
-      [3, 7, 4, 2, 8, 5],
-      (int) => Array.from({ length: 6 }, () => int(1, 9)),
+      [3, 7, 4, 6, 2, 5],
+      (int) => {
+        const e = int(1, 4);
+        const b = int(1, 8);
+        const c = b + int(1, 9 - b);
+        const [left, right] = int(0, 1) === 1 ? [c, b] : [b, c];
+        return [int(1, 9), left, right, e + int(1, 5), e, e + int(1, 5)];
+      },
       ([a, b, c, d, e, f]) => {
         const x = b + Math.min(d, e);
         const y = c + Math.min(e, f);
@@ -468,48 +485,50 @@ for (let r = 1; r < 3; r++) {
   },
   {
     ...base,
-    id: "dynamic-programming-2-most-coins",
+    id: "dynamic-programming-2-interleave",
     prompt: {
-      id: "Kamu berjalan dari kiri atas ke kanan bawah, hanya ke kanan atau ke bawah, dan mengambil koin di setiap sel. maxCoins(grid) harus mengembalikan koin terbanyak, atau 0 jika grid tidak punya baris. Isi sel 0 sampai 100, paling besar 15 × 15. Waktunya harus O(baris × kolom). Kode awal salah untuk sebagian input. Perbaiki.",
-      en: "You walk from the top left to the bottom right, moving only right or down, and collect the coins of every cell. maxCoins(grid) must return the most coins, or 0 when the grid has no rows. Cells hold 0 to 100, and the grid is at most 15 × 15. It must run in O(rows × columns). The starting code is wrong for some inputs. Fix it.",
+      id: "isMix(a, b, c) harus mengembalikan true jika c bisa disusun dengan menggabungkan huruf a dan b: semua huruf keduanya terpakai tepat sekali, dan urutan huruf di dalam a maupun di dalam b tetap. Panjang a dan b masing-masing 0 sampai 30. Tiga teks kosong hasilnya true. Waktunya harus O(panjang a × panjang b). Kode awal salah untuk sebagian input. Perbaiki.",
+      en: "isMix(a, b, c) must return true when c can be built by interleaving the letters of a and b: every letter of both is used exactly once, and the letters of a, and those of b, keep their order. a and b have 0 to 30 letters each. Three empty texts give true. It must run in O(length of a × length of b). The starting code is wrong for some inputs. Fix it.",
     },
-    starter: `function maxCoins(grid: number[][]): number {
-  if (grid.length === 0) return 0;
-  let r = 0;
-  let c = 0;
-  let total = grid[0][0];
-  while (r < grid.length - 1 || c < grid[0].length - 1) {
-    if (c === grid[0].length - 1 || (r < grid.length - 1 && grid[r + 1][c] > grid[r][c + 1])) r++;
-    else c++;
-    total += grid[r][c];
+    starter: `function isMix(a: string, b: string, c: string): boolean {
+  if (c.length !== a.length + b.length) return false;
+  let i = 0;
+  let j = 0;
+  for (const letter of c) {
+    if (i < a.length && a[i] === letter) i++;
+    else if (j < b.length && b[j] === letter) j++;
+    else return false;
   }
-  return total;
+  return true;
 }`,
-    solution: `function maxCoins(grid: number[][]): number {
-  if (grid.length === 0) return 0;
-  const row: number[] = Array(grid[0].length).fill(0);
-  for (let r = 0; r < grid.length; r++) {
-    for (let c = 0; c < row.length; c++) {
-      const left = c > 0 ? row[c - 1] : 0;
-      row[c] = Math.max(row[c], left) + grid[r][c];
+    solution: `function isMix(a: string, b: string, c: string): boolean {
+  if (c.length !== a.length + b.length) return false;
+  const can: boolean[][] = [];
+  for (let i = 0; i <= a.length; i++) {
+    can.push([]);
+    for (let j = 0; j <= b.length; j++) {
+      const fromA = i > 0 && can[i - 1][j] && a[i - 1] === c[i + j - 1];
+      const fromB = j > 0 && can[i][j - 1] && b[j - 1] === c[i + j - 1];
+      can[i].push((i === 0 && j === 0) || fromA || fromB);
     }
   }
-  return row[row.length - 1];
+  return can[a.length][b.length];
 }`,
     explanation: {
-      id: "Kode awal greedy: ia melihat satu langkah ke depan, sehingga bisa melewatkan sel bernilai besar yang lebih jauh. DP menyimpan total terbaik untuk setiap sel dari atas atau kiri. Mencoba semua jalur terlalu lambat.",
-      en: "The starting code is greedy: it looks one step ahead, so it can miss a large cell further away. DP keeps the best total of every cell, coming from above or from the left. Trying every path is too slow.",
+      id: "Kode awal greedy: kalau huruf a dan huruf b sama-sama cocok, ia selalu memakai a, dan tidak pernah bisa kembali. State can[i][j] menjawab apakah i huruf a dan j huruf b bisa menyusun i + j huruf pertama c. Huruf terakhirnya datang dari a (sel di atas) atau dari b (sel di kiri). Mencoba semua cara terlalu lambat.",
+      en: "The starting code is greedy: when the next letter of a and of b both match, it always uses a and can never go back. The state can[i][j] says whether i letters of a and j letters of b can build the first i + j letters of c. The last letter came from a (the cell above) or from b (the cell to the left). Trying every way is too slow.",
     },
     task: {
       type: "code",
       tests: [
-        { call: "maxCoins([[1, 5, 1], [2, 1, 1], [2, 20, 1]])", expected: "28" },
-        { call: "maxCoins([[1, 2, 5], [9, 1, 1]])", expected: "12" },
-        { call: "maxCoins([])", expected: "0", hidden: true },
-        { call: "maxCoins([[7]])", expected: "7", hidden: true },
-        { call: "maxCoins([[1, 2, 3]])", expected: "6", hidden: true },
-        { call: "maxCoins([[1, 1, 9], [8, 1, 1]])", expected: "12", hidden: true },
-        { call: "maxCoins(Array.from({ length: 15 }, () => Array(15).fill(1)))", expected: "29", hidden: true },
+        { call: "isMix(\"ab\", \"cd\", \"acbd\")", expected: "true" },
+        { call: "isMix(\"ab\", \"ac\", \"acab\")", expected: "true" },
+        { call: "isMix(\"ac\", \"ab\", \"acab\")", expected: "true" },
+        { call: "isMix(\"\", \"\", \"\")", expected: "true", hidden: true },
+        { call: "isMix(\"\", \"xy\", \"xy\")", expected: "true", hidden: true },
+        { call: "isMix(\"ab\", \"cd\", \"acdc\")", expected: "false", hidden: true },
+        { call: "isMix(\"a\", \"b\", \"abb\")", expected: "false", hidden: true },
+        { call: "isMix(\"a\".repeat(18) + \"xy\", \"a\".repeat(18) + \"yx\", \"a\".repeat(36) + \"xxyy\")", expected: "false", hidden: true },
       ],
     },
   },

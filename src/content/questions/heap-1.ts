@@ -202,7 +202,7 @@ console.log(heap.join(" "));`,
     },
     ...varying(
       [2, 3],
-      (int) => [int(1, 9), int(2, 6)],
+      (int) => [int(1, 9), int(3, 6)],
       ([a, d]) => ({
         explanation: {
           id: `Anak index i ada di 2i + 1 dan 2i + 2, asalkan index itu masih di dalam array. Node index 1 punya dua anak, index 2 hanya punya anak di index 5, dan index 3 tidak punya anak. Jadi baris output terakhir hanya berisi ${a + d + 2} dan titik dua.`,
@@ -284,38 +284,38 @@ while (start < heap.length) {
   },
   {
     ...base,
-    id: "heap-1-push-stops",
+    id: "heap-1-skip-branch",
     prompt: {
-      id: "Program ini memasukkan satu angka ke min-heap dan menghitung berapa kali ia ditukar. Tulis semua output program.",
-      en: "This program inserts one number into a min-heap and counts how many times it is swapped. Write everything the program prints.",
+      id: "Program ini menjumlahkan angka di min-heap yang lebih kecil daripada limit, dan juga menghitung berapa elemen yang dibacanya. Tulis semua output program.",
+      en: "This program adds up the numbers in a min-heap that are smaller than limit, and also counts how many elements it reads. Write everything the program prints.",
     },
     ...varying(
-      [2, 5],
-      (int) => [int(1, 9), int(1, 9)],
-      ([a, d]) => ({
-        explanation: {
-          id: `${a + d} mulai di index 5 dan lebih kecil daripada parent ${a + 10}, jadi ditukar sekali. Di index 2 parent-nya ${a}, yang tidak lebih besar, sehingga loop berhenti. Sift up tidak selalu sampai root dan tidak membandingkan dengan sibling.`,
-          en: `${a + d} starts at index 5 and is smaller than its parent ${a + 10}, so they swap once. At index 2 the parent is ${a}, which is not larger, so the loop stops. Sift up does not always reach the root, and it never compares with a sibling.`,
-        },
-        task: {
-          type: "output",
-          code: `const heap = [${a}, ${a + 4}, ${a + 10}, ${a + 8}, ${a + 9}];
-heap.push(${a + d});
-let i = heap.length - 1;
-let swaps = 0;
-while (i > 0) {
-  const p = Math.floor((i - 1) / 2);
-  if (heap[p] <= heap[i]) break;
-  const t = heap[i];
-  heap[i] = heap[p];
-  heap[p] = t;
-  i = p;
-  swaps++;
+      [2, 2, 5],
+      (int) => [int(1, 9), int(1, 4), int(2, 6)],
+      ([a, g, k]) => {
+        const limit = a + k * g;
+        const total = k > 3 ? 3 * a + 5 * g : k > 2 ? 2 * a + 2 * g : a;
+        const reads = k > 2 ? 5 : 3;
+        return {
+          explanation: {
+            id: `Jika sebuah node tidak lebih kecil daripada ${limit}, semua di bawahnya juga tidak, jadi cabang itu dilewati. ${a + 6 * g} dibaca tetapi kedua anaknya tidak. Jumlahnya: ${total}. Elemen yang dibaca: ${reads} dari 7.`,
+            en: `If a node is not smaller than ${limit}, nothing below it is either, so that branch is skipped. ${a + 6 * g} is read but its two children are not. The sum is ${total}. Elements read: ${reads} of 7.`,
+          },
+          task: {
+            type: "output",
+            code: `const heap = [${a}, ${a + 6 * g}, ${a + 2 * g}, ${a + 8 * g}, ${a + 9 * g}, ${a + 3 * g}, ${a + 7 * g}];
+let reads = 0;
+function count(i: number, limit: number): number {
+  if (i >= heap.length) return 0;
+  reads++;
+  if (heap[i] >= limit) return 0;
+  return heap[i] + count(2 * i + 1, limit) + count(2 * i + 2, limit);
 }
-console.log(heap.join(" "));
-console.log(swaps);`,
-        },
-      }),
+console.log(count(0, ${limit}));
+console.log(reads);`,
+          },
+        };
+      },
     ),
   },
   {
@@ -360,38 +360,38 @@ for (const x of [${a + 2 * g}, ${a + 7 * g}, ${a + 4 * g}, ${a}, ${a + 6 * g}]) 
   },
   {
     ...base,
-    id: "heap-1-sink-trace",
+    id: "heap-1-remove-middle",
     prompt: {
-      id: `Program ini menjalankan pop pada min-heap. ${popRules.id} Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2].`,
-      en: `This program runs a pop on a min-heap. ${popRules.en} Fill in the variables right after the given line has run. Write an array like [1, 2].`,
+      id: "Program ini membuang elemen di index 3, bukan root. Elemen terakhir dipindah ke lubang itu, lalu posisinya diperbaiki. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2].",
+      en: "This program removes the element at index 3, not the root. The last element moves into that hole, then its position is repaired. Fill in the variables right after the given line has run. Write an array like [1, 2].",
     },
     ...varying(
-      [3],
-      (int) => [int(1, 30)],
-      ([a]) => ({
+      [3, 2],
+      (int) => [int(1, 20), int(1, 3)],
+      ([a, g]) => ({
         explanation: {
-          id: `${a + 3} pindah ke root. Anak kanan ${a + 1} lebih kecil, jadi keduanya ditukar. Di index 2 satu-satunya anak ada di index 5, yaitu ${a + 4}. Nilai itu tidak lebih kecil, sehingga sift down berhenti sebelum menjadi leaf.`,
-          en: `${a + 3} moves to the root. The right child ${a + 1} is smaller, so they swap. At index 2 the only child is at index 5, which is ${a + 4}. It is not smaller, so sift down stops before the element becomes a leaf.`,
+          id: `${a + 3 * g} datang dari cabang kanan ke bawah ${a + 10 * g}. Ia lebih kecil daripada parent barunya, jadi harus naik, bukan turun. Di index 1 parent-nya ${a}, sehingga berhenti. Kalau hanya menjalankan sift down, aturan heap tetap rusak.`,
+          en: `${a + 3 * g} comes from the right branch to a place under ${a + 10 * g}. It is smaller than its new parent, so it must move up, not down. At index 1 the parent is ${a}, so it stops. Running only sift down would leave the heap rule broken.`,
         },
         task: {
           type: "trace",
-          code: `const heap = [${a}, ${a + 5}, ${a + 1}, ${a + 8}, ${a + 9}, ${a + 4}, ${a + 3}];
-heap[0] = heap[heap.length - 1];
+          code: `const heap = [${a}, ${a + 10 * g}, ${a + g}, ${a + 11 * g}, ${a + 12 * g}, ${a + 2 * g}, ${a + 3 * g}];
+const k = 3;
+heap[k] = heap[heap.length - 1];
 heap.pop();
-let i = 0;
-while (2 * i + 1 < heap.length) {
-  let child = 2 * i + 1;
-  if (child + 1 < heap.length && heap[child + 1] < heap[child]) child++;
-  if (heap[i] <= heap[child]) break;
+let i = k;
+while (i > 0) {
+  const p = Math.floor((i - 1) / 2);
+  if (heap[p] <= heap[i]) break;
   const t = heap[i];
-  heap[i] = heap[child];
-  heap[child] = t;
-  i = child;
+  heap[i] = heap[p];
+  heap[p] = t;
+  i = p;
 }
 console.log(heap.join(" "));`,
           checkpoints: [
+            { line: 4, visit: 1, variables: ["heap"] },
             { line: 12, visit: 1, variables: ["i", "heap"] },
-            { line: 6, visit: 2, variables: ["i", "child"] },
           ],
         },
       }),
@@ -470,51 +470,48 @@ console.log(heap.join(" "));`,
   },
   {
     ...base,
-    id: "heap-1-fix-replace",
+    id: "heap-1-fix-decrease",
     prompt: {
-      id: "replaceTop(heap, value) harus mengganti root min-heap dengan value, menurunkannya sampai aturan heap terpenuhi, lalu mengembalikan array. Jika kedua anak sama, pilih anak kiri. Heap berisi minimal satu angka. Temukan dan perbaiki bug-nya.",
-      en: "replaceTop(heap, value) should replace the root of a min-heap with value, sink it until the heap rule holds, then return the array. If both children are equal, pick the left one. The heap holds at least one number. Find and fix the bug.",
+      id: "decreaseAt(heap, i, value) harus mengganti angka di index i pada min-heap dengan value yang lebih kecil atau sama, menaikkannya sampai aturan heap terpenuhi, lalu mengembalikan array. i selalu index yang ada, dan angka yang sama dengan parent tidak ditukar. Temukan dan perbaiki bug-nya.",
+      en: "decreaseAt(heap, i, value) should replace the number at index i of a min-heap with a value that is smaller or equal, move it up until the heap rule holds, then return the array. i is always an existing index, and a number equal to its parent is not swapped. Find and fix the bug.",
     },
-    starter: `function replaceTop(heap: number[], value: number): number[] {
-  heap[0] = value;
-  let i = 0;
-  while (2 * i + 1 < heap.length) {
-    const child = 2 * i + 1;
-    if (heap[i] <= heap[child]) break;
+    starter: `function decreaseAt(heap: number[], i: number, value: number): number[] {
+  heap[i] = value;
+  while (i > 0) {
+    const p = Math.floor(i / 2);
+    if (heap[p] <= heap[i]) break;
     const t = heap[i];
-    heap[i] = heap[child];
-    heap[child] = t;
-    i = child;
+    heap[i] = heap[p];
+    heap[p] = t;
+    i = p;
   }
   return heap;
 }`,
-    solution: `function replaceTop(heap: number[], value: number): number[] {
-  heap[0] = value;
-  let i = 0;
-  while (2 * i + 1 < heap.length) {
-    let child = 2 * i + 1;
-    if (child + 1 < heap.length && heap[child + 1] < heap[child]) child++;
-    if (heap[i] <= heap[child]) break;
+    solution: `function decreaseAt(heap: number[], i: number, value: number): number[] {
+  heap[i] = value;
+  while (i > 0) {
+    const p = Math.floor((i - 1) / 2);
+    if (heap[p] <= heap[i]) break;
     const t = heap[i];
-    heap[i] = heap[child];
-    heap[child] = t;
-    i = child;
+    heap[i] = heap[p];
+    heap[p] = t;
+    i = p;
   }
   return heap;
 }`,
     explanation: {
-      id: "Kode awal hanya melihat anak kiri. Jika anak kanan lebih kecil, anak itu yang harus naik. Periksa juga bahwa anak kanan benar-benar ada.",
-      en: "The starting code only looks at the left child. When the right child is smaller, that one must move up. Also check that the right child exists.",
+      id: "Parent index i adalah floor((i - 1) / 2). Rumus i / 2 kebetulan benar untuk index ganjil, tetapi untuk index genap menunjuk node yang salah, misalnya index 2 menunjuk sibling-nya di index 1.",
+      en: "The parent of index i is floor((i - 1) / 2). The formula i / 2 happens to be right for odd indexes, but for even indexes it points at the wrong node: index 2 points at its sibling at index 1.",
     },
     task: {
       type: "code",
       tests: [
-        { call: "replaceTop([1, 4, 2], 7)", expected: "[2, 4, 7]" },
-        { call: "replaceTop([2, 3, 9], 5)", expected: "[3, 5, 9]" },
-        { call: "replaceTop([6], 1)", expected: "[1]", hidden: true },
-        { call: "replaceTop([1, 9, 3], 4)", expected: "[3, 9, 4]", hidden: true },
-        { call: "replaceTop([1, 5, 2, 8, 9, 4, 6], 7)", expected: "[2, 5, 4, 8, 9, 7, 6]", hidden: true },
-        { call: "replaceTop([3, 8, 5, 9], 5)", expected: "[5, 8, 5, 9]", hidden: true },
+        { call: "decreaseAt([1, 5, 8], 2, 3)", expected: "[1, 5, 3]" },
+        { call: "decreaseAt([2, 4, 6, 9, 7], 4, 1)", expected: "[1, 2, 6, 9, 4]" },
+        { call: "decreaseAt([5], 0, 2)", expected: "[2]", hidden: true },
+        { call: "decreaseAt([1, 4, 2], 1, 0)", expected: "[0, 1, 2]", hidden: true },
+        { call: "decreaseAt([3, 8, 5], 2, 3)", expected: "[3, 8, 3]", hidden: true },
+        { call: "decreaseAt([-2, 0, 4, 3, 5, 9, 8], 6, -5)", expected: "[-5, 0, -2, 3, 5, 9, 4]", hidden: true },
       ],
     },
   },

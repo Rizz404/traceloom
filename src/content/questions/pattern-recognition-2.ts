@@ -295,7 +295,7 @@ console.log("answer", low);`,
     id: "pattern-recognition-2-remainders",
     prompt: {
       id: "Program ini mencari rentang berurutan terpanjang yang jumlahnya habis dibagi 5. first[sisa] menyimpan banyaknya elemen saat sisa itu pertama kali muncul. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2, 3].",
-      en: "This program looks for the longest consecutive range whose sum is divisible by 5. first[rest] stores how many elements had been added when that remainder first appeared. Fill in the variables right after the given line has run. Write a array like [1, 2, 3].",
+      en: "This program looks for the longest consecutive range whose sum is divisible by 5. first[rest] stores how many elements had been added when that remainder first appeared. Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
     },
     ...varying(
       [2,1,0,0],
@@ -394,27 +394,36 @@ while (i < a.length && j < b.length) {
   },
   {
     ...base,
-    id: "pattern-recognition-2-window-counterexample",
+    id: "pattern-recognition-2-limits",
     prompt: {
-      id: "Seseorang mencari panjang rentang berurutan terpendek dengan jumlah minimal 4 memakai window: tambah elemen kanan, dan selama jumlahnya minimal 4, catat panjangnya lalu buang elemen kiri. Hasilnya 0 kalau tidak ada. Input mana yang membuktikan cara ini salah?",
-      en: "Someone looks for the length of the shortest consecutive range with a sum of at least 4 using a window: add the right element, and while the sum is at least 4, record the length and drop the left element. The result is 0 when there is none. Which input proves this method wrong?",
+      id: "Diberikan angka bulat positif dan target T. Tentukan apakah ada sekumpulan angka (tidak harus berdampingan) yang jumlahnya tepat T. Pilih cara yang selalu benar dan cukup cepat untuk tiap batas.",
+      en: "You get positive whole numbers and a target T. Decide whether some of the numbers (not necessarily neighbors) add up to exactly T. Pick the method that is always correct and fast enough for each set of limits.",
     },
     choices: [
       {
-        prompt: { id: "Input", en: "Input" },
+        prompt: { id: "Paling banyak 15 angka, angka dan T sampai 10 triliun", en: "At most 15 numbers, the numbers and T up to 10 trillion" },
         options: [
-          { id: "[1, 2, 3]", en: "[1, 2, 3]" },
-          { id: "[4, -1, 2]", en: "[4, -1, 2]" },
-          { id: "[2, -1, 4]", en: "[2, -1, 4]" },
-          { id: "[1, 1, -2]", en: "[1, 1, -2]" },
+          { id: "Coba semua subset", en: "Try every subset" },
+          { id: "Tabel dengan satu entry untuk tiap total dari 0 sampai T", en: "A table with one entry for each total from 0 to T" },
+          { id: "Ambil terus angka terbesar yang masih muat", en: "Keep taking the largest number that still fits" },
+          { id: "Sliding window", en: "A sliding window" },
+        ],
+      },
+      {
+        prompt: { id: "500 angka, masing-masing sampai 100, T sampai 50000", en: "500 numbers, each up to 100, T up to 50000" },
+        options: [
+          { id: "Coba semua subset", en: "Try every subset" },
+          { id: "Tabel dengan satu entry untuk tiap total dari 0 sampai T", en: "A table with one entry for each total from 0 to T" },
+          { id: "Ambil terus angka terbesar yang masih muat", en: "Keep taking the largest number that still fits" },
+          { id: "Sliding window", en: "A sliding window" },
         ],
       },
     ],
     explanation: {
-      id: "Pada [2, -1, 4], jumlahnya baru 5 setelah elemen ketiga. Window mencatat panjang 3, membuang 2, lalu berhenti karena sisanya 3. Padahal 4 sendiri sudah cukup, jadi jawabannya 1. Angka negatif membuat membuang dari kiri tidak lagi bisa diandalkan. Input lain kebetulan dijawab benar.",
-      en: "In [2, -1, 4] the sum only reaches 5 after the third element. The window records length 3, drops 2, then stops because the rest is 3. Yet 4 alone is enough, so the answer is 1. A negative number makes dropping from the left unreliable. The other inputs happen to be answered correctly.",
+      id: "Soalnya sama, batasnya yang memilih cara. 15 angka hanya punya 32768 subset, sedangkan tabel sampai 10 triliun terlalu besar. 500 angka punya 2^500 subset, sedangkan tabelnya cukup sekitar 500 x 50000 = 25 juta langkah. Mengambil yang terbesar bisa salah, dan window hanya memeriksa angka yang berdampingan.",
+      en: "The problem is the same, the limits choose the method. 15 numbers have only 32768 subsets, while a table up to 10 trillion is far too large. 500 numbers have 2^500 subsets, while the table needs about 500 x 50000 = 25 million steps. Taking the largest can be wrong, and a window only checks neighboring numbers.",
     },
-    task: { type: "choice", answers: [2] },
+    task: { type: "choice", answers: [0, 1] },
   },
   {
     ...base,
@@ -457,6 +466,7 @@ while (i < a.length && j < b.length) {
         { call: "widestGap([0, 1, 2, 100], 3)", expected: "2", hidden: true },
         { call: "widestGap([0, 4, 5, 9, 13], 4)", expected: "4", hidden: true },
         { call: "widestGap(Array.from({ length: 200 }, (_, i) => i * 5000), 2)", expected: "995000", hidden: true },
+        { call: "widestGap([0, 3, 7, 1000000], 3)", expected: "7", hidden: true },
       ],
     },
   },

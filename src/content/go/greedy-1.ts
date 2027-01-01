@@ -173,6 +173,7 @@ func main() {
   {
     ...base,
     id: "go-greedy-1-fill-bag",
+    version: 2,
     prompt: {
       id: "Sebuah tas memuat capacity kg. Setiap elemen goods adalah {hargaPerKg, kg}. Ada paling banyak 100 barang, dan semua angka, termasuk capacity, bulat dari 0 sampai 1000. Package `sort` dan `slices` bisa dipakai tanpa import. Kamu boleh mengambil sebagian dari sebuah barang, dalam kg bulat. Tulis bestValue(goods, capacity) yang mengembalikan nilai total terbesar yang bisa dibawa. Tas boleh tidak penuh.",
       en: "A bag holds capacity kg. Every element of goods is {pricePerKg, kg}. There are at most 100 items, and all numbers, including capacity, are whole numbers from 0 to 1000. The `sort` and `slices` packages work without an import. You may take part of an item, in whole kg. Write bestValue(goods, capacity), which returns the largest total value you can carry. The bag does not have to be full.",
@@ -207,6 +208,7 @@ func main() {
         { call: "bestValue([][]int{{9, 4}}, 0)", expected: "0", hidden: true },
         { call: "bestValue([][]int{{5, 2}, {5, 2}, {1, 9}}, 5)", expected: "21", hidden: true },
         { call: "bestValue([][]int{{1, 1}, {10, 0}, {6, 8}}, 3)", expected: "18", hidden: true },
+        { call: "bestValue([][]int{{2, 20}, {10, 1}}, 1)", expected: "10", hidden: true },
       ],
     },
   },
@@ -337,11 +339,11 @@ func main() {
           type: "trace",
           code: `package main
 
-import "sort"
+import "slices"
 
 func main() {
 	nums := []int{-${a}, ${c}, -${b}, ${d}}
-	sort.Ints(nums)
+	slices.Sort(nums)
 	k := 3
 	for i := range nums {
 		if k > 0 && nums[i] < 0 {
@@ -349,7 +351,7 @@ func main() {
 			k--
 		}
 	}
-	sort.Ints(nums)
+	slices.Sort(nums)
 	if k%2 == 1 {
 		nums[0] = -nums[0]
 	}
@@ -370,8 +372,8 @@ func main() {
       en: "Every child wants one cookie at least as large as their number in greed. Fill in the variables right after the given line has run.",
     },
     explanation: {
-      id: "Kue dicoba dari yang terkecil untuk anak yang permintaannya paling kecil. Kue 2 terlalu kecil, 3 untuk anak 3, 6 untuk anak 6, 8 terlalu kecil untuk 9, lalu 11 untuk anak 9. Dengan begitu kue besar tidak terbuang untuk anak yang mudah puas.",
-      en: "Cookies are tried from the smallest for the child who asks the least. Cookie 2 is too small, 3 goes to child 3, 6 to child 6, 8 is too small for 9, and 11 goes to child 9. This way large cookies are not wasted on children who are easy to please.",
+      id: "Kue dicoba dari yang terkecil untuk anak yang permintaannya paling kecil. Kue 2 terlalu kecil. Kue 3 untuk anak yang minta 3 dan kue 6 untuk yang minta 6. Kue 8 terlalu kecil untuk yang minta 9, jadi anak itu mendapat kue 11. Dengan begitu kue besar tidak terbuang untuk anak yang mudah puas.",
+      en: "Cookies are tried from the smallest for the child who asks the least. Cookie 2 is too small. Cookie 3 goes to the child who wants 3 and cookie 6 to the one who wants 6. Cookie 8 is too small for the one who wants 9, so that child gets cookie 11. This way large cookies are not wasted on children who are easy to please.",
     },
     task: {
       type: "trace",
@@ -500,6 +502,7 @@ func main() {
         { call: "fewestBoats([]int{7}, 7)", expected: "1", hidden: true },
         { call: "fewestBoats([]int{5, 5, 5}, 10)", expected: "2", hidden: true },
         { call: "fewestBoats([]int{6, 1, 6, 1, 6}, 7)", expected: "3", hidden: true },
+        { call: "fewestBoats([]int{8, 4, 2, 6}, 10)", expected: "2", hidden: true },
       ],
     },
   },

@@ -245,27 +245,30 @@ console.log(h.peek());`,
   },
   {
     ...base,
-    id: "heap-2-two-smallest",
+    id: "heap-2-cancel",
     prompt: {
-      id: `${helper.id} Tulis semua output program, satu baris per console.log().`,
-      en: `${helper.en} Write everything the program prints, one line per console.log().`,
+      id: `${helper.id} Mengeluarkan angka dari tengah heap sulit, jadi angka yang batal hanya dicatat di cancelled. Tulis semua output program, satu baris per console.log().`,
+      en: `${helper.en} Taking a number out of the middle of a heap is hard, so a cancelled number is only written down in cancelled. Write everything the program prints, one line per console.log().`,
     },
     ...varying(
       [3, 2],
-      (int) => [int(1, 9), int(1, 4)],
+      (int) => [int(1, 9), int(1, 5)],
       ([a, g]) => ({
         explanation: {
-          id: `Ini max-heap berukuran 2, jadi isinya dua angka terkecil sejauh ini dan root-nya yang lebih besar dari keduanya. ${a + 8 * g} langsung terbuang. Saat ${a} datang, ${a + 6 * g} dibuang, sehingga root menjadi ${a + 2 * g}.`,
-          en: `This is a max-heap of size 2, so it holds the two smallest numbers so far and the root is the larger of the two. ${a + 8 * g} is thrown out at once. When ${a} arrives, ${a + 6 * g} is dropped, so the root becomes ${a + 2 * g}.`,
+          id: `cancelled hanya diperiksa di dalam loop, jadi pop pertama tetap mencetak ${a} walaupun sudah batal. Melihat root tidak membuang apa pun, jadi ${a + g} muncul lagi di loop. ${a + 2 * g} baru dibuang saat di-pop dan tidak dicetak.`,
+          en: `cancelled is only checked inside the loop, so the first pop still prints ${a} although it is cancelled. Looking at the root removes nothing, so ${a + g} appears again in the loop. ${a + 2 * g} is only thrown away when the loop pops it, and it is not printed.`,
         },
         task: {
           type: "output",
           code: `${heap}
-const low = new Heap<number>((a, b) => a > b);
-for (const x of [${a + 6 * g}, ${a + 2 * g}, ${a + 8 * g}, ${a}, ${a + 4 * g}]) {
-  low.push(x);
-  if (low.size() > 2) low.pop();
-  console.log(low.peek());
+const h = new Heap<number>((a, b) => a < b);
+for (const x of [${a + 2 * g}, ${a}, ${a + g}, ${a + 3 * g}]) h.push(x);
+const cancelled = new Set([${a}, ${a + 2 * g}]);
+console.log(h.pop());
+console.log(h.peek());
+while (h.size() > 0) {
+  const x = h.pop();
+  if (!cancelled.has(x)) console.log(x);
 }`,
         },
       }),
@@ -325,7 +328,7 @@ while (heap.size() > 1) {
   const y = heap.pop();
   const x = heap.pop();
   if (y > x) heap.push(y - x);
-  const count = heap.size();
+  const count = heap.items.length;
 }
 console.log(heap.peek());`,
             checkpoints: [
@@ -364,7 +367,7 @@ for (const v of [${c}, ${a}, ${b}]) heap.push(v);
 for (let i = 0; i < 3; i++) {
   const taken = heap.pop();
   heap.push(taken * 2);
-  const smallest = heap.peek();
+  const smallest = heap.items[0];
 }`,
             checkpoints: [
               { line: 39, visit: 1, variables: ["taken", "smallest"] },
@@ -415,23 +418,40 @@ for (let i = 0; i < 3; i++) {
   },
   {
     ...base,
-    id: "heap-2-memory",
+    id: "heap-2-when",
     prompt: {
-      id: "Dari aliran n angka, kamu menyimpan k angka terbesar dengan min-heap yang dibuang root-nya begitu ukurannya lebih dari k. Jawab dua pertanyaan ini.",
-      en: "From a stream of n numbers you keep the k largest with a min-heap that drops its root once its size is more than k. Answer these two questions.",
+      id: "Heap tidak selalu pilihan terbaik. Jawab dua pertanyaan ini.",
+      en: "A heap is not always the best choice. Answer these two questions.",
     },
     choices: [
-      { prompt: { id: "Memori tambahan untuk heap", en: "Extra memory for the heap" }, options: options("O(k)", "O(n)", "O(1)") },
       {
-        prompt: { id: "Total waktu jika k sama dengan n", en: "Total time when k equals n" },
-        options: options("O(n)", "O(n²)", "O(n log n)"),
+        prompt: { id: "Tugas mana yang paling cocok memakai heap?", en: "Which task fits a heap best?" },
+        options: [
+          { id: "Memeriksa apakah sebuah nama ada di daftar tamu", en: "Checking whether a name is on a guest list" },
+          {
+            id: "Berulang kali melayani pasien paling genting sementara pasien baru terus datang",
+            en: "Serving the most urgent patient again and again while new patients keep arriving",
+          },
+          { id: "Mencetak semua nilai sesuai urutan datangnya", en: "Printing all scores in the order they arrived" },
+        ],
+      },
+      {
+        prompt: {
+          id: "n angka sudah lengkap dan tidak berubah. Kamu hanya perlu yang terkecil, satu kali. Mana yang paling murah?",
+          en: "All n numbers are known and do not change. You need only the smallest, once. Which is cheapest?",
+        },
+        options: [
+          { id: "Push satu per satu ke min-heap, lalu peek", en: "Push them one by one into a min-heap, then peek" },
+          { id: "Urutkan semuanya, lalu ambil yang pertama", en: "Sort them all, then take the first" },
+          { id: "Satu loop yang mengingat nilai terkecil", en: "One loop that remembers the smallest value" },
+        ],
       },
     ],
     explanation: {
-      id: "Heap tidak pernah menyimpan lebih dari k + 1 angka, jadi O(k). Jika k = n, tidak ada yang dibuang dan setiap push bekerja pada heap yang bisa berisi n angka, jadi O(n log n), sama seperti mengurutkan.",
-      en: "The heap never holds more than k + 1 numbers, so O(k). When k = n nothing is dropped and each push works on a heap that can hold n numbers, so O(n log n), the same as sorting.",
+      id: "Heap berguna saat yang terdepan dibutuhkan berulang kali dan datanya terus berubah. Untuk satu minimum dari data tetap, satu loop cukup dengan O(n). Push satu per satu dan mengurutkan sama-sama O(n log n).",
+      en: "A heap pays off when the front item is needed again and again while the data keeps changing. For one minimum of fixed data, one loop is enough at O(n). Pushing one by one and sorting both cost O(n log n).",
     },
-    task: { type: "choice", answers: [0, 2] },
+    task: { type: "choice", answers: [1, 2] },
   },
   {
     ...base,
@@ -443,11 +463,11 @@ for (let i = 0; i < 3; i++) {
     starter: `${heap}
 
 function kthStream(nums: number[], k: number): number[] {
-  const top = new Heap<number>((a, b) => a > b);
+  const top = new Heap<number>((a, b) => a < b);
   const result: number[] = [];
   for (const x of nums) {
+    if (top.size() === k) top.pop();
     top.push(x);
-    if (top.size() > k) top.pop();
     result.push(top.size() === k ? top.peek() : -1);
   }
   return result;
@@ -465,8 +485,8 @@ function kthStream(nums: number[], k: number): number[] {
   return result;
 }`,
     explanation: {
-      id: "Dengan max-heap, pop membuang angka terbesar, padahal yang harus dibuang adalah yang terkecil di antara kandidat. Dengan min-heap berukuran k, root-nya tepat angka terbesar ke-k.",
-      en: "With a max-heap, pop throws away the largest number, while the one to drop is the smallest of the candidates. In a min-heap of size k, the root is exactly the k-th largest.",
+      id: "Kode awal membuang root sebelum melihat angka baru, jadi kandidat bagus hilang walaupun angka barunya lebih kecil. Push dulu, lalu pop jika ukurannya lebih dari k, sehingga yang terbuang selalu yang terkecil dari semua kandidat.",
+      en: "The starting code drops the root before looking at the new number, so a good candidate is lost even when the new number is smaller. Push first, then pop when the size is more than k, so the one thrown out is always the smallest of all candidates.",
     },
     task: {
       type: "code",
@@ -515,6 +535,7 @@ function minRooms(meetings: number[][]): number {
         { call: "minRooms([[2, 9], [3, 8], [4, 7]])", expected: "3", hidden: true },
         { call: "minRooms([[10, 12], [1, 3], [2, 4]])", expected: "2", hidden: true },
         { call: "minRooms([[1, 10], [2, 3], [4, 5], [6, 7]])", expected: "2", hidden: true },
+        { call: "minRooms([[4, 8], [1, 5], [0, 3], [6, 7]])", expected: "2", hidden: true },
       ],
     },
   },

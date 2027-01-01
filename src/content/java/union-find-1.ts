@@ -1,4 +1,5 @@
 import type { LevelContent } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "union-find-1" };
 const predict = {
@@ -277,6 +278,428 @@ int find(int[] parent, int x) {
           { call: "countGroups(1, new int[][]{{0, 0}})", expected: "1", hidden: true },
           { call: "countGroups(3, new int[][]{{0, 1}, {1, 2}, {2, 0}, {0, 1}})", expected: "1", hidden: true },
           { call: "countGroups(6, new int[][]{{0, 1}, {2, 3}, {1, 3}})", expected: "3", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-union-find-1-naive-link",
+      prompt: {
+        id: "Fungsi link di program ini langsung mengisi parent[a] = b tanpa mencari root. Tulis semua output program.",
+        en: "The link function in this program sets parent[a] = b without looking for roots. Write everything the program prints.",
+      },
+      ...varying(
+        [4, 1, 1, 2],
+        (int) => [int(0, 5), int(1, 5), int(1, 4), int(0, 2)],
+        ([a, s, u, r]) => {
+          const t = ((s - 1 + u) % 5) + 1;
+          const b = (a + s) % 6;
+          const c = (a + t) % 6;
+          const pairs = [[a, b], [a, c], [b, c]];
+          const asked = [...pairs.slice(r), ...pairs.slice(0, r)];
+          return {
+            explanation: {
+              id: `link(${a}, ${c}) menimpa parent[${a}], jadi hubungan ${a} ke ${b} hilang. Hanya ${a} dan ${c} yang masih satu grup. union yang benar menghubungkan root, sehingga ketiganya tetap bersama.`,
+              en: `link(${a}, ${c}) overwrites parent[${a}], so the link from ${a} to ${b} is gone. Only ${a} and ${c} are still in one group. A correct union links roots, so all three stay together.`,
+            },
+            task: { type: "output", code: `int[] parent = {0, 1, 2, 3, 4, 5};
+
+int find(int x) {
+    while (parent[x] != x) {
+        x = parent[x];
+    }
+    return x;
+}
+
+void link(int a, int b) {
+    parent[a] = b;
+}
+
+void main() {
+    link(${a}, ${b});
+    link(${a}, ${c});
+    IO.println(Arrays.toString(parent));
+${asked.map(([x, y]) => `    IO.println(find(${x}) == find(${y}));`).join("\n")}
+}` },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-union-find-1-compare-parents",
+      prompt: {
+        id: "Program ini membandingkan dua cara memeriksa satu grup: parent langsung dan root. Tulis semua output program.",
+        en: "This program compares two ways to check for one group: the direct parent and the root. Write everything the program prints.",
+      },
+      ...varying(
+        [2, 2, 1, 2],
+        (int) => [int(0, 5), int(1, 5), int(1, 4), int(0, 2)],
+        ([a, s, u, r]) => {
+          const t = ((s - 1 + u) % 5) + 1;
+          const b = (a + s) % 6;
+          const c = (a + t) % 6;
+          const d = [0, 1, 2, 3, 4, 5].find((x) => x !== a && x !== b && x !== c)!;
+          const pairs = [[a, b], [b, d], [a, d]];
+          const asked = [...pairs.slice(r), ...pairs.slice(0, r)];
+          return {
+            explanation: {
+              id: `Hasilnya ${a} menunjuk ${b}, sedangkan ${b} dan ${d} menunjuk ${c}. Semuanya satu grup. Parent ${a} berbeda dengan parent ${b} dan ${d}, jadi membandingkan parent memberi jawaban salah. Hanya untuk ${b} dan ${d} parent-nya kebetulan sama.`,
+              en: `As a result ${a} points at ${b}, while ${b} and ${d} point at ${c}. All are in one group. The parent of ${a} differs from the parent of ${b} and ${d}, so comparing parents gives the wrong answer. Only ${b} and ${d} happen to share a parent.`,
+            },
+            task: { type: "output", code: `int[] parent = {0, 1, 2, 3, 4, 5};
+
+int find(int x) {
+    while (parent[x] != x) {
+        x = parent[x];
+    }
+    return x;
+}
+
+void union(int a, int b) {
+    parent[find(a)] = find(b);
+}
+
+void main() {
+    union(${a}, ${b});
+    union(${b}, ${c});
+    union(${d}, ${c});
+    IO.println(Arrays.toString(parent));
+${asked.map(([x, y]) => `    IO.println((parent[${x}] == parent[${y}]) + " " + (find(${x}) == find(${y})));`).join("\n")}
+}` },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-union-find-1-find-effect",
+      prompt: {
+        id: "find di program ini rekursif dan melakukan path compression penuh. Tulis semua output program.",
+        en: "find in this program is recursive and does full path compression. Write everything the program prints.",
+      },
+      ...varying(
+        [1, 3],
+        (int) => [int(0, 6), int(1, 6)],
+        ([k, m]) => {
+          const at = (i: number) => (i * m + k) % 7;
+          const start = [0, 0, 0, 0, 0, 0, 0];
+          [0, 0, 1, 2, 2, 4, 6].forEach((p, i) => (start[at(i)] = at(p)));
+          return {
+            explanation: {
+              id: `find(${at(3)}) hanya mengubah node di jalurnya sendiri, jadi ${at(4)} masih menunjuk ${at(2)} dan ${at(5)} masih menunjuk ${at(4)}. find(${at(5)}) baru memindahkan keduanya langsung ke root ${at(0)}. Path compression tidak menyentuh cabang lain.`,
+              en: `find(${at(3)}) only changes the nodes on its own path, so ${at(4)} still points at ${at(2)} and ${at(5)} still points at ${at(4)}. find(${at(5)}) then moves both straight under the root ${at(0)}. Path compression does not touch other branches.`,
+            },
+            task: { type: "output", code: `int[] parent = {${start.join(", ")}};
+
+int find(int x) {
+    if (parent[x] != x) {
+        parent[x] = find(parent[x]);
+    }
+    return parent[x];
+}
+
+void main() {
+    IO.println(find(${at(3)}));
+    IO.println(Arrays.toString(parent));
+    IO.println(find(${at(5)}));
+    IO.println(Arrays.toString(parent));
+}` },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-union-find-1-halving",
+      prompt: {
+        id: "find ini memakai path halving: setiap node yang dikunjungi dibuat menunjuk kakeknya, lalu x melompat ke sana. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2, 3].",
+        en: "This find uses path halving: every visited node is made to point at its grandparent, then x jumps there. Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
+      },
+      ...varying(
+        [3, 5],
+        (int) => [int(0, 6), int(1, 6)],
+        ([k, m]) => {
+          const at = (i: number) => (i * m + k) % 7;
+          const start = [0, 0, 0, 0, 0, 0, 0];
+          [0, 0, 1, 2, 3, 4, 5].forEach((p, i) => (start[at(i)] = at(p)));
+          return {
+            explanation: {
+              id: `x melompat dua tingkat setiap putaran: ${at(6)}, ${at(4)}, ${at(2)}, lalu root ${at(0)}. Node yang dilompati, seperti ${at(5)}, tidak berubah. Jalurnya menjadi lebih pendek, tetapi tidak semua node menunjuk langsung ke root.`,
+              en: `x jumps two levels in every turn: ${at(6)}, ${at(4)}, ${at(2)}, then the root ${at(0)}. A node that is jumped over, such as ${at(5)}, does not change. The path gets shorter, but not every node points straight at the root.`,
+            },
+            task: {
+              type: "trace",
+              code: `void main() {
+    int[] parent = {${start.join(", ")}};
+    int x = ${at(6)};
+    while (parent[x] != x) {
+        parent[x] = parent[parent[x]];
+        x = parent[x];
+    }
+    IO.println(Arrays.toString(parent));
+}`,
+              checkpoints: [
+                { line: 6, visit: 1, variables: ["x", "parent"] },
+                { line: 6, visit: 2, variables: ["x", "parent"] },
+                { line: 8, visit: 1, variables: ["parent"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-union-find-1-by-size",
+      prompt: {
+        id: "Union by size: root dengan grup lebih kecil digantung di bawah root grup lebih besar. Jika sama besar, root elemen pertama pada pasangan yang menang. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2, 3].",
+        en: "Union by size: the root of the smaller group hangs under the root of the larger one. When the sizes are equal, the root of the first element of the pair wins. Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
+      },
+      ...varying(
+        [3, 2],
+        (int) => [int(0, 6), int(1, 6)],
+        ([k, m]) => {
+          const at = (i: number) => (i * m + k) % 7;
+          const links = [[0, 1], [2, 3], [4, 3], [1, 3], [0, 4]].map(([x, y]) => [at(x), at(y)]);
+          return {
+            explanation: {
+              id: `Pada (${at(4)}, ${at(3)}) grup ${at(4)} lebih kecil, jadi ${at(4)} digantung di bawah ${at(2)} walaupun ia ditulis pertama. Pada (${at(1)}, ${at(3)}) yang digantung adalah root ${at(0)}, bukan ${at(1)}. Pasangan terakhir sudah satu grup, jadi total tetap 5.`,
+              en: `For (${at(4)}, ${at(3)}) the group of ${at(4)} is smaller, so ${at(4)} hangs under ${at(2)} although it is written first. For (${at(1)}, ${at(3)}) the root ${at(0)} is moved, not ${at(1)}. The last pair is already in one group, so total stays 5.`,
+            },
+            task: {
+              type: "trace",
+              code: `int[] parent = {0, 1, 2, 3, 4, 5, 6};
+int[] size = {1, 1, 1, 1, 1, 1, 1};
+
+int find(int x) {
+    while (parent[x] != x) {
+        x = parent[x];
+    }
+    return x;
+}
+
+void main() {
+    int[][] links = {${links.map(([x, y]) => `{${x}, ${y}}`).join(", ")}};
+    for (int[] link : links) {
+        int big = find(link[0]);
+        int small = find(link[1]);
+        if (big != small) {
+            if (size[big] < size[small]) {
+                int t = big;
+                big = small;
+                small = t;
+            }
+            parent[small] = big;
+            size[big] += size[small];
+        }
+        int total = size[big];
+    }
+}`,
+              checkpoints: [
+                { line: 25, visit: 3, variables: ["total", "parent"] },
+                { line: 25, visit: 4, variables: ["total", "parent"] },
+                { line: 25, visit: 5, variables: ["total", "parent"] },
+              ],
+            },
+          };
+        },
+      ),
+    },
+    {
+      ...base,
+      id: "java-union-find-1-height",
+      prompt: {
+        id: "Ada 8 elemen yang awalnya sendiri-sendiri, lalu dipanggil union dengan urutan paling buruk. Tidak ada path compression. Tinggi pohon adalah banyaknya langkah naik dari node terdalam ke root. Berapa tinggi terbesar yang bisa terjadi?",
+        en: "There are 8 elements, each alone at first, then union is called in the worst possible order. There is no path compression. The height of a tree is the number of steps up from the deepest node to the root. What is the largest height that can happen?",
+      },
+      choices: [
+        {
+          prompt: {
+            id: "union hanya menjalankan parent[find(a)] = find(b)",
+            en: "union only runs parent[find(a)] = find(b)",
+          },
+          options: [
+            { id: "8", en: "8" },
+            { id: "3", en: "3" },
+            { id: "7", en: "7" },
+            { id: "4", en: "4" },
+          ],
+        },
+        {
+          prompt: {
+            id: "union by size: pohon yang lebih kecil digantung di bawah yang lebih besar",
+            en: "union by size: the smaller tree hangs under the larger one",
+          },
+          options: [
+            { id: "3", en: "3" },
+            { id: "4", en: "4" },
+            { id: "7", en: "7" },
+            { id: "1", en: "1" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Tanpa aturan, setiap union bisa menambah satu tingkat sehingga jadi rantai setinggi 7. Dengan union by size, sebuah node baru turun satu tingkat kalau ukuran grupnya paling sedikit menjadi dua kali lipat. Itu hanya bisa terjadi 3 kali sampai 8.",
+        en: "Without a rule, every union can add one level, which gives a chain of height 7. With union by size, a node only moves one level down when its group at least doubles. That can happen only 3 times before reaching 8.",
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "java-union-find-1-fits",
+      prompt: {
+        id: "Jawab dua pertanyaan tentang union find ini.",
+        en: "Answer these two questions about union find.",
+      },
+      choices: [
+        {
+          prompt: {
+            id: "Tugas mana yang paling cocok?",
+            en: "Which task fits best?",
+          },
+          options: [
+            { id: "Menghitung jalan paling sedikit dari satu pulau ke pulau lain", en: "Counting the fewest roads from one island to another" },
+            { id: "Jembatan sering roboh, lalu ditanya apakah dua pulau masih terhubung", en: "Bridges often collapse, then you are asked whether two islands are still connected" },
+            { id: "Jembatan baru terus dibangun, dan sering ditanya apakah dua pulau sudah terhubung", en: "New bridges keep being built, and you are often asked whether two islands are connected" },
+          ],
+        },
+        {
+          prompt: {
+            id: "a dan b sudah satu grup. Apa akibat parent[find(a)] = find(b)?",
+            en: "a and b are already in one group. What does parent[find(a)] = find(b) do?",
+          },
+          options: [
+            { id: "Tidak ada yang berubah", en: "Nothing changes" },
+            { id: "Jumlah grup berkurang satu", en: "The number of groups drops by one" },
+            { id: "Root menunjuk elemen lain sehingga terbentuk siklus", en: "The root points at another element, which makes a cycle" },
+          ],
+        },
+      ],
+      explanation: {
+        id: "Union find kuat untuk hubungan yang hanya bertambah dan pertanyaan terhubung atau tidak. Ia tidak menyimpan jalur dan tidak mudah memutus hubungan. Jika root keduanya sama, root itu hanya menunjuk dirinya sendiri lagi.",
+        en: "Union find is strong when links are only added and the question is connected or not. It does not store paths and cannot easily remove a link. When both roots are the same, that root just points at itself again.",
+      },
+      task: { type: "choice", answers: [2, 0] },
+    },
+    {
+      ...base,
+      id: "java-union-find-1-can-be-true",
+      prompt: {
+        id: "Ada n variabel bernomor 0 sampai n - 1. Setiap pasangan di same berarti dua variabel nilainya sama, dan setiap pasangan di different berarti nilainya berbeda. Tulis canBeTrue(n, same, different) yang mengembalikan true jika semua aturan bisa dipenuhi sekaligus, dan false jika tidak. Kedua daftar boleh kosong, dan sebuah pasangan bisa menyebut variabel yang sama dua kali.",
+        en: "There are n variables numbered 0 to n - 1. Every pair in same means the two variables have equal values, and every pair in different means their values differ. Write canBeTrue(n, same, different), which returns true when all rules can hold at once, and false otherwise. Both lists may be empty, and a pair can name the same variable twice.",
+      },
+      starter: `boolean canBeTrue(int n, int[][] same, int[][] different) {
+    return true;
+}`,
+      solution: `boolean canBeTrue(int n, int[][] same, int[][] different) {
+    int[] parent = new int[n];
+    for (int i = 0; i < n; i++) {
+        parent[i] = i;
+    }
+    for (int[] pair : same) {
+        parent[find(parent, pair[0])] = find(parent, pair[1]);
+    }
+    for (int[] pair : different) {
+        if (find(parent, pair[0]) == find(parent, pair[1])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+int find(int[] parent, int x) {
+    while (parent[x] != x) {
+        x = parent[x];
+    }
+    return x;
+}`,
+      explanation: {
+        id: "Gabungkan dulu semua pasangan yang sama, karena kesamaan menular lewat variabel lain. Baru setelah itu periksa pasangan berbeda: kalau root-nya sama, aturannya bertentangan. Memeriksa hanya pasangan langsung di same tidak cukup.",
+        en: "First merge all equal pairs, because equality carries over through other variables. Only then check the different pairs: if their roots match, the rules clash. Checking only the direct pairs in same is not enough.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "canBeTrue(3, new int[][]{{0,1}, {1,2}}, new int[][]{{0,2}})", expected: "false" },
+          { call: "canBeTrue(4, new int[][]{{0,1}, {2,3}}, new int[][]{{1,2}})", expected: "true" },
+          { call: "canBeTrue(2, new int[][]{}, new int[][]{})", expected: "true", hidden: true },
+          { call: "canBeTrue(2, new int[][]{}, new int[][]{{1,1}})", expected: "false", hidden: true },
+          { call: "canBeTrue(4, new int[][]{{0,1}, {2,3}, {1,2}}, new int[][]{{0,3}})", expected: "false", hidden: true },
+          { call: "canBeTrue(5, new int[][]{{0,1}, {0,2}, {3,4}}, new int[][]{{2,3}, {1,4}})", expected: "true", hidden: true },
+          { call: "canBeTrue(5, new int[][]{{4,3}, {1,0}}, new int[][]{{0,4}, {3,4}})", expected: "false", hidden: true },
+          { call: "canBeTrue(3, new int[][]{{2,0}, {2,1}}, new int[][]{{0,1}})", expected: "false", hidden: true },
+        ],
+      },
+    },
+    {
+      ...base,
+      id: "java-union-find-1-fix-size",
+      prompt: {
+        id: "groupSize(n, links, x) harus mengembalikan banyaknya elemen di grup yang berisi x. Elemen bernomor 0 sampai n - 1 dan x selalu salah satunya. Pasangan di links bisa berulang atau menghubungkan elemen dengan dirinya sendiri. Temukan dan perbaiki bug-nya.",
+        en: "groupSize(n, links, x) should return the number of elements in the group that holds x. Elements are numbered 0 to n - 1 and x is always one of them. A pair in links can repeat or link an element to itself. Find and fix the bug.",
+      },
+      starter: `int groupSize(int n, int[][] links, int x) {
+    int[] parent = new int[n];
+    int[] size = new int[n];
+    for (int i = 0; i < n; i++) {
+        parent[i] = i;
+        size[i] = 1;
+    }
+    for (int[] link : links) {
+        int rootA = find(parent, link[0]);
+        int rootB = find(parent, link[1]);
+        if (rootA != rootB) {
+            parent[rootB] = rootA;
+            size[rootA] += size[rootB];
+        }
+    }
+    return size[x];
+}
+
+int find(int[] parent, int v) {
+    while (parent[v] != v) {
+        v = parent[v];
+    }
+    return v;
+}`,
+      solution: `int groupSize(int n, int[][] links, int x) {
+    int[] parent = new int[n];
+    int[] size = new int[n];
+    for (int i = 0; i < n; i++) {
+        parent[i] = i;
+        size[i] = 1;
+    }
+    for (int[] link : links) {
+        int rootA = find(parent, link[0]);
+        int rootB = find(parent, link[1]);
+        if (rootA != rootB) {
+            parent[rootB] = rootA;
+            size[rootA] += size[rootB];
+        }
+    }
+    return size[find(parent, x)];
+}
+
+int find(int[] parent, int v) {
+    while (parent[v] != v) {
+        v = parent[v];
+    }
+    return v;
+}`,
+      explanation: {
+        id: "size hanya diperbarui di root. Nilai pada elemen yang sudah digantung adalah angka lama, jadi cari dulu root dari x, lalu baca size di sana.",
+        en: "size is only updated at roots. The value at an element that has been hung under another is an old number, so first find the root of x, then read size there.",
+      },
+      task: {
+        type: "code",
+        tests: [
+          { call: "groupSize(4, new int[][]{{0,1}, {1,2}}, 2)", expected: "3" },
+          { call: "groupSize(3, new int[][]{{0,1}}, 0)", expected: "2" },
+          { call: "groupSize(1, new int[][]{}, 0)", expected: "1", hidden: true },
+          { call: "groupSize(4, new int[][]{{0,1}}, 3)", expected: "1", hidden: true },
+          { call: "groupSize(5, new int[][]{{0,1}, {2,3}, {1,3}}, 3)", expected: "4", hidden: true },
+          { call: "groupSize(3, new int[][]{{0,1}, {1,0}, {0,0}}, 1)", expected: "2", hidden: true },
         ],
       },
     },

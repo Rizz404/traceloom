@@ -317,7 +317,7 @@ void main() {
     id: "java-pattern-recognition-2-remainders",
     prompt: {
       id: "Program ini mencari rentang berurutan terpanjang yang jumlahnya habis dibagi 5. first[sisa] menyimpan banyaknya elemen saat sisa itu pertama kali muncul. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2, 3].",
-      en: "This program looks for the longest consecutive range whose sum is divisible by 5. first[rest] stores how many elements had been added when that remainder first appeared. Fill in the variables right after the given line has run. Write a array like [1, 2, 3].",
+      en: "This program looks for the longest consecutive range whose sum is divisible by 5. first[rest] stores how many elements had been added when that remainder first appeared. Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
     },
     ...varying(
       [1,2,0,1],
@@ -420,27 +420,36 @@ void main() {
   },
   {
     ...base,
-    id: "java-pattern-recognition-2-window-counterexample",
+    id: "java-pattern-recognition-2-limits",
     prompt: {
-      id: "Seseorang mencari panjang rentang berurutan terpendek dengan jumlah minimal 6 memakai window: tambah elemen kanan, dan selama jumlahnya minimal 6, catat panjangnya lalu buang elemen kiri. Hasilnya 0 kalau tidak ada. Input mana yang membuktikan cara ini salah?",
-      en: "Someone looks for the length of the shortest consecutive range with a sum of at least 6 using a window: add the right element, and while the sum is at least 6, record the length and drop the left element. The result is 0 when there is none. Which input proves this method wrong?",
+      id: "Diberikan angka bulat positif dan target T. Tentukan apakah ada sekumpulan angka (tidak harus berdampingan) yang jumlahnya tepat T. Pilih cara yang selalu benar dan cukup cepat untuk tiap batas.",
+      en: "You get positive whole numbers and a target T. Decide whether some of the numbers (not necessarily neighbors) add up to exactly T. Pick the method that is always correct and fast enough for each set of limits.",
     },
     choices: [
       {
-        prompt: { id: "Input", en: "Input" },
+        prompt: { id: "Paling banyak 14 angka, angka dan T sampai 10 triliun", en: "At most 14 numbers, the numbers and T up to 10 trillion" },
         options: [
-          { id: "[1, 3, 5]", en: "[1, 3, 5]" },
-          { id: "[6, -3, 1]", en: "[6, -3, 1]" },
-          { id: "[4, -1, 6]", en: "[4, -1, 6]" },
-          { id: "[2, 3, -5]", en: "[2, 3, -5]" },
+          { id: "Sliding window", en: "A sliding window" },
+          { id: "Array dengan satu entry untuk tiap total dari 0 sampai T", en: "An array with one entry for each total from 0 to T" },
+          { id: "Ambil terus angka terbesar yang masih muat", en: "Keep taking the largest number that still fits" },
+          { id: "Coba semua subset", en: "Try every subset" },
+        ],
+      },
+      {
+        prompt: { id: "600 angka, masing-masing sampai 100, T sampai 60000", en: "600 numbers, each up to 100, T up to 60000" },
+        options: [
+          { id: "Sliding window", en: "A sliding window" },
+          { id: "Array dengan satu entry untuk tiap total dari 0 sampai T", en: "An array with one entry for each total from 0 to T" },
+          { id: "Ambil terus angka terbesar yang masih muat", en: "Keep taking the largest number that still fits" },
+          { id: "Coba semua subset", en: "Try every subset" },
         ],
       },
     ],
     explanation: {
-      id: "Pada [4, -1, 6], jumlahnya baru 9 setelah elemen ketiga. Window mencatat panjang 3, membuang 4, lalu berhenti karena sisanya 5. Padahal 6 sendiri sudah cukup, jadi jawabannya 1. Angka negatif membuat membuang dari kiri tidak lagi bisa diandalkan. Input lain kebetulan dijawab benar.",
-      en: "In [4, -1, 6] the sum only reaches 9 after the third element. The window records length 3, drops 4, then stops because the rest is 5. Yet 6 alone is enough, so the answer is 1. A negative number makes dropping from the left unreliable. The other inputs happen to be answered correctly.",
+      id: "Soalnya sama, batasnya yang memilih cara. 14 angka hanya punya 16384 subset, sedangkan array sampai 10 triliun tidak bisa dibuat. 600 angka punya 2^600 subset, sedangkan array total cukup sekitar 600 x 60000 = 36 juta langkah. Mengambil yang terbesar bisa salah, dan window hanya memeriksa angka yang berdampingan.",
+      en: "The problem is the same, the limits choose the method. 14 numbers have only 16384 subsets, while an array up to 10 trillion cannot be made. 600 numbers have 2^600 subsets, while an array of totals needs about 600 x 60000 = 36 million steps. Taking the largest can be wrong, and a window only checks neighboring numbers.",
     },
-    task: { type: "choice", answers: [2] },
+    task: { type: "choice", answers: [3, 1] },
   },
   {
     ...base,
@@ -483,6 +492,7 @@ void main() {
         { call: "widestGap(new int[]{0, 1, 2, 100}, 3)", expected: "2", hidden: true },
         { call: "widestGap(new int[]{0, 4, 5, 9, 13}, 4)", expected: "4", hidden: true },
         { call: "widestGap(IntStream.range(0, 200).map(i -> i * 5000).toArray(), 2)", expected: "995000", hidden: true },
+        { call: "widestGap(new int[]{0, 3, 7, 1000000}, 3)", expected: "7", hidden: true },
       ],
     },
   },

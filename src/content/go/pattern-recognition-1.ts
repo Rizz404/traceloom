@@ -243,24 +243,18 @@ func main() {
   },
   {
     ...base,
-    id: "go-pattern-recognition-1-doubling",
+    id: "go-pattern-recognition-1-playlist",
     prompt: predict,
     ...varying(
-      [3, 1],
-      (int) => [int(1, 4), int(0, 5)],
-      ([i, j]) => {
-        const m = 8 * i + 4;
-        const start = 2 * j + 1;
-        const seen: number[] = [];
-        let x = start;
-        while (!seen.includes(x)) {
-          seen.push(x);
-          x = (x * 2) % m;
-        }
+      [5, 2, 3, 1, 3, 2],
+      (int) => [int(4, 9), int(1, 3), int(1, 3), int(1, 3), int(1, 3), int(1, 3)],
+      ([f, p, q, r, s, t]) => {
+        const songs = [f, p, q, r, r, s, t];
+        const sizes = [2, 3, 4, 5, 6].map((i) => new Set(songs.slice(i - 2, i + 1)).size);
         return {
           explanation: {
-            id: `Pertanyaan di setiap langkah adalah "sudah pernah lihat ini?", jadi program memakai map sebagai set. Nilai yang dicetak: ${seen.join(", ")}. Berikutnya muncul ${x} lagi. Yang berulang bukan nilai awal ${start}: nilai awalnya ganjil, sedangkan semua hasil kali 2 di sini genap.`,
-            en: `The question at every step is "have I seen this?", so the program uses a map as a set. The values printed are ${seen.join(", ")}. The next one is ${x} again. The repeated value is not the start ${start}: the start is odd, while every doubled result here is even.`,
+            id: `Yang ditanya adalah 3 lagu berurutan yang terus bergeser: satu masuk, satu keluar. \`counts\` menyimpan jumlah tiap lagu di dalam jendela itu, jadi \`len(counts)\` adalah banyaknya lagu berbeda. Saat i = 3, lagu ${f} keluar dan jumlahnya 0, jadi harus dihapus. Tanpa \`delete\`, baris output kedua menjadi ${sizes[1] + 1}, bukan ${sizes[1]}.`,
+            en: `The question is about 3 songs in a row that keep moving: one comes in, one goes out. \`counts\` holds how often each song is inside that window, so \`len(counts)\` is the number of different songs. At i = 3, song ${f} leaves and its count is 0, so it must be deleted. Without \`delete\`, the second output line would be ${sizes[1] + 1}, not ${sizes[1]}.`,
           },
           task: {
             type: "output",
@@ -269,14 +263,21 @@ func main() {
 import "fmt"
 
 func main() {
-	x := ${start}
-	seen := map[int]bool{}
-	for !seen[x] {
-		seen[x] = true
-		fmt.Println(x)
-		x = x * 2 % ${m}
+	songs := []int{${songs.join(", ")}}
+	counts := map[int]int{}
+	for i := 0; i < len(songs); i++ {
+		counts[songs[i]]++
+		if i >= 3 {
+			old := songs[i-3]
+			counts[old]--
+			if counts[old] == 0 {
+				delete(counts, old)
+			}
+		}
+		if i >= 2 {
+			fmt.Println(len(counts))
+		}
 	}
-	fmt.Println("again", x)
 }`,
           },
         };
@@ -335,21 +336,36 @@ func main() {
       en: "`waiting` holds the indices of days that have not found a warmer day yet. Fill in the variables right after the given line has run. Write a slice like [1 2 3].",
     },
     ...varying(
-      [31, 29, 24, 35],
-      (int) => [int(31, 34), int(25, 29), int(20, 24), int(35, 39)],
-      ([a, b, c, e]) => ({
-        explanation: {
-          id: `Hari yang paling akhir menunggu dijawab paling dulu, itu petunjuk stack. Suhu 30 di index 3 lebih hangat dari ${c} dan ${b}, jadi index 2 lalu 1 keluar, sedangkan ${a} tetap menunggu. Suhu ${e} di index 4 mengeluarkan index 3 lalu 0.`,
-          en: `The day that started waiting last is answered first, which is the clue for a stack. The 30 at index 3 is warmer than ${c} and ${b}, so index 2 and then 1 leave, while ${a} keeps waiting. The ${e} at index 4 removes index 3 and then 0.`,
-        },
-        task: {
-          type: "trace",
-          code: `package main
+      [31, 4, 7, 2, 35],
+      (int) => [int(31, 34), int(0, 9), int(0, 8), int(0, 7), int(35, 39)],
+      ([a, x, y, z, e]) => {
+        const second = y >= x ? y + 1 : y;
+        let third = z;
+        for (const used of [x, second].sort((m, n) => m - n)) if (third >= used) third++;
+        const temps = [a, 20 + x, 20 + second, 20 + third, e];
+        const stack = [0];
+        const id: string[] = [];
+        const en: string[] = [];
+        for (let i = 1; i < temps.length; i++) {
+          const gone: number[] = [];
+          while (stack.length > 0 && temps[stack[stack.length - 1]] < temps[i]) gone.push(stack.pop()!);
+          stack.push(i);
+          id.push(`Suhu ${temps[i]} di index ${i} ${gone.length ? `mengeluarkan index ${gone.join(", lalu ")}` : "tidak mengeluarkan siapa pun"}.`);
+          en.push(`The ${temps[i]} at index ${i} removes ${gone.length ? `index ${gone.join(", then ")}` : "nothing"}.`);
+        }
+        return {
+          explanation: {
+            id: `Hari yang paling akhir menunggu dijawab paling dulu, itu petunjuk stack. ${id.join(" ")}`,
+            en: `The day that started waiting last is answered first, which is the clue for a stack. ${en.join(" ")}`,
+          },
+          task: {
+            type: "trace",
+            code: `package main
 
 import "fmt"
 
 func main() {
-	temps := []int{${a}, ${b}, ${c}, 30, ${e}}
+	temps := []int{${temps.join(", ")}}
 	wait := make([]int, len(temps))
 	waiting := []int{}
 	for i := 0; i < len(temps); i++ {
@@ -362,14 +378,14 @@ func main() {
 	}
 	fmt.Println(wait)
 }`,
-          checkpoints: [
-            { line: 15, visit: 3, variables: ["waiting"] },
-            { line: 13, visit: 2, variables: ["day", "wait"] },
-            { line: 15, visit: 4, variables: ["waiting"] },
-            { line: 13, visit: 4, variables: ["day", "wait"] },
-          ],
-        },
-      }),
+            checkpoints: [
+              { line: 15, visit: 3, variables: ["waiting"] },
+              { line: 15, visit: 4, variables: ["waiting", "wait"] },
+              { line: 15, visit: 5, variables: ["waiting", "wait"] },
+            ],
+          },
+        };
+      },
     ),
   },
   {
@@ -380,8 +396,8 @@ func main() {
       en: "`arrive` holds the arrival times and `leave` the departure times of guests, each sorted. A guest leaving at time t is gone when another arrives at time t. Fill in the variables right after the given line has run.",
     },
     explanation: {
-      id: "Yang ditanya adalah banyak tamu terbanyak pada satu saat. Karena kedua slice terurut, cukup satu index `out` yang hanya maju. Sebelum tamu baru dihitung, semua yang sudah pulang dikurangi. `best` tidak pernah turun, walaupun `inside` turun.",
-      en: "The question is the largest number of guests at one moment. Because both slices are sorted, one index `out` that only moves forward is enough. Before a new guest is counted, everyone who already left is removed. `best` never drops, even when `inside` does.",
+      id: "Yang ditanya adalah banyak tamu terbanyak pada satu saat. Karena kedua slice terurut, cukup satu index `out` yang hanya maju. Sebelum tamu baru dihitung, semua yang sudah pulang dikurangi. Tamu pertama pulang tepat saat tamu ketiga datang, dan `<=` membuatnya sudah pulang. `best` tidak pernah turun, walaupun `inside` turun.",
+      en: "The question is the largest number of guests at one moment. Because both slices are sorted, one index `out` that only moves forward is enough. Before a new guest is counted, everyone who already left is removed. The first guest leaves exactly when the third arrives, and `<=` counts them as gone. `best` never drops, even when `inside` does.",
     },
     task: {
       type: "trace",
@@ -498,7 +514,7 @@ func main() {
         { call: "nearestDistances([]int{5}, []int{5, 0, 100})", expected: "[]int{0, 5, 95}" },
         { call: "nearestDistances([]int{1, 10}, []int{5, 6, 30})", expected: "[]int{4, 4, 20}", hidden: true },
         { call: "nearestDistances([]int{3, 8}, []int{})", expected: "[]int{}", hidden: true },
-        { call: "nearestDistances(func() []int { xs := make([]int, 2000); for i := range xs { xs[i] = i * 2 }; return xs }(), func() []int { xs := make([]int, 2000); for i := range xs { xs[i] = 4000 }; return xs }())", expected: "func() []int { xs := make([]int, 2000); for i := range xs { xs[i] = 2 }; return xs }()", hidden: true },
+        { call: "nearestDistances(func() []int { xs := make([]int, 2000); for i := range xs { xs[i] = i * 2 }; return xs }(), func() []int { xs := make([]int, 2000); for i := range xs { xs[i] = 2001 }; return xs }())", expected: "func() []int { xs := make([]int, 2000); for i := range xs { xs[i] = 1 }; return xs }()", hidden: true },
       ],
     },
   },

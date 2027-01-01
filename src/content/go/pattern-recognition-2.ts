@@ -463,27 +463,36 @@ func main() {
   },
   {
     ...base,
-    id: "go-pattern-recognition-2-window-counterexample",
+    id: "go-pattern-recognition-2-limits",
     prompt: {
-      id: "Seseorang mencari panjang rentang berurutan terpendek dengan jumlah minimal 7 memakai window: tambah elemen kanan, dan selama jumlahnya minimal 7, catat panjangnya lalu buang elemen kiri. Hasilnya 0 kalau tidak ada. Input mana yang membuktikan cara ini salah?",
-      en: "Someone looks for the length of the shortest consecutive range with a sum of at least 7 using a window: add the right element, and while the sum is at least 7, record the length and drop the left element. The result is 0 when there is none. Which input proves this method wrong?",
+      id: "Diberikan angka bulat positif dan target T. Tentukan apakah ada sekumpulan angka (tidak harus berdampingan) yang jumlahnya tepat T. Pilih cara yang selalu benar dan cukup cepat untuk tiap batas.",
+      en: "You get positive whole numbers and a target T. Decide whether some of the numbers (not necessarily neighbors) add up to exactly T. Pick the method that is always correct and fast enough for each set of limits.",
     },
     choices: [
       {
-        prompt: { id: "Input", en: "Input" },
+        prompt: { id: "300 angka, masing-masing sampai 100, T sampai 30000", en: "300 numbers, each up to 100, T up to 30000" },
         options: [
-          { id: "[2 4 5]", en: "[2 4 5]" },
-          { id: "[7 -2 1]", en: "[7 -2 1]" },
-          { id: "[3 -1 7]", en: "[3 -1 7]" },
-          { id: "[3 3 -6]", en: "[3 3 -6]" },
+          { id: "Slice dengan satu entry untuk tiap total dari 0 sampai T", en: "A slice with one entry for each total from 0 to T" },
+          { id: "Sliding window", en: "A sliding window" },
+          { id: "Coba semua subset", en: "Try every subset" },
+          { id: "Ambil terus angka terbesar yang masih muat", en: "Keep taking the largest number that still fits" },
+        ],
+      },
+      {
+        prompt: { id: "Paling banyak 17 angka, angka dan T sampai 10 triliun", en: "At most 17 numbers, the numbers and T up to 10 trillion" },
+        options: [
+          { id: "Slice dengan satu entry untuk tiap total dari 0 sampai T", en: "A slice with one entry for each total from 0 to T" },
+          { id: "Sliding window", en: "A sliding window" },
+          { id: "Coba semua subset", en: "Try every subset" },
+          { id: "Ambil terus angka terbesar yang masih muat", en: "Keep taking the largest number that still fits" },
         ],
       },
     ],
     explanation: {
-      id: "Pada [3 -1 7], jumlahnya baru 9 setelah elemen ketiga. Window mencatat panjang 3, membuang 3, lalu berhenti karena sisanya 6. Padahal 7 sendiri sudah cukup, jadi jawabannya 1. Angka negatif membuat membuang dari kiri tidak lagi bisa diandalkan. Input lain kebetulan dijawab benar.",
-      en: "In [3 -1 7] the sum only reaches 9 after the third element. The window records length 3, drops 3, then stops because the rest is 6. Yet 7 alone is enough, so the answer is 1. A negative number makes dropping from the left unreliable. The other inputs happen to be answered correctly.",
+      id: "Soalnya sama, batasnya yang memilih cara. 300 angka punya 2^300 subset, sedangkan slice total cukup sekitar 300 x 30000 = 9 juta langkah. 17 angka hanya punya 131072 subset, sedangkan slice sampai 10 triliun terlalu besar. Mengambil yang terbesar bisa salah, dan window hanya memeriksa angka yang berdampingan.",
+      en: "The problem is the same, the limits choose the method. 300 numbers have 2^300 subsets, while a slice of totals needs about 300 x 30000 = 9 million steps. 17 numbers have only 131072 subsets, while a slice up to 10 trillion is far too large. Taking the largest can be wrong, and a window only checks neighboring numbers.",
     },
-    task: { type: "choice", answers: [2] },
+    task: { type: "choice", answers: [0, 2] },
   },
   {
     ...base,
@@ -527,6 +536,7 @@ func main() {
         { call: "widestGap([]int{0, 1, 2, 100}, 3)", expected: "2", hidden: true },
         { call: "widestGap([]int{0, 4, 5, 9, 13}, 4)", expected: "4", hidden: true },
         { call: "widestGap(func() []int { xs := make([]int, 200); for i := range xs { xs[i] = i * 5000 }; return xs }(), 2)", expected: "995000", hidden: true },
+        { call: "widestGap([]int{0, 3, 7, 1000000}, 3)", expected: "7", hidden: true },
       ],
     },
   },

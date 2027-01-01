@@ -281,29 +281,34 @@ void main() {
     },
     {
       ...base,
-      id: "java-heap-2-two-smallest",
+      id: "java-heap-2-cancel",
       prompt: {
-        id: `${helper.id} Comparator.reverseOrder() membalik urutannya. Tulis semua output program.`,
-        en: `${helper.en} Comparator.reverseOrder() flips the order. Write everything the program prints.`,
+        id: `${helper.id} Mengeluarkan angka dari tengah heap sulit, jadi angka yang batal hanya dicatat di cancelled. Tulis semua output program.`,
+        en: `${helper.en} Taking a number out of the middle of a heap is hard, so a cancelled number is only written down in cancelled. Write everything the program prints.`,
       },
       ...varying(
         [2, 3],
-        (int) => [int(1, 9), int(1, 4)],
+        (int) => [int(1, 9), int(1, 5)],
         ([a, g]) => ({
           explanation: {
-            id: `Ini max-heap berukuran 2, jadi isinya dua angka terkecil sejauh ini dan peek memberi yang lebih besar dari keduanya. ${a + 8 * g} langsung terbuang. Saat ${a} datang, ${a + 6 * g} dibuang, sehingga hasilnya menjadi ${a + 2 * g}.`,
-            en: `This is a max-heap of size 2, so it holds the two smallest numbers so far and peek gives the larger of the two. ${a + 8 * g} is thrown out at once. When ${a} arrives, ${a + 6 * g} is dropped, so the result becomes ${a + 2 * g}.`,
+            id: `cancelled hanya diperiksa di dalam loop, jadi pop pertama tetap mencetak ${a} walaupun sudah batal. Melihat root tidak membuang apa pun, jadi ${a + g} muncul lagi di loop. ${a + 2 * g} baru dibuang saat di-poll dan tidak dicetak.`,
+            en: `cancelled is only checked inside the loop, so the first pop still prints ${a} although it is cancelled. Looking at the root removes nothing, so ${a + g} appears again in the loop. ${a + 2 * g} is only thrown away when the loop polls it, and it is not printed.`,
           },
           task: {
             type: "output",
             code: `void main() {
-    var low = new PriorityQueue<Integer>(Comparator.reverseOrder());
-    for (int x : new int[]{${a + 6 * g}, ${a + 2 * g}, ${a + 8 * g}, ${a}, ${a + 4 * g}}) {
-        low.add(x);
-        if (low.size() > 2) {
-            low.poll();
+    var heap = new PriorityQueue<Integer>();
+    for (int x : new int[]{${a + 2 * g}, ${a}, ${a + g}, ${a + 3 * g}}) {
+        heap.add(x);
+    }
+    var cancelled = Set.of(${a}, ${a + 2 * g});
+    IO.println(heap.poll());
+    IO.println(heap.peek());
+    while (!heap.isEmpty()) {
+        int x = heap.poll();
+        if (!cancelled.contains(x)) {
+            IO.println(x);
         }
-        IO.println(low.peek());
     }
 }`,
           },
@@ -467,20 +472,40 @@ void main() {
     },
     {
       ...base,
-      id: "java-heap-2-memory",
+      id: "java-heap-2-when",
       prompt: {
-        id: "Dari aliran n angka, kamu menyimpan k angka terbesar dengan min-heap yang dibuang root-nya begitu ukurannya lebih dari k. Jawab dua pertanyaan ini.",
-        en: "From a stream of n numbers you keep the k largest with a min-heap that drops its root once its size is more than k. Answer these two questions.",
+        id: "Heap tidak selalu pilihan terbaik. Jawab dua pertanyaan ini.",
+        en: "A heap is not always the best choice. Answer these two questions.",
       },
       choices: [
-        { prompt: { id: "Memori tambahan untuk heap", en: "Extra memory for the heap" }, options: options("O(1)", "O(n)", "O(k)") },
-        { prompt: { id: "Total waktu jika k sama dengan n", en: "Total time when k equals n" }, options: options("O(n)", "O(n log n)", "O(n²)") },
+        {
+          prompt: { id: "Tugas mana yang paling cocok memakai heap?", en: "Which task fits a heap best?" },
+          options: [
+            { id: "Mencari nilai ujian milik satu siswa berdasarkan namanya", en: "Looking up one student's score by name" },
+            { id: "Menyimpan riwayat halaman untuk tombol kembali", en: "Keeping the page history for a back button" },
+            {
+              id: "Berulang kali menangani tiket paling penting sementara tiket baru terus masuk",
+              en: "Handling the most important ticket again and again while new tickets keep coming in",
+            },
+          ],
+        },
+        {
+          prompt: {
+            id: "n angka sudah lengkap dan tidak berubah. Kamu hanya perlu yang terkecil, satu kali. Mana yang paling murah?",
+            en: "All n numbers are known and do not change. You need only the smallest, once. Which is cheapest?",
+          },
+          options: [
+            { id: "Collections.min(list), yang memeriksa setiap angka sekali", en: "Collections.min(list), which checks every number once" },
+            { id: "add satu per satu ke PriorityQueue, lalu peek", en: "add them one by one to a PriorityQueue, then peek" },
+            { id: "Urutkan list, lalu ambil elemen pertama", en: "Sort the list, then take the first element" },
+          ],
+        },
       ],
       explanation: {
-        id: "Heap tidak pernah menyimpan lebih dari k + 1 angka, jadi O(k). Jika k = n, tidak ada yang dibuang dan setiap add bekerja pada heap yang bisa berisi n angka, jadi O(n log n), sama seperti mengurutkan.",
-        en: "The heap never holds more than k + 1 numbers, so O(k). When k = n nothing is dropped and each add works on a heap that can hold n numbers, so O(n log n), the same as sorting.",
+        id: "Heap berguna saat yang terdepan dibutuhkan berulang kali dan datanya terus berubah. Untuk satu minimum dari data tetap, Collections.min cukup dengan O(n). add satu per satu dan mengurutkan sama-sama O(n log n).",
+        en: "A heap pays off when the front item is needed again and again while the data keeps changing. For one minimum of fixed data, Collections.min is enough at O(n). Adding one by one and sorting both cost O(n log n).",
       },
-      task: { type: "choice", answers: [2, 1] },
+      task: { type: "choice", answers: [2, 0] },
     },
     {
       ...base,
@@ -490,13 +515,13 @@ void main() {
         en: `${helper.en} kthStream(nums, k) should return, for every number, the k-th largest among the numbers so far, or -1 while there are fewer than k. Numbers are not negative, k is at least 1, and duplicates count separately. Find and fix the bug.`,
       },
       starter: `List<Integer> kthStream(int[] nums, int k) {
-    var top = new PriorityQueue<Integer>(Comparator.reverseOrder());
+    var top = new PriorityQueue<Integer>();
     var result = new ArrayList<Integer>();
     for (int x : nums) {
-        top.add(x);
-        if (top.size() > k) {
+        if (top.size() == k) {
             top.poll();
         }
+        top.add(x);
         result.add(top.size() == k ? top.peek() : -1);
     }
     return result;
@@ -514,8 +539,8 @@ void main() {
     return result;
 }`,
       explanation: {
-        id: "Dengan max-heap, poll membuang angka terbesar, padahal yang harus dibuang adalah yang terkecil di antara kandidat. Dengan min-heap berukuran k, root-nya tepat angka terbesar ke-k.",
-        en: "With a max-heap, poll throws away the largest number, while the one to drop is the smallest of the candidates. In a min-heap of size k, the root is exactly the k-th largest.",
+        id: "Kode awal membuang root sebelum melihat angka baru, jadi kandidat bagus hilang walaupun angka barunya lebih kecil. add dulu, lalu poll jika ukurannya lebih dari k, sehingga yang terbuang selalu yang terkecil dari semua kandidat.",
+        en: "The starting code drops the root before looking at the new number, so a good candidate is lost even when the new number is smaller. add first, then poll when the size is more than k, so the one thrown out is always the smallest of all candidates.",
       },
       task: {
         type: "code",
@@ -563,6 +588,7 @@ void main() {
           { call: "minRooms(new int[][]{{2, 9}, {3, 8}, {4, 7}})", expected: "3", hidden: true },
           { call: "minRooms(new int[][]{{10, 12}, {1, 3}, {2, 4}})", expected: "2", hidden: true },
           { call: "minRooms(new int[][]{{1, 10}, {2, 3}, {4, 5}, {6, 7}})", expected: "2", hidden: true },
+          { call: "minRooms(new int[][]{{6, 10}, {3, 7}, {2, 5}, {8, 9}})", expected: "2", hidden: true },
         ],
       },
     },

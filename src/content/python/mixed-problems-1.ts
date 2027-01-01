@@ -1,6 +1,15 @@
 import type { LevelContent, Question } from "../types";
+import { varying } from "../vary";
 
 const base = { version: 1, level: "mixed-problems-1" };
+const predict = {
+  id: "Tulis semua output program, satu baris per print().",
+  en: "Write everything the program prints, one line per print().",
+};
+const fill = {
+  id: "Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan.",
+  en: "Fill in the variables right after the given line has run.",
+};
 
 const questions: Question[] = [
   {
@@ -172,6 +181,313 @@ for i in range(1, len(prices)):
       n: 12,
       formula: "n*(n-1)/2",
       growth: "quadratic",
+    },
+  },
+  {
+    ...base,
+    id: "python-mixed-problems-1-flip-twice",
+    prompt: predict,
+    ...varying(
+      [2, 1],
+      (int) => [int(1, 9), int(1, 4)],
+      ([s, d]) => {
+        const v = Array.from({ length: 9 }, (_, i) => s + d * i);
+        return {
+          explanation: {
+            id: `Loop pertama menukar setiap pasangan dua kali: sekali saat (i, j) dan sekali lagi saat (j, i). Grid kembali seperti semula, jadi baris output pertama tetap [${v[0]}, ${v[1]}, ${v[2]}]. Loop kedua mulai dari j = i + 1, sehingga tiap pasangan ditukar sekali dan baris menjadi kolom.`,
+            en: `The first loop swaps every pair twice: once at (i, j) and again at (j, i). The grid ends up as before, so the first output line is still [${v[0]}, ${v[1]}, ${v[2]}]. The second loop starts at j = i + 1, so each pair is swapped once and rows become columns.`,
+          },
+          task: {
+            type: "output",
+            code: `grid = [[${v[0]}, ${v[1]}, ${v[2]}], [${v[3]}, ${v[4]}, ${v[5]}], [${v[6]}, ${v[7]}, ${v[8]}]]
+
+def swap(i, j):
+    grid[i][j], grid[j][i] = grid[j][i], grid[i][j]
+
+for i in range(3):
+    for j in range(3):
+        swap(i, j)
+print(grid[0])
+for i in range(3):
+    for j in range(i + 1, 3):
+        swap(i, j)
+for row in grid:
+    print(row)`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "python-mixed-problems-1-bookings",
+    prompt: predict,
+    ...varying(
+      [5, 2, 3],
+      (int) => [int(2, 9), int(2, 9), int(1, 4)],
+      ([p, q, more]) => {
+        const r = p + more;
+        return {
+          explanation: {
+            id: `change hanya mencatat perubahan: rombongan menambah di hari pertama dan mengurangi sehari setelah hari terakhirnya. Jumlah berjalan dari change memberi banyak tamu tiap hari: ${p}, ${p + q}, ${p + q}, ${q + r}, ${q + r}, ${r}. Dengan cara ini setiap rombongan cukup dua update, berapa pun lamanya.`,
+            en: `change only records differences: a group adds on its first day and subtracts on the day after its last one. The running total of change gives the guests on each day: ${p}, ${p + q}, ${p + q}, ${q + r}, ${q + r}, ${r}. This way each group needs only two updates, however long it stays.`,
+          },
+          task: {
+            type: "output",
+            code: `change = [0] * 7
+groups = [(0, 2, ${p}), (1, 4, ${q}), (3, 5, ${r})]
+for first, last, people in groups:
+    change[first] += people
+    change[last + 1] -= people
+print(change)
+inside = 0
+daily = []
+for day in range(6):
+    inside += change[day]
+    daily.append(inside)
+print(daily)`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "python-mixed-problems-1-mirror-length",
+    prompt: {
+      id: "Apa hasil kedua pemanggilan ini?",
+      en: "What do these two calls return?",
+    },
+    code: `def mystery(text):
+    counts = {}
+    for ch in text:
+        counts[ch] = counts.get(ch, 0) + 1
+    total = 0
+    single = 0
+    for count in counts.values():
+        total += count // 2 * 2
+        if count % 2 == 1:
+            single = 1
+    return total + single`,
+    choices: [
+      { prompt: { id: 'mystery("kayak")', en: 'mystery("kayak")' }, options: [{ id: "4", en: "4" }, { id: "5", en: "5" }, { id: "3", en: "3" }] },
+      { prompt: { id: 'mystery("dddeeef")', en: 'mystery("dddeeef")' }, options: [{ id: "7", en: "7" }, { id: "4", en: "4" }, { id: "5", en: "5" }] },
+    ],
+    explanation: {
+      id: 'Fungsi ini menghitung panjang palindrom terpanjang yang bisa disusun dari huruf-hurufnya. Setiap pasang huruf masuk, dan paling banyak satu huruf tanpa pasangan boleh di tengah. "kayak" memakai semua 5 huruf. Pada "dddeeef" ada tiga huruf yang ganjil, tetapi hanya satu yang masuk: 2 + 2 + 1 = 5.',
+      en: 'The function finds the length of the longest palindrome that can be built from the letters. Every pair of letters fits, and at most one letter without a partner may sit in the middle. "kayak" uses all 5 letters. In "dddeeef" three letters have odd counts, but only one more fits: 2 + 2 + 1 = 5.',
+    },
+    task: { type: "choice", answers: [1, 2] },
+  },
+  {
+    ...base,
+    id: "python-mixed-problems-1-last-standing",
+    prompt: fill,
+    ...varying(
+      [5, 3, 8],
+      (int) => [int(1, 3), int(4, 6), int(7, 9)],
+      ([a, b, c]) => ({
+        explanation: {
+          id: `Satu suara yang berbeda menghapus satu suara candidate. Saat count 0, suara berikutnya menjadi candidate baru. Karena itu ${b} sempat menjadi candidate. ${c} muncul 4 dari 7 kali, lebih dari setengah, jadi ia yang tersisa di akhir. Cara ini hanya butuh dua variabel, tanpa dict.`,
+          en: `A different vote cancels one vote of the candidate. When count is 0, the next vote becomes the new candidate. That is why ${b} is the candidate for a while. ${c} occurs 4 out of 7 times, more than half, so it is left at the end. This needs only two variables and no dict.`,
+        },
+        task: {
+          type: "trace",
+          code: `votes = [${a}, ${a}, ${c}, ${c}, ${b}, ${c}, ${c}]
+candidate = 0
+count = 0
+for vote in votes:
+    if count == 0:
+        candidate = vote
+    if vote == candidate:
+        count += 1
+    else:
+        count -= 1
+    print(candidate, count)`,
+          checkpoints: [
+            { line: 11, visit: 3, variables: ["candidate", "count"] },
+            { line: 11, visit: 5, variables: ["candidate", "count"] },
+            { line: 11, visit: 7, variables: ["candidate", "count"] },
+          ],
+        },
+      }),
+    ),
+  },
+  {
+    ...base,
+    id: "python-mixed-problems-1-three-flips",
+    prompt: predict,
+    ...varying(
+      [2, 1, 2],
+      (int) => [int(1, 9), int(1, 4), int(2, 4)],
+      ([s, d, k]) => {
+        const v = Array.from({ length: 6 }, (_, i) => s + d * i);
+        return {
+          explanation: {
+            id: `Membalik seluruh list membawa ${k} elemen terakhir ke depan, tetapi urutannya terbalik. Dua pembalikan berikutnya membetulkan urutan tiap bagian. Hasil akhirnya: list digeser ${k} langkah ke kanan tanpa list tambahan.`,
+            en: `Reversing the whole list brings the last ${k} elements to the front, but in reverse order. The next two reversals repair the order of each part. The end result is the list rotated ${k} steps to the right without a second list.`,
+          },
+          task: {
+            type: "output",
+            code: `a = [${v.join(", ")}]
+
+def flip(left, right):
+    while left < right:
+        a[left], a[right] = a[right], a[left]
+        left += 1
+        right -= 1
+    print(a)
+
+flip(0, len(a) - 1)
+flip(0, ${k} - 1)
+flip(${k}, len(a) - 1)`,
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "python-mixed-problems-1-shift-key",
+    prompt: {
+      id: 'Dua kata sekelompok kalau yang satu bisa dibuat dari yang lain dengan menggeser semua huruf sejauh langkah yang sama, dan sesudah z kembali ke a. Contohnya "abd", "bce", dan "zac" sekelompok. Kata-kata dikelompokkan dengan dict. Key mana yang selalu benar?',
+      en: 'Two words are in the same group when one can be made from the other by shifting every letter by the same number of steps, and after z comes a. For example "abd", "bce" and "zac" are one group. The words are grouped with a dict. Which key is always correct?',
+    },
+    choices: [
+      {
+        prompt: { id: "Key", en: "Key" },
+        options: [
+          { id: "Huruf-huruf kata itu, diurutkan", en: "The letters of the word, sorted" },
+          { id: "Selisih kode tiap huruf dengan huruf sebelumnya, masing-masing % 26", en: "The difference between the code of each letter and the one before, each % 26" },
+          { id: "Selisih kode tiap huruf dengan huruf sebelumnya, apa adanya", en: "The difference between the code of each letter and the one before, unchanged" },
+          { id: "Selisih kode huruf pertama dan huruf terakhir, % 26", en: "The difference between the codes of the first and last letter, % 26" },
+        ],
+      },
+    ],
+    explanation: {
+      id: 'Menggeser tidak mengubah jarak antar huruf, asalkan jarak dihitung melingkar. Di Python, % dengan pembagi positif tidak pernah negatif, jadi "zac" memberi -25 % 26 = 1 dan 2, sama dengan "abd". Selisih apa adanya memberi -25. Huruf pertama dan terakhir saja melupakan huruf di tengah, dan huruf yang diurutkan mengelompokkan anagram.',
+      en: 'Shifting does not change the distance between letters, as long as the distance wraps around. In Python, % with a positive divisor is never negative, so "zac" gives -25 % 26 = 1 and 2, the same as "abd". The plain differences keep -25. The first and last letter alone forget the letters between them, and sorted letters group anagrams.',
+    },
+    task: { type: "choice", answers: [1] },
+  },
+  {
+    ...base,
+    id: "python-mixed-problems-1-word-pattern",
+    prompt: {
+      id: "Tulis matches_pattern(pattern, words). Hasilnya True jika setiap huruf di pattern bisa diganti satu kata sehingga menghasilkan words sesuai urutan. Huruf yang sama selalu menjadi kata yang sama, dan huruf yang berbeda menjadi kata yang berbeda. Jika panjang pattern tidak sama dengan banyak words, hasilnya False. Pattern kosong dengan words kosong menghasilkan True.",
+      en: "Write matches_pattern(pattern, words). It returns True when every letter of pattern can be replaced by one word so that the result is words, in order. The same letter always becomes the same word, and different letters become different words. When the length of pattern differs from the number of words, the result is False. An empty pattern with no words gives True.",
+    },
+    starter: `def matches_pattern(pattern, words):
+    return len(pattern) == len(words)`,
+    solution: `def matches_pattern(pattern, words):
+    if len(pattern) != len(words):
+        return False
+    word_of = {}
+    used = set()
+    for letter, word in zip(pattern, words):
+        if letter not in word_of:
+            if word in used:
+                return False
+            word_of[letter] = word
+            used.add(word)
+        elif word_of[letter] != word:
+            return False
+    return True`,
+    explanation: {
+      id: "Aturannya berlaku dua arah. Dict dari huruf ke kata menjaga huruf yang sama, dan set berisi kata yang sudah dipakai mencegah dua huruf berbagi satu kata. Hanya memeriksa satu arah akan menerima abba untuk empat kata yang semuanya dog.",
+      en: "The rule works in both directions. A dict from letter to word keeps equal letters consistent, and a set of used words stops two letters from sharing a word. Checking one direction only would accept abba for four words that are all dog.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: 'matches_pattern("abba", ["sun", "ice", "ice", "sun"])', expected: "True" },
+        { call: 'matches_pattern("abba", ["sun", "ice", "ice", "tea"])', expected: "False" },
+        { call: 'matches_pattern("abba", ["sun", "sun", "sun", "sun"])', expected: "False", hidden: true },
+        { call: 'matches_pattern("", [])', expected: "True", hidden: true },
+        { call: 'matches_pattern("ab", ["sun"])', expected: "False", hidden: true },
+        { call: 'matches_pattern("aaa", ["go", "go", "up"])', expected: "False", hidden: true },
+        { call: 'matches_pattern("xyz", ["red", "tan", "sky"])', expected: "True", hidden: true },
+        { call: 'matches_pattern("abab", ["red", "tan", "tan", "red"])', expected: "False", hidden: true },
+      ],
+    },
+  },
+  {
+    ...base,
+    id: "python-mixed-problems-1-own-seat",
+    prompt: {
+      id: "Program ini merapikan angka 1 sampai 5. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis list seperti [1, 2, 3].",
+      en: "This program tidies the numbers 1 to 5. Fill in the variables right after the given line has run. Write a list like [1, 2, 3].",
+    },
+    ...varying(
+      [2, 0, 1],
+      (int) => [int(0, 3), int(0, 2), int(0, 1)],
+      ([x, y, z]) => {
+        const rest = [1, 2, 3, 4];
+        const order = [0, ...rest.splice(x, 1), ...rest.splice(y, 1), ...rest.splice(z, 1), ...rest];
+        const nums = [0, 0, 0, 0, 0];
+        order.forEach((at, i) => (nums[at] = order[(i + 1) % 5] + 1));
+        return {
+          explanation: {
+            id: `Angka v punya tempat di index v - 1. Program mengirim angka di index 0 ke tempatnya dan menerima angka dari sana, berulang-ulang. i baru maju saat index i sudah berisi angkanya sendiri, yaitu i + 1. Di sini dibutuhkan 4 pertukaran, dan setiap pertukaran menaruh satu angka di tempat yang benar, jadi totalnya tetap O(n).`,
+            en: `The number v belongs at index v - 1. The program sends the number at index 0 to its place and takes the number from there, again and again. i only moves on when index i holds its own number, i + 1. Here it takes 4 swaps, and each swap puts one number in its correct place, so the total stays O(n).`,
+          },
+          task: {
+            type: "trace",
+            code: `nums = [${nums.join(", ")}]
+i = 0
+while i < len(nums):
+    home = nums[i] - 1
+    if home != i:
+        nums[i], nums[home] = nums[home], nums[i]
+    else:
+        i += 1`,
+            checkpoints: [
+              { line: 6, visit: 1, variables: ["home", "nums"] },
+              { line: 6, visit: 2, variables: ["home", "nums"] },
+              { line: 6, visit: 3, variables: ["home", "nums"] },
+            ],
+          },
+        };
+      },
+    ),
+  },
+  {
+    ...base,
+    id: "python-mixed-problems-1-shifts-bug",
+    prompt: {
+      id: "Setiap elemen shifts adalah [mulai, selesai] dengan mulai <= selesai. merge_shifts(shifts) harus menggabungkan rentang yang tumpang tindih atau bersentuhan, lalu mengembalikannya urut menurut waktu mulai. List kosong menghasilkan list kosong. Kode ini salah untuk sebagian input. Perbaiki.",
+      en: "Every element of shifts is [start, end] with start <= end. merge_shifts(shifts) must join ranges that overlap or touch and return them ordered by start time. An empty list gives an empty list. This code is wrong for some inputs. Fix it.",
+    },
+    starter: `def merge_shifts(shifts):
+    result = []
+    for start, end in sorted(shifts):
+        if result and start <= result[-1][1]:
+            result[-1][1] = end
+        else:
+            result.append([start, end])
+    return result`,
+    solution: `def merge_shifts(shifts):
+    result = []
+    for start, end in sorted(shifts):
+        if result and start <= result[-1][1]:
+            result[-1][1] = max(result[-1][1], end)
+        else:
+            result.append([start, end])
+    return result`,
+    explanation: {
+      id: "Setelah diurutkan menurut waktu mulai, sebuah rentang hanya bisa bergabung dengan hasil terakhir. Tetapi rentang baru bisa berada sepenuhnya di dalamnya, sehingga akhirnya tidak boleh dipendekkan. Pakai yang lebih besar dari kedua waktu selesai.",
+      en: "After sorting by start time, a range can only join the last result. But the new range may lie completely inside it, so the end must never get shorter. Take the larger of the two end times.",
+    },
+    task: {
+      type: "code",
+      tests: [
+        { call: "merge_shifts([[1, 3], [2, 6], [8, 9]])", expected: "[[1, 6], [8, 9]]" },
+        { call: "merge_shifts([[1, 10], [2, 3]])", expected: "[[1, 10]]" },
+        { call: "merge_shifts([[4, 5], [1, 4]])", expected: "[[1, 5]]", hidden: true },
+        { call: "merge_shifts([])", expected: "[]", hidden: true },
+        { call: "merge_shifts([[5, 6], [1, 9], [2, 3], [7, 8]])", expected: "[[1, 9]]", hidden: true },
+        { call: "merge_shifts([[3, 4], [1, 2]])", expected: "[[1, 2], [3, 4]]", hidden: true },
+      ],
     },
   },
 ];

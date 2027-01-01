@@ -268,28 +268,32 @@ print(heap[0])`,
     },
     {
       ...base,
-      id: "python-heap-2-two-smallest",
+      id: "python-heap-2-cancel",
       prompt: {
-        id: `${helper.id} Tulis semua output program.`,
-        en: `${helper.en} Write everything the program prints.`,
+        id: `${helper.id} Mengeluarkan angka dari tengah heap sulit, jadi angka yang batal hanya dicatat di cancelled. Tulis semua output program.`,
+        en: `${helper.en} Taking a number out of the middle of a heap is hard, so a cancelled number is only written down in cancelled. Write everything the program prints.`,
       },
       ...varying(
         [5, 3],
-        (int) => [int(1, 9), int(1, 4)],
+        (int) => [int(1, 9), int(1, 5)],
         ([a, g]) => ({
           explanation: {
-            id: `Angka disimpan negatif, jadi ini max-heap berukuran 2 yang berisi dua angka terkecil sejauh ini. Yang dicetak adalah yang lebih besar dari keduanya. ${a + 8 * g} langsung terbuang. Saat ${a} datang, ${a + 6 * g} dibuang, sehingga hasilnya menjadi ${a + 2 * g}.`,
-            en: `Numbers are stored negated, so this is a max-heap of size 2 holding the two smallest numbers so far. The larger of the two is printed. ${a + 8 * g} is thrown out at once. When ${a} arrives, ${a + 6 * g} is dropped, so the result becomes ${a + 2 * g}.`,
+            id: `cancelled hanya diperiksa di dalam loop, jadi pop pertama tetap mencetak ${a} walaupun sudah batal. Melihat root tidak membuang apa pun, jadi ${a + g} muncul lagi di loop. ${a + 2 * g} baru dibuang saat di-pop dan tidak dicetak.`,
+            en: `cancelled is only checked inside the loop, so the first pop still prints ${a} although it is cancelled. Looking at the root removes nothing, so ${a + g} appears again in the loop. ${a + 2 * g} is only thrown away when the loop pops it, and it is not printed.`,
           },
           task: {
             type: "output",
             code: `import heapq
-low = []
-for x in [${a + 6 * g}, ${a + 2 * g}, ${a + 8 * g}, ${a}, ${a + 4 * g}]:
-    heapq.heappush(low, -x)
-    if len(low) > 2:
-        heapq.heappop(low)
-    print(-low[0])`,
+heap = []
+for x in [${a + 2 * g}, ${a}, ${a + g}, ${a + 3 * g}]:
+    heapq.heappush(heap, x)
+cancelled = {${a}, ${a + 2 * g}}
+print(heapq.heappop(heap))
+print(heap[0])
+while heap:
+    x = heapq.heappop(heap)
+    if x not in cancelled:
+        print(x)`,
           },
         }),
       ),
@@ -435,20 +439,40 @@ for i in range(3):
     },
     {
       ...base,
-      id: "python-heap-2-memory",
+      id: "python-heap-2-when",
       prompt: {
-        id: "Dari aliran n angka, kamu menyimpan k angka terbesar dengan min-heap yang dibuang root-nya begitu ukurannya lebih dari k. Jawab dua pertanyaan ini.",
-        en: "From a stream of n numbers you keep the k largest with a min-heap that drops its root once its size is more than k. Answer these two questions.",
+        id: "Heap tidak selalu pilihan terbaik. Jawab dua pertanyaan ini.",
+        en: "A heap is not always the best choice. Answer these two questions.",
       },
       choices: [
-        { prompt: { id: "Memori tambahan untuk heap", en: "Extra memory for the heap" }, options: options("O(n)", "O(k)", "O(1)") },
-        { prompt: { id: "Total waktu jika k sama dengan n", en: "Total time when k equals n" }, options: options("O(n log n)", "O(n)", "O(n²)") },
+        {
+          prompt: { id: "Tugas mana yang paling cocok memakai heap?", en: "Which task fits a heap best?" },
+          options: [
+            {
+              id: "Berulang kali menjalankan tugas dengan tenggat terdekat sementara tugas baru terus ditambahkan",
+              en: "Running the task with the nearest deadline again and again while new tasks keep being added",
+            },
+            { id: "Menghitung berapa kali setiap kata muncul", en: "Counting how often each word appears" },
+            { id: "Membalik urutan sebuah list", en: "Reversing the order of a list" },
+          ],
+        },
+        {
+          prompt: {
+            id: "n angka sudah lengkap dan tidak berubah. Kamu hanya perlu yang terkecil, satu kali. Mana yang paling murah?",
+            en: "All n numbers are known and do not change. You need only the smallest, once. Which is cheapest?",
+          },
+          options: [
+            { id: "heappush satu per satu, lalu baca heap[0]", en: "heappush them one by one, then read heap[0]" },
+            { id: "min(nums), yang memeriksa setiap angka sekali", en: "min(nums), which checks every number once" },
+            { id: "sorted(nums)[0]", en: "sorted(nums)[0]" },
+          ],
+        },
       ],
       explanation: {
-        id: "Heap tidak pernah menyimpan lebih dari k + 1 angka, jadi O(k). Jika k = n, tidak ada yang dibuang dan setiap push bekerja pada heap yang bisa berisi n angka, jadi O(n log n), sama seperti sorted.",
-        en: "The heap never holds more than k + 1 numbers, so O(k). When k = n nothing is dropped and each push works on a heap that can hold n numbers, so O(n log n), the same as sorted.",
+        id: "Heap berguna saat yang terdepan dibutuhkan berulang kali dan datanya terus berubah. Untuk satu minimum dari data tetap, min(nums) cukup dengan O(n). heappush satu per satu dan sorted sama-sama O(n log n).",
+        en: "A heap pays off when the front item is needed again and again while the data keeps changing. For one minimum of fixed data, min(nums) is enough at O(n). Pushing one by one and sorted both cost O(n log n).",
       },
-      task: { type: "choice", answers: [1, 0] },
+      task: { type: "choice", answers: [0, 1] },
     },
     {
       ...base,
@@ -463,10 +487,10 @@ def kth_stream(nums, k):
     top = []
     result = []
     for x in nums:
-        heapq.heappush(top, -x)
-        if len(top) > k:
+        if len(top) == k:
             heapq.heappop(top)
-        result.append(-top[0] if len(top) == k else -1)
+        heapq.heappush(top, x)
+        result.append(top[0] if len(top) == k else -1)
     return result`,
       solution: `import heapq
 
@@ -480,8 +504,8 @@ def kth_stream(nums, k):
         result.append(top[0] if len(top) == k else -1)
     return result`,
       explanation: {
-        id: "Dengan angka negatif, heap menjadi max-heap dan heappop membuang angka terbesar, padahal yang harus dibuang adalah yang terkecil di antara kandidat. Dengan min-heap berukuran k, root-nya tepat angka terbesar ke-k.",
-        en: "With negated numbers the heap is a max-heap and heappop throws away the largest number, while the one to drop is the smallest of the candidates. In a min-heap of size k, the root is exactly the k-th largest.",
+        id: "Kode awal membuang root sebelum melihat angka baru, jadi kandidat bagus hilang walaupun angka barunya lebih kecil. heappush dulu, lalu heappop jika ukurannya lebih dari k, sehingga yang terbuang selalu yang terkecil dari semua kandidat.",
+        en: "The starting code drops the root before looking at the new number, so a good candidate is lost even when the new number is smaller. heappush first, then heappop when the size is more than k, so the one thrown out is always the smallest of all candidates.",
       },
       task: {
         type: "code",
@@ -527,6 +551,7 @@ def min_rooms(meetings):
           { call: "min_rooms([[2, 9], [3, 8], [4, 7]])", expected: "3", hidden: true },
           { call: "min_rooms([[10, 12], [1, 3], [2, 4]])", expected: "2", hidden: true },
           { call: "min_rooms([[1, 10], [2, 3], [4, 5], [6, 7]])", expected: "2", hidden: true },
+          { call: "min_rooms([[5, 9], [2, 6], [1, 4], [7, 8]])", expected: "2", hidden: true },
         ],
       },
     },

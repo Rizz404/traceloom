@@ -310,8 +310,8 @@ for (const [start, finish] of events) {
       en: "This program picks the shortest event first. Fill in the variables right after the given line has run.",
     },
     explanation: {
-      id: "[6, 9] diambil pertama karena paling pendek, lalu [16, 20]. [1, 7] dan [8, 15] sama-sama bentrok dengan [6, 9], jadi count berhenti di 2. Padahal [1, 7], [8, 15], dan [16, 20] bisa diambil bertiga. Satu acara pendek di tengah membuang dua acara.",
-      en: "[6, 9] is taken first because it is the shortest, then [16, 20]. [1, 7] and [8, 15] both clash with [6, 9], so count stops at 2. Yet [1, 7], [8, 15] and [16, 20] can all be taken. One short event in the middle costs two events.",
+      id: "[6, 9] diambil pertama karena paling pendek, lalu [16, 20]. [1, 7] dan [8, 15] sama-sama bentrok dengan [6, 9], jadi count berhenti di 2. Padahal [1, 7], [8, 15], dan [16, 20] bisa diambil bertiga. Satu acara pendek di tengah menghalangi dua acara sekaligus.",
+      en: "[6, 9] is taken first because it is the shortest, then [16, 20]. [1, 7] and [8, 15] both clash with [6, 9], so count stops at 2. Yet [1, 7], [8, 15] and [16, 20] can all be taken. One short event in the middle blocks two events at once.",
     },
     task: {
       type: "trace",
@@ -460,6 +460,8 @@ for (const [start, finish] of events) {
         { call: "fewestPieces([[1, 5]], 5)", expected: "-1", hidden: true },
         { call: "fewestPieces([[5, 7], [2, 9], [0, 3], [1, 5]], 9)", expected: "2", hidden: true },
         { call: "fewestPieces([[2, 9], [0, 5], [5, 10]], 10)", expected: "2", hidden: true },
+        { call: "fewestPieces([[0, 4], [1, 8], [4, 9]], 9)", expected: "2", hidden: true },
+        { call: "fewestPieces([[0, 4], [2, 5], [4, 9]], 9)", expected: "2", hidden: true },
       ],
     },
   },
@@ -516,6 +518,7 @@ for (const [start, finish] of events) {
         { call: "mostEvents([[0, 9], [0, 9], [0, 9]])", expected: "2", hidden: true },
         { call: "mostEvents([[0, 10], [0, 10], [1, 2], [3, 4]])", expected: "3", hidden: true },
         { call: "mostEvents([[4, 6]])", expected: "1", hidden: true },
+        { call: "mostEvents([[0, 5], [5, 8], [2, 9]])", expected: "3", hidden: true },
       ],
     },
   },

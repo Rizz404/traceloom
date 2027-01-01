@@ -397,27 +397,36 @@ while i < len(a) and j < len(b):
   },
   {
     ...base,
-    id: "python-pattern-recognition-2-window-counterexample",
+    id: "python-pattern-recognition-2-limits",
     prompt: {
-      id: "Seseorang mencari panjang rentang berurutan terpendek dengan jumlah minimal 5 memakai window: tambah elemen kanan, dan selama jumlahnya minimal 5, catat panjangnya lalu buang elemen kiri. Hasilnya 0 kalau tidak ada. Input mana yang membuktikan cara ini salah?",
-      en: "Someone looks for the length of the shortest consecutive range with a sum of at least 5 using a window: add the right element, and while the sum is at least 5, record the length and drop the left element. The result is 0 when there is none. Which input proves this method wrong?",
+      id: "Diberikan angka bulat positif dan target T. Tentukan apakah ada sekumpulan angka (tidak harus berdampingan) yang jumlahnya tepat T. Pilih cara yang selalu benar dan cukup cepat untuk tiap batas.",
+      en: "You get positive whole numbers and a target T. Decide whether some of the numbers (not necessarily neighbors) add up to exactly T. Pick the method that is always correct and fast enough for each set of limits.",
     },
     choices: [
       {
-        prompt: { id: "Input", en: "Input" },
+        prompt: { id: "400 angka, masing-masing sampai 100, T sampai 40000", en: "400 numbers, each up to 100, T up to 40000" },
         options: [
-          { id: "[1, 3, 4]", en: "[1, 3, 4]" },
-          { id: "[5, -3, 1]", en: "[5, -3, 1]" },
-          { id: "[3, -2, 5]", en: "[3, -2, 5]" },
-          { id: "[2, 2, -4]", en: "[2, 2, -4]" },
+          { id: "Ambil terus angka terbesar yang masih muat", en: "Keep taking the largest number that still fits" },
+          { id: "Coba semua subset", en: "Try every subset" },
+          { id: "List dengan satu entry untuk tiap total dari 0 sampai T", en: "A list with one entry for each total from 0 to T" },
+          { id: "Sliding window", en: "A sliding window" },
+        ],
+      },
+      {
+        prompt: { id: "Paling banyak 16 angka, angka dan T sampai 10 triliun", en: "At most 16 numbers, the numbers and T up to 10 trillion" },
+        options: [
+          { id: "Ambil terus angka terbesar yang masih muat", en: "Keep taking the largest number that still fits" },
+          { id: "Coba semua subset", en: "Try every subset" },
+          { id: "List dengan satu entry untuk tiap total dari 0 sampai T", en: "A list with one entry for each total from 0 to T" },
+          { id: "Sliding window", en: "A sliding window" },
         ],
       },
     ],
     explanation: {
-      id: "Pada [3, -2, 5], jumlahnya baru 6 setelah elemen ketiga. Window mencatat panjang 3, membuang 3, lalu berhenti karena sisanya 3. Padahal 5 sendiri sudah cukup, jadi jawabannya 1. Angka negatif membuat membuang dari kiri tidak lagi bisa diandalkan. Input lain kebetulan dijawab benar.",
-      en: "In [3, -2, 5] the sum only reaches 6 after the third element. The window records length 3, drops 3, then stops because the rest is 3. Yet 5 alone is enough, so the answer is 1. A negative number makes dropping from the left unreliable. The other inputs happen to be answered correctly.",
+      id: "Soalnya sama, batasnya yang memilih cara. 400 angka punya 2^400 subset, sedangkan list total cukup sekitar 400 x 40000 = 16 juta langkah. 16 angka hanya punya 65536 subset, sedangkan list sampai 10 triliun terlalu besar. Mengambil yang terbesar bisa salah, dan window hanya memeriksa angka yang berdampingan.",
+      en: "The problem is the same, the limits choose the method. 400 numbers have 2^400 subsets, while a list of totals needs about 400 x 40000 = 16 million steps. 16 numbers have only 65536 subsets, while a list up to 10 trillion is far too large. Taking the largest can be wrong, and a window only checks neighboring numbers.",
     },
-    task: { type: "choice", answers: [2] },
+    task: { type: "choice", answers: [2, 1] },
   },
   {
     ...base,
@@ -457,6 +466,7 @@ while i < len(a) and j < len(b):
         { call: "widest_gap([0, 1, 2, 100], 3)", expected: "2", hidden: true },
         { call: "widest_gap([0, 4, 5, 9, 13], 4)", expected: "4", hidden: true },
         { call: "widest_gap(list(range(0, 1000000, 5000)), 2)", expected: "995000", hidden: true },
+        { call: "widest_gap([0, 3, 7, 1000000], 3)", expected: "7", hidden: true },
       ],
     },
   },

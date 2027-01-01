@@ -208,35 +208,33 @@ const questions: Question[] = [
   },
   {
     ...base,
-    id: "java-pattern-recognition-1-doubling",
+    id: "java-pattern-recognition-1-playlist",
     prompt: predict,
     ...varying(
-      [2, 1],
-      (int) => [int(1, 4), int(0, 5)],
-      ([i, j]) => {
-        const m = 8 * i + 4;
-        const start = 2 * j + 1;
-        const seen: number[] = [];
-        let x = start;
-        while (!seen.includes(x)) {
-          seen.push(x);
-          x = (x * 2) % m;
-        }
+      [6, 3, 1, 2, 3, 1],
+      (int) => [int(4, 9), int(1, 3), int(1, 3), int(1, 3), int(1, 3), int(1, 3)],
+      ([f, p, q, r, s, t]) => {
+        const songs = [f, p, q, r, r, s, t];
+        const sizes = [2, 3, 4, 5, 6].map((i) => new Set(songs.slice(i - 2, i + 1)).size);
         return {
           explanation: {
-            id: `Pertanyaan di setiap langkah adalah "sudah pernah lihat ini?". \`seen.add\` mengembalikan \`false\` jika nilainya sudah ada. Nilai yang dicetak: ${seen.join(", ")}. Berikutnya muncul ${x} lagi. Yang berulang bukan nilai awal ${start}: nilai awalnya ganjil, sedangkan semua hasil kali 2 di sini genap.`,
-            en: `The question at every step is "have I seen this?". \`seen.add\` returns \`false\` when the value is already there. The values printed are ${seen.join(", ")}. The next one is ${x} again. The repeated value is not the start ${start}: the start is odd, while every doubled result here is even.`,
+            id: `Yang ditanya adalah 3 lagu berurutan yang terus bergeser: satu masuk, satu keluar. \`counts\` menyimpan jumlah tiap lagu di dalam jendela itu, jadi \`counts.size()\` adalah banyaknya lagu berbeda. Saat i = 3, lagu ${f} keluar dan jumlahnya 0, jadi harus dihapus. Tanpa \`remove\`, baris output kedua menjadi ${sizes[1] + 1}, bukan ${sizes[1]}.`,
+            en: `The question is about 3 songs in a row that keep moving: one comes in, one goes out. \`counts\` holds how often each song is inside that window, so \`counts.size()\` is the number of different songs. At i = 3, song ${f} leaves and its count is 0, so it must be removed. Without \`remove\`, the second output line would be ${sizes[1] + 1}, not ${sizes[1]}.`,
           },
           task: {
             type: "output",
             code: `void main() {
-    int x = ${start};
-    Set<Integer> seen = new HashSet<>();
-    while (seen.add(x)) {
-        IO.println(x);
-        x = x * 2 % ${m};
+    int[] songs = {${songs.join(", ")}};
+    Map<Integer, Integer> counts = new HashMap<>();
+    for (int i = 0; i < songs.length; i++) {
+        counts.put(songs[i], counts.getOrDefault(songs[i], 0) + 1);
+        if (i >= 3) {
+            int old = songs[i - 3];
+            counts.put(old, counts.get(old) - 1);
+            if (counts.get(old) == 0) counts.remove(old);
+        }
+        if (i >= 2) IO.println(counts.size());
     }
-    IO.println("again " + x);
 }`,
           },
         };
@@ -284,21 +282,36 @@ const questions: Question[] = [
     ...base,
     id: "java-pattern-recognition-1-warmer",
     prompt: {
-      id: "`waiting` menyimpan index hari yang belum menemukan hari yang lebih hangat. `push` menaruh di atas, `peek` melihat yang teratas, dan `pop` mengambilnya. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis isi array seperti [1, 2, 3].",
-      en: "`waiting` holds the indices of days that have not found a warmer day yet. `push` puts on top, `peek` looks at the top and `pop` takes it. Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
+      id: "`waiting` menyimpan index hari yang belum menemukan hari yang lebih hangat. Yang dipakai hanya `size` elemen pertamanya. Nilai sesudah itu adalah sisa lama yang tetap ada di array sampai ditimpa. Isi nilai variabel tepat setelah baris yang diminta selesai dijalankan. Tulis array seperti [1, 2, 3].",
+      en: "`waiting` holds the indices of days that have not found a warmer day yet. Only its first `size` elements are in use. Values after that are old ones that stay in the array until overwritten. Fill in the variables right after the given line has run. Write an array like [1, 2, 3].",
     },
     ...varying(
-      [34, 28, 23, 38],
-      (int) => [int(31, 34), int(25, 29), int(20, 24), int(35, 39)],
-      ([a, b, c, e]) => ({
-        explanation: {
-          id: `Hari yang paling akhir menunggu dijawab paling dulu, itu petunjuk stack. Suhu 30 di index 3 lebih hangat dari ${c} dan ${b}, jadi index 2 lalu 1 keluar, sedangkan ${a} tetap menunggu. Suhu ${e} di index 4 mengeluarkan index 3 lalu 0.`,
-          en: `The day that started waiting last is answered first, which is the clue for a stack. The 30 at index 3 is warmer than ${c} and ${b}, so index 2 and then 1 leave, while ${a} keeps waiting. The ${e} at index 4 removes index 3 and then 0.`,
-        },
-        task: {
-          type: "trace",
-          code: `void main() {
-    int[] temps = {${a}, ${b}, ${c}, 30, ${e}};
+      [34, 8, 3, 1, 38],
+      (int) => [int(31, 34), int(0, 9), int(0, 8), int(0, 7), int(35, 39)],
+      ([a, x, y, z, e]) => {
+        const second = y >= x ? y + 1 : y;
+        let third = z;
+        for (const used of [x, second].sort((m, n) => m - n)) if (third >= used) third++;
+        const temps = [a, 20 + x, 20 + second, 20 + third, e];
+        const stack = [0];
+        const id: string[] = [];
+        const en: string[] = [];
+        for (let i = 1; i < temps.length; i++) {
+          const gone: number[] = [];
+          while (stack.length > 0 && temps[stack[stack.length - 1]] < temps[i]) gone.push(stack.pop()!);
+          stack.push(i);
+          id.push(`Suhu ${temps[i]} di index ${i} ${gone.length ? `mengeluarkan index ${gone.join(", lalu ")}` : "tidak mengeluarkan siapa pun"}.`);
+          en.push(`The ${temps[i]} at index ${i} removes ${gone.length ? `index ${gone.join(", then ")}` : "nothing"}.`);
+        }
+        return {
+          explanation: {
+            id: `Hari yang paling akhir menunggu dijawab paling dulu, itu petunjuk stack. ${id.join(" ")}`,
+            en: `The day that started waiting last is answered first, which is the clue for a stack. ${en.join(" ")}`,
+          },
+          task: {
+            type: "trace",
+            code: `void main() {
+    int[] temps = {${temps.join(", ")}};
     int[] wait = new int[temps.length];
     int[] waiting = new int[temps.length];
     int size = 0;
@@ -312,14 +325,14 @@ const questions: Question[] = [
         size++;
     }
 }`,
-          checkpoints: [
-            { line: 13, visit: 3, variables: ["size", "waiting"] },
-            { line: 10, visit: 2, variables: ["day", "wait"] },
-            { line: 13, visit: 4, variables: ["size", "waiting"] },
-            { line: 10, visit: 4, variables: ["day", "wait"] },
-          ],
-        },
-      }),
+            checkpoints: [
+              { line: 13, visit: 3, variables: ["size", "waiting"] },
+              { line: 13, visit: 4, variables: ["size", "waiting", "wait"] },
+              { line: 13, visit: 5, variables: ["size", "waiting", "wait"] },
+            ],
+          },
+        };
+      },
     ),
   },
   {
@@ -330,14 +343,14 @@ const questions: Question[] = [
       en: "`arrive` holds the arrival times and `leave` the departure times of guests, each sorted. A guest leaving at time t is gone when another arrives at time t. Fill in the variables right after the given line has run.",
     },
     explanation: {
-      id: "Yang ditanya adalah banyak tamu terbanyak pada satu saat. Karena kedua array terurut, cukup satu index `out` yang hanya maju. Sebelum tamu baru dihitung, semua yang sudah pulang dikurangi. `best` tidak pernah turun, walaupun `inside` turun.",
-      en: "The question is the largest number of guests at one moment. Because both arrays are sorted, one index `out` that only moves forward is enough. Before a new guest is counted, everyone who already left is removed. `best` never drops, even when `inside` does.",
+      id: "Yang ditanya adalah banyak tamu terbanyak pada satu saat. Karena kedua array terurut, cukup satu index `out` yang hanya maju. Sebelum tamu baru dihitung, semua yang sudah pulang dikurangi. Tamu pertama pulang tepat saat tamu ketiga datang, dan `<=` membuatnya sudah pulang. `best` tidak pernah turun, walaupun `inside` turun.",
+      en: "The question is the largest number of guests at one moment. Because both arrays are sorted, one index `out` that only moves forward is enough. Before a new guest is counted, everyone who already left is removed. The first guest leaves exactly when the third arrives, and `<=` counts them as gone. `best` never drops, even when `inside` does.",
     },
     task: {
       type: "trace",
       code: `void main() {
     int[] arrive = {3, 4, 6, 8, 15};
-    int[] leave = {5, 11, 12, 16, 18};
+    int[] leave = {6, 11, 12, 16, 18};
     int inside = 0;
     int best = 0;
     int out = 0;
@@ -442,7 +455,7 @@ const questions: Question[] = [
         { call: "nearestDistances(new int[]{5}, new int[]{5, 0, 100})", expected: "new int[]{0, 5, 95}" },
         { call: "nearestDistances(new int[]{1, 10}, new int[]{5, 6, 30})", expected: "new int[]{4, 4, 20}", hidden: true },
         { call: "nearestDistances(new int[]{3, 8}, new int[]{})", expected: "new int[]{}", hidden: true },
-        { call: "nearestDistances(IntStream.range(0, 2000).map(i -> i * 2).toArray(), IntStream.range(0, 2000).map(i -> 4000).toArray())", expected: "IntStream.range(0, 2000).map(i -> 2).toArray()", hidden: true },
+        { call: "nearestDistances(IntStream.range(0, 2000).map(i -> i * 2).toArray(), IntStream.range(0, 2000).map(i -> 2001).toArray())", expected: "IntStream.range(0, 2000).map(i -> 1).toArray()", hidden: true },
       ],
     },
   },

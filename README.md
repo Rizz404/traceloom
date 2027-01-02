@@ -1,42 +1,95 @@
 # TraceLoom
 
-Learn data structures and algorithms with TypeScript, Python, Java or Go by predicting what code does. TraceLoom runs the code of each question in its own engine, grades your answer against the real execution, and lets you replay the program line by line.
+Aplikasi web untuk belajar data structures and algorithms (DSA) dengan TypeScript, Python, Java, atau Go. Kamu menebak apa yang dilakukan sebuah program, lalu TraceLoom menjalankan kodenya di engine sendiri, menilai jawaban berdasarkan eksekusi itu, dan memutar ulang programnya baris per baris. Materi dan soal tersedia dalam bahasa Indonesia dan Inggris.
 
-Lessons and questions are in Indonesian and English. The product specification is in [docs/PRD.md](docs/PRD.md) (Indonesian).
+## Fitur utama
 
-## Run it locally
+- Roadmap 10 fase dan 50 topik, dengan teori, contoh kode yang bisa dijalankan per langkah, dan 15 soal per level per bahasa.
+- Putaran latihan berisi tiga soal: pilihan, predict output, trace table, complexity, dan menulis kode.
+- Penelusuran program: variabel, call stack, struktur data, dan output di setiap baris.
+- Mode lanjut, random dengan filter, simulasi interview berwaktu, dan tes penempatan.
+- Label kesalahan, backlog topik lemah dengan jadwal review, dan history yang bisa dikerjakan ulang.
+- Playground untuk menjalankan kode sendiri di browser.
+- Ekspor dan impor progres.
 
-You need Node.js 26. No Docker or PostgreSQL is required.
+Tidak ada fitur AI di aplikasi saat ini. Pembuatan soal dan tutor AI masih rencana.
+
+## Tech stack
+
+| Bagian | Teknologi |
+|---|---|
+| Aplikasi | Next.js 16 (App Router), React 19, TypeScript |
+| Database | PostgreSQL 17, Drizzle ORM (PGlite untuk lokal dan tes) |
+| Autentikasi | Better Auth dengan GitHub |
+| Dua bahasa antarmuka | next-intl |
+| Editor kode | CodeMirror 6 |
+| Engine | Interpreter sendiri untuk empat bahasa (`@babel/parser` untuk TypeScript) |
+| Tes | Vitest |
+| Deployment | Docker, GitHub Actions |
+
+## Cara kerja
+
+```mermaid
+flowchart LR
+  B[Browser] --> N[Next.js server]
+  B --> P[Web Worker playground]
+  N --> W[Worker thread penilaian]
+  W --> E[Engine interpreter]
+  P --> E
+  N --> E
+  N --> D[(PostgreSQL)]
+```
+
+Kode tidak pernah diserahkan ke Node.js, Python, Java, atau Go asli di server. Semua dijalankan interpreter subset dengan batas langkah, waktu, dan memori. Bahasa dan konstruksi yang didukung dijelaskan di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Memulai
+
+### Prasyarat
+
+Node.js 26. Untuk menjalankan aplikasi tidak perlu Docker atau PostgreSQL.
+
+### Instalasi
 
 1. `npm ci`
-2. Copy `.env.example` to `.env.local` and fill it in. Signing in needs a [GitHub OAuth app](https://github.com/settings/developers) with the callback `http://localhost:3000/api/auth/callback/github`.
-3. `npm run db:dev` starts a local database. Keep it running.
-4. `npm run db:migrate`, with `DATABASE_URL` set in your shell.
-5. `npm run dev`
+2. Salin `.env.example` ke `.env.local` lalu isi. Login memerlukan [GitHub OAuth app](https://github.com/settings/developers) dengan callback `http://localhost:3000/api/auth/callback/github`.
 
-Checks: `npm run build`, `npm run typecheck` and `npm test`. The tests compare the Python engine with a real Python 3.12 or later, so they need `python3` (`python` on Windows) on the PATH, or its path in `PYTHON`. They compare the Java engine with a real JDK 25 or later, found through `JAVA` (the path of `java`), `JAVA_HOME_25_X64`, `JAVA_HOME_25_ARM64`, `JAVA_HOME` or the PATH.
+### Menjalankan
 
-The Go engine is compared with a real Go 1.26 or later in the same way, so the tests also need `go` on the PATH, or its path in `GO`.
+1. `npm run db:dev` menjalankan database lokal. Biarkan tetap jalan.
+2. `npm run db:migrate`, dengan `DATABASE_URL` di-set di shell.
+3. `npm run dev`
 
-## Deployment
+## Pengujian
 
-CI uses the shared pipeline in [platform-workflows](https://github.com/Rizz404/platform-workflows): it type checks, tests, scans, builds the image and starts it with an empty database. Merges to `main` publish the image to Docker Hub, release it to staging and then to production.
+```sh
+npm run typecheck
+npm test
+npm run build
+```
 
-`compose.production.yaml` is the runtime for staging and production. The server keeps its own copy, so changes to this file have to be applied there too. PostgreSQL is backed up before every release and every night by the deployment runtime.
+Tes membandingkan engine dengan bahasa aslinya, sehingga memerlukan Python 3.12+, JDK 25+, dan Go 1.26+. Rinciannya di [docs/TESTING.md](docs/TESTING.md).
 
-The container applies new database migrations when it starts. A release with a migration cannot be promoted automatically, because staging and production then have different schemas. It needs a planned release by the operator.
+## Dokumentasi
 
-## Content
+| Dokumen | Kapan dibaca |
+|---|---|
+| [docs/PRD.md](docs/PRD.md) | Tujuan produk, aturan belajar, dan status fitur |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Komponen, alur, dan cara kerja engine |
+| [docs/CASE-STUDY.md](docs/CASE-STUDY.md) | Ringkasan tantangan teknis |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Alasan keputusan teknis utama |
+| [docs/API.md](docs/API.md) | Endpoint HTTP |
+| [docs/DATABASE.md](docs/DATABASE.md) | Tabel dan migrasi |
+| [docs/TESTING.md](docs/TESTING.md) | Tes dan CI |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Rilis dan rollback |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Health check, log, dan backup |
+| [DESIGN.md](DESIGN.md) dan [PRODUCT.md](PRODUCT.md) | Design system dan arah produk |
+| [CHANGELOG.md](CHANGELOG.md) | Perubahan per tanggal |
+| [SECURITY.md](SECURITY.md) | Melaporkan kerentanan |
 
-- `src/content/roadmap.ts` lists phases, topics and levels.
-- `src/content/lessons` and `src/content/questions` hold one file per level, for TypeScript.
-- `src/content/python`, `src/content/java` and `src/content/go` hold one file per level with its lesson and questions. A language is offered when it is listed in `src/content/languages.ts`.
-- Tests run every question through the engine and the real language, so a wrong key fails the build.
+## Status
 
-Code is TypeScript unless the `task` of a question has `language: "python"` or `language: "java"`. That covers everything in the question: the shown code, the starter, the solution and the calls and expected values of tests.
+Aktif dikembangkan. Alur belajar dan empat bahasa sudah ada; fitur AI belum dibuat. Engine hanya menjalankan subset tiap bahasa.
 
-Raise a question's `version` when you change it. History keeps the version that was answered.
+## Lisensi
 
-## License
-
-The code is under the [MIT License](LICENSE). Lessons and questions are copyrighted.
+Kode berlisensi [MIT](LICENSE). Materi dan soal dilindungi hak cipta.

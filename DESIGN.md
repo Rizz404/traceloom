@@ -174,154 +174,156 @@ components:
 
 **Creative North Star: "Balok"**
 
-Balok is Indonesian for a building block. Every value is a solid block with a shaded side. Blocks stand on a shelf, swap places, stack up and land where the code puts them.
+Balok berarti building block. Setiap nilai adalah balok padat dengan satu sisi berbayang. Balok berdiri di atas rak, bertukar tempat, menumpuk, dan mendarat di tempat yang ditentukan kode.
 
-Color comes in wide bands: petrol at the top of a page, a pale blue ground for work, coral for what is active now. Pages for reading and answering keep color to the top bar and small parts, so theory and code stay calm.
+Warna hadir sebagai pita lebar: petrol di bagian atas halaman, latar biru pucat untuk bekerja, dan coral untuk yang sedang aktif. Halaman untuk membaca dan menjawab membatasi warna pada bar atas dan bagian-bagian kecil, supaya teori dan kode tetap tenang.
 
-**Theme provenance:** the owner rejected dull green, then saturated blue with bright yellow because it hurt their eyes, then an all-lavender palette as monotonous. They chose Balok from three mockups in light and dark.
+**Asal tema:** pemilik menolak hijau kusam, lalu biru pekat dengan kuning terang karena menyakitkan mata, lalu palet serba lavender karena monoton. Balok dipilih dari tiga mockup dalam mode terang dan gelap.
 
-**Scope:** all pages share this system.
+**Cakupan:** semua halaman memakai sistem ini.
 
-**Key Characteristics:**
-- Petrol band that joins the top bar and the page heading.
-- Values drawn as blocks: arrays, maps, tables, lists, trees and graphs.
-- A filled square follows the program, a ring follows the guess.
-- Heavy, rounded headings; plain text; exact code.
-- Light, dark and system themes.
+**Ciri utama:**
+- Pita petrol yang menyatukan bar atas dan judul halaman.
+- Nilai digambar sebagai balok: array, map, tabel, list, tree, dan graph.
+- Kotak terisi mengikuti program, cincin mengikuti tebakan.
+- Judul tebal membulat, teks polos, kode apa adanya.
+- Tema terang, gelap, dan mengikuti sistem.
 
 ## Colors
 
-Petrol and pale blue carry the pages; coral and plum add warmth in solid shapes.
+Petrol dan biru pucat menjadi dasar halaman; coral dan plum memberi kehangatan dalam bentuk padat.
 
 ### Primary
-- **Petrol** (`accent`): main action, checked choice, links, correct answers, the program marker, filled step segments. `on-accent` is its text.
-- **Deep Petrol** (`deep`): the top bar and heading band. Inside it `on-deep` is the text and coral is the main action.
+- **Petrol** (`accent`): aksi utama, pilihan yang tercentang, link, jawaban benar, penanda program, segmen langkah yang terisi. `on-accent` adalah warna teksnya.
+- **Deep Petrol** (`deep`): bar atas dan pita judul. Di dalamnya `on-deep` menjadi warna teks dan coral menjadi aksi utama.
 
 ### Secondary
-- **Coral** (`coral`, `coral-side`): the active block, a value that has just changed, topics due for review, the shelf and the closing band of the home page.
-- **Sky** (`sky`, `sky-side`): a block at rest, a filled question, phase headings.
+- **Coral** (`coral`, `coral-side`): balok aktif, nilai yang baru berubah, topik yang jatuh tempo untuk review, rak dan pita penutup di halaman utama.
+- **Sky** (`sky`, `sky-side`): balok diam, soal yang sudah terisi, judul fase.
 
 ### Tertiary
-- **Plum** (`plum`): the third step on the home page and keywords in the code editor.
-- **Brick** (`differs`, `differs-wash`): a guess that differs, a wrong answer, an error or a conflict.
-- **Literal** (`literal`): strings and numbers in the code editor.
+- **Plum** (`plum`): langkah ketiga di halaman utama dan keyword di editor kode.
+- **Brick** (`differs`, `differs-wash`): tebakan yang berbeda, jawaban salah, error atau konflik.
+- **Literal** (`literal`): string, angka, boolean, dan null di editor kode.
 
 ### Neutral
-- **Ground** (`ground`): page background.
-- **Well** (`panel`): code, fields, menus and panels.
-- **Bar** (`bar`): the step bar.
-- **Ink** (`ink`) and **Muted Ink** (`muted`): text and secondary text.
-- **Divider** (`line`): row rules.
-- **Control Edge** (`control`): borders of controls, edges in drawings.
-- **Ahead** (`ahead`): steps not reached yet.
-- **Running Fill** (`cursor`): the running line.
+- **Ground** (`ground`): latar halaman.
+- **Well** (`panel`): kode, field, menu, dan panel.
+- **Bar** (`bar`): step bar.
+- **Ink** (`ink`) dan **Muted Ink** (`muted`): teks utama dan teks sekunder.
+- **Divider** (`line`): garis antar baris.
+- **Control Edge** (`control`): border kontrol dan edge pada gambar.
+- **Ahead** (`ahead`): langkah yang belum dicapai.
+- **Running Fill** (`cursor`): baris yang sedang berjalan.
 
 ### Named Rules
-**The Say It Too Rule.** No meaning by color alone. Add words, a tick or cross, a dashed border or a different marker shape.
+**The Say It Too Rule.** Makna tidak boleh hanya disampaikan lewat warna. Tambahkan kata, centang atau silang, border putus-putus, atau bentuk penanda yang berbeda.
 
-**The Coral Means Now Rule.** On a work page coral marks what is active, changed or due. It is not decoration there.
+**The Coral Means Now Rule.** Di halaman kerja, coral menandai yang aktif, berubah, atau jatuh tempo, selain aksi utama di dalam pita. Di sana coral bukan dekorasi.
 
-**The Calm Work Rule.** An open round, the retry page and the placement test have no heading band.
+**The Calm Work Rule.** Putaran yang belum dikirim, halaman kerjakan ulang, dan tes penempatan tidak memakai pita judul.
 
-**The Dark Text On Blocks Rule.** Sky and coral blocks carry dark text in both themes.
+**The Dark Text On Blocks Rule.** Balok sky dan coral memakai teks gelap di kedua tema.
 
 ## Typography
 
 **Display Font:** Gabarito (sans-serif)
+
 **Body Font:** Figtree (sans-serif)
+
 **Label/Mono Font:** Red Hat Mono (monospace)
 
-**Character:** round and heavy headings that match the blocks, quiet text, plain code. All load through `next/font/google`, Latin subset.
+**Karakter:** judul membulat dan tebal yang serasi dengan balok, teks yang tenang, kode polos. Semua font dimuat lewat `next/font/google`, subset Latin.
 
 ### Hierarchy
-- **Display** (800, fluid up to 4.4rem): home heading. The dashboard heading goes up to 3.6rem.
-- **Headline** (800, 2.6rem): page `h1`; 2rem up to 48rem wide.
-- **Title** (700, 1.75rem): `h2`; 1.5rem up to 48rem wide.
+- **Display** (800, fluid sampai 4.4rem): judul halaman utama. Judul dashboard naik sampai 3.6rem.
+- **Headline** (800, 2.6rem): `h1` halaman; 2rem pada lebar sampai 48rem.
+- **Title** (700, 1.75rem): `h2`; 1.5rem pada lebar sampai 48rem.
 - **Subtitle** (700, 1.25rem): `h3`.
-- **Body** (400, 1.0625rem): theory uses line height 1.7 and at most 68ch.
-- **Label** (600): buttons, legends and field names; 700 on the main action.
-- **Code**: every row is 1.9em high, 2.3em in the demo. 0.95rem up to 48rem wide.
-- **Drawing** (600, 13px): values in tree and graph drawings; names are 12px.
+- **Body** (400, 1.0625rem): teori memakai line height 1.7 dan paling lebar 68ch.
+- **Label** (600): tombol, legend, dan nama field; 700 pada aksi utama.
+- **Code**: setiap baris setinggi 1.9em, 2.3em di demo. 0.95rem pada lebar sampai 48rem.
+- **Drawing** (600, 13px): nilai pada gambar tree dan graph; nama variabel 12px.
 
 ### Named Rules
-**The No Ligature Rule.** Code and values set `font-variant-ligatures: none`; learners see the characters they would type.
+**The No Ligature Rule.** Kode dan nilai memakai `font-variant-ligatures: none`; pengguna melihat karakter persis seperti yang akan mereka ketik.
 
-**The Mono Means Code Rule.** Red Hat Mono is for code and values only.
+**The Mono Means Code Rule.** Red Hat Mono hanya untuk kode, nilai, dan nama tombol keyboard.
 
 ## Layout
 
-One centered column, at most 88rem wide, with inline padding `clamp(1rem, 3.4vw, 3rem)`. Bands reach both screen edges while their content stays in the column.
+Satu kolom di tengah, paling lebar 88rem, dengan padding inline `clamp(1rem, 3.4vw, 3rem)`. Pita mencapai kedua tepi layar sementara isinya tetap di dalam kolom.
 
-- **Home:** heading and sorting blocks on one shelf, three steps as a staircase, a white band about the audience, the demo, then a coral band to sign in.
-- **Dashboard:** the open round stands in the band as a pile, first question at the bottom. Below it, due topics and latest scores.
-- **Question:** a row of question blocks, then code beside the answer.
-- **Theory and roadmap:** a sticky 15rem index beside the content.
-- **Answering:** the row of questions sticks to the top and the buttons to the bottom, on full-width bars. On wide screens the program sticks too. On very low screens nothing sticks.
-- **Runnable program:** code over controls, state on the right.
-- **Up to 64rem wide:** one column, the staircase becomes a list, the index becomes a strip that scrolls sideways.
-- **Up to 48rem wide:** page links take their own row, settings becomes an icon, choices stack.
+- **Halaman utama:** judul dan balok pengurutan di atas satu rak, tiga langkah berbentuk tangga, pita `panel` tentang target pengguna, demo, lalu pita coral untuk login.
+- **Dashboard:** putaran yang belum dikirim berdiri di dalam pita sebagai tumpukan, soal pertama di bawah. Di bawah pita ada topik jatuh tempo dan skor terbaru.
+- **Soal:** deretan balok soal, lalu kode di samping jawaban.
+- **Teori dan roadmap:** index sticky selebar 15rem di samping isi.
+- **Menjawab:** tombol menempel di bawah pada bar selebar layar. Deretan soal menempel di atas hanya bila soalnya paling banyak tiga. Di layar lebar, program juga menempel. Di layar yang sangat pendek, tidak ada yang menempel.
+- **Program yang bisa dijalankan:** kode di atas kontrol, state di kanan.
+- **Lebar sampai 64rem:** satu kolom, tangga menjadi daftar, index menjadi strip yang digeser ke samping.
+- **Lebar sampai 48rem:** link halaman mendapat baris sendiri, pengaturan menjadi ikon, dan pilihan di demo tersusun ke bawah.
 
-Code, wide tables and drawings scroll inside their own box. The page never scrolls sideways.
+Kode, tabel lebar, dan gambar bergulir di dalam kotaknya sendiri. Halaman tidak pernah bergulir ke samping.
 
 ## Elevation & Depth
 
-No drop shadows. Depth is the darker right side of a block, drawn with an inset shadow without blur, and the step between ground, well and band.
+Tanpa drop shadow. Kedalaman berasal dari sisi kanan balok yang lebih gelap, digambar dengan inset shadow tanpa blur, dan dari perbedaan antara ground, well, dan pita.
 
 ## Shapes
 
-Solid rectangles with soft corners: 4px on marks, 6px on code lines, 8px on blocks, 10px on controls, 14px on wells. Blocks that stand on a shelf have a flat bottom. Control borders are 2px. A dashed border means empty or a guess.
+Persegi padat dengan sudut lembut: 4px pada mark, 6px pada baris kode, 8px pada balok, 10px pada kontrol, 14px pada well. Sel array, node gambar, dan thumb step bar memakai 5px; menu dan anak tangga 12px. Balok yang berdiri di atas rak beralas rata. Border kontrol 2px. Border putus-putus berarti kosong atau tebakan.
 
 ## Components
 
 ### Buttons
-Outlined by default with a 2px `control` border, at least 2.75rem high. **Primary** is petrol, or coral inside a band. Hover turns the border or fill to `ink`. A press scales to 0.96. Disabled is 50% opacity.
+Default berupa outline dengan border `control` 2px, tinggi minimal 2.75rem. **Primary** berwarna petrol, atau coral di dalam pita. Hover mengubah border atau isi menjadi `ink`. Saat ditekan mengecil ke 0.96. Disabled memakai opacity 50%.
 
 ### Choices
-A bordered label around a radio button. Checked fills with petrol and shows the dot. Keyboard focus outlines the whole label.
+Label berbingkai yang mengelilingi radio button. Yang tercentang terisi petrol dan menampilkan titik. Fokus keyboard memberi outline pada seluruh label.
 
 ### Blocks
-Sky at rest, coral when active or just changed, with a darker right side. Array cells keep equal widths so a value can slide to its new index. A value that moved slides from its old place in 420ms; a new value lands in 320ms. Jumping to a distant step shows no motion.
+Sky saat diam, coral saat aktif atau baru berubah, dengan sisi kanan lebih gelap. Sel array selebar sama supaya nilai bisa meluncur ke index barunya. Nilai yang berpindah meluncur dari tempat lamanya dalam 420ms; nilai baru mendarat dalam 320ms. Melompat ke langkah yang jauh tidak menampilkan gerak.
 
 ### Drawn structures
-Lists, trees and graphs use the same blocks, joined by 2px edges. A node that a variable points at is coral and has the name below it.
+List, tree, dan graph memakai balok yang sama, dihubungkan edge 2px. Node yang ditunjuk variabel berwarna coral dengan nama variabel di bawahnya.
 
 ### Code listing
-The running line has a `cursor` fill and heavier text. In the demo a square marks the program and a ring marks the guess; both glide in 320ms and part at the first difference. The guessed line also has a label, which small screens replace with the ring in the legend.
+Baris yang berjalan berlatar `cursor` dengan teks lebih tebal. Di demo, kotak menandai program dan cincin menandai tebakan; keduanya meluncur dalam 320ms dan berpisah di perbedaan pertama. Baris tebakan juga punya label, yang di layar kecil digantikan cincin pada legenda.
 
 ### Step bar
-A native range with one segment per step: petrol up to the current step, brick on the first difference, an outlined thumb. Back, Next and the count below.
+Range native dengan satu segmen per langkah: petrol sampai langkah saat ini, brick pada perbedaan pertama, thumb berupa outline. Back, Next, dan hitungan langkah ada di bawahnya.
 
 ### Question blocks
-One block per question with its state in words. Filled is sky, the current one is petrol and raised by 0.35rem. A new question slides 1rem in the direction of travel in 220ms.
+Satu balok per soal dengan statusnya dalam kata-kata. Yang terisi berwarna sky, yang sedang dibuka petrol dan terangkat 0.35rem. Soal baru meluncur 1rem searah perpindahan dalam 220ms.
 
 ### Score blocks
-One block per question: a petrol block with a tick when correct, an empty outline when not, always next to the score in words. On the result page they land one after another.
+Satu balok per soal: balok petrol bercentang bila benar, bingkai kosong bila tidak, selalu di samping skor dalam kata-kata. Di halaman hasil, balok bercentang mendarat satu per satu.
 
 ### Result tables
-Wrong rows have a brick wash and the word for wrong. In output and trace questions the first wrong row is named as the first difference.
+Baris yang salah berlatar brick dan diberi kata salah. Pada soal output dan trace, baris salah pertama disebut sebagai perbedaan pertama.
 
 ### Navigation
-The petrol band. The current page is bold with a 3px underline. Menus are native popovers with page colors.
+Pita petrol. Halaman saat ini tebal dengan garis bawah 3px. Menu berupa popover native dengan warna halaman.
 
 ### Fields
-White or panel fill, 2px `control` border. The code editor uses the same border and colors.
+Isi `panel` (putih pada tema terang) dengan border `control` 2px. Editor kode memakai border dan warna yang sama.
 
 ### Focus
-A 3px outline with 2px offset, `ink` on pages and white in bands.
+Outline 3px dengan offset 2px: `ink` di halaman, putih di pita, dan `on-coral` di pita coral halaman utama.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use the `light-dark()` custom properties so both themes follow.
-- **Do** draw values as blocks before inventing another shape.
-- **Do** let motion show what the code did, and keep every control usable while it runs.
-- **Do** turn motion off under `prefers-reduced-motion`.
-- **Do** pair every color meaning with words, a shape or a border style.
+- **Do** pakai custom properties `light-dark()` supaya kedua tema ikut.
+- **Do** gambar nilai sebagai balok sebelum menciptakan bentuk lain.
+- **Do** biarkan gerak menunjukkan apa yang dilakukan kode, dan semua kontrol tetap bisa dipakai selama gerak berjalan.
+- **Do** matikan gerak pada `prefers-reduced-motion`.
+- **Do** pasangkan setiap makna warna dengan kata, bentuk, atau gaya border.
 
 ### Don't:
-- **Don't** put a color band behind theory text or an open question.
-- **Don't** use coral or brick as decoration on work pages.
-- **Don't** enable ligatures in code or values.
-- **Don't** set prose or headings in the mono font.
-- **Don't** add drop shadows or gradients.
-- **Don't** bring back dull green, saturated blue with yellow, or an all-lavender page.
+- **Don't** pasang pita warna di belakang teks teori atau soal yang sedang dikerjakan.
+- **Don't** pakai coral atau brick sebagai dekorasi di halaman kerja.
+- **Don't** aktifkan ligature pada kode atau nilai.
+- **Don't** tulis prosa atau judul dengan font mono.
+- **Don't** tambahkan drop shadow atau gradient dekoratif.
+- **Don't** kembalikan hijau kusam, biru pekat dengan kuning, atau halaman serba lavender.
